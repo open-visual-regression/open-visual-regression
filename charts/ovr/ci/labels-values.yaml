@@ -1,0 +1,34 @@
+existingSecret: ovr-secrets
+
+commonLabels:
+  team: platform
+
+podLabels:
+  team: platform
+  cost-center: "1234"
+  tags.datadoghq.com/env: production
+  # The chart's selector labels win, so this is dropped rather than breaking selection.
+  app.kubernetes.io/component: custom
+
+web:
+  podLabels:
+    tags.datadoghq.com/service: ovr-web
+
+worker:
+  podLabels:
+    cost-center: "5678"
+    tags.datadoghq.com/service: ovr-worker
+
+migrate:
+  podLabels:
+    tags.datadoghq.com/service: ovr-migrate
+
+metrics:
+  enabled: true
+  podMonitor:
+    enabled: true
+    labels:
+      release: kube-prometheus-stack
+      team: observability
+  grafanaDashboard:
+    enabled: true

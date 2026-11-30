@@ -89,6 +89,8 @@
         "pullPolicy": { "enum": ["Always", "IfNotPresent", "Never"] }
       }
     },
+    "commonLabels": { "$ref": "#/definitions/stringMap" },
+    "podLabels": { "$ref": "#/definitions/stringMap" },
     "imagePullSecrets": {
       "type": "array",
       "items": {
@@ -221,6 +223,7 @@
         "priorityClassName": { "type": "string" },
         "topologySpreadConstraints": { "$ref": "#/definitions/objectList" },
         "podAnnotations": { "$ref": "#/definitions/stringMap" },
+        "podLabels": { "$ref": "#/definitions/stringMap" },
         "podDisruptionBudget": { "$ref": "#/definitions/podDisruptionBudget" },
         "autoscaling": { "$ref": "#/definitions/autoscaling" },
         "containerSecurityContext": { "type": "object" },
@@ -338,6 +341,7 @@
         "priorityClassName": { "type": "string" },
         "topologySpreadConstraints": { "$ref": "#/definitions/objectList" },
         "podAnnotations": { "$ref": "#/definitions/stringMap" },
+        "podLabels": { "$ref": "#/definitions/stringMap" },
         "podDisruptionBudget": { "$ref": "#/definitions/podDisruptionBudget" },
         "autoscaling": { "$ref": "#/definitions/autoscaling" },
         "containerSecurityContext": { "type": "object" },
@@ -419,7 +423,10 @@
     "migrate": {
       "type": "object",
       "additionalProperties": false,
-      "properties": { "enabled": { "type": "boolean" } }
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "podLabels": { "$ref": "#/definitions/stringMap" }
+      }
     },
     "tests": {
       "type": "object",

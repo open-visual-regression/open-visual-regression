@@ -4,7 +4,7 @@ kind: Pod
 metadata:
   name: {{ include "ovr.fullname" . }}-test-web-ready
   labels:
-    {{- include "ovr.labels" . | nindent 4 }}
+    {{- include "ovr.resourceLabels" (dict "root" . "labels" .Values.podLabels) | nindent 4 }}
     app.kubernetes.io/component: test
   annotations:
     "helm.sh/hook": test

@@ -15,7 +15,7 @@ spec:
   template:
     metadata:
       labels:
-        {{- include "ovr.selectorLabels" (dict "Release" .Release "Chart" .Chart "Values" .Values "component" "migrate") | nindent 8 }}
+        {{- include "ovr.podLabels" (dict "root" . "component" "migrate") | nindent 8 }}
     spec:
       {{- with .Values.imagePullSecrets }}
       imagePullSecrets:
