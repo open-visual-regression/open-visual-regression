@@ -1,5 +1,20 @@
 # @ovr/worker
 
+## 0.27.0
+
+### Minor Changes
+
+- [#617](https://github.com/open-visual-regression/open-visual-regression/pull/617) [`a82d0ec`](https://github.com/open-visual-regression/open-visual-regression/commit/a82d0ec010544b066ba0abb18a59745690e73645) Thanks [@tgfischer](https://github.com/tgfischer)! - Diff images tint each area that changed instead of painting individual pixels red, so text that moved or changed stays readable under the highlight.
+
+- [#626](https://github.com/open-visual-regression/open-visual-regression/pull/626) [`a745cf6`](https://github.com/open-visual-regression/open-visual-regression/commit/a745cf65ead7cadfbe67da35d652dda0384fff24) Thanks [@tgfischer](https://github.com/tgfischer)! - The Helm chart can add your own labels to pods with `podLabels` (or `web.podLabels`, `worker.podLabels`, `migrate.podLabels`), and to every resource it creates with `commonLabels`.
+
+### Patch Changes
+
+- [#616](https://github.com/open-visual-regression/open-visual-regression/pull/616) [`565bff6`](https://github.com/open-visual-regression/open-visual-regression/commit/565bff6b7fd39fe42f387d8d442e51f5a322921a) Thanks [@tgfischer](https://github.com/tgfischer)! - Diff images highlight content that moved because the spacing above it changed, like a margin that shrank, instead of showing a red bar at the bottom of the screenshot.
+- Updated dependencies [[`565bff6`](https://github.com/open-visual-regression/open-visual-regression/commit/565bff6b7fd39fe42f387d8d442e51f5a322921a)]:
+  - @ovr/capture@0.3.29
+  - @ovr/builds@0.2.20
+
 ## 0.26.0
 
 ### Minor Changes
