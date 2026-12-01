@@ -26,17 +26,15 @@ The same as an environment variable:
 OVR_TRUSTED_ISSUERS='[{"issuer":"https://token.actions.githubusercontent.com","provider":"github","claims":{"repository_owner":"acme"}}]'
 ```
 
-Each issuer takes:
+Each issuer needs an `issuer`, its URL as it appears in its tokens' `iss` claim, and `claims`, the claims a token must have. Each claim takes one value or a list of allowed values. The other settings are optional:
 
-| Setting | Required | Default | Description |
-| --- | --- | --- | --- |
-| `issuer` | yes | | The issuer's URL, as it appears in its tokens' `iss` claim |
-| `claims` | yes | | Claims a token must have, each with a value or a list of allowed values |
-| `provider` | no | `generic` | `github`, or `generic` for any other issuer. Sets how OVR tells whether a job runs on the main branch |
-| `audience` | no | `BASE_URL` | The audience tokens must be issued for. The CLI asks for your OVR URL |
-| `jwksUrl` | no | from the issuer's discovery document | Where the issuer publishes its signing keys |
-| `algorithms` | no | `["RS256", "ES256"]` | Signing algorithms to accept |
-| `refClaim` | no | | With `generic`, a claim holding `refs/heads/<branch>`. See [Main-branch builds](#main-branch-builds) |
+| Setting | Default | Description |
+| --- | --- | --- |
+| `provider` | `generic` | `github`, or `generic` for any other issuer. Sets how OVR tells whether a job runs on the main branch |
+| `audience` | `BASE_URL` | The audience tokens must be issued for. The CLI asks for your OVR URL |
+| `jwksUrl` | from the issuer | Where the issuer publishes its signing keys |
+| `algorithms` | `["RS256", "ES256"]` | Signing algorithms to accept |
+| `refClaim` | | With `generic`, a claim holding `refs/heads/<branch>`. See [Main-branch builds](#main-branch-builds) |
 
 `claims` needs at least one claim, because an issuer like GitHub's signs tokens for every repository on GitHub. Limit it to your organization with `repository_owner`, or to a list of repositories with `repository`. A token whose claims don't match is refused, and the CLI prints which claim didn't match.
 
