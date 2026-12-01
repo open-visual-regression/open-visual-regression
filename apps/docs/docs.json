@@ -23,18 +23,14 @@
           },
           {
             "group": "Using OVR",
-            "pages": [
-              "run-in-ci",
-              "review-builds",
-              "baselines",
-              "flaky-snapshots"
-            ]
+            "pages": ["run-in-ci", "review-builds", "baselines", "flaky-snapshots"]
           },
           {
             "group": "Managing OVR",
             "pages": [
               "manage/projects",
               "manage/users-and-roles",
+              "manage/announcements",
               "manage/api-keys-and-tokens",
               "manage/git-status-checks"
             ]
