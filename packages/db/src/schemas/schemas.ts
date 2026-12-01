@@ -25,9 +25,8 @@ export const projects = pgTable(
     organizationId: text("organization_id")
       .references(() => organization.id, { onDelete: "cascade" })
       .notNull(),
-    creatorId: text("creator_id")
-      .references(() => user.id, { onDelete: "cascade" })
-      .notNull(),
+    // Null once the user who created the project is deleted. A project outlives its creator.
+    creatorId: text("creator_id").references(() => user.id, { onDelete: "set null" }),
     retentionDays: integer("retention_days").notNull().default(90),
     totalBuildsCount: integer("total_builds_count").notNull().default(0),
     flakyScannedAt: utcTimestamp("flaky_scanned_at"),

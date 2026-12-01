@@ -510,7 +510,7 @@ describe("builds", () => {
       expect(error?.code).toBe("UNAUTHORIZED");
     });
 
-    test("finds the key's project's main build among the given commits", async ({ admin: _ }) => {
+    test("finds the key's project's main build among the given commits", async ({ admin }) => {
       const { projectId, apiKey } = await createProjectWithApiKey();
       const { apiKey: otherApiKey } = await createProjectWithApiKey();
       const project = await dbClient.projects.findById(projectId);
@@ -520,7 +520,7 @@ describe("builds", () => {
         commitSha: "c".repeat(40),
         processingStatus: "success",
         artifactPath: "builds/seed/artifact",
-        createdBy: project!.creatorId,
+        createdBy: admin.id,
       });
 
       setApiKeyHeader(apiKey);
