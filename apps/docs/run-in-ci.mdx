@@ -71,13 +71,36 @@ Two checkout settings matter:
 - **The pull request's own commit.** On pull requests, GitHub checks out a merge of the pull request into its base branch by default. Checking out the pull request's head commit makes the images match the commit OVR records.
 - **`fetch-depth: 0`.** OVR uses the git history to compare a branch against main [as it was when the branch was cut](/baselines#branch-builds). In a shallow clone, it compares against main's latest baselines instead.
 
+## GitLab CI
+
+With [trusted issuers](/self-hosting/trusted-issuers), give the job an OIDC token in `OVR_ID_TOKEN`, issued for your OVR URL, and set `project` in `ovr.config` as above:
+
+```yaml .gitlab-ci.yml
+ovr:
+  image: node:22
+  variables:
+    GIT_DEPTH: 0
+  id_tokens:
+    OVR_ID_TOKEN:
+      aud: https://ovr.example.com
+  script:
+    - npm ci
+    - npx storybook build
+    - npx @open-visual-regression/cli upload storybook
+        --dir storybook-static
+        --branch "$CI_COMMIT_REF_NAME"
+        --commit "$CI_COMMIT_SHA"
+        --pull-request "$CI_MERGE_REQUEST_IID"
+```
+
+Without trusted issuers, set `OVR_API_KEY` from a CI/CD variable instead.
+
 ## Other CI providers
 
-The CLI runs anywhere Node.js does. Pass the branch name, commit SHA, and pull request number from your provider's variables, and set `OVR_API_KEY` from its secrets:
+The CLI runs anywhere Node.js does. Pass the branch name, commit SHA, and pull request number from your provider's variables. Set `OVR_API_KEY` from its secrets, or, if your provider issues OIDC tokens and your OVR admin trusts them, put the job's token in `OVR_ID_TOKEN`:
 
 | Provider | `--branch` | `--commit` | `--pull-request` |
 | --- | --- | --- | --- |
-| GitLab CI | `$CI_COMMIT_REF_NAME` | `$CI_COMMIT_SHA` | `$CI_MERGE_REQUEST_IID` |
 | CircleCI | `$CIRCLE_BRANCH` | `$CIRCLE_SHA1` | `${CIRCLE_PULL_REQUEST##*/}` |
 | Buildkite | `$BUILDKITE_BRANCH` | `$BUILDKITE_COMMIT` | `${BUILDKITE_PULL_REQUEST#false}` |
 

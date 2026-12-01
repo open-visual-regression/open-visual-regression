@@ -69,8 +69,29 @@ const githubActions = (env: NodeJS.ProcessEnv): OidcTokenProvider | undefined =>
   };
 };
 
+// A token the job put in OVR_ID_TOKEN, as GitLab CI does with `id_tokens:`. It's issued before
+// the CLI runs, so its audience is whatever the job asked for.
+const idTokenVariable = (env: NodeJS.ProcessEnv): OidcTokenProvider | undefined => {
+  const token = env.OVR_ID_TOKEN;
+
+  if (!token) {
+    if (env.GITLAB_CI === "true") {
+      throw new CredentialError(
+        "OVR_API_KEY isn't set, and this GitLab CI job has no OIDC token. Add `id_tokens: { OVR_ID_TOKEN: { aud: <your OVR URL> } }` to the job, or set OVR_API_KEY.",
+      );
+    }
+
+    return undefined;
+  }
+
+  return {
+    name: env.GITLAB_CI === "true" ? "GitLab CI" : "CI",
+    getToken: async () => token,
+  };
+};
+
 const detectOidcProvider = (env: NodeJS.ProcessEnv): OidcTokenProvider | undefined =>
-  githubActions(env);
+  idTokenVariable(env) ?? githubActions(env);
 
 // Exchange again this long before the upload token expires, so a request never carries an
 // expired one.
@@ -118,7 +139,8 @@ const ciTokenCredential = (provider: OidcTokenProvider, serverUrl: string): Cred
   };
 };
 
-// The credential for uploading: OVR_API_KEY when it's set, otherwise the CI job's OIDC token.
+// The credential for uploading: OVR_API_KEY when it's set, otherwise the CI job's OIDC token,
+// from OVR_ID_TOKEN or GitHub Actions.
 export const resolveUploadCredential = (
   serverUrl: string,
   env: NodeJS.ProcessEnv = process.env,
@@ -131,7 +153,7 @@ export const resolveUploadCredential = (
 
   if (!provider) {
     throw new CredentialError(
-      "Set the OVR_API_KEY environment variable, or run in a CI job OVR trusts (GitHub Actions).",
+      "Set the OVR_API_KEY environment variable, or run in a CI job OVR trusts: GitHub Actions, or a job that puts its OIDC token in OVR_ID_TOKEN.",
     );
   }
 

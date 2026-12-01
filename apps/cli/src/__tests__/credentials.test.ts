@@ -82,7 +82,7 @@ describe("resolveUploadCredential", () => {
 
   test("asks for OVR_API_KEY outside a CI job it knows", () => {
     expect(() => resolveUploadCredential("https://ovr.example.com", {})).toThrow(
-      "Set the OVR_API_KEY environment variable, or run in a CI job OVR trusts (GitHub Actions).",
+      "Set the OVR_API_KEY environment variable, or run in a CI job OVR trusts: GitHub Actions, or a job that puts its OIDC token in OVR_ID_TOKEN.",
     );
   });
 
@@ -116,6 +116,35 @@ describe("resolveUploadCredential", () => {
 
     expect(await credential.getToken()).toBe("ovr_upload_for_oidc-2");
     expect(server.exchanged).toEqual(["oidc-1", "oidc-2"]);
+  });
+
+  test("exchanges the token a GitLab CI job put in OVR_ID_TOKEN", async () => {
+    server = await startServer((oidcToken) => uploadToken(oidcToken));
+    const credential = resolveUploadCredential(server.url, {
+      GITLAB_CI: "true",
+      OVR_ID_TOKEN: "gitlab-id-token",
+    });
+
+    expect(credential.source).toBe("this GitLab CI job's OIDC token");
+    expect(await credential.getToken()).toBe("ovr_upload_for_gitlab-id-token");
+    expect(server.exchanged).toEqual(["gitlab-id-token"]);
+  });
+
+  test("prefers OVR_ID_TOKEN to GitHub Actions' token endpoint", async () => {
+    server = await startServer((oidcToken) => uploadToken(oidcToken));
+    const credential = resolveUploadCredential(server.url, {
+      ...server.githubEnv,
+      OVR_ID_TOKEN: "own-token",
+    });
+
+    expect(await credential.getToken()).toBe("ovr_upload_for_own-token");
+    expect(server.oidcRequests).toEqual([]);
+  });
+
+  test("says how to add an OIDC token to a GitLab CI job", () => {
+    expect(() => resolveUploadCredential("https://ovr.example.com", { GITLAB_CI: "true" })).toThrow(
+      "id_tokens: { OVR_ID_TOKEN: { aud: <your OVR URL> } }",
+    );
   });
 
   test("explains when OVR doesn't trust the job", async () => {
