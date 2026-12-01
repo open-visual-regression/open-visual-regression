@@ -46,7 +46,7 @@ export const diffPixels = (baseline: RgbaImage, current: RgbaImage) => {
 };
 
 /** The part of a mask on a larger canvas that falls within an image's top left corner. */
-const cropMask = (
+export const cropMask = (
   mask: Uint8Array,
   canvasWidth: number,
   { width, height }: RgbaImage,

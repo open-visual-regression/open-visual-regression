@@ -1,8 +1,10 @@
 import { Piscina } from "piscina";
 // Keeps sharp's native library loaded if the compare worker thread restarts.
 import "sharp";
+import { z } from "zod";
 
 import { DEFAULT_DIFF_SETTINGS, type DiffHighlight } from "@ovr/api/contracts/settings";
+import { layoutPathFor } from "@ovr/diff-analysis/layout";
 
 import type { CompareImagesResult, CompareImagesTask } from "./compareImagesWorker";
 import { readImage } from "./imageCache";
@@ -13,6 +15,11 @@ const COMPARE_WORKER_URL = new URL(
   RUNNING_FROM_SOURCE ? "./compareImagesWorker.ts" : "./compareImagesWorker.js",
   import.meta.url,
 );
+
+const diffEngine = z
+  .enum(["elements", "image"])
+  .catch("elements")
+  .parse(process.env.OVR_DIFF_ENGINE);
 
 let comparisons: Piscina<CompareImagesTask, CompareImagesResult> | undefined;
 
@@ -35,6 +42,8 @@ type ImageComparison = {
   diffPercent: number;
   diffImage: Buffer | null;
   baselineDiffImage: Buffer | null;
+  /** Why outlining elements failed, when the screenshots were compared alone instead. */
+  elementDiffError?: string;
   cachedImages: number;
   timings: { read: number; compare: number };
 };
@@ -42,29 +51,61 @@ type ImageComparison = {
 const toBuffer = (image: Uint8Array | null) =>
   image ? Buffer.from(image.buffer, image.byteOffset, image.byteLength) : null;
 
+const isMissing = (err: unknown) =>
+  err instanceof Error && (err.name === "NoSuchKey" || err.name === "NotFound");
+
 export const compareImages = async (
   capturePath: string,
   baselinePath: string,
   {
     withDiffImage = false,
     diffHighlight = DEFAULT_DIFF_SETTINGS.highlight,
-  }: { withDiffImage?: boolean; diffHighlight?: DiffHighlight } = {},
+    identicalToBaseline = async () => [],
+  }: {
+    withDiffImage?: boolean;
+    diffHighlight?: DiffHighlight;
+    /** Other captures that look exactly like the baseline, newest first, whose layout can stand in for its own. */
+    identicalToBaseline?: () => Promise<string[]>;
+  } = {},
 ): Promise<ImageComparison> => {
   const readStart = performance.now();
-  const [capture, baseline] = await Promise.all([readImage(capturePath), readImage(baselinePath)]);
+  const readLayout = (imagePath: string) =>
+    readImage(layoutPathFor(imagePath)).then(
+      ({ image }) => image,
+      (err: unknown) => (isMissing(err) ? null : Promise.reject(err)),
+    );
+  const readFirstLayout = async (imagePaths: string[]): Promise<Buffer | null> => {
+    const [first, ...rest] = imagePaths;
+    return first === undefined ? null : ((await readLayout(first)) ?? readFirstLayout(rest));
+  };
+  const usesLayouts = withDiffImage && diffHighlight === "smart" && diffEngine === "elements";
+  const [capture, baseline, captureLayout, baselineLayout] = await Promise.all([
+    readImage(capturePath),
+    readImage(baselinePath),
+    usesLayouts ? readLayout(capturePath) : null,
+    usesLayouts
+      ? readLayout(baselinePath).then(
+          async (layout) => layout ?? readFirstLayout(await identicalToBaseline()),
+        )
+      : null,
+  ]);
   const compareStart = performance.now();
-  const { pixelDiffCount, diffPercent, diffImage, baselineDiffImage } = await getComparisons().run({
-    capture: capture.image,
-    baseline: baseline.image,
-    withDiffImage,
-    diffHighlight,
-  });
+  const { pixelDiffCount, diffPercent, diffImage, baselineDiffImage, elementDiffError } =
+    await getComparisons().run({
+      capture: capture.image,
+      baseline: baseline.image,
+      captureLayout,
+      baselineLayout,
+      withDiffImage,
+      diffHighlight,
+    });
 
   return {
     pixelDiffCount,
     diffPercent,
     diffImage: toBuffer(diffImage),
     baselineDiffImage: toBuffer(baselineDiffImage),
+    elementDiffError,
     cachedImages: Number(capture.cached) + Number(baseline.cached),
     timings: {
       read: Math.round(compareStart - readStart),

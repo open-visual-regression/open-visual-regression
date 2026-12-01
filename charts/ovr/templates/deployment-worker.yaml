@@ -89,6 +89,10 @@ spec:
             - name: OVR_IMAGE_CACHE_BYTES
               value: {{ . | quote }}
             {{- end }}
+            {{- with .Values.worker.diffEngine }}
+            - name: OVR_DIFF_ENGINE
+              value: {{ . | quote }}
+            {{- end }}
             {{- with .Values.worker.reaperStaleMinutes }}
             - name: OVR_REAPER_STALE_MINUTES
               value: {{ . | quote }}
