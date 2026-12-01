@@ -73,6 +73,28 @@ const resolveUploadProjectId = async (
   return project.id;
 };
 
+// Main-branch builds are approved automatically and become the baselines everything else is
+// compared against, so an upload token can only upload one when its credential vouched that the
+// job runs the main branch's own code. Otherwise a pull request's job could replace the
+// baselines with its own changes and skip review.
+const assertCanUploadToBranch = async (
+  uploader: Extract<Uploader, { kind: "uploadToken" }>,
+  projectId: string,
+  branch: string,
+) => {
+  const project = await dbClient.projects.findById(projectId);
+
+  if (!project || branch !== project.gitMainBranch) {
+    return;
+  }
+
+  if (uploader.ref !== `refs/heads/${project.gitMainBranch}`) {
+    throw new ORPCError("FORBIDDEN", {
+      message: `only a job running on ${project.gitMainBranch} itself can upload ${project.gitMainBranch}-branch builds, which become the baselines`,
+    });
+  }
+};
+
 // Whether the uploader can see this build: an API key only sees its own project's builds, and an
 // upload token sees any build in its organization.
 const canAccessBuild = async (uploader: Uploader, projectId: string): Promise<boolean> => {
@@ -104,6 +126,10 @@ export const createBuild = os.builds.createBuild
   .handler(async ({ input, context }) => {
     const { uploader } = context;
     const projectId = await resolveUploadProjectId(uploader, input.projectId);
+
+    if (uploader.kind === "uploadToken") {
+      await assertCanUploadToBranch(uploader, projectId, input.branch);
+    }
 
     const result = await createBuildService(
       {
