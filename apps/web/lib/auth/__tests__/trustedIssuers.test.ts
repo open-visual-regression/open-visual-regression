@@ -45,7 +45,9 @@ describe("getTrustedIssuers", () => {
   test("requires claims to be set", () => {
     setIssuers([{ issuer: GITHUB }]);
 
-    expect(() => getTrustedIssuers()).toThrow(/OVR_TRUSTED_ISSUERS .* at 0\.claims/);
+    expect(() => getTrustedIssuers()).toThrow(
+      "OVR_TRUSTED_ISSUERS must have claims the token has to match, such as repository_owner at 0.claims",
+    );
   });
 
   test("rejects settings it doesn't know, so a typo doesn't loosen a rule", () => {

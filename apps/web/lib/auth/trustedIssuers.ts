@@ -44,7 +44,9 @@ const issuerSchema = z
     // Claims the token must have, each with one value or a list of allowed values. Required,
     // because an issuer like GitHub's signs tokens for every repository on GitHub.
     claims: z
-      .record(z.string().min(1), claimValueSchema)
+      .record(z.string().min(1), claimValueSchema, {
+        error: "must have claims the token has to match, such as repository_owner",
+      })
       .refine((claims) => Object.keys(claims).length > 0, {
         error: "must have at least one claim, such as repository_owner",
       }),
