@@ -181,10 +181,13 @@ export const supersedeInFlightBuilds = async (build: SupersedingBuild): Promise<
 
 const RETRY_WINDOW_MS = 60 * 60 * 1000;
 
+// A retry has to come from the same uploader: the same user for API keys, and the same
+// credential for uploads with no user, so a build ID seen in a CI log can't be taken over.
 const isRetryOfPendingUpload = async (
   buildId: string,
   projectId: string,
   callerId: string | null,
+  uploaderFingerprint: string | null,
 ): Promise<boolean> => {
   const existing = await dbClient.builds.findById(buildId);
 
@@ -192,6 +195,7 @@ const isRetryOfPendingUpload = async (
     !existing ||
     existing.projectId !== projectId ||
     existing.createdBy !== callerId ||
+    existing.uploaderFingerprint !== uploaderFingerprint ||
     existing.processingStatus !== "queued" ||
     Date.now() - new Date(existing.createdAt).getTime() > RETRY_WINDOW_MS
   ) {
@@ -230,10 +234,12 @@ const resolveBaseBuildId = async (
 };
 
 // `callerId` is the user behind the upload, or null when there isn't one, such as an API key
-// whose creator has been deleted.
+// whose creator has been deleted. `uploaderFingerprint` identifies the credential of an upload
+// with no user, such as an upload token.
 export const createBuild = async (
   input: CreateBuildInput,
   callerId: string | null,
+  uploaderFingerprint: string | null = null,
 ): Promise<Result<string, "PROJECT_NOT_FOUND" | "BUILD_ID_CONFLICT">> => {
   const project = await dbClient.projects.findById(input.projectId);
 
@@ -260,6 +266,7 @@ export const createBuild = async (
       buildType: input.buildType ?? "storybook",
       artifactPath: getArtifactPath(input.projectId, buildId),
       createdBy: callerId,
+      uploaderFingerprint,
     });
     if (created) {
       await dbClient.projects.incrementTotalBuildsCount(input.projectId, tx);
@@ -268,7 +275,7 @@ export const createBuild = async (
   });
 
   if (!build) {
-    return (await isRetryOfPendingUpload(buildId, input.projectId, callerId))
+    return (await isRetryOfPendingUpload(buildId, input.projectId, callerId, uploaderFingerprint))
       ? { status: "ok", data: buildId }
       : { status: "error", error: "BUILD_ID_CONFLICT" };
   }

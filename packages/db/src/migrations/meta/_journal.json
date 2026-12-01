@@ -505,6 +505,13 @@
       "when": 1796151851320,
       "tag": "0071_build_creator_set_null",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1796152610464,
+      "tag": "0072_build_uploader_fingerprint",
+      "breakpoints": true
     }
   ]
 }

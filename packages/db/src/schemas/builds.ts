@@ -125,6 +125,9 @@ export const builds = pgTable(
     // user is deleted, and for uploads that aren't tied to a user. Use `author` to show who a
     // build belongs to.
     createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+    // Identifies the credential that uploaded a build with no user behind it, such as an upload
+    // token, so only that credential can retry the upload. Never shown.
+    uploaderFingerprint: text("uploader_fingerprint"),
     canceledBy: text("canceled_by").references(() => user.id, { onDelete: "set null" }),
   },
   (table) => [
