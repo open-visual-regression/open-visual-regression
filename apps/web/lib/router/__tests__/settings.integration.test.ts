@@ -1,3 +1,4 @@
+import { revalidateTag } from "next/cache";
 import { vi } from "vitest";
 
 import {
@@ -12,6 +13,7 @@ import { serverClient } from "@/lib/router";
 import { test, describe, expect } from "@/lib/testing/fixtures";
 
 vi.mock("next/headers");
+vi.mock("next/cache", () => ({ revalidateTag: vi.fn() }));
 
 describe("settings", () => {
   test("should return UNAUTHORIZED for the diff settings when no session cookie is provided", async () => {
@@ -96,6 +98,7 @@ describe("settings", () => {
 
       expect(updateError).toBeNull();
       expect(result?.banner).toEqual(banner);
+      expect(revalidateTag).toHaveBeenCalledWith("announcement-banner", { expire: 0 });
     });
 
     test("should return BAD_REQUEST when switching the banner on without a message", async ({
@@ -125,6 +128,7 @@ describe("settings", () => {
       });
       expect(error?.code).toBe("BAD_REQUEST");
       expect(error?.message).toBe("links in the message must start with http:// or https://");
+      expect(revalidateTag).not.toHaveBeenCalled();
     });
 
     test("should return the banner switched off when the stored value is invalid", async ({
