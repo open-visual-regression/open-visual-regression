@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import { headers } from "next/headers";
 import { v7 as uuidv7 } from "uuid";
 import { vi } from "vitest";
@@ -5,11 +6,13 @@ import { vi } from "vitest";
 import type { AddProjectInputSchema } from "@ovr/api/contracts/projects";
 import { dbClient } from "@ovr/db/client";
 import { db } from "@ovr/db/db";
-import { organization, projects } from "@ovr/db/schema";
+import { organization, projects, user } from "@ovr/db/schema";
 import { QueueUnavailableError } from "@ovr/queue";
 import { enqueueExtract } from "@ovr/queue/producer";
 import { storage } from "@ovr/storage";
 
+import { auth } from "@/lib/auth/auth";
+import { API_KEY_PREFIX } from "@/lib/auth/tokens";
 import { serverClient } from "@/lib/router";
 import { test, describe, expect } from "@/lib/testing/fixtures";
 import { asBearer } from "@/lib/testing/headers";
@@ -144,6 +147,45 @@ describe("builds", () => {
       expect(await dbClient.builds.findById(result!.buildId)).toMatchObject({
         pullRequestNumber: 42,
       });
+    });
+  });
+
+  describe("createBuild with a key whose creator was deleted", () => {
+    const createOrphanedKey = async (projectId: string) => {
+      const [creator] = await db
+        .insert(user)
+        .values({ id: uuidv7(), name: "Departed Admin", email: `${uuidv7()}@example.com` })
+        .returning();
+      const { key } = await auth.api.createApiKey({
+        body: { name: "ci", prefix: API_KEY_PREFIX, userId: creator!.id, metadata: { projectId } },
+      });
+      await db.delete(user).where(eq(user.id, creator!.id));
+      return key;
+    };
+
+    test("still uploads, and the build has no creator", async ({ admin: _ }) => {
+      const [, added] = await serverClient.projects.add(TEST_PROJECT);
+      setApiKeyHeader(await createOrphanedKey(added!.projectId));
+
+      const [error, result] = await serverClient.builds.createBuild({
+        branch: "main",
+        commitSha: "a".repeat(40),
+      });
+
+      expect(error).toBeNull();
+      expect(await dbClient.builds.findById(result!.buildId)).toMatchObject({ createdBy: null });
+    });
+
+    test("still lets the client retry a pending upload", async ({ admin: _ }) => {
+      const [, added] = await serverClient.projects.add(TEST_PROJECT);
+      setApiKeyHeader(await createOrphanedKey(added!.projectId));
+      const input = { buildId: uuidv7(), branch: "main", commitSha: "a".repeat(40) };
+
+      await serverClient.builds.createBuild(input);
+      const [error, retried] = await serverClient.builds.createBuild(input);
+
+      expect(error).toBeNull();
+      expect(retried?.buildId).toBe(input.buildId);
     });
   });
 

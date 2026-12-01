@@ -107,7 +107,8 @@ export const findComparisonBaseline = async (
   return baselines.get(toBaselineKey(key)) ?? { snapshotId: null, source: "latest" };
 };
 
-export const promoteBaseline = async (diffId: string, approverId: string): Promise<void> => {
+// `approverId` is null for main-branch builds that no user uploaded.
+export const promoteBaseline = async (diffId: string, approverId: string | null): Promise<void> => {
   const diff = await dbClient.diffs.findById(diffId);
   if (!diff) {
     throw new Error(`Diff not found: ${diffId}`);

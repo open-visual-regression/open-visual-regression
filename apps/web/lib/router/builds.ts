@@ -43,6 +43,10 @@ const UPLOAD_URL_TTL_SECONDS = 3600;
 export const createBuild = os.builds.createBuild
   .use(apiKeyMiddleware)
   .handler(async ({ input, context }) => {
+    // A project key outlives the user who created it. Once they're deleted, its builds have no
+    // creator rather than failing on a user that no longer exists.
+    const keyOwner = await dbClient.users.findById(context.apiKey.referenceId);
+
     const result = await createBuildService(
       {
         buildId: input.buildId,
@@ -54,7 +58,7 @@ export const createBuild = os.builds.createBuild
         name: input.name,
         author: input.author,
       },
-      context.apiKey.referenceId,
+      keyOwner?.id ?? null,
     );
 
     if (result.status === "error") {
