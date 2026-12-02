@@ -121,9 +121,6 @@ export const builds = pgTable(
       .default(sql`now()`)
       .$onUpdate(() => sql`now()`)
       .notNull(),
-    // Deprecated: the user whose API key uploaded the build, or who rebuilt it. Null once that
-    // user is deleted, and for uploads that aren't tied to a user. Use `author` to show who a
-    // build belongs to.
     createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
     canceledBy: text("canceled_by").references(() => user.id, { onDelete: "set null" }),
   },
@@ -411,8 +408,6 @@ export const baselines = pgTable(
     approvedAt: utcTimestamp("approved_at")
       .default(sql`now()`)
       .notNull(),
-    // Null once the approver is deleted, and for main-branch builds approved automatically
-    // without a user behind the upload.
     approvedBy: text("approved_by").references(() => user.id, { onDelete: "set null" }),
   },
   (table) => [
