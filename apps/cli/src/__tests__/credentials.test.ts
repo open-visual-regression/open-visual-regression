@@ -29,7 +29,9 @@ const startServer = async (exchange: Exchange) => {
     }
 
     let raw = "";
-    for await (const chunk of request) raw += chunk;
+    for await (const chunk of request) {
+      raw += chunk;
+    }
     const { json } = JSON.parse(raw) as { json: { token: string } };
     exchanged.push(json.token);
     const { status, body } = exchange(json.token);
