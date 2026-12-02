@@ -1,6 +1,7 @@
 "use server";
 
 import { ORPCError } from "@orpc/server";
+import { revalidateTag } from "next/cache";
 
 import { storedAnnouncementBannerSchema } from "@ovr/api/contracts/settings";
 import {
@@ -9,6 +10,7 @@ import {
 } from "@ovr/builds/diffSettings";
 import { dbClient } from "@ovr/db/client";
 
+import { ANNOUNCEMENT_BANNER_CACHE_TAG } from "../announcements/banner";
 import { hasDisallowedLinks } from "../announcements/links";
 import { adminMiddleware, authenticatedMiddleware } from "./middleware";
 import { os } from "./os";
@@ -48,5 +50,8 @@ export const updateAnnouncementBanner = os.settings.updateAnnouncementBanner
       value: input,
       updatedBy: context.user.id,
     });
+
+    // Expire straight away, so the next page load shows the new banner instead of the old one.
+    revalidateTag(ANNOUNCEMENT_BANNER_CACHE_TAG, { expire: 0 });
   })
   .actionable();
