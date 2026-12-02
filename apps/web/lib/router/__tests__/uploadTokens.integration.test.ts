@@ -33,7 +33,9 @@ const uploadToken = async (overrides: { uploader?: string; organizationId?: stri
   return token;
 };
 
-const BUILD = { branch: "main", commitSha: "a".repeat(40) };
+// A feature branch, since these tokens name no git ref and so can't upload main-branch builds.
+// trustedIssuers.integration.test.ts covers main-branch uploads.
+const BUILD = { branch: "feature/cards", commitSha: "a".repeat(40) };
 
 describe("upload tokens", () => {
   describe("createBuild", () => {
