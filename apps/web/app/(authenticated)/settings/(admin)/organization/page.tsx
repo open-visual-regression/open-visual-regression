@@ -6,6 +6,7 @@ import { serverClient } from "@/lib/router";
 import { verifyRole } from "@/lib/utils/authorization";
 import { serverError } from "@/lib/utils/errors";
 
+import { AnnouncementBannerSection } from "./_components/announcement-banner-section/AnnouncementBannerSection";
 import { UpdateOrganizationForm } from "./_components/update-organization-form/UpdateOrganizationForm";
 
 export default async function SettingsOrganizationPage() {
@@ -19,10 +20,17 @@ export default async function SettingsOrganizationPage() {
     notFound();
   }
 
-  const [orgError, orgResult] = await serverClient.organizations.getOne();
+  const [[orgError, orgResult], [bannerError, bannerResult]] = await Promise.all([
+    serverClient.organizations.getOne(),
+    serverClient.settings.getAnnouncementBanner(),
+  ]);
 
   if (orgError) {
     serverError(orgError);
+  }
+
+  if (bannerError) {
+    serverError(bannerError);
   }
 
   return (
@@ -31,6 +39,7 @@ export default async function SettingsOrganizationPage() {
         organization
       </Typography>
       <UpdateOrganizationForm organization={orgResult.organization} />
+      <AnnouncementBannerSection banner={bannerResult.banner} />
     </div>
   );
 }
