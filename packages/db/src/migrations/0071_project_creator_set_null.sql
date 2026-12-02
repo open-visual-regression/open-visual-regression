@@ -1,4 +1,3 @@
--- Replaces ON DELETE cascade with set null, so deleting a user no longer deletes their projects and every build in them.
 -- squawk-ignore ban-drop-constraint
 ALTER TABLE "projects" DROP CONSTRAINT "projects_creator_id_user_id_fk";
 --> statement-breakpoint
