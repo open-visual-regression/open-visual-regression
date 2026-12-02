@@ -1,5 +1,5 @@
 {
-  "id": "880f98cd-1fd9-4168-8182-c9009251aa84",
+  "id": "8c01589c-d9da-4112-b280-4b8aad4bca0c",
   "prevId": "cbfdca9d-ec8e-4258-8f52-47878351cc89",
   "version": "7",
   "dialect": "postgresql",
@@ -1262,7 +1262,7 @@
           "name": "approved_by",
           "type": "text",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         }
       },
       "indexes": {
@@ -1361,7 +1361,7 @@
           "tableTo": "user",
           "columnsFrom": ["approved_by"],
           "columnsTo": ["id"],
-          "onDelete": "set null",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
@@ -1579,7 +1579,7 @@
           "name": "created_by",
           "type": "text",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
         "canceled_by": {
           "name": "canceled_by",
@@ -1736,7 +1736,7 @@
           "tableTo": "user",
           "columnsFrom": ["created_by"],
           "columnsTo": ["id"],
-          "onDelete": "set null",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         },
         "builds_canceled_by_user_id_fk": {
@@ -3124,7 +3124,7 @@
           "name": "creator_id",
           "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "retention_days": {
           "name": "retention_days",
@@ -3202,7 +3202,7 @@
           "tableTo": "user",
           "columnsFrom": ["creator_id"],
           "columnsTo": ["id"],
-          "onDelete": "cascade",
+          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },
