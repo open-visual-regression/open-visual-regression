@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { userEvent, within } from "storybook/test";
 
 import { DEFAULT_ANNOUNCEMENT_BANNER } from "@ovr/api/contracts/settings";
 
@@ -30,4 +31,14 @@ export const Default: Story = {
 
 export const Empty: Story = {
   args: { banner: DEFAULT_ANNOUNCEMENT_BANNER },
+};
+
+export const MissingMessageError: Story = {
+  args: { banner: { enabled: true, message: "" } },
+  parameters: { ovr: { viewports: ["desktop"] } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: /save changes/i }));
+    await canvas.findByText(/you must enter a message to show the banner/i);
+  },
 };
