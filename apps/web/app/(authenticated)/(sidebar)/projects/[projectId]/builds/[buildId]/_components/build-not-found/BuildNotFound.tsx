@@ -16,8 +16,6 @@ const DESCRIPTIONS: Record<BuildNotFoundProps["resource"], string> = {
   snapshot: "its build may have been deleted after the project's retention period.",
 };
 
-// We don't keep a record of purged builds, so a deleted build can't be told apart from an
-// id that never existed. The copy covers both and points at the only way to get a new one.
 export const BuildNotFound = ({ resource }: BuildNotFoundProps) => {
   const { projectId } = useParams<{ projectId: string }>();
 
