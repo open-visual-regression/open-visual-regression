@@ -13,6 +13,7 @@ import {
   type CaptureStrategy,
   type RenderFailure,
 } from "@ovr/capture-browser/captureStrategies";
+import { collectLayout } from "@ovr/capture-browser/layout";
 import {
   blockExternalRequests,
   bootTargetPage,
@@ -34,6 +35,7 @@ import { db } from "@ovr/db/db";
 import type { BuildDbSchema } from "@ovr/db/repository/builds";
 import type { SnapshotDbSchema } from "@ovr/db/repository/snapshots";
 import type { BuildProcessingStatus } from "@ovr/db/schema";
+import { encodeLayout, layoutPathFor, type Layout } from "@ovr/diff-analysis/layout";
 import { createLogger } from "@ovr/logger";
 import { enqueueDiff, enqueueFinalize } from "@ovr/queue/producer";
 import {
@@ -45,8 +47,10 @@ import { storage } from "@ovr/storage";
 
 import {
   CAPTURE_JOB_TIMEOUT_MS,
+  LAYOUT_TIMEOUT_MS,
   requestTimeoutMs,
   SNAPSHOT_CAPTURE_TIMEOUT_MS,
+  TimeoutError,
   withTimeout,
 } from "./lib/captureTimeouts";
 import { cacheImage } from "./lib/imageCache";
@@ -264,6 +268,7 @@ type CapturedSnapshot = {
   browser: string;
   imagePath: string;
   screenshot: Buffer;
+  layout: Layout | null;
   logs: CaptureLog[];
   renderError: RenderFailure | null;
   hasUncaughtPageError: boolean;
@@ -374,6 +379,15 @@ const captureSnapshotOnPage = async (
       takeStableScreenshot(page, fullPage, snapshot.screenshotStability),
     );
 
+    const layout = await withDeadline(
+      collectLayout(page, { fullPage }),
+      LAYOUT_TIMEOUT_MS,
+      () => new TimeoutError(`recording the page layout took over ${LAYOUT_TIMEOUT_MS}ms`),
+    ).catch((err: unknown) => {
+      logger.warn({ ...context, err }, "failed to record the page layout");
+      return null;
+    });
+
     if (!stable) {
       pageLogState.logs.push({
         level: "warning",
@@ -404,6 +418,7 @@ const captureSnapshotOnPage = async (
       browser: snapshot.browser,
       imagePath,
       screenshot,
+      layout,
       logs: [...pageLogState.logs],
       renderError,
       hasUncaughtPageError: pageLogState.hasPageError,
@@ -454,10 +469,17 @@ const persistCapturedSnapshot = async (
   const { snapshotId, imagePath, renderError, hasUncaughtPageError, context, startedAt } = captured;
 
   try {
+    const layout = captured.layout ? encodeLayout(captured.layout) : null;
     const [, uploadMs] = await runPhase("upload", () =>
-      storage.uploadFile(imagePath, captured.screenshot, "image/png"),
+      Promise.all([
+        storage.uploadFile(imagePath, captured.screenshot, "image/png"),
+        layout && storage.uploadFile(layoutPathFor(imagePath), layout, "application/gzip"),
+      ]),
     );
     await cacheImage(imagePath, captured.screenshot);
+    if (layout) {
+      await cacheImage(layoutPathFor(imagePath), layout);
+    }
 
     const stored = await db.transaction(async (tx) => {
       if (captured.logs.length > 0) {

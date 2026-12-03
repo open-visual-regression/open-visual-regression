@@ -739,6 +739,9 @@ importers:
 
   packages/capture-browser:
     dependencies:
+      '@ovr/diff-analysis':
+        specifier: workspace:*
+        version: link:../diff-analysis
       '@ovr/storage':
         specifier: workspace:*
         version: link:../storage
