@@ -2,6 +2,7 @@
   "extends": "@ovr/typescript-config/nextjs.json",
   "compilerOptions": {
     "strictNullChecks": true,
+    "lib": ["es2022", "ES2024.Promise", "DOM", "DOM.Iterable"],
     "declaration": false,
     "declarationMap": false,
     "paths": {

@@ -1,0 +1,250 @@
+suite: custom labels
+templates:
+  - templates/deployment-web.yaml
+  - templates/deployment-worker.yaml
+  - templates/job-migrate.yaml
+  - templates/tests/test-web-ready.yaml
+  - templates/service.yaml
+  - templates/configmap.yaml
+release:
+  name: ovr-app
+set:
+  existingSecret: ovr-secrets
+tests:
+  - it: adds nothing to pods when no labels are set
+    templates:
+      - templates/deployment-web.yaml
+      - templates/deployment-worker.yaml
+      - templates/job-migrate.yaml
+    asserts:
+      - equal:
+          path: spec.template.metadata.labels
+          value:
+            app.kubernetes.io/name: ovr
+            app.kubernetes.io/instance: ovr-app
+            app.kubernetes.io/component: web
+        template: templates/deployment-web.yaml
+      - equal:
+          path: spec.template.metadata.labels
+          value:
+            app.kubernetes.io/name: ovr
+            app.kubernetes.io/instance: ovr-app
+            app.kubernetes.io/component: worker
+        template: templates/deployment-worker.yaml
+      - equal:
+          path: spec.template.metadata.labels
+          value:
+            app.kubernetes.io/name: ovr
+            app.kubernetes.io/instance: ovr-app
+            app.kubernetes.io/component: migrate
+        template: templates/job-migrate.yaml
+
+  - it: adds nothing to resource metadata when no labels are set
+    templates:
+      - templates/configmap.yaml
+    asserts:
+      - equal:
+          path: metadata.labels
+          value:
+            app.kubernetes.io/name: ovr
+            app.kubernetes.io/instance: ovr-app
+            app.kubernetes.io/managed-by: Helm
+            app.kubernetes.io/part-of: ovr
+            app.kubernetes.io/version: main
+            helm.sh/chart: ovr-0.0.0-dev
+
+  - it: puts top-level podLabels on every pod
+    set:
+      podLabels:
+        team: platform
+        cost-center: "1234"
+    asserts:
+      - isSubset:
+          path: spec.template.metadata.labels
+          content:
+            team: platform
+            cost-center: "1234"
+        template: templates/deployment-web.yaml
+      - isSubset:
+          path: spec.template.metadata.labels
+          content:
+            team: platform
+            cost-center: "1234"
+        template: templates/deployment-worker.yaml
+      - isSubset:
+          path: spec.template.metadata.labels
+          content:
+            team: platform
+            cost-center: "1234"
+        template: templates/job-migrate.yaml
+      - isSubset:
+          path: metadata.labels
+          content:
+            team: platform
+            cost-center: "1234"
+            app.kubernetes.io/component: test
+        template: templates/tests/test-web-ready.yaml
+
+  - it: keeps podLabels off resource metadata
+    templates:
+      - templates/deployment-web.yaml
+      - templates/service.yaml
+    set:
+      podLabels:
+        team: platform
+    asserts:
+      - notExists:
+          path: metadata.labels.team
+
+  - it: lets a component's podLabels win over the top-level ones
+    set:
+      podLabels:
+        team: platform
+        cost-center: "1234"
+      worker:
+        podLabels:
+          cost-center: "5678"
+      migrate:
+        podLabels:
+          team: data
+    asserts:
+      - isSubset:
+          path: spec.template.metadata.labels
+          content:
+            team: platform
+            cost-center: "1234"
+        template: templates/deployment-web.yaml
+      - isSubset:
+          path: spec.template.metadata.labels
+          content:
+            team: platform
+            cost-center: "5678"
+        template: templates/deployment-worker.yaml
+      - isSubset:
+          path: spec.template.metadata.labels
+          content:
+            team: data
+            cost-center: "1234"
+        template: templates/job-migrate.yaml
+
+  - it: keeps one component's podLabels off the others
+    templates:
+      - templates/deployment-worker.yaml
+      - templates/job-migrate.yaml
+    set:
+      web:
+        podLabels:
+          only-web: "true"
+    asserts:
+      - notExists:
+          path: spec.template.metadata.labels.only-web
+
+  - it: never lets a user label override a selector label
+    set:
+      podLabels:
+        app.kubernetes.io/name: custom
+        app.kubernetes.io/component: custom
+      web:
+        podLabels:
+          app.kubernetes.io/instance: custom
+    asserts:
+      - equal:
+          path: spec.template.metadata.labels
+          value:
+            app.kubernetes.io/name: ovr
+            app.kubernetes.io/instance: ovr-app
+            app.kubernetes.io/component: web
+        template: templates/deployment-web.yaml
+      - equal:
+          path: spec.template.metadata.labels
+          value:
+            app.kubernetes.io/name: ovr
+            app.kubernetes.io/instance: ovr-app
+            app.kubernetes.io/component: worker
+        template: templates/deployment-worker.yaml
+      - equal:
+          path: spec.template.metadata.labels
+          value:
+            app.kubernetes.io/name: ovr
+            app.kubernetes.io/instance: ovr-app
+            app.kubernetes.io/component: migrate
+        template: templates/job-migrate.yaml
+      - isSubset:
+          path: metadata.labels
+          content:
+            app.kubernetes.io/name: ovr
+            app.kubernetes.io/component: test
+        template: templates/tests/test-web-ready.yaml
+
+  - it: leaves selectors unchanged when labels are set
+    templates:
+      - templates/deployment-web.yaml
+      - templates/deployment-worker.yaml
+      - templates/service.yaml
+    set:
+      commonLabels:
+        team: platform
+        app.kubernetes.io/component: custom
+      podLabels:
+        team: platform
+        app.kubernetes.io/component: custom
+      web:
+        podLabels:
+          app.kubernetes.io/instance: custom
+      worker:
+        podLabels:
+          app.kubernetes.io/instance: custom
+    asserts:
+      - equal:
+          path: spec.selector.matchLabels
+          value:
+            app.kubernetes.io/name: ovr
+            app.kubernetes.io/instance: ovr-app
+            app.kubernetes.io/component: web
+        template: templates/deployment-web.yaml
+      - equal:
+          path: spec.selector.matchLabels
+          value:
+            app.kubernetes.io/name: ovr
+            app.kubernetes.io/instance: ovr-app
+            app.kubernetes.io/component: worker
+        template: templates/deployment-worker.yaml
+      - equal:
+          path: spec.selector
+          value:
+            app.kubernetes.io/name: ovr
+            app.kubernetes.io/instance: ovr-app
+            app.kubernetes.io/component: web
+        template: templates/service.yaml
+
+  - it: puts commonLabels on resource metadata but not on pods
+    templates:
+      - templates/deployment-web.yaml
+      - templates/deployment-worker.yaml
+      - templates/job-migrate.yaml
+    set:
+      commonLabels:
+        owner: platform
+    asserts:
+      - equal:
+          path: metadata.labels.owner
+          value: platform
+      - notExists:
+          path: spec.template.metadata.labels.owner
+
+  - it: never lets commonLabels override a chart label
+    templates:
+      - templates/deployment-web.yaml
+      - templates/service.yaml
+    set:
+      commonLabels:
+        app.kubernetes.io/component: custom
+        app.kubernetes.io/part-of: custom
+        helm.sh/chart: custom
+    asserts:
+      - isSubset:
+          path: metadata.labels
+          content:
+            app.kubernetes.io/component: web
+            app.kubernetes.io/part-of: ovr
+            helm.sh/chart: ovr-0.0.0-dev

@@ -7,12 +7,16 @@ export class OrganizationSettingsPage {
     await this.page.goto("/settings/organization");
   }
 
+  private organizationForm(): Locator {
+    return this.page.getByRole("form", { name: "organization", exact: true });
+  }
+
   nameField(): Locator {
-    return this.page.getByLabel("name", { exact: true });
+    return this.organizationForm().getByLabel("name", { exact: true });
   }
 
   saveButton(): Locator {
-    return this.page.getByRole("button", { name: /save changes/i });
+    return this.organizationForm().getByRole("button", { name: /save changes/i });
   }
 
   successToast(): Locator {

@@ -25,9 +25,7 @@ export const projects = pgTable(
     organizationId: text("organization_id")
       .references(() => organization.id, { onDelete: "cascade" })
       .notNull(),
-    creatorId: text("creator_id")
-      .references(() => user.id, { onDelete: "cascade" })
-      .notNull(),
+    creatorId: text("creator_id").references(() => user.id, { onDelete: "set null" }),
     retentionDays: integer("retention_days").notNull().default(90),
     totalBuildsCount: integer("total_builds_count").notNull().default(0),
     flakyScannedAt: utcTimestamp("flaky_scanned_at"),
@@ -48,7 +46,7 @@ export const projectsRelations = relations(projects, ({ one }) => ({
   }),
 }));
 
-export type SettingKey = "flaky_detection" | "diff_images";
+export type SettingKey = "flaky_detection" | "diff_images" | "announcement_banner";
 
 export const settings = pgTable("settings", {
   key: text().$type<SettingKey>().primaryKey(),

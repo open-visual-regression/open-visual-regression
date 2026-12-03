@@ -204,6 +204,30 @@ node drains outright.
 chart does not inject a `labelSelector`, so include one matching the
 component. `priorityClassName` is available on both components.
 
+## Labels
+
+| Value | Default | Applies to |
+| --- | --- | --- |
+| `podLabels` | `{}` | Every pod: web, worker, the migrate Job and the `helm test` pod |
+| `web.podLabels`, `worker.podLabels`, `migrate.podLabels` | `{}` | That component's pods, merged over `podLabels` and winning on a shared key |
+| `commonLabels` | `{}` | The metadata of every resource the chart renders. Not pods |
+
+```yaml
+podLabels:
+  team: platform
+  cost-center: "1234"
+worker:
+  podLabels:
+    cost-center: "5678"   # worker pods get 5678, everything else 1234
+```
+
+Values must be strings. User labels are only ever added to pod templates and
+resource metadata, never to `spec.selector` or a Service selector, which
+Kubernetes won't let you change on an existing Deployment. A user label with
+the same key as one of the chart's own labels (`app.kubernetes.io/name`,
+`app.kubernetes.io/instance`, `app.kubernetes.io/component`, ...) is dropped,
+so it can't break selection.
+
 ## Network policies
 
 `networkPolicy.enabled` writes a policy per component. The worker gets

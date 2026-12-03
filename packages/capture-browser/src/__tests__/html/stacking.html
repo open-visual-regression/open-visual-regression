@@ -1,0 +1,73 @@
+<!doctype html>
+<html>
+  <head>
+    <style>
+      body {
+        margin: 0;
+      }
+      .scene {
+        position: relative;
+        height: 80px;
+      }
+      .square {
+        width: 50px;
+        height: 50px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="scene">
+      <div style="position: relative">
+        <div
+          aria-label="raised inside a plain positioned wrapper"
+          class="square"
+          style="position: relative; z-index: 10; background: red"
+        ></div>
+      </div>
+      <div
+        aria-label="lower later sibling"
+        class="square"
+        style="position: relative; z-index: 1; top: -25px; background: blue"
+      ></div>
+    </div>
+    <div class="scene">
+      <div
+        aria-label="positioned wrapper"
+        class="square"
+        style="position: relative; background: yellow"
+      >
+        <div
+          aria-label="sunk below the page"
+          class="square"
+          style="position: absolute; z-index: -1; left: 25px; top: 25px; background: purple"
+        ></div>
+      </div>
+    </div>
+    <div class="scene">
+      <div style="opacity: 0.99">
+        <div
+          aria-label="raised inside a faded group"
+          class="square"
+          style="position: relative; z-index: 10; background: orange"
+        ></div>
+      </div>
+      <div
+        aria-label="positioned after the faded group"
+        class="square"
+        style="position: relative; top: -25px; left: 25px; background: teal"
+      ></div>
+    </div>
+    <div class="scene" style="display: flex">
+      <div
+        aria-label="raised flex item"
+        class="square"
+        style="z-index: 1; background: pink; margin-right: -25px"
+      ></div>
+      <div
+        aria-label="positioned flex item"
+        class="square"
+        style="position: relative; background: gray"
+      ></div>
+    </div>
+  </body>
+</html>

@@ -72,6 +72,8 @@ export const SnapshotGrid = <T,>({
     estimateSize: () => chunkHeight,
     scrollMargin: listRef.current?.offsetTop ?? 0,
     overscan: OVERSCAN_CHUNKS,
+    // measureChunk runs in React's commit phase; a sync flush from there trips React's flushSync warning.
+    useFlushSync: false,
   });
 
   const measureChunk = (node: HTMLDivElement | null) => {
