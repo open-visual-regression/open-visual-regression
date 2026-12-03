@@ -187,7 +187,7 @@
             "required": ["issuer", "claims"],
             "properties": {
               "issuer": { "type": "string", "minLength": 1 },
-              "provider": { "type": "string", "enum": ["github", "gitlab", "generic"] },
+              "provider": { "type": "string", "enum": ["github", "generic"] },
               "audience": { "type": "string" },
               "jwksUrl": { "type": "string" },
               "algorithms": { "type": "array", "items": { "type": "string" } },

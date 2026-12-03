@@ -18,11 +18,11 @@ tests:
           provider: github
           claims:
             repository_owner: acme
-        - issuer: https://gitlab.com
-          provider: gitlab
+        - issuer: https://ci.example.com
           claims:
-            namespace_path: [acme, acme-labs]
+            team: [web, design]
+          refClaim: branch_ref
     asserts:
       - equal:
           path: data.OVR_TRUSTED_ISSUERS
-          value: '[{"claims":{"repository_owner":"acme"},"issuer":"https://token.actions.githubusercontent.com","provider":"github"},{"claims":{"namespace_path":["acme","acme-labs"]},"issuer":"https://gitlab.com","provider":"gitlab"}]'
+          value: '[{"claims":{"repository_owner":"acme"},"issuer":"https://token.actions.githubusercontent.com","provider":"github"},{"claims":{"team":["web","design"]},"issuer":"https://ci.example.com","refClaim":"branch_ref"}]'

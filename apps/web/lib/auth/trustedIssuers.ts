@@ -11,7 +11,7 @@ import {
 import { z } from "zod";
 
 // Trusted issuers let something that holds an OIDC token from an issuer OVR trusts, like a
-// GitHub Actions or GitLab CI job, exchange it for an upload token instead of storing an API
+// GitHub Actions job, exchange it for an upload token instead of storing an API
 // key. They're configured with OVR_TRUSTED_ISSUERS, a JSON array of issuers.
 
 export const TRUSTED_ISSUERS_ENV_VAR = "OVR_TRUSTED_ISSUERS";
@@ -33,9 +33,8 @@ const claimValueSchema = z.union([z.string().min(1), z.array(z.string().min(1)).
 const issuerSchema = z
   .object({
     issuer: z.url({ error: "must be a URL" }),
-    // How to read the token's git ref and run: `github` and `gitlab` know their claims. For any
-    // other issuer, `refClaim` names a claim holding `refs/heads/<branch>`.
-    provider: z.enum(["github", "gitlab", "generic"]).default("generic"),
+    // How to read the token's git ref and run: `github` knows its claims. For any other issuer, `refClaim` names a claim holding `refs/heads/<branch>`.
+    provider: z.enum(["github", "generic"]).default("generic"),
     // Defaults to BASE_URL.
     audience: z.string().min(1).optional(),
     // Defaults to the one the issuer's OIDC discovery document lists.
@@ -212,8 +211,6 @@ const readRef = (config: TrustedIssuer, payload: JWTPayload): string | undefined
       return ref?.startsWith("refs/heads/") && GITHUB_BRANCH_EVENTS.has(String(payload.event_name))
         ? ref
         : undefined;
-    case "gitlab":
-      return ref && payload.ref_type === "branch" ? `refs/heads/${ref}` : undefined;
     case "generic": {
       const value = config.refClaim ? claimAsString(payload[config.refClaim]) : undefined;
       return value?.startsWith("refs/heads/") ? value : undefined;
@@ -227,9 +224,7 @@ const readUploader = (config: TrustedIssuer, payload: JWTPayload): string => {
   const run =
     config.provider === "github"
       ? `${claimAsString(payload.run_id)}.${claimAsString(payload.run_attempt)}`
-      : config.provider === "gitlab"
-        ? claimAsString(payload.job_id)
-        : undefined;
+      : undefined;
 
   return [withoutTrailingSlash(config.issuer), payload.sub, run].filter(Boolean).join(" ");
 };
