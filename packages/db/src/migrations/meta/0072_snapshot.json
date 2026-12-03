@@ -1,5 +1,5 @@
 {
-  "id": "8180b30d-8563-4990-bfa5-8ff13ee59916",
+  "id": "3aee7181-093d-4123-9c0b-add6a977e5b7",
   "prevId": "8c01589c-d9da-4112-b280-4b8aad4bca0c",
   "version": "7",
   "dialect": "postgresql",
@@ -1262,7 +1262,7 @@
           "name": "approved_by",
           "type": "text",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         }
       },
       "indexes": {
@@ -1361,7 +1361,7 @@
           "tableTo": "user",
           "columnsFrom": ["approved_by"],
           "columnsTo": ["id"],
-          "onDelete": "set null",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
@@ -1579,7 +1579,7 @@
           "name": "created_by",
           "type": "text",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
         "canceled_by": {
           "name": "canceled_by",
@@ -1736,7 +1736,7 @@
           "tableTo": "user",
           "columnsFrom": ["created_by"],
           "columnsTo": ["id"],
-          "onDelete": "set null",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         },
         "builds_canceled_by_user_id_fk": {
@@ -1896,6 +1896,12 @@
         },
         "diff_image_path": {
           "name": "diff_image_path",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "baseline_diff_image_path": {
+          "name": "baseline_diff_image_path",
           "type": "text",
           "primaryKey": false,
           "notNull": false

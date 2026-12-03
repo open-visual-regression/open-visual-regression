@@ -1,6 +1,6 @@
 {
-  "id": "e31ff317-e071-40c7-94cb-4f308500f392",
-  "prevId": "8180b30d-8563-4990-bfa5-8ff13ee59916",
+  "id": "dab1ffab-24c5-4175-bc3a-174c4f912f2d",
+  "prevId": "3aee7181-093d-4123-9c0b-add6a977e5b7",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -1581,12 +1581,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "uploader_fingerprint": {
-          "name": "uploader_fingerprint",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "canceled_by": {
           "name": "canceled_by",
           "type": "text",
@@ -1902,6 +1896,12 @@
         },
         "diff_image_path": {
           "name": "diff_image_path",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "baseline_diff_image_path": {
+          "name": "baseline_diff_image_path",
           "type": "text",
           "primaryKey": false,
           "notNull": false

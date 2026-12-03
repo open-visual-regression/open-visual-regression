@@ -17,10 +17,10 @@ describe("mapBuildStatus", () => {
     );
   });
 
-  it("maps needs_review to failure", () => {
+  it("maps needs_review to pending", () => {
     expect(
       mapBuildStatus({ processingStatus: "success", reviewStatus: "needs_review" }).state,
-    ).toBe("failure");
+    ).toBe("pending");
   });
 
   it("maps approved/auto_approved/unchanged to success", () => {
