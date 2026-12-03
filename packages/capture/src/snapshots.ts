@@ -839,6 +839,7 @@ export const diffSnapshot = async (snapshotId: string, diffId: string): Promise<
     snapshot.imagePath,
     snapshot.imageHash,
     baselineSnapshot,
+    build.projectId,
   );
 
   const [diffImagePath, baselineDiffImagePath] =
@@ -918,6 +919,12 @@ export const diffSnapshot = async (snapshotId: string, diffId: string): Promise<
 };
 
 const MAX_VARIANT_CANDIDATES = 5;
+
+/**
+ * How many later captures that look exactly like a baseline to try for a
+ * layout, when the baseline was captured before OVR recorded layouts.
+ */
+const MAX_IDENTICAL_CAPTURES = 3;
 
 type VariantKey = Pick<
   SnapshotDbSchema,
@@ -1022,21 +1029,46 @@ const diffAgainstBaselineSnapshot = async (
   capturePath: string,
   captureHash: string | null,
   baselineSnapshot: SnapshotDbSchema | null | undefined,
+  projectId: string,
 ) => {
   if (!baselineSnapshot?.imagePath) {
     return null;
   }
+  const { imagePath, imageHash } = baselineSnapshot;
 
   if (captureHash !== null && captureHash === baselineSnapshot.imageHash) {
     return { pixelDiffCount: 0, diffPercent: 0, diffImage: null, baselineDiffImage: null };
   }
 
   const { highlight } = await getDiffSettings();
-  const { pixelDiffCount, diffPercent, diffImage, baselineDiffImage, cachedImages, timings } =
-    await compareImages(capturePath, baselineSnapshot.imagePath, {
-      withDiffImage: true,
-      diffHighlight: highlight,
-    });
+  const {
+    pixelDiffCount,
+    diffPercent,
+    diffImage,
+    baselineDiffImage,
+    cachedImages,
+    timings,
+    elementDiffError,
+  } = await compareImages(capturePath, imagePath, {
+    withDiffImage: true,
+    diffHighlight: highlight,
+    identicalToBaseline: async () =>
+      imageHash
+        ? (
+            await dbClient.snapshots.findIdenticalCaptures(
+              toVariantKey(baselineSnapshot, projectId),
+              { imageHash, imagePath },
+              MAX_IDENTICAL_CAPTURES,
+            )
+          ).flatMap((capture) => (capture.imagePath ? [capture.imagePath] : []))
+        : [],
+  });
+  if (elementDiffError) {
+    logger.warn(
+      { snapshotId, baselineSnapshotId: baselineSnapshot.id, err: elementDiffError },
+      "outlining changed elements failed, so the screenshots were compared alone",
+    );
+  }
   logger.info(
     { snapshotId, baselineSnapshotId: baselineSnapshot.id, pixelDiffCount, cachedImages, timings },
     "snapshot compared against baseline",

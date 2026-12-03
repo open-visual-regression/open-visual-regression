@@ -3,14 +3,20 @@ import sharp from "sharp";
 
 import type { DiffHighlight } from "@ovr/api/contracts/settings";
 import { alignedDiff } from "@ovr/diff-analysis/alignedDiff";
+import { elementDiff, type ElementDiff } from "@ovr/diff-analysis/elements/elementDiff";
+import { renderMarks } from "@ovr/diff-analysis/elements/render";
 import { padToCanvas, PIXELMATCH_THRESHOLD, type RgbaImage } from "@ovr/diff-analysis/image";
 import { diffInPlace } from "@ovr/diff-analysis/inPlace";
+import { decodeLayout } from "@ovr/diff-analysis/layout";
 import { paintDiff, renderDiff } from "@ovr/diff-analysis/renderDiff";
 import type { TwoSidedDiff } from "@ovr/diff-analysis/types";
 
 export type CompareImagesTask = {
   capture: Uint8Array;
   baseline: Uint8Array;
+  /** Gzipped layouts recorded with each screenshot, to outline the elements that changed in a smart diff. */
+  captureLayout?: Uint8Array | null;
+  baselineLayout?: Uint8Array | null;
   withDiffImage: boolean;
   diffHighlight: DiffHighlight;
 };
@@ -22,6 +28,8 @@ export type CompareImagesResult = {
   diffImage: Uint8Array | null;
   /** Overlay for the baseline, tinting what was removed or changed. */
   baselineDiffImage: Uint8Array | null;
+  /** Why outlining elements failed, when the screenshots were compared alone instead. */
+  elementDiffError?: string;
 };
 
 sharp.cache(false);
@@ -55,9 +63,33 @@ const countChangedPixels = (
     { threshold: PIXELMATCH_THRESHOLD },
   );
 
+/**
+ * Finds the elements that changed when both screenshots have a layout that
+ * fits them. A failure leaves the screenshots to be compared alone.
+ */
+const outlineElements = (
+  baselineImage: RgbaImage,
+  captureImage: RgbaImage,
+  baselineLayout: Uint8Array | null | undefined,
+  captureLayout: Uint8Array | null | undefined,
+): { elements: ElementDiff | null; error?: string } => {
+  const baseline = decodeLayout(baselineLayout ?? null);
+  const current = decodeLayout(captureLayout ?? null);
+  if (!baseline || !current) {
+    return { elements: null };
+  }
+  try {
+    return { elements: elementDiff(baselineImage, captureImage, baseline, current) };
+  } catch (error) {
+    return { elements: null, error: error instanceof Error ? error.message : String(error) };
+  }
+};
+
 const compareImages = async ({
   capture,
   baseline,
+  captureLayout,
+  baselineLayout,
   withDiffImage,
   diffHighlight,
 }: CompareImagesTask): Promise<CompareImagesResult> => {
@@ -80,6 +112,23 @@ const compareImages = async ({
     };
   }
 
+  const outlined =
+    diffHighlight === "smart"
+      ? outlineElements(baselineImage, captureImage, baselineLayout, captureLayout)
+      : { elements: null };
+  const { elements } = outlined;
+  if (elements) {
+    const count = elements.plainChangedPixelCount;
+    const [diffImage, baselineDiffImage] =
+      count > 0
+        ? await Promise.all([
+            encodePng(renderMarks(elements.current, captureImage, "current")),
+            encodePng(renderMarks(elements.baseline, baselineImage, "baseline")),
+          ])
+        : [null, null];
+    return { pixelDiffCount: count, diffPercent: diffPercent(count), diffImage, baselineDiffImage };
+  }
+
   // Pass or fail always uses the plain pixel count.
   const diff: TwoSidedDiff =
     diffHighlight === "smart"
@@ -98,7 +147,13 @@ const compareImages = async ({
         ])
       : [null, null];
 
-  return { pixelDiffCount: count, diffPercent: diffPercent(count), diffImage, baselineDiffImage };
+  return {
+    pixelDiffCount: count,
+    diffPercent: diffPercent(count),
+    diffImage,
+    baselineDiffImage,
+    elementDiffError: outlined.error,
+  };
 };
 
 export default compareImages;

@@ -5,7 +5,7 @@ import type { DiffMask, Rect } from "./types";
 // for what was removed or changed, and green on the current image, for what
 // was added or changed. Tints are translucent, so the content under them
 // stays readable.
-const COLORS = {
+export const COLORS = {
   baseline: [255, 40, 40],
   current: [30, 200, 90],
 } as const;
@@ -19,7 +19,7 @@ const CELL = 4;
 const PADDING = 3;
 
 /** The bounds of each group of changed pixels that lie close together. */
-const changedAreas = (mask: Uint8Array, width: number, height: number): Rect[] => {
+export const changedAreas = (mask: Uint8Array, width: number, height: number): Rect[] => {
   const cellsAcross = Math.ceil(width / CELL);
   const cellsDown = Math.ceil(height / CELL);
   const cellCount = cellsAcross * cellsDown;
