@@ -101,20 +101,22 @@ export const AnnouncementBannerForm = ({ banner }: AnnouncementBannerFormProps) 
                 aria-describedby="message-description"
                 {...register("message")}
               />
-              <FieldDescription id="message-description" className="flex justify-end">
-                <span
-                  data-testid="message-count"
-                  className={cn("shrink-0 tabular-nums", isOverLimit && "text-destructive")}
-                >
-                  <span aria-hidden>
-                    {messageLength}/{ANNOUNCEMENT_MESSAGE_MAX_LENGTH}
+              <div className="flex items-start gap-2">
+                <FieldError errors={[errors.message]} className="flex-1" />
+                <FieldDescription id="message-description" className="ml-auto shrink-0">
+                  <span
+                    data-testid="message-count"
+                    className={cn("tabular-nums", isOverLimit && "text-destructive")}
+                  >
+                    <span aria-hidden>
+                      {messageLength}/{ANNOUNCEMENT_MESSAGE_MAX_LENGTH}
+                    </span>
+                    <span className="sr-only">
+                      {messageLength} of {ANNOUNCEMENT_MESSAGE_MAX_LENGTH} characters
+                    </span>
                   </span>
-                  <span className="sr-only">
-                    {messageLength} of {ANNOUNCEMENT_MESSAGE_MAX_LENGTH} characters
-                  </span>
-                </span>
-              </FieldDescription>
-              <FieldError errors={[errors.message]} />
+                </FieldDescription>
+              </div>
             </Field>
           </FieldGroup>
           <FieldError errors={[errors.root]} />
