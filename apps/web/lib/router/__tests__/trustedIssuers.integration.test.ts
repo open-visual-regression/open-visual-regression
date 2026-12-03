@@ -82,11 +82,11 @@ const TEST_PROJECT: AddProjectInputSchema = {
 };
 
 let github: FakeIssuer;
-let gitlab: FakeIssuer;
+let generic: FakeIssuer;
 let untrusted: FakeIssuer;
 
 beforeAll(async () => {
-  [github, gitlab, untrusted] = await Promise.all([
+  [github, generic, untrusted] = await Promise.all([
     startFakeIssuer(),
     startFakeIssuer(),
     startFakeIssuer(),
@@ -94,7 +94,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  await Promise.all([github.close(), gitlab.close(), untrusted.close()]);
+  await Promise.all([github.close(), generic.close(), untrusted.close()]);
   delete process.env.OVR_TRUSTED_ISSUERS;
 });
 
@@ -102,9 +102,10 @@ beforeEach(() => {
   process.env.OVR_TRUSTED_ISSUERS = JSON.stringify([
     { issuer: github.url, provider: "github", claims: { repository_owner: "acme" } },
     {
-      issuer: gitlab.url,
-      provider: "gitlab",
-      claims: { namespace_path: ["acme", "acme-labs"] },
+      issuer: generic.url,
+      provider: "generic",
+      claims: { team: ["web", "design"] },
+      refClaim: "branch_ref",
     },
   ]);
 });
@@ -146,10 +147,7 @@ describe("uploadTokens.exchange", () => {
 
   test("accepts any of a claim's allowed values", async ({ admin: _ }) => {
     const [error] = await exchange(
-      await gitlab.sign({
-        sub: "project_path:acme-labs/web:ref_type:branch:ref:main",
-        namespace_path: "acme-labs",
-      }),
+      await generic.sign({ sub: "job:design-system:17", team: "design" }),
     );
 
     expect(error).toBeNull();
@@ -249,14 +247,12 @@ describe("main-branch builds from an exchanged token", () => {
     expect(error?.code).toBe("FORBIDDEN");
   });
 
-  test("a GitLab pipeline on main can upload a main build", async ({ admin: _ }) => {
+  test("a generic issuer's job on main can upload a main build", async ({ admin: _ }) => {
     const projectId = await addProject();
-    const ciToken = await gitlab.sign({
-      sub: "project_path:acme/web:ref_type:branch:ref:main",
-      namespace_path: "acme",
-      ref: "main",
-      ref_type: "branch",
-      job_id: "42",
+    const ciToken = await generic.sign({
+      sub: "job:web:42",
+      team: "web",
+      branch_ref: "refs/heads/main",
     });
 
     const [error] = await uploadWith(ciToken, "main", projectId);
@@ -264,19 +260,22 @@ describe("main-branch builds from an exchanged token", () => {
     expect(error).toBeNull();
   });
 
-  test("a GitLab tag pipeline named main can't upload a main build", async ({ admin: _ }) => {
+  test("a generic issuer's job can't upload main without refClaim naming main", async ({
+    admin: _,
+  }) => {
     const projectId = await addProject();
-    const ciToken = await gitlab.sign({
-      sub: "project_path:acme/web:ref_type:tag:ref:main",
-      namespace_path: "acme",
-      ref: "main",
-      ref_type: "tag",
-      job_id: "43",
+    const otherBranch = await generic.sign({
+      sub: "job:web:43",
+      team: "web",
+      branch_ref: "refs/heads/feature/cards",
     });
+    const noRef = await generic.sign({ sub: "job:web:44", team: "web" });
 
-    const [error] = await uploadWith(ciToken, "main", projectId);
+    const [otherBranchError] = await uploadWith(otherBranch, "main", projectId);
+    const [noRefError] = await uploadWith(noRef, "main", projectId);
 
-    expect(error?.code).toBe("FORBIDDEN");
+    expect(otherBranchError?.code).toBe("FORBIDDEN");
+    expect(noRefError?.code).toBe("FORBIDDEN");
   });
 });
 
