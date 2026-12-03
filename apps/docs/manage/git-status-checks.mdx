@@ -3,7 +3,7 @@ title: Git status checks
 description: Post each build's result to its commit on GitHub, so pull requests can wait for visual review.
 ---
 
-With a git integration, OVR posts a commit status for every build of a project, named `Open Visual Regression / <project name>`. It's pending while the build runs, fails while changes need review, and passes once they're approved. See [Statuses](/reference/statuses#commit-statuses) for every state.
+With a git integration, OVR posts a commit status for every build of a project, named `Open Visual Regression / <project name>`. It's pending while the build runs and while changes wait for review, and passes once they're approved. It fails if changes are rejected. See [Statuses](/reference/statuses#commit-statuses) for every state.
 
 To block merging until visual changes are approved, make the status required in your repository's branch protection rules.
 
