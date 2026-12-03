@@ -129,11 +129,12 @@ describe("AnnouncementBannerForm", () => {
   it("should count the message's characters against the limit as it's typed", async ({ user }) => {
     renderComponent();
 
-    expect(screen.getByTestId("message-count")).toHaveTextContent("0/500");
+    expect(screen.getByText("0/500")).toBeVisible();
+    expect(screen.getByLabelText("message")).toHaveAccessibleDescription("0 of 500 characters");
 
     await user.type(screen.getByLabelText("message"), "  Upgrade complete.  ");
 
-    expect(screen.getByTestId("message-count")).toHaveTextContent("17/500");
+    expect(screen.getByText("17/500")).toBeVisible();
     expect(screen.getByLabelText("message")).toHaveAccessibleDescription("17 of 500 characters");
   });
 
@@ -144,8 +145,8 @@ describe("AnnouncementBannerForm", () => {
     await user.paste("x".repeat(501));
 
     expect(screen.getByLabelText("message")).toHaveValue("x".repeat(501));
-    expect(screen.getByTestId("message-count")).toHaveTextContent("501/500");
-    expect(screen.getByTestId("message-count")).toHaveClass("text-destructive");
+    expect(screen.getByText("501/500")).toHaveClass("text-destructive");
+    expect(screen.getByLabelText("message")).toHaveAccessibleDescription("501 of 500 characters");
 
     await user.click(screen.getByRole("button", { name: /save changes/i }));
 

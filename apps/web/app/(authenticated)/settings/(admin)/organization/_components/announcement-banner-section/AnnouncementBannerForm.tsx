@@ -105,15 +105,13 @@ export const AnnouncementBannerForm = ({ banner }: AnnouncementBannerFormProps) 
                 <FieldError errors={[errors.message]} className="flex-1" />
                 <FieldDescription id="message-description" className="ml-auto shrink-0">
                   <span
-                    data-testid="message-count"
+                    aria-hidden
                     className={cn("tabular-nums", isOverLimit && "text-destructive")}
                   >
-                    <span aria-hidden>
-                      {messageLength}/{ANNOUNCEMENT_MESSAGE_MAX_LENGTH}
-                    </span>
-                    <span className="sr-only">
-                      {messageLength} of {ANNOUNCEMENT_MESSAGE_MAX_LENGTH} characters
-                    </span>
+                    {messageLength}/{ANNOUNCEMENT_MESSAGE_MAX_LENGTH}
+                  </span>
+                  <span className="sr-only">
+                    {messageLength} of {ANNOUNCEMENT_MESSAGE_MAX_LENGTH} characters
                   </span>
                 </FieldDescription>
               </div>
