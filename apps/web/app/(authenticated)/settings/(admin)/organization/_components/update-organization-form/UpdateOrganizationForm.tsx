@@ -49,7 +49,7 @@ export const UpdateOrganizationForm = ({ organization }: UpdateOrganizationFormP
   const isSubmitting = status === "pending";
 
   return (
-    <form onSubmit={handleSubmit(handleFormSubmit)} noValidate>
+    <form aria-label="organization" onSubmit={handleSubmit(handleFormSubmit)} noValidate>
       <Card size="default" className="w-full md:w-2/3 lg:w-1/2">
         <CardContent className="flex flex-col gap-5">
           <FieldGroup>
@@ -82,7 +82,7 @@ export const UpdateOrganizationFormSkeleton = () => (
   <Card size="default" aria-hidden className="w-full md:w-2/3 lg:w-1/2">
     <CardContent className="flex flex-col gap-5">
       <FieldGroup>
-        <FieldSkeleton />
+        <FieldSkeleton label="name" />
       </FieldGroup>
     </CardContent>
     <CardFooter className="flex flex-row justify-end">

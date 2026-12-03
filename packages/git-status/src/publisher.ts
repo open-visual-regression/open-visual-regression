@@ -37,7 +37,7 @@ export const mapBuildStatus = ({
 
   switch (reviewStatus) {
     case "needs_review":
-      return { state: "failure", description: "visual changes need review" };
+      return { state: "pending", description: "visual changes need review" };
     case "rejected":
       return { state: "failure", description: "visual changes rejected" };
     case "approved":

@@ -3,7 +3,7 @@ title: Review builds
 description: Find what changed in a build, and approve or reject it.
 ---
 
-When a build on a branch has changes, its commit status fails with "visual changes need review" until someone approves them. Click **Details** on the status in your pull request to open the build in OVR.
+When a build on a branch has changes, its commit status stays pending with "visual changes need review" until someone approves them. Click **Details** on the status in your pull request to open the build in OVR.
 
 ## The build page
 
@@ -15,7 +15,7 @@ To narrow the list, filter by **status**, by **flags**, or by searching for a sn
 
 Click a snapshot to open it. **split** shows the baseline and the new image side by side. **slider** puts one over the other, with a handle to drag between them. Click an image to zoom in.
 
-Turn on **diff** to tint the areas of the new image that changed in red, including content that only moved, like everything below a new banner. An admin can switch from **exact** to **smart (beta)** under **Settings → Builds**. Smart doesn't highlight content that only moved. Removed content is tinted where it was, and when only the spacing changed, like a bigger margin, the first element that moved because of it is tinted.
+Turn on **diff**, next to **split** and **slider**, to see what changed the way a code diff shows it: red on the baseline for what was removed or changed, and green on the new image for what was added or changed. By default every pixel that differs at the same spot is marked, including content that only moved, like everything below a new banner. An admin can switch from **exact** to **smart (beta)** under **Settings → Builds**. Smart outlines each element that changed, on both images. An element that was removed is outlined only on the baseline, and one that was added only on the new image. Elements that only moved or resized because something next to them changed aren't outlined.
 
 The snapshot page also has its **history** across recent builds, and its **logs**: messages from the browser console, requests it was captured without, and errors.
 

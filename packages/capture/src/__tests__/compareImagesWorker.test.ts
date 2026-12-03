@@ -1,7 +1,20 @@
 import { PNG } from "pngjs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+import { elementDiff } from "@ovr/diff-analysis/elements/elementDiff";
+import {
+  encodeLayout,
+  LAYOUT_VERSION,
+  type Layout,
+  type LayoutBox,
+} from "@ovr/diff-analysis/layout";
 
 import compareImages from "../lib/compareImagesWorker";
+
+vi.mock("@ovr/diff-analysis/elements/elementDiff", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@ovr/diff-analysis/elements/elementDiff")>();
+  return { ...original, elementDiff: vi.fn<typeof original.elementDiff>(original.elementDiff) };
+});
 
 type Box = { x: number; y: number; width: number; height: number; color: number };
 
@@ -27,9 +40,55 @@ const drawPng = (height: number, boxes: Box[], colorType: 2 | 6 = 6): Uint8Array
 
 const shiftedDown = (boxes: Box[], by: number) => boxes.map((box) => ({ ...box, y: box.y + by }));
 
-const alphaAt = (image: Uint8Array | null, x: number, y: number) => {
+const pixelAt = (image: Uint8Array | null, x: number, y: number) => {
   const png = PNG.sync.read(Buffer.from(image ?? []));
-  return png.data[(y * png.width + x) * 4 + 3];
+  return Array.from(png.data.subarray((y * png.width + x) * 4, (y * png.width + x + 1) * 4));
+};
+
+const alphaAt = (image: Uint8Array | null, x: number, y: number) => pixelAt(image, x, y)[3];
+
+const layoutOf = (height: number, boxes: Box[]): Uint8Array => {
+  const box = (
+    { x, y, width, height: boxHeight }: Omit<Box, "color">,
+    extra: Partial<LayoutBox>,
+  ): LayoutBox => ({
+    x,
+    y,
+    width,
+    height: boxHeight,
+    visible: [x, y, width, boxHeight],
+    hidden: false,
+    parent: 0,
+    kind: "element",
+    tag: "div",
+    role: "",
+    label: "",
+    text: 0,
+    authored: 0,
+    paint: 0,
+    fill: "opaque",
+    background: 0xffffffff,
+    border: [0, 0, 0, 0],
+    ink: 0,
+    margin: [0, 0, 0, 0],
+    inFlow: true,
+    leaf: false,
+    ...extra,
+  });
+  const layout: Layout = {
+    version: LAYOUT_VERSION,
+    width: WIDTH,
+    height,
+    canvas: 0xffffffff,
+    truncated: false,
+    boxes: [
+      box({ x: 0, y: 0, width: WIDTH, height }, { parent: -1, tag: "body" }),
+      ...boxes.map(({ color, ...rest }, index) =>
+        box(rest, { paint: index + 1, background: color, label: `box ${index}` }),
+      ),
+    ],
+  };
+  return encodeLayout(layout);
 };
 
 describe("compareImages", async () => {
@@ -43,10 +102,53 @@ describe("compareImages", async () => {
       diffHighlight: "smart",
     });
 
-    expect(result).toEqual({ pixelDiffCount: 0, diffPercent: 0, diffImage: null });
+    expect(result).toEqual({
+      pixelDiffCount: 0,
+      diffPercent: 0,
+      diffImage: null,
+      baselineDiffImage: null,
+    });
   });
 
-  it("should mark the content an inserted banner pushed down with the exact highlight", async () => {
+  it("should outline the element that changed on both images when both have layouts", async () => {
+    const changed = PAGE.map((box, index) => (index === 1 ? { ...box, color: 0xdc2626ff } : box));
+
+    const result = await compareImages({
+      capture: drawPng(80, changed),
+      baseline: drawPng(80, PAGE),
+      captureLayout: layoutOf(80, changed),
+      baselineLayout: layoutOf(80, PAGE),
+      withDiffImage: true,
+      diffHighlight: "smart",
+    });
+
+    expect(result.pixelDiffCount).toBe(90 * 20);
+    expect(alphaAt(result.diffImage, 8, 40)).toBeGreaterThan(200);
+    expect(alphaAt(result.baselineDiffImage, 8, 40)).toBeGreaterThan(200);
+    expect(alphaAt(result.diffImage, 8, 14)).toBe(0);
+  });
+
+  it("should tint what changed from the screenshots alone, and say why, when outlining elements fails", async () => {
+    vi.mocked(elementDiff).mockImplementationOnce(() => {
+      throw new Error("no room left");
+    });
+    const changed = PAGE.map((box, index) => (index === 1 ? { ...box, color: 0xdc2626ff } : box));
+
+    const result = await compareImages({
+      capture: drawPng(80, changed),
+      baseline: drawPng(80, PAGE),
+      captureLayout: layoutOf(80, changed),
+      baselineLayout: layoutOf(80, PAGE),
+      withDiffImage: true,
+      diffHighlight: "smart",
+    });
+
+    expect(result.elementDiffError).toBe("no room left");
+    expect(result.pixelDiffCount).toBe(90 * 20);
+    expect(alphaAt(result.diffImage, 50, 40)).toBeGreaterThan(0);
+  });
+
+  it("should paint every changed pixel on both images with the exact highlight", async () => {
     const baseline = drawPng(80, PAGE);
     const capture = drawPng(100, [
       { x: 0, y: 0, width: WIDTH, height: 16, color: 0xdc2626ff },
@@ -60,11 +162,12 @@ describe("compareImages", async () => {
       diffHighlight: "exact",
     });
 
-    expect(alphaAt(result.diffImage, 60, 8)).toBe(255);
+    expect(pixelAt(result.diffImage, 60, 8)).toEqual([30, 200, 90, 255]);
     expect(alphaAt(result.diffImage, 50, 55)).toBe(255);
+    expect(pixelAt(result.baselineDiffImage, 60, 8)).toEqual([255, 40, 40, 255]);
   });
 
-  it("should mark only the inserted banner in the diff image, not the content it pushed down", async () => {
+  it("should tint only the inserted banner, on the new image, not the content it pushed down", async () => {
     const baseline = drawPng(80, PAGE);
     const capture = drawPng(100, [
       { x: 0, y: 0, width: WIDTH, height: 16, color: 0xdc2626ff },
@@ -79,13 +182,17 @@ describe("compareImages", async () => {
     });
 
     expect(result.pixelDiffCount).toBeGreaterThan(0);
-    expect(alphaAt(result.diffImage, 60, 8)).toBe(80);
+    expect(pixelAt(result.diffImage, 60, 8)).toEqual([30, 200, 90, 80]);
     expect(alphaAt(result.diffImage, 50, 55)).toBe(0);
+    expect(alphaAt(result.baselineDiffImage, 50, 35)).toBe(0);
   });
 
-  it("should mark only the first content below blank space that grew", async () => {
-    const baseline = drawPng(80, PAGE);
-    const capture = drawPng(100, shiftedDown(PAGE, 20));
+  it("should tint removed content red on the baseline, not the content that moved up", async () => {
+    const baseline = drawPng(
+      100,
+      shiftedDown(PAGE, 20).concat({ x: 0, y: 0, width: WIDTH, height: 16, color: 0xdc2626ff }),
+    );
+    const capture = drawPng(80, PAGE);
 
     const result = await compareImages({
       capture,
@@ -94,36 +201,55 @@ describe("compareImages", async () => {
       diffHighlight: "smart",
     });
 
-    expect(result.pixelDiffCount).toBeGreaterThan(0);
-    expect(alphaAt(result.diffImage, 30, 34)).toBe(80);
-    expect(alphaAt(result.diffImage, 50, 60)).toBe(0);
+    expect(pixelAt(result.baselineDiffImage, 60, 8)).toEqual([255, 40, 40, 80]);
+    expect(alphaAt(result.baselineDiffImage, 50, 55)).toBe(0);
+    expect(alphaAt(result.diffImage, 50, 35)).toBe(0);
   });
 
+  const changedInPlace: Box[] = [
+    ...PAGE,
+    { x: 10, y: 60, width: 40, height: 8, color: 0xdc2626ff },
+  ];
+  const moved = shiftedDown(PAGE, 20);
   it.each([
+    ["a change in place", drawPng(80, changedInPlace), null, null],
+    ["content that moved", drawPng(100, moved), null, null],
     [
-      "a change in place",
-      drawPng(80, [...PAGE, { x: 10, y: 60, width: 40, height: 8, color: 0xdc2626ff }]),
+      "a change in place, outlined by element",
+      drawPng(80, changedInPlace),
+      layoutOf(80, changedInPlace),
+      layoutOf(80, PAGE),
     ],
-    ["content that moved", drawPng(100, shiftedDown(PAGE, 20))],
-  ])("should count %s the same with or without a diff image", async (_, capture) => {
-    const baseline = drawPng(80, PAGE);
+    [
+      "content that moved, outlined by element",
+      drawPng(100, moved),
+      layoutOf(100, moved),
+      layoutOf(80, PAGE),
+    ],
+  ])(
+    "should count %s the same with or without a diff image",
+    async (_, capture, captureLayout, baselineLayout) => {
+      const baseline = drawPng(80, PAGE);
 
-    const withImage = await compareImages({
-      capture,
-      baseline,
-      withDiffImage: true,
-      diffHighlight: "smart",
-    });
-    const withoutImage = await compareImages({
-      capture,
-      baseline,
-      withDiffImage: false,
-      diffHighlight: "smart",
-    });
+      const withImage = await compareImages({
+        capture,
+        baseline,
+        captureLayout,
+        baselineLayout,
+        withDiffImage: true,
+        diffHighlight: "smart",
+      });
+      const withoutImage = await compareImages({
+        capture,
+        baseline,
+        withDiffImage: false,
+        diffHighlight: "smart",
+      });
 
-    expect(withImage.pixelDiffCount).toBeGreaterThan(0);
-    expect(withImage.pixelDiffCount).toBe(withoutImage.pixelDiffCount);
-  });
+      expect(withImage.pixelDiffCount).toBeGreaterThan(0);
+      expect(withImage.pixelDiffCount).toBe(withoutImage.pixelDiffCount);
+    },
+  );
 
   it("should compare screenshots saved without an alpha channel", async () => {
     const baseline = drawPng(80, PAGE, 2);
