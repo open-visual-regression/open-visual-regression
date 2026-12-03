@@ -13,6 +13,9 @@ export const SNAPSHOT_CAPTURE_TIMEOUT_MS = 60_000;
 
 export const CLEANUP_GRACE_MS = 30_000;
 
+/** How long recording a page's layout may take before the snapshot is kept without one. */
+export const LAYOUT_TIMEOUT_MS = 5_000;
+
 export const requestTimeoutMs = (): number =>
   z.coerce
     .number()

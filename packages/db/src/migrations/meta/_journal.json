@@ -509,15 +509,22 @@
     {
       "idx": 72,
       "version": "7",
-      "when": 1796214241813,
-      "tag": "0072_build_creator_set_null",
+      "when": 1796235780327,
+      "tag": "0072_add_baseline_diff_image",
       "breakpoints": true
     },
     {
       "idx": 73,
       "version": "7",
-      "when": 1796214431305,
-      "tag": "0073_build_uploader_fingerprint",
+      "when": 1796297228511,
+      "tag": "0073_build_creator_set_null",
+      "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1796297923398,
+      "tag": "0074_build_uploader_fingerprint",
       "breakpoints": true
     }
   ]
