@@ -131,6 +131,27 @@ If Redis needs a password or TLS, point `worker.keda.authenticationRef` at a KED
 
 Egress always allows DNS, and is otherwise unrestricted. Setting `networkPolicy.egress` replaces that default entirely, so it must list everything the pods reach: Postgres, Redis, object storage, and your git provider.
 
+## Labels
+
+Add your own Kubernetes labels for cost allocation, ownership, or monitoring tools that read pod labels.
+
+| Value | Description |
+| --- | --- |
+| `podLabels` | Labels on every pod: web, worker, the migration Job, and the `helm test` pod |
+| `web.podLabels` / `worker.podLabels` / `migrate.podLabels` | Labels on that component's pods. They win over `podLabels` when both set the same key |
+| `commonLabels` | Labels on every resource the chart creates, like Deployments, Services, and ConfigMaps. They don't reach pods, so set `podLabels` too if you want both |
+
+```yaml
+podLabels:
+  team: platform
+  cost-center: "1234"
+worker:
+  podLabels:
+    cost-center: "5678"
+```
+
+Label values must be strings, so quote numbers. The chart's own labels, like `app.kubernetes.io/name` and `app.kubernetes.io/component`, can't be overridden. A label you set with one of those keys is ignored, so it can't change which pods a Deployment or Service selects.
+
 ## Metrics
 
 Set `metrics.enabled` to serve metrics from the web and worker pods for Prometheus, Datadog, or another monitoring tool. With the Prometheus Operator, the chart can also create the scrape config, alerting rules, and a Grafana dashboard. See [Monitoring](/self-hosting/metrics).

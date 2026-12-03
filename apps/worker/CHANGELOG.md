@@ -1,5 +1,45 @@
 # @ovr/worker
 
+## 0.28.0
+
+### Minor Changes
+
+- [#638](https://github.com/open-visual-regression/open-visual-regression/pull/638) [`95ba77d`](https://github.com/open-visual-regression/open-visual-regression/commit/95ba77d4920f66731b01f7fdb9c25a13cd44b6d7) Thanks [@tgfischer](https://github.com/tgfischer)! - Admins can show a banner above the navigation bar to everyone who's signed in, with inline links like `[#ops](https://...)`, under **Settings → Organization**.
+
+- [#642](https://github.com/open-visual-regression/open-visual-regression/pull/642) [`af99b1b`](https://github.com/open-visual-regression/open-visual-regression/commit/af99b1bc38821be0724272761d8e895a174ab0cf) Thanks [@tgfischer](https://github.com/tgfischer)! - **smart (beta)** diffs outline each element that changed, using a layout captures now store beside each screenshot. Set `OVR_DIFF_ENGINE=image` to keep the previous smart highlight.
+
+- [#623](https://github.com/open-visual-regression/open-visual-regression/pull/623) [`a422f44`](https://github.com/open-visual-regression/open-visual-regression/commit/a422f44c0f1627539381040d76bb550dd34f4a09) Thanks [@tgfischer](https://github.com/tgfischer)! - Diffs tint removed or changed content red on the baseline and added or changed content green on the new snapshot, so moved content and changed spacing read like a code diff. Diffs from before the upgrade keep one overlay.
+
+- [#644](https://github.com/open-visual-regression/open-visual-regression/pull/644) [`5cc2456`](https://github.com/open-visual-regression/open-visual-regression/commit/5cc24567bde9fc39c9b8bf9de102f2b395539ca2) Thanks [@tgfischer](https://github.com/tgfischer)! - Commit statuses stay pending, instead of failing, while a build's visual changes wait for review. Rejected changes still fail the status, and a required status still blocks merging.
+
+### Patch Changes
+
+- [#645](https://github.com/open-visual-regression/open-visual-regression/pull/645) [`51a1e36`](https://github.com/open-visual-regression/open-visual-regression/commit/51a1e3654df378bf5b7ef17324ec9d859913937f) Thanks [@tgfischer](https://github.com/tgfischer)! - Opening a build or snapshot that no longer exists, such as one deleted after the project's retention period, now explains it may have expired instead of showing a generic "Not found" page.
+
+- [#629](https://github.com/open-visual-regression/open-visual-regression/pull/629) [`3e11bb0`](https://github.com/open-visual-regression/open-visual-regression/commit/3e11bb01c2fdfd2b067e273a23c8322a78e65dd4) Thanks [@tgfischer](https://github.com/tgfischer)! - Deleting a user no longer deletes the projects they created, along with every build in them. The projects stay, with no creator.
+- Updated dependencies [[`95ba77d`](https://github.com/open-visual-regression/open-visual-regression/commit/95ba77d4920f66731b01f7fdb9c25a13cd44b6d7), [`af99b1b`](https://github.com/open-visual-regression/open-visual-regression/commit/af99b1bc38821be0724272761d8e895a174ab0cf), [`a422f44`](https://github.com/open-visual-regression/open-visual-regression/commit/a422f44c0f1627539381040d76bb550dd34f4a09), [`5cc2456`](https://github.com/open-visual-regression/open-visual-regression/commit/5cc24567bde9fc39c9b8bf9de102f2b395539ca2), [`3e11bb0`](https://github.com/open-visual-regression/open-visual-regression/commit/3e11bb01c2fdfd2b067e273a23c8322a78e65dd4)]:
+  - @ovr/db@0.4.16
+  - @ovr/capture@0.3.30
+  - @ovr/capture-browser@0.0.10
+  - @ovr/git-status@0.1.29
+  - @ovr/builds@0.2.21
+  - @ovr/queue@0.4.6
+
+## 0.27.0
+
+### Minor Changes
+
+- [#617](https://github.com/open-visual-regression/open-visual-regression/pull/617) [`a82d0ec`](https://github.com/open-visual-regression/open-visual-regression/commit/a82d0ec010544b066ba0abb18a59745690e73645) Thanks [@tgfischer](https://github.com/tgfischer)! - Diff images tint each area that changed instead of painting individual pixels red, so text that moved or changed stays readable under the highlight.
+
+- [#626](https://github.com/open-visual-regression/open-visual-regression/pull/626) [`a745cf6`](https://github.com/open-visual-regression/open-visual-regression/commit/a745cf65ead7cadfbe67da35d652dda0384fff24) Thanks [@tgfischer](https://github.com/tgfischer)! - The Helm chart can add your own labels to pods with `podLabels` (or `web.podLabels`, `worker.podLabels`, `migrate.podLabels`), and to every resource it creates with `commonLabels`.
+
+### Patch Changes
+
+- [#616](https://github.com/open-visual-regression/open-visual-regression/pull/616) [`565bff6`](https://github.com/open-visual-regression/open-visual-regression/commit/565bff6b7fd39fe42f387d8d442e51f5a322921a) Thanks [@tgfischer](https://github.com/tgfischer)! - Diff images highlight content that moved because the spacing above it changed, like a margin that shrank, instead of showing a red bar at the bottom of the screenshot.
+- Updated dependencies [[`565bff6`](https://github.com/open-visual-regression/open-visual-regression/commit/565bff6b7fd39fe42f387d8d442e51f5a322921a)]:
+  - @ovr/capture@0.3.29
+  - @ovr/builds@0.2.20
+
 ## 0.26.0
 
 ### Minor Changes

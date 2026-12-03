@@ -106,6 +106,38 @@ export const setVariant = async (id: string, variantId: string, tx: DbClient = d
   return snapshot;
 };
 
+type CaptureKey = {
+  projectId: string;
+  browser: string;
+  viewportWidth: number;
+  viewportHeight: number;
+  targetId: string;
+};
+
+/** The images of the latest other captures of a story that look exactly like the given one, newest first. */
+export const findIdenticalCaptures = (
+  { projectId, browser, viewportWidth, viewportHeight, targetId }: CaptureKey,
+  { imageHash, imagePath }: { imageHash: string; imagePath: string },
+  limit: number,
+) =>
+  db
+    .select({ imagePath: snapshots.imagePath })
+    .from(snapshots)
+    .innerJoin(builds, eq(builds.id, snapshots.buildId))
+    .where(
+      and(
+        eq(snapshots.browser, browser),
+        eq(snapshots.viewportWidth, viewportWidth),
+        eq(snapshots.viewportHeight, viewportHeight),
+        eq(snapshots.targetId, targetId),
+        eq(snapshots.imageHash, imageHash),
+        ne(snapshots.imagePath, imagePath),
+        eq(builds.projectId, projectId),
+      ),
+    )
+    .orderBy(desc(snapshots.id))
+    .limit(limit);
+
 export const setBaseline = async (id: string, baselineSnapshotId: string | null) => {
   await db.update(snapshots).set({ baselineSnapshotId }).where(eq(snapshots.id, id));
 };
@@ -182,6 +214,7 @@ const snapshotDiff = db
     processingStatus: diffs.processingStatus,
     reviewStatus: diffs.reviewStatus,
     diffImagePath: diffs.diffImagePath,
+    baselineDiffImagePath: diffs.baselineDiffImagePath,
     diffPercent: diffs.diffPercent,
   })
   .from(diffs)
@@ -593,6 +626,7 @@ export const list = async ({
       statusPriority: statusPriorityExpr,
       diffId: snapshotDiff.id,
       diffImagePath: snapshotDiff.diffImagePath,
+      baselineDiffImagePath: snapshotDiff.baselineDiffImagePath,
       diffPercent: snapshotDiff.diffPercent,
       isFlaky,
     })
