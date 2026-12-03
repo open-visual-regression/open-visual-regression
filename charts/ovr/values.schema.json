@@ -321,6 +321,11 @@
           "type": ["string", "integer"],
           "description": "Local disk for caching screenshots. Empty string uses the app default."
         },
+        "diffEngine": {
+          "type": "string",
+          "enum": ["", "elements", "image"],
+          "description": "How smart diffs find what changed. Empty uses the app default, elements."
+        },
         "captureQueuePolicy": {
           "type": "string",
           "enum": ["", "deadline", "round-robin", "fifo"],

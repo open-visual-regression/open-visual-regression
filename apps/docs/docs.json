@@ -30,6 +30,7 @@
             "pages": [
               "manage/projects",
               "manage/users-and-roles",
+              "manage/announcements",
               "manage/api-keys-and-tokens",
               "manage/git-status-checks"
             ]

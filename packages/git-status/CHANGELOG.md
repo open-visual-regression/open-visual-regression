@@ -1,5 +1,13 @@
 # @ovr/git-status
 
+## 0.1.29
+
+### Patch Changes
+
+- [#644](https://github.com/open-visual-regression/open-visual-regression/pull/644) [`5cc2456`](https://github.com/open-visual-regression/open-visual-regression/commit/5cc24567bde9fc39c9b8bf9de102f2b395539ca2) Thanks [@tgfischer](https://github.com/tgfischer)! - Commit statuses stay pending, instead of failing, while a build's visual changes wait for review. Rejected changes still fail the status, and a required status still blocks merging.
+- Updated dependencies [[`95ba77d`](https://github.com/open-visual-regression/open-visual-regression/commit/95ba77d4920f66731b01f7fdb9c25a13cd44b6d7), [`af99b1b`](https://github.com/open-visual-regression/open-visual-regression/commit/af99b1bc38821be0724272761d8e895a174ab0cf), [`a422f44`](https://github.com/open-visual-regression/open-visual-regression/commit/a422f44c0f1627539381040d76bb550dd34f4a09), [`3e11bb0`](https://github.com/open-visual-regression/open-visual-regression/commit/3e11bb01c2fdfd2b067e273a23c8322a78e65dd4)]:
+  - @ovr/db@0.4.16
+
 ## 0.1.28
 
 ### Patch Changes

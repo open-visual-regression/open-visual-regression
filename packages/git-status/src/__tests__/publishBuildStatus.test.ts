@@ -61,13 +61,13 @@ describe("publishBuildStatus", () => {
       expect.objectContaining({
         url: "https://api.github.com/repos/acme/web/statuses/abc123",
         body: expect.objectContaining({
-          state: "failure",
+          state: "pending",
           target_url: "https://ovr.example.com/projects/project-1/builds/build-1",
         }),
       }),
     );
     expect(deps.recordPublication).toHaveBeenCalledWith(
-      expect.objectContaining({ buildId: "build-1", state: "failure", outcome: "ok" }),
+      expect.objectContaining({ buildId: "build-1", state: "pending", outcome: "ok" }),
     );
   });
 
@@ -297,7 +297,7 @@ describe("publishBuildStatus", () => {
       await publishBuildStatus("build-1", makeDeps());
 
       expect(await metrics.scrape()).toContain(
-        'ovr_git_status_publications_total{provider="github",state="failure",outcome="ok"} 1',
+        'ovr_git_status_publications_total{provider="github",state="pending",outcome="ok"} 1',
       );
     });
 
@@ -310,7 +310,7 @@ describe("publishBuildStatus", () => {
       await publishBuildStatus("build-1", deps);
 
       expect(await metrics.scrape()).toContain(
-        'ovr_git_status_publications_total{provider="github",state="failure",outcome="error"} 1',
+        'ovr_git_status_publications_total{provider="github",state="pending",outcome="error"} 1',
       );
     });
 
@@ -327,7 +327,7 @@ describe("publishBuildStatus", () => {
       await publishBuildStatus("build-1", deps);
 
       expect(await metrics.scrape()).toContain(
-        'ovr_git_status_publications_total{provider="github",state="failure",outcome="error"} 1',
+        'ovr_git_status_publications_total{provider="github",state="pending",outcome="error"} 1',
       );
     });
   });

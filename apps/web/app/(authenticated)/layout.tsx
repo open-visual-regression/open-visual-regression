@@ -7,6 +7,7 @@ import { ScrollRestoration } from "@/lib/providers/ScrollRestoration";
 import { SnapshotPreferencesProvider } from "@/lib/providers/SnapshotPreferencesProvider";
 import { ViewerRoleProvider } from "@/lib/providers/ViewerRoleProvider";
 
+import { AnnouncementBannerContainer } from "./_components/announcement-banner/AnnouncementBannerContainer";
 import { DevTools } from "./_components/DevTools";
 import { NavigationBarContainer } from "./_components/navigation-bar-container/NavigationBarContainer";
 import { SessionGuard } from "./_components/SessionGuard";
@@ -27,6 +28,8 @@ export default function AppLayout({ children }: AppLayoutProps) {
             <ScrollRestoration />
           </Suspense>
           <div className="flex h-screen flex-col">
+            {/* Cached, so it's part of the prerendered shell and needs no Suspense boundary. */}
+            <AnnouncementBannerContainer />
             <Suspense fallback={<NavigationBarSkeleton />}>
               <NavigationBarContainer />
             </Suspense>

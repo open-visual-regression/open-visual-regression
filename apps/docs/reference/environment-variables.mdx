@@ -61,6 +61,7 @@ These set how much work each worker does at once. Each capture group runs its ow
 | `OVR_DIFF_CONCURRENCY` | `worker.diffConcurrency` | `4` | Snapshots a worker compares with their baselines at once. Worker only |
 | `OVR_STORYBOOK_CACHE_BYTES` | `worker.storybookCacheBytes` | `2147483648` (2 GB) | Disk a worker uses for unpacked Storybook builds. Worker only |
 | `OVR_IMAGE_CACHE_BYTES` | `worker.imageCacheBytes` | `536870912` (512 MB) | Disk a worker uses to cache images. Worker only |
+| `OVR_DIFF_ENGINE` | `worker.diffEngine` | `elements` | How **smart** diffs find what changed. `elements` outlines the elements that changed, using the layout recorded with each snapshot. `image` compares the screenshots alone. Worker only |
 | `OVR_CAPTURE_QUEUE_POLICY` | `worker.captureQueuePolicy` | `deadline` | Which build's work runs next when several are waiting. See [Capture queue](#capture-queue) |
 | `OVR_CAPTURE_QUEUE_MAX_DEADLINE_MINUTES` | `worker.captureQueueMaxDeadlineMinutes` | `15` | The longest a large build waits behind newer builds under `deadline` |
 | `OVR_REAPER_STALE_MINUTES` | `worker.reaperStaleMinutes` | `30` | Minutes an unfinished build can go without progress, with no work left queued, before it's marked as failed. Worker only |
