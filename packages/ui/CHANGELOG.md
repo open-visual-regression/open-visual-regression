@@ -1,5 +1,11 @@
 # @ovr/ui
 
+## 0.1.6
+
+### Patch Changes
+
+- [#638](https://github.com/open-visual-regression/open-visual-regression/pull/638) [`95ba77d`](https://github.com/open-visual-regression/open-visual-regression/commit/95ba77d4920f66731b01f7fdb9c25a13cd44b6d7) Thanks [@tgfischer](https://github.com/tgfischer)! - Admins can show a banner above the navigation bar to everyone who's signed in, with inline links like `[#ops](https://...)`, under **Settings → Organization**.
+
 ## 0.1.5
 
 ### Patch Changes

@@ -1,5 +1,11 @@
 # @open-visual-regression/cli
 
+## 0.15.1
+
+### Patch Changes
+
+- [#622](https://github.com/open-visual-regression/open-visual-regression/pull/622) [`1bed378`](https://github.com/open-visual-regression/open-visual-regression/commit/1bed378e5c5a7a7e29e103f846aeb81b12dd47cd) Thanks [@tgfischer](https://github.com/tgfischer)! - `ovr diffs get --download` also saves `baseline-diff.png`, the baseline's diff overlay.
+
 ## 0.15.0
 
 ### Minor Changes
