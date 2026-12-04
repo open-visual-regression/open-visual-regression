@@ -1,5 +1,27 @@
 # @ovr/web
 
+## 0.29.0
+
+### Minor Changes
+
+- [#633](https://github.com/open-visual-regression/open-visual-regression/pull/633) [`eb05f42`](https://github.com/open-visual-regression/open-visual-regression/commit/eb05f422834ad8df0c7c3338bd51ef8279c06a71) Thanks [@tgfischer](https://github.com/tgfischer)! - CI jobs can upload without an API key: set `OVR_TRUSTED_ISSUERS` (Helm: `auth.trustedIssuers`), give GitHub Actions jobs `id-token: write`, and set `project` in `ovr.config`. See [Trusted issuers](https://docs.openvisualregression.com/self-hosting/trusted-issuers).
+
+### Patch Changes
+
+- [#646](https://github.com/open-visual-regression/open-visual-regression/pull/646) [`861c770`](https://github.com/open-visual-regression/open-visual-regression/commit/861c770cd08994b1acfd8067ed32e94110147afe) Thanks [@tgfischer](https://github.com/tgfischer)! - The announcement banner's message error sits directly under the text box, next to the character count, instead of on its own line below it.
+
+- [#630](https://github.com/open-visual-regression/open-visual-regression/pull/630) [`47f2f1b`](https://github.com/open-visual-regression/open-visual-regression/commit/47f2f1bf7558f1837c52532e003621b655eee932) Thanks [@tgfischer](https://github.com/tgfischer)! - Deleting a user no longer deletes the builds uploaded with their API keys or the baselines they approved, and those API keys keep uploading instead of failing.
+
+- [#631](https://github.com/open-visual-regression/open-visual-regression/pull/631) [`80b9953`](https://github.com/open-visual-regression/open-visual-regression/commit/80b99539bf56c05bda76e7efd44bcbd7beac19c3) Thanks [@tgfischer](https://github.com/tgfischer)! - Upgrading adds a column to the builds table, in preparation for uploading builds from CI without an API key. The migration doesn't rewrite existing rows.
+- Updated dependencies [[`47f2f1b`](https://github.com/open-visual-regression/open-visual-regression/commit/47f2f1bf7558f1837c52532e003621b655eee932), [`80b9953`](https://github.com/open-visual-regression/open-visual-regression/commit/80b99539bf56c05bda76e7efd44bcbd7beac19c3), [`eb05f42`](https://github.com/open-visual-regression/open-visual-regression/commit/eb05f422834ad8df0c7c3338bd51ef8279c06a71)]:
+  - @ovr/db@0.4.17
+  - @ovr/builds@0.2.22
+  - @ovr/reviews@0.1.37
+  - @ovr/api@0.5.13
+  - @ovr/git-status@0.1.30
+  - @ovr/queue@0.4.7
+  - @ovr/ui@0.1.6
+
 ## 0.28.0
 
 ### Minor Changes
