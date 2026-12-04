@@ -52,6 +52,7 @@
               "self-hosting/helm",
               "self-hosting/sso",
               "self-hosting/github-app",
+              "self-hosting/trusted-issuers",
               "self-hosting/metrics",
               "self-hosting/upgrading"
             ]

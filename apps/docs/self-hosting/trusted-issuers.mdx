@@ -1,0 +1,58 @@
+---
+title: Trusted issuers
+description: Let CI jobs upload builds with their own OIDC token, without an API key in your secrets.
+---
+
+Each project's [API key](/manage/api-keys-and-tokens#api-keys) has to be stored in your CI's secrets, so adding a project means adding a secret. Instead, you can tell OVR to trust the OIDC tokens your CI provider gives each job. A trusted job exchanges its token for a short-lived upload token, and can upload to any project. Nobody stores a secret, and adding a project only takes its ID in the repository's [`ovr.config`](/reference/ovr-config).
+
+The CLI uses a job's OIDC token when `OVR_API_KEY` isn't set. It supports GitHub Actions.
+
+## Configure OVR
+
+Set `OVR_TRUSTED_ISSUERS` on the web app to a JSON list of issuers. With Helm, set `auth.trustedIssuers` instead:
+
+```yaml values.yaml
+auth:
+  trustedIssuers:
+    - issuer: https://token.actions.githubusercontent.com
+      provider: github
+      claims:
+        repository_owner: acme
+```
+
+The same as an environment variable:
+
+```sh
+OVR_TRUSTED_ISSUERS='[{"issuer":"https://token.actions.githubusercontent.com","provider":"github","claims":{"repository_owner":"acme"}}]'
+```
+
+Each issuer needs an `issuer`, its URL as it appears in its tokens' `iss` claim, and `claims`, the claims a token must have. Each claim takes one value or a list of allowed values. The other settings are optional:
+
+| Setting | Default | Description |
+| --- | --- | --- |
+| `provider` | `generic` | `github`, or `generic` for any other issuer. Sets how OVR tells whether a job runs on the main branch |
+| `audience` | `BASE_URL` | The audience tokens must be issued for. The CLI asks for your OVR URL |
+| `jwksUrl` | from the issuer | Where the issuer publishes its signing keys |
+| `algorithms` | `["RS256", "ES256"]` | Signing algorithms to accept |
+| `refClaim` | | With `generic`, a claim holding `refs/heads/<branch>`. See [Main-branch builds](#main-branch-builds) |
+
+`claims` needs at least one claim, because an issuer like GitHub's signs tokens for every repository on GitHub. Limit it to your organization with `repository_owner`, or to a list of repositories with `repository`. A token whose claims don't match is refused, and the CLI prints which claim didn't match.
+
+If the value isn't valid, the web app refuses to start and names the setting at fault. The web app has to reach the issuer over HTTPS to fetch its signing keys.
+
+## Main-branch builds
+
+Main-branch builds are approved automatically and become the baselines, so a job can only upload one when OVR can tell it runs the main branch's own code:
+
+| Provider | Can upload a main-branch build |
+| --- | --- |
+| `github` | A `push`, `workflow_dispatch`, or `schedule` run on the main branch |
+| `generic` | A token whose `refClaim` is `refs/heads/<main branch>` |
+
+Pull request jobs can upload builds for their own branch. When a job can't upload a main-branch build, the upload fails with `only a job running on main itself can upload main-branch builds, which become the baselines`.
+
+Any job the claims allow can upload to any project, including main-branch builds for a project in another repository. Keep the claims as narrow as the repositories that upload to OVR.
+
+## Set up CI
+
+Give the job permission to request an OIDC token, set `project` in `ovr.config`, and leave `OVR_API_KEY` unset. See [Run OVR in CI](/run-in-ci#github-actions).
