@@ -526,6 +526,13 @@
       "when": 1796298301620,
       "tag": "0074_validate_user_foreign_keys",
       "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1796298951321,
+      "tag": "0075_build_uploader_fingerprint",
+      "breakpoints": true
     }
   ]
 }
