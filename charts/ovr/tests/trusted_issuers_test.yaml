@@ -1,0 +1,28 @@
+suite: trusted issuers
+templates:
+  - templates/configmap.yaml
+release:
+  name: ovr-app
+set:
+  existingSecret: ovr-secrets
+tests:
+  - it: leaves OVR_TRUSTED_ISSUERS out when no issuers are trusted
+    asserts:
+      - notExists:
+          path: data.OVR_TRUSTED_ISSUERS
+
+  - it: passes the trusted issuers to OVR as JSON
+    set:
+      auth.trustedIssuers:
+        - issuer: https://token.actions.githubusercontent.com
+          provider: github
+          claims:
+            repository_owner: acme
+        - issuer: https://ci.example.com
+          claims:
+            team: [web, design]
+          refClaim: branch_ref
+    asserts:
+      - equal:
+          path: data.OVR_TRUSTED_ISSUERS
+          value: '[{"claims":{"repository_owner":"acme"},"issuer":"https://token.actions.githubusercontent.com","provider":"github"},{"claims":{"team":["web","design"]},"issuer":"https://ci.example.com","refClaim":"branch_ref"}]'
