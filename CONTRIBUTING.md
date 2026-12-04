@@ -85,6 +85,13 @@ DROP INDEX CONCURRENTLY IF EXISTS "snapshots_example_idx";--> statement-breakpoi
 CREATE INDEX CONCURRENTLY "snapshots_example_idx" ON "snapshots" USING btree ("example");
 ```
 
+Add a foreign key to an existing table with `NOT VALID`, so adding it doesn't lock the table while Postgres checks every row. Then validate it in a later `-- ovr:no-transaction` migration in the same pull request, which checks the existing rows without blocking writes:
+
+```sql
+-- ovr:no-transaction
+ALTER TABLE "builds" VALIDATE CONSTRAINT "builds_example_id_examples_id_fk";
+```
+
 ## Workspace Structure
 
 ```

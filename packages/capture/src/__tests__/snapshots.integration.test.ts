@@ -1146,6 +1146,7 @@ describe("snapshots", () => {
 
     test("should read the layout of an older baseline from a later capture that looks the same for a smart diff", async ({
       featureBuild,
+      user,
       project,
       captureConfiguration,
     }) => {
@@ -1189,9 +1190,9 @@ describe("snapshots", () => {
         ...captureConfiguration,
         targetId: "story-older-baseline",
         snapshotId: baselineSnapshot!.id,
-        approvedBy: featureBuild.createdBy,
+        approvedBy: user.id,
       });
-      await saveDiffSettings({ highlight: "smart" }, featureBuild.createdBy);
+      await saveDiffSettings({ highlight: "smart" }, user.id);
       const diff = await dbClient.diffs.create({ snapshotId: captureSnapshotRow!.id });
       const downloadSpy = vi.spyOn(storage, "getFileStream");
 

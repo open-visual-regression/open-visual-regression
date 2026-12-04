@@ -512,6 +512,20 @@
       "when": 1796235780327,
       "tag": "0072_add_baseline_diff_image",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1796297228511,
+      "tag": "0073_build_creator_set_null",
+      "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1796298301620,
+      "tag": "0074_validate_user_foreign_keys",
+      "breakpoints": true
     }
   ]
 }
