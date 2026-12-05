@@ -34,10 +34,10 @@ export const formatFinalizeOutput = (
   }
 
   if (repositoryCount === 0) {
-    return `Finalized ${shortSha}. Its status check covers ${builds}, but none of their projects has a git integration, so it isn't posted anywhere.`;
+    return `Finalized ${shortSha}. Its status check covers ${builds}, but there's no git integration to post it with.`;
   }
 
-  return `Finalized ${shortSha}. Its status check covers ${builds} and can pass once they do.`;
+  return `Finalized ${shortSha}. Its status check covers ${builds} and can pass once ${buildCount === 1 ? "it does" : "they do"}.`;
 };
 
 export const finalizeCommand = new Command("finalize")
