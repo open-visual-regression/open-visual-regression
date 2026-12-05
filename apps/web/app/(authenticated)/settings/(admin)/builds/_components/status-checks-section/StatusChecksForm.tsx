@@ -78,9 +78,7 @@ export const StatusChecksForm = ({ settings }: StatusChecksFormProps) => {
                 {...register("context")}
               />
               <FieldDescription id="context-description">
-                the name pull requests show the combined status check under, and the one to require
-                in branch protection. projects report to it once it&apos;s turned on in their
-                settings.
+                the combined status check&apos;s name on pull requests
               </FieldDescription>
               <FieldError errors={[errors.context]} />
             </Field>
@@ -106,7 +104,7 @@ export const StatusChecksFormSkeleton = () => (
         <Field>
           <FieldLabel>check name</FieldLabel>
           <Skeleton className="h-8 w-full rounded-lg" />
-          <Skeleton className="h-8 w-full" />
+          <Skeleton className="h-4 w-2/3" />
         </Field>
       </FieldGroup>
     </CardContent>
