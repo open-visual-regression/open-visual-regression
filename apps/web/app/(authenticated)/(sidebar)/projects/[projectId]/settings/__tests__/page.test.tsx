@@ -135,7 +135,7 @@ describe("ProjectSettingsPage", () => {
     await expect(ProjectSettingsPage(pageProps)).rejects.toThrow();
   });
 
-  it("should say when the project reports to the combined status check", async () => {
+  it("should name the combined status check", async () => {
     const project = mocks.project.generateProject({ id: PROJECT_ID, combinedStatusCheck: true });
     mockGetSession.mockResolvedValue({
       user: mocks.user.generateAuthUser({ role: "admin" }),
@@ -150,6 +150,7 @@ describe("ProjectSettingsPage", () => {
 
     render(await ProjectSettingsPage(pageProps));
 
-    expect(screen.getByText(/combined “Visual review” status check/i)).toBeVisible();
+    expect(screen.getByRole("switch", { name: "combined status check" })).toBeChecked();
+    expect(screen.getByText(/reports to “Visual review”/)).toBeVisible();
   });
 });

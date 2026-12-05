@@ -46,8 +46,6 @@ export default async function ProjectSettingsPage(props: ProjectSettingsPageProp
     serverError(projectError || apiKeysError || gitIntegrationError || statusCheckSettingsError);
   }
 
-  const { settings: statusCheckSettings } = statusCheckSettingsResult;
-
   return (
     <div className="flex flex-col gap-6">
       <Typography variant="h1" as="h1">
@@ -56,15 +54,12 @@ export default async function ProjectSettingsPage(props: ProjectSettingsPageProp
       <div className="flex flex-col gap-6 w-full lg:w-2/3">
         <UpdateProjectForm
           project={projectResult.project}
-          statusCheckName={statusCheckSettings.context}
+          statusCheckName={statusCheckSettingsResult.settings.context}
         />
         <GitIntegrationSection
           projectId={projectId}
           integration={gitIntegrationResult.integration}
           availableAuthTypes={gitIntegrationResult.availableAuthTypes}
-          combinedStatusCheck={
-            projectResult.project.combinedStatusCheck ? statusCheckSettings.context : null
-          }
         />
         <ApiKeysSection projectId={projectId} apiKeys={apiKeysResult.apiKeys} />
         <DeleteProjectSection project={projectResult.project} />
