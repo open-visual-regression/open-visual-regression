@@ -78,7 +78,6 @@ export const publishCommitStatus = async (
     deps.isFinalized(commit),
   ]);
 
-  // Projects can leave the combined check after the job was queued.
   const builds = commitBuilds.filter((build) => build.combinedStatusCheck);
   // Builds without a git integration count too, but have no repository to post to.
   const { state, description } = mapCommitStatus({ finalized, builds });
