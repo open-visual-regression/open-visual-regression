@@ -1061,6 +1061,7 @@ describe("builds", () => {
           repoIdentifier: "acme/web",
           authType: "token",
           encryptedToken: "encrypted",
+          statusChecksEnabled: true,
         },
       });
     });

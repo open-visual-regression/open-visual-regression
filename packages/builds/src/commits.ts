@@ -37,7 +37,9 @@ export const finalizeCommit = async (
   );
   const repositories = new Set(
     builds.flatMap(({ integration }) =>
-      integration ? [`${integration.provider}:${integration.repoIdentifier}`] : [],
+      integration?.statusChecksEnabled
+        ? [`${integration.provider}:${integration.repoIdentifier}`]
+        : [],
     ),
   );
   return { status: "ok", data: { buildCount: builds.length, repositoryCount: repositories.size } };
