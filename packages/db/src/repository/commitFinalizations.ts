@@ -6,7 +6,6 @@ type CommitKey = {
   commitSha: string;
 };
 
-// Finalizing a commit twice, such as from a re-run CI workflow, keeps the first time.
 export const finalize = async ({ organizationId, commitSha }: CommitKey): Promise<void> => {
   await db
     .insert(commitFinalizations)
