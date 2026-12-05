@@ -232,7 +232,7 @@ export const findLatestForCommit = ({ organizationId, commitSha }: FindLatestFor
     .selectDistinctOn([builds.projectId], {
       id: builds.id,
       projectId: builds.projectId,
-      combinedStatusCheck: projects.combinedStatusCheck,
+      combinedStatusCheck: builds.combinedStatusCheck,
       branch: builds.branch,
       commitSha: builds.commitSha,
       processingStatus: builds.processingStatus,
