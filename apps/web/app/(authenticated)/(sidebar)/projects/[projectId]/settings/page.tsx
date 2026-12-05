@@ -30,20 +30,18 @@ export default async function ProjectSettingsPage(props: ProjectSettingsPageProp
     [projectError, projectResult],
     [apiKeysError, apiKeysResult],
     [gitIntegrationError, gitIntegrationResult],
-    [statusCheckSettingsError, statusCheckSettingsResult],
   ] = await Promise.all([
     serverClient.projects.getOne({ projectId }),
     serverClient.apiKeys.list({ projectId }),
     serverClient.gitIntegrations.get({ projectId }),
-    serverClient.settings.getStatusCheckSettings(),
   ]);
 
   if (projectError?.code === "NOT_FOUND") {
     return notFound();
   }
 
-  if (projectError || apiKeysError || gitIntegrationError || statusCheckSettingsError) {
-    serverError(projectError || apiKeysError || gitIntegrationError || statusCheckSettingsError);
+  if (projectError || apiKeysError || gitIntegrationError) {
+    serverError(projectError || apiKeysError || gitIntegrationError);
   }
 
   return (
@@ -52,10 +50,7 @@ export default async function ProjectSettingsPage(props: ProjectSettingsPageProp
         settings
       </Typography>
       <div className="flex flex-col gap-6 w-full lg:w-2/3">
-        <UpdateProjectForm
-          project={projectResult.project}
-          statusCheckName={statusCheckSettingsResult.settings.context}
-        />
+        <UpdateProjectForm project={projectResult.project} />
         <GitIntegrationSection
           projectId={projectId}
           integration={gitIntegrationResult.integration}
