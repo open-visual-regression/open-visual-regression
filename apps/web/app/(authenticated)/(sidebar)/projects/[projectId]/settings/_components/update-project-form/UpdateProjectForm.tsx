@@ -187,14 +187,10 @@ export const UpdateProjectForm = ({ project, statusCheckName }: UpdateProjectFor
                 )}
               />
               <FieldContent>
-                <FieldLabel htmlFor="combinedStatusCheck">
-                  report to the combined status check
-                </FieldLabel>
+                <FieldLabel htmlFor="combinedStatusCheck">combined status check</FieldLabel>
                 <FieldDescription id="combinedStatusCheck-description">
-                  post this project&apos;s results in the &ldquo;{statusCheckName}&rdquo; status
-                  check, shared with every project that reports to it, instead of its own. it stays
-                  pending until ci runs <code>ovr commits finalize --commit &lt;sha&gt;</code> after
-                  its uploads, so add that step first.
+                  reports to &ldquo;{statusCheckName}&rdquo; instead of this project&apos;s own
+                  check
                 </FieldDescription>
               </FieldContent>
             </Field>
@@ -237,8 +233,8 @@ export const UpdateProjectFormSkeleton = () => (
         <Field orientation="horizontal">
           <Skeleton className="h-4 w-7 rounded-lg" />
           <FieldContent>
-            <FieldLabel>report to the combined status check</FieldLabel>
-            <Skeleton className="h-12 w-full" />
+            <FieldLabel>combined status check</FieldLabel>
+            <Skeleton className="h-4 w-2/3" />
           </FieldContent>
         </Field>
       </CardContent>

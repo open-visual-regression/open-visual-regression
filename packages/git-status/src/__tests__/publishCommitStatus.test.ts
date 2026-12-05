@@ -14,6 +14,7 @@ const integration = {
   repoIdentifier: "acme/web",
   authType: "token" as const,
   encryptedToken: "encrypted",
+  statusChecksEnabled: true,
 };
 
 type CommitBuild = Awaited<ReturnType<PublishCommitStatusDeps["findBuilds"]>>[number];
@@ -125,6 +126,28 @@ describe("publishCommitStatus", () => {
     await publishCommitStatus(COMMIT, deps);
 
     expect(deps.send).not.toHaveBeenCalled();
+  });
+
+  test("counts builds of projects with status checks disabled without posting to their repository", async () => {
+    const deps = makeDeps({
+      findBuilds: vi.fn<PublishCommitStatusDeps["findBuilds"]>().mockResolvedValue([
+        commitBuild(),
+        commitBuild({
+          id: "build-2",
+          reviewStatus: "rejected",
+          integration: { ...integration, repoIdentifier: "acme/docs", statusChecksEnabled: false },
+        }),
+      ]),
+    });
+    await publishCommitStatus(COMMIT, deps);
+
+    expect(deps.send).toHaveBeenCalledOnce();
+    expect(deps.send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        url: "https://api.github.com/repos/acme/web/statuses/abc123",
+        body: expect.objectContaining({ state: "failure" }),
+      }),
+    );
   });
 
   test("posts the same status to each repository the commit's builds report to", async () => {

@@ -65,22 +65,20 @@ describe("UpdateProjectForm", () => {
     expect(await screen.findByText("settings saved")).toBeVisible();
   });
 
-  it("should explain the combined status check by its name", () => {
+  it("should name the combined status check", () => {
     renderComponent();
 
+    expect(screen.getByRole("switch", { name: "combined status check" })).not.toBeChecked();
     expect(
-      screen.getByRole("switch", { name: "report to the combined status check" }),
-    ).not.toBeChecked();
-    expect(
-      screen.getByRole("switch", { name: "report to the combined status check" }),
-    ).toHaveAccessibleDescription(/“Visual review” status check.*ovr commits finalize/);
+      screen.getByRole("switch", { name: "combined status check" }),
+    ).toHaveAccessibleDescription("reports to “Visual review” instead of this project's own check");
   });
 
   it("should save the project onto the combined status check", async ({ user }) => {
     mockUpdate.mockResolvedValue([null, undefined]);
     renderComponent();
 
-    await user.click(screen.getByRole("switch", { name: "report to the combined status check" }));
+    await user.click(screen.getByRole("switch", { name: "combined status check" }));
     await user.click(screen.getByRole("button", { name: /save changes/i }));
 
     await waitFor(() =>

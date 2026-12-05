@@ -34,7 +34,7 @@ export const formatFinalizeOutput = (
   }
 
   if (repositoryCount === 0) {
-    return `Finalized ${shortSha}. Its status check covers ${builds}, but there's no git integration to post it with.`;
+    return `Finalized ${shortSha}. Its status check covers ${builds}, but it isn't posted to any repository.`;
   }
 
   return `Finalized ${shortSha}. Its status check covers ${builds} and can pass once ${buildCount === 1 ? "it does" : "they do"}.`;
