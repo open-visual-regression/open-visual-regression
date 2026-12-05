@@ -6,6 +6,7 @@ import type {
   SnapshotCountsSchema,
   SnapshotHistoryEntrySchema,
 } from "@ovr/api/contracts/snapshots";
+import type { CommitBuildDbSchema } from "@ovr/db/repository/builds";
 
 export const generateBuildSnapshot = (
   overrides?: Partial<BuildSnapshotSchema>,
@@ -94,5 +95,26 @@ export const generateSnapshotCounts = (
   skipped: 0,
   queued: 0,
   processing: 0,
+  ...overrides,
+});
+
+export const generateCommitBuild = (
+  overrides?: Partial<CommitBuildDbSchema>,
+): CommitBuildDbSchema => ({
+  id: faker.string.uuid(),
+  projectId: faker.string.uuid(),
+  combinedStatusCheck: true,
+  branch: "main",
+  commitSha: faker.git.commitSha(),
+  processingStatus: "success",
+  reviewStatus: "unchanged",
+  createdAt: faker.date.recent().toISOString(),
+  integration: {
+    provider: "github",
+    repoIdentifier: "acme/web",
+    authType: "token",
+    encryptedToken: faker.string.alphanumeric(32),
+    statusChecksEnabled: true,
+  },
   ...overrides,
 });
