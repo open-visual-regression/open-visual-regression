@@ -196,6 +196,22 @@ describe("upload tokens", () => {
       expect(result?.build?.commitSha).toBe("c".repeat(40));
     });
 
+    test("finalizes a commit in its organization", async ({ admin: _ }) => {
+      const organization = await dbClient.organizations.getOrganization();
+      asBearer(await uploadToken());
+
+      const [error, result] = await serverClient.commits.finalize({ commitSha: BUILD.commitSha });
+
+      expect(error).toBeNull();
+      expect(result).toEqual({ buildCount: 0, repositoryCount: 0 });
+      expect(
+        await dbClient.commitFinalizations.find({
+          organizationId: organization!.id,
+          commitSha: BUILD.commitSha,
+        }),
+      ).toBeDefined();
+    });
+
     test("can't use the read endpoints", async ({ admin: _ }) => {
       asBearer(await uploadToken());
 
