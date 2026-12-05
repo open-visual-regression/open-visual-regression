@@ -26,13 +26,14 @@ const setApiKeyHeader = (key?: string) => {
   vi.mocked(headers).mockResolvedValue(new Headers(key ? { authorization: `Bearer ${key}` } : {}));
 };
 
-const createProjectWithApiKey = async () => {
+const createProjectWithApiKey = async ({ combinedStatusCheck = true } = {}) => {
   const [, addResult] = await serverClient.projects.add({
     projectName: "Test Project",
     projectDescription: "A test project",
     gitMainBranch: "main",
   });
   const projectId = addResult!.projectId;
+  await dbClient.projects.updateProject(projectId, { combinedStatusCheck });
 
   const [, keyResult] = await serverClient.apiKeys.create({ projectId, name: "ci" });
 
@@ -108,6 +109,24 @@ describe("commits", () => {
       const [, result] = await serverClient.commits.finalize({ commitSha: COMMIT_SHA });
 
       expect(result).toEqual({ buildCount: 2 });
+    });
+
+    test("should not count builds from projects that post their own status", async ({ admin }) => {
+      const combined = await createProjectWithApiKey();
+      const separate = await createProjectWithApiKey({ combinedStatusCheck: false });
+      await db.insert(gitIntegrations).values({
+        projectId: combined.projectId,
+        provider: "github",
+        repoIdentifier: "acme/web",
+        encryptedToken: "encrypted",
+      });
+      await seedBuild(combined.projectId, admin.id);
+      await seedBuild(separate.projectId, admin.id);
+      setApiKeyHeader(combined.apiKey);
+
+      const [, result] = await serverClient.commits.finalize({ commitSha: COMMIT_SHA });
+
+      expect(result).toEqual({ buildCount: 1 });
     });
 
     test("should count no builds when no project is connected to a repository", async ({

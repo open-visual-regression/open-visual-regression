@@ -33,12 +33,14 @@ type IntegrationForPublish = {
 export type PublishBuildStatusDeps = SendStatusDeps & {
   findBuild: (buildId: string) => Promise<BuildForPublish | undefined>;
   findIntegration: (projectId: string) => Promise<IntegrationForPublish | undefined>;
+  findProject: (projectId: string) => Promise<{ combinedStatusCheck: boolean } | undefined>;
   baseUrl: string;
 };
 
 const defaultDeps = (): PublishBuildStatusDeps => ({
   findBuild: dbClient.builds.findById,
   findIntegration: dbClient.gitIntegrations.findByProject,
+  findProject: dbClient.projects.findById,
   recordPublication: dbClient.gitStatusPublications.record,
   resolveAdapter,
   resolveToken,
@@ -55,8 +57,12 @@ export const publishBuildStatus = async (
     return;
   }
 
-  const integration = await deps.findIntegration(build.projectId);
-  if (!integration?.statusChecksEnabled) {
+  const [integration, project] = await Promise.all([
+    deps.findIntegration(build.projectId),
+    deps.findProject(build.projectId),
+  ]);
+  // The project may have moved to the combined status check since this job was queued.
+  if (!integration?.statusChecksEnabled || project?.combinedStatusCheck) {
     return;
   }
 

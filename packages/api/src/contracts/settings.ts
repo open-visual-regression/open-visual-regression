@@ -70,21 +70,18 @@ export const updateAnnouncementBannerContract = oc
 export const STATUS_CHECK_CONTEXT_MAX_LENGTH = 255;
 
 export const statusCheckSettingsSchema = z.object({
-  combined: z.boolean(),
   context: z.string().trim().min(1).max(STATUS_CHECK_CONTEXT_MAX_LENGTH),
 });
 
 export type StatusCheckSettings = z.infer<typeof statusCheckSettingsSchema>;
 
 export const DEFAULT_STATUS_CHECK_SETTINGS: StatusCheckSettings = {
-  combined: false,
   context: "Open Visual Regression",
 };
 
 /** Falls back to the defaults for anything missing or invalid. */
 export const storedStatusCheckSettingsSchema = z
   .object({
-    combined: z.boolean().catch(DEFAULT_STATUS_CHECK_SETTINGS.combined),
     context: statusCheckSettingsSchema.shape.context.catch(DEFAULT_STATUS_CHECK_SETTINGS.context),
   })
   .catch(DEFAULT_STATUS_CHECK_SETTINGS);

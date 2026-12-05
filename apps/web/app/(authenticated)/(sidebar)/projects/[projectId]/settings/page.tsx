@@ -54,12 +54,17 @@ export default async function ProjectSettingsPage(props: ProjectSettingsPageProp
         settings
       </Typography>
       <div className="flex flex-col gap-6 w-full lg:w-2/3">
-        <UpdateProjectForm project={projectResult.project} />
+        <UpdateProjectForm
+          project={projectResult.project}
+          statusCheckName={statusCheckSettings.context}
+        />
         <GitIntegrationSection
           projectId={projectId}
           integration={gitIntegrationResult.integration}
           availableAuthTypes={gitIntegrationResult.availableAuthTypes}
-          combinedStatusCheck={statusCheckSettings.combined ? statusCheckSettings.context : null}
+          combinedStatusCheck={
+            projectResult.project.combinedStatusCheck ? statusCheckSettings.context : null
+          }
         />
         <ApiKeysSection projectId={projectId} apiKeys={apiKeysResult.apiKeys} />
         <DeleteProjectSection project={projectResult.project} />

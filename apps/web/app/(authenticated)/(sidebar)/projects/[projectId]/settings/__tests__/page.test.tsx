@@ -37,7 +37,7 @@ describe("ProjectSettingsPage", () => {
     ]);
     mockGetStatusCheckSettings.mockResolvedValue([
       null,
-      { settings: { combined: false, context: "Open Visual Regression" } },
+      { settings: { context: "Open Visual Regression" } },
     ]);
   });
 
@@ -136,7 +136,7 @@ describe("ProjectSettingsPage", () => {
   });
 
   it("should say when the project reports to the combined status check", async () => {
-    const project = mocks.project.generateProject({ id: PROJECT_ID });
+    const project = mocks.project.generateProject({ id: PROJECT_ID, combinedStatusCheck: true });
     mockGetSession.mockResolvedValue({
       user: mocks.user.generateAuthUser({ role: "admin" }),
       session: mocks.session.generateSession(),
@@ -145,7 +145,7 @@ describe("ProjectSettingsPage", () => {
     mockListApiKeys.mockResolvedValue([null, { apiKeys: [], total: 0 }]);
     mockGetStatusCheckSettings.mockResolvedValue([
       null,
-      { settings: { combined: true, context: "Visual review" } },
+      { settings: { context: "Visual review" } },
     ]);
 
     render(await ProjectSettingsPage(pageProps));

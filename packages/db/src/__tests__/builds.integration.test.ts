@@ -1045,6 +1045,7 @@ describe("builds", () => {
       expect(found.map((build) => build.id)).not.toContain(replaced!.id);
       expect(found.find((build) => build.id === latest!.id)).toMatchObject({
         projectId: project.id,
+        combinedStatusCheck: false,
         branch: "feature/x",
         commitSha: COMMIT_SHA,
         processingStatus: "queued",
