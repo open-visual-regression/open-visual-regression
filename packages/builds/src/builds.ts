@@ -14,6 +14,7 @@ import {
   cancelBuildJobs,
   enqueueCaptureGroups,
   enqueueExtract,
+  enqueuePublishCommitStatus,
   enqueuePublishStatus,
   publishBuildStatusEvent,
 } from "@ovr/queue/producer";
@@ -71,11 +72,31 @@ export const DEFAULT_DIFF_THRESHOLD = 0.05;
 export const getArtifactPath = (projectId: string, buildId: string): string =>
   `${projectId}/builds/${buildId}/artifact.tar.gz`;
 
-// One publish job per build (keyed by build id). The worker re-reads the build when it runs,
-// so updates that land close together collapse into a single publish of the latest state.
+// One publish job per commit for a build on the combined status check, otherwise per build. The
+// worker re-reads the builds when it runs, so updates that land close together collapse into one.
+const enqueueGitStatusPublish = async (buildId: string): Promise<void> => {
+  const build = await dbClient.builds.findById(buildId);
+  if (!build) {
+    return;
+  }
+
+  if (!build.combinedStatusCheck) {
+    await enqueuePublishStatus({ buildId });
+    return;
+  }
+
+  const project = await dbClient.projects.findById(build.projectId);
+  if (project) {
+    await enqueuePublishCommitStatus({
+      organizationId: project.organizationId,
+      commitSha: build.commitSha,
+    });
+  }
+};
+
 export const publishStatus = async (buildId: string): Promise<void> => {
   try {
-    await enqueuePublishStatus({ buildId });
+    await enqueueGitStatusPublish(buildId);
   } catch (error) {
     logger.error({ err: error, buildId }, "failed to enqueue git status publish");
   }
@@ -264,6 +285,7 @@ export const createBuild = async (
       processingStatus: "queued",
       captureMode: "worker",
       buildType: input.buildType ?? "storybook",
+      combinedStatusCheck: project.combinedStatusCheck,
       artifactPath: getArtifactPath(input.projectId, buildId),
       createdBy: callerId,
       uploaderFingerprint,
@@ -495,6 +517,7 @@ export const rebuildBuild = async (
       processingStatus: "queued",
       captureMode: source.captureMode,
       buildType: source.buildType,
+      combinedStatusCheck: source.combinedStatusCheck,
       artifactPath,
       createdBy: requestedBy,
     });

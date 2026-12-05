@@ -1,7 +1,14 @@
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 
-import { mapBuildStatus, send, verify } from "../publisher";
+import {
+  mapBuildStatus,
+  mapCommitStatus,
+  send,
+  verify,
+  WAITING_FOR_BUILDS,
+  worstStatus,
+} from "../publisher";
 import { server } from "./setup";
 
 describe("mapBuildStatus", () => {
@@ -37,6 +44,72 @@ describe("mapBuildStatus", () => {
 });
 
 const request = { url: "https://api.example.com/status", headers: {}, body: {} };
+
+describe("mapCommitStatus", () => {
+  const passed = { processingStatus: "success", reviewStatus: "unchanged" } as const;
+  const approved = { processingStatus: "success", reviewStatus: "approved" } as const;
+  const needsReview = { processingStatus: "success", reviewStatus: "needs_review" } as const;
+  const processing = { processingStatus: "processing", reviewStatus: "not_required" } as const;
+  const rejected = { processingStatus: "success", reviewStatus: "rejected" } as const;
+  const failed = { processingStatus: "error", reviewStatus: "not_required" } as const;
+
+  it("keeps waiting while the commit isn't finalized, even when every build passed", () => {
+    expect(mapCommitStatus({ finalized: false, builds: [passed, approved] })).toEqual(
+      WAITING_FOR_BUILDS,
+    );
+  });
+
+  it("keeps waiting for a finalized commit with no builds yet", () => {
+    expect(mapCommitStatus({ finalized: true, builds: [] })).toEqual(WAITING_FOR_BUILDS);
+  });
+
+  it("passes once the commit is finalized and every build passed", () => {
+    expect(mapCommitStatus({ finalized: true, builds: [passed, approved] })).toEqual({
+      state: "success",
+      description: "visual changes approved",
+    });
+  });
+
+  it("stays pending while any build needs review", () => {
+    expect(mapCommitStatus({ finalized: true, builds: [passed, needsReview, processing] })).toEqual(
+      { state: "pending", description: "visual changes need review" },
+    );
+  });
+
+  it("fails before the commit is finalized when a build is rejected", () => {
+    expect(mapCommitStatus({ finalized: false, builds: [passed, rejected] })).toEqual({
+      state: "failure",
+      description: "visual changes rejected",
+    });
+  });
+
+  it("shows a build that failed to process over everything else", () => {
+    expect(mapCommitStatus({ finalized: true, builds: [rejected, failed, needsReview] })).toEqual({
+      state: "error",
+      description: "build failed to process",
+    });
+  });
+});
+
+describe("worstStatus", () => {
+  it("should rank by state before description", () => {
+    expect(
+      worstStatus([
+        { state: "pending", description: "visual changes need review" },
+        { state: "failure", description: "a description it doesn't know" },
+      ]),
+    ).toEqual({ state: "failure", description: "a description it doesn't know" });
+  });
+
+  it("should rank a description it doesn't know after the ones it does in the same state", () => {
+    expect(
+      worstStatus([
+        { state: "pending", description: "a description it doesn't know" },
+        { state: "pending", description: "visual changes need review" },
+      ]),
+    ).toEqual({ state: "pending", description: "visual changes need review" });
+  });
+});
 
 describe("send", () => {
   it("returns ok on a 2xx response", async () => {
