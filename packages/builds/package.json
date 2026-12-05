@@ -16,7 +16,6 @@
   "dependencies": {
     "@ovr/api": "workspace:*",
     "@ovr/db": "workspace:*",
-    "@ovr/git-status": "workspace:*",
     "@ovr/logger": "workspace:*",
     "@ovr/metrics": "workspace:*",
     "@ovr/queue": "workspace:*",

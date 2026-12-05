@@ -1,0 +1,1 @@
+ALTER TABLE "projects" ADD COLUMN "combined_status_check" boolean DEFAULT false NOT NULL;

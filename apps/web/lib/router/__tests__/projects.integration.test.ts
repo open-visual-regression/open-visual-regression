@@ -260,6 +260,20 @@ describe("projects", () => {
       expect(error?.code).toBe("BAD_REQUEST");
     });
 
+    test("should let a project report to the combined status check", async ({ admin: _ }) => {
+      const [, addResult] = await serverClient.projects.add(TEST_PROJECT);
+      const projectId = addResult!.projectId;
+
+      const [error] = await serverClient.projects.update({
+        id: projectId,
+        patch: { combinedStatusCheck: true },
+      });
+      const [, result] = await serverClient.projects.getOne({ projectId });
+
+      expect(error).toBeNull();
+      expect(result?.project.combinedStatusCheck).toBe(true);
+    });
+
     test("should update the project with a valid patch", async ({ admin: _ }) => {
       const [, addResult] = await serverClient.projects.add(TEST_PROJECT);
       const projectId = addResult!.projectId;
