@@ -9,10 +9,6 @@ import {
   saveDiffSettings,
 } from "@ovr/builds/diffSettings";
 import { dbClient } from "@ovr/db/client";
-import {
-  getStatusCheckSettings as getStoredStatusCheckSettings,
-  saveStatusCheckSettings,
-} from "@ovr/git-status/statusCheckSettings";
 
 import { ANNOUNCEMENT_BANNER_CACHE_TAG } from "../announcements/banner";
 import { hasDisallowedLinks } from "../announcements/links";
@@ -58,16 +54,4 @@ export const updateAnnouncementBanner = os.settings.updateAnnouncementBanner
     // Expire straight away, so the next page load shows the new banner instead of the old one.
     revalidateTag(ANNOUNCEMENT_BANNER_CACHE_TAG, { expire: 0 });
   })
-  .actionable();
-
-// Not admin-only: project settings pages show the check's name.
-export const getStatusCheckSettings = os.settings.getStatusCheckSettings
-  .use(authenticatedMiddleware)
-  .handler(async () => ({ settings: await getStoredStatusCheckSettings() }))
-  .actionable();
-
-export const updateStatusCheckSettings = os.settings.updateStatusCheckSettings
-  .use(authenticatedMiddleware)
-  .use(adminMiddleware)
-  .handler(({ input, context }) => saveStatusCheckSettings(input, context.user.id))
   .actionable();

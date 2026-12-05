@@ -47,11 +47,7 @@ export const projectsRelations = relations(projects, ({ one }) => ({
   }),
 }));
 
-export type SettingKey =
-  | "flaky_detection"
-  | "diff_images"
-  | "announcement_banner"
-  | "status_checks";
+export type SettingKey = "flaky_detection" | "diff_images" | "announcement_banner";
 
 export const settings = pgTable("settings", {
   key: text().$type<SettingKey>().primaryKey(),
