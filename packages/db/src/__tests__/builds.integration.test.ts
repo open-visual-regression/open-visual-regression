@@ -1023,7 +1023,7 @@ describe("builds", () => {
         createdBy,
       });
 
-    test("should return the latest build of each connected project, with its integration", async ({
+    test("should return the latest build of each project, with its integration", async ({
       organization,
       project,
       user,
@@ -1058,19 +1058,19 @@ describe("builds", () => {
       });
     });
 
-    test("should leave out projects without a git integration", async ({
+    test("should include projects without a git integration, with no integration", async ({
       organization,
       project,
       user,
     }) => {
-      await createBuild(project.id, user.id);
+      const build = await createBuild(project.id, user.id);
 
-      expect(
-        await dbClient.builds.findLatestForCommit({
-          organizationId: organization.id,
-          commitSha: COMMIT_SHA,
-        }),
-      ).toEqual([]);
+      const found = await dbClient.builds.findLatestForCommit({
+        organizationId: organization.id,
+        commitSha: COMMIT_SHA,
+      });
+
+      expect(found).toEqual([expect.objectContaining({ id: build!.id, integration: null })]);
     });
 
     test("should leave out builds of other commits and other organizations", async ({
