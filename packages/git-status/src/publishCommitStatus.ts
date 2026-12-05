@@ -18,19 +18,22 @@ type CommitKey = {
   commitSha: string;
 };
 
+type Integration = {
+  provider: GitProvider;
+  repoIdentifier: string;
+  authType: GitAuthType;
+  encryptedToken: string | null;
+};
+
 type CommitBuild = {
   id: string;
-  branch: string;
   processingStatus: BuildProcessingStatus;
   reviewStatus: BuildReviewStatus;
   createdAt: string;
-  integration: {
-    provider: GitProvider;
-    repoIdentifier: string;
-    authType: GitAuthType;
-    encryptedToken: string | null;
-  };
+  integration: Integration | null;
 };
+
+type ConnectedBuild = CommitBuild & { integration: Integration };
 
 export type PublishCommitStatusDeps = SendStatusDeps & {
   getSettings: () => Promise<StatusCheckSettings>;
@@ -50,8 +53,10 @@ const defaultDeps = (): PublishCommitStatusDeps => ({
   baseUrl: process.env.BASE_URL ?? "http://localhost:3000",
 });
 
-const groupByRepo = (builds: CommitBuild[]): CommitBuild[][] => {
-  const groups = new Map<string, CommitBuild[]>();
+const isConnected = (build: CommitBuild): build is ConnectedBuild => build.integration !== null;
+
+const groupByRepo = (builds: ConnectedBuild[]): ConnectedBuild[][] => {
+  const groups = new Map<string, ConnectedBuild[]>();
   for (const build of builds) {
     const key = `${build.integration.provider}:${build.integration.repoIdentifier}`;
     groups.set(key, [...(groups.get(key) ?? []), build]);
@@ -59,17 +64,15 @@ const groupByRepo = (builds: CommitBuild[]): CommitBuild[][] => {
   return [...groups.values()];
 };
 
-const latestOf = (builds: CommitBuild[]): CommitBuild =>
+const latestOf = (builds: ConnectedBuild[]): ConnectedBuild =>
   builds.reduce((latest, build) => (build.createdAt > latest.createdAt ? build : latest));
 
-// Posts one status for all of a commit's builds, to each repository they report to. The link
-// goes to the builds page filtered on the branch, so it shows every project's build together.
 export const publishCommitStatus = async (
   commit: CommitKey,
   deps: PublishCommitStatusDeps = defaultDeps(),
 ): Promise<void> => {
   const settings = await deps.getSettings();
-  // Turned off since the job was queued: each build posts its own status again.
+  // Turned off since the job was queued.
   if (!settings.combined) {
     return;
   }
@@ -79,18 +82,17 @@ export const publishCommitStatus = async (
     deps.isFinalized(commit),
   ]);
 
+  const targetUrl = `${deps.baseUrl}/commits/${encodeURIComponent(commit.commitSha)}`;
   let retryableError: unknown;
 
-  for (const repoBuilds of groupByRepo(builds)) {
+  for (const repoBuilds of groupByRepo(builds.filter(isConnected))) {
     const latest = latestOf(repoBuilds);
     const { state, description } = mapCommitStatus({ finalized, builds: repoBuilds });
-    const targetUrl = `${deps.baseUrl}/builds?${new URLSearchParams({ branch: latest.branch })}`;
 
     try {
       await sendStatus(
         {
-          // Every project in the group reports to this repository, so any of their
-          // integrations can post to it.
+          // Every integration in the group can post to this repository.
           integration: latest.integration,
           request: {
             sha: commit.commitSha,

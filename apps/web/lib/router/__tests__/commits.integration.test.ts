@@ -1,0 +1,142 @@
+import { headers } from "next/headers";
+import { v7 as uuidv7 } from "uuid";
+import { vi } from "vitest";
+
+import { dbClient } from "@ovr/db/client";
+import { db } from "@ovr/db/db";
+import { gitIntegrations } from "@ovr/db/schema";
+import { QueueUnavailableError } from "@ovr/queue";
+import { enqueuePublishCommitStatus } from "@ovr/queue/producer";
+
+import { serverClient } from "@/lib/router";
+import { test, describe, expect } from "@/lib/testing/fixtures";
+
+vi.mock("next/headers");
+vi.mock("@ovr/queue/producer", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@ovr/queue/producer")>();
+  return {
+    ...actual,
+    enqueuePublishCommitStatus: vi.fn<typeof actual.enqueuePublishCommitStatus>(
+      actual.enqueuePublishCommitStatus,
+    ),
+  };
+});
+
+const setApiKeyHeader = (key?: string) => {
+  vi.mocked(headers).mockResolvedValue(new Headers(key ? { authorization: `Bearer ${key}` } : {}));
+};
+
+const createProjectWithApiKey = async () => {
+  const [, addResult] = await serverClient.projects.add({
+    projectName: "Test Project",
+    projectDescription: "A test project",
+    gitMainBranch: "main",
+  });
+  const projectId = addResult!.projectId;
+
+  const [, keyResult] = await serverClient.apiKeys.create({ projectId, name: "ci" });
+
+  return { projectId, apiKey: keyResult!.key };
+};
+
+describe("commits", () => {
+  describe("finalize", () => {
+    const COMMIT_SHA = "f".repeat(40);
+
+    const seedBuild = (projectId: string, createdBy: string, commitSha = COMMIT_SHA) =>
+      dbClient.builds.create({
+        projectId,
+        branch: "feature/cards",
+        commitSha,
+        artifactPath: `builds/${uuidv7()}/artifact`,
+        createdBy,
+      });
+
+    const findFinalization = async () => {
+      const org = await dbClient.organizations.getOrganization();
+      return dbClient.commitFinalizations.find({
+        organizationId: org!.id,
+        commitSha: COMMIT_SHA,
+      });
+    };
+
+    test("should return UNAUTHORIZED without a key", async () => {
+      setApiKeyHeader();
+
+      const [error] = await serverClient.commits.finalize({ commitSha: COMMIT_SHA });
+
+      expect(error?.code).toBe("UNAUTHORIZED");
+    });
+
+    test("should finalize a commit the key's project has a build on and publish its status", async ({
+      admin,
+    }) => {
+      const { projectId, apiKey } = await createProjectWithApiKey();
+      await db.insert(gitIntegrations).values({
+        projectId,
+        provider: "github",
+        repoIdentifier: "acme/web",
+        encryptedToken: "encrypted",
+      });
+      await seedBuild(projectId, admin.id);
+      setApiKeyHeader(apiKey);
+
+      const [error, result] = await serverClient.commits.finalize({ commitSha: COMMIT_SHA });
+
+      expect(error).toBeNull();
+      expect(result).toEqual({ buildCount: 1 });
+      expect(await findFinalization()).toBeDefined();
+      expect(enqueuePublishCommitStatus).toHaveBeenCalledWith({
+        organizationId: (await dbClient.organizations.getOrganization())!.id,
+        commitSha: COMMIT_SHA,
+      });
+    });
+
+    test("should count only builds from projects connected to a repository", async ({ admin }) => {
+      const { projectId, apiKey } = await createProjectWithApiKey();
+      await seedBuild(projectId, admin.id);
+      setApiKeyHeader(apiKey);
+
+      const [, result] = await serverClient.commits.finalize({ commitSha: COMMIT_SHA });
+
+      expect(result).toEqual({ buildCount: 0 });
+    });
+
+    test("should accept finalizing the same commit again", async ({ admin }) => {
+      const { projectId, apiKey } = await createProjectWithApiKey();
+      await seedBuild(projectId, admin.id);
+      setApiKeyHeader(apiKey);
+
+      await serverClient.commits.finalize({ commitSha: COMMIT_SHA });
+      const [error] = await serverClient.commits.finalize({ commitSha: COMMIT_SHA });
+
+      expect(error).toBeNull();
+    });
+
+    test("should return NOT_FOUND when the key's project has no build on the commit", async ({
+      admin,
+    }) => {
+      const projectA = await createProjectWithApiKey();
+      const projectB = await createProjectWithApiKey();
+      await seedBuild(projectA.projectId, admin.id);
+      await seedBuild(projectB.projectId, admin.id, "e".repeat(40));
+      setApiKeyHeader(projectB.apiKey);
+
+      const [error] = await serverClient.commits.finalize({ commitSha: COMMIT_SHA });
+
+      expect(error?.code).toBe("NOT_FOUND");
+      expect(await findFinalization()).toBeUndefined();
+    });
+
+    test("should return SERVICE_UNAVAILABLE when the queue is down", async ({ admin }) => {
+      const { projectId, apiKey } = await createProjectWithApiKey();
+      await seedBuild(projectId, admin.id);
+      setApiKeyHeader(apiKey);
+      vi.mocked(enqueuePublishCommitStatus).mockRejectedValueOnce(new QueueUnavailableError());
+
+      const [error] = await serverClient.commits.finalize({ commitSha: COMMIT_SHA });
+
+      expect(error?.code).toBe("SERVICE_UNAVAILABLE");
+    });
+  });
+});

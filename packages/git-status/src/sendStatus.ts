@@ -16,7 +16,6 @@ const publications = createCounter<{
 });
 
 type PublicationRecord = {
-  // Empty for a commit's combined status, which no single build owns.
   buildId: string | null;
   commitSha: string;
   context: string;
@@ -44,12 +43,10 @@ type SendStatusInput = {
   integration: IntegrationAuth;
   request: PublishRequest;
   buildId: string | null;
-  // Identifies what the status is for in the logs, such as the build or the commit.
   logContext: Record<string, unknown>;
 };
 
-// Posts one commit status and records the outcome. Throws when a retry could succeed, so the job
-// that called it retries.
+// Throws when a retry could succeed, so the calling job retries.
 export const sendStatus = async (
   { integration, request, buildId, logContext }: SendStatusInput,
   deps: SendStatusDeps,
