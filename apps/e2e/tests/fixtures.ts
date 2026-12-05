@@ -10,6 +10,7 @@ import { test as base } from "@playwright/test";
 import { SEED_ARTIFACT, type SeedData } from "./constants";
 import { BuildPage } from "./pages/BuildPage";
 import { BuildsPage } from "./pages/BuildsPage";
+import { BuildsSettingsPage } from "./pages/BuildsSettingsPage";
 import { ForbiddenPage } from "./pages/ForbiddenPage";
 import { IdentityProviderLoginPage } from "./pages/IdentityProviderLoginPage";
 import { JobsSettingsPage } from "./pages/JobsSettingsPage";
@@ -33,6 +34,7 @@ type TestFixtures = {
   snapshotReviewPage: SnapshotReviewPage;
   buildPage: BuildPage;
   buildsPage: BuildsPage;
+  buildsSettingsPage: BuildsSettingsPage;
   jobsSettingsPage: JobsSettingsPage;
   loginPage: LoginPage;
   organizationSettingsPage: OrganizationSettingsPage;
@@ -95,6 +97,9 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
   },
   buildsPage: async ({ page }, use) => {
     await use(new BuildsPage(page));
+  },
+  buildsSettingsPage: async ({ page }, use) => {
+    await use(new BuildsSettingsPage(page));
   },
   jobsSettingsPage: async ({ page }, use) => {
     await use(new JobsSettingsPage(page));
