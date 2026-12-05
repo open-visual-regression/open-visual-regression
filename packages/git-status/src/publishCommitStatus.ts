@@ -23,6 +23,7 @@ type Integration = {
   repoIdentifier: string;
   authType: GitAuthType;
   encryptedToken: string | null;
+  statusChecksEnabled: boolean;
 };
 
 type CommitBuild = {
@@ -54,7 +55,8 @@ const defaultDeps = (): PublishCommitStatusDeps => ({
   baseUrl: process.env.BASE_URL ?? "http://localhost:3000",
 });
 
-const isConnected = (build: CommitBuild): build is ConnectedBuild => build.integration !== null;
+const postsStatuses = (build: CommitBuild): build is ConnectedBuild =>
+  build.integration?.statusChecksEnabled === true;
 
 const groupByRepo = (builds: ConnectedBuild[]): ConnectedBuild[][] => {
   const groups = new Map<string, ConnectedBuild[]>();
@@ -79,12 +81,12 @@ export const publishCommitStatus = async (
   ]);
 
   const builds = commitBuilds.filter((build) => build.combinedStatusCheck);
-  // Builds without a git integration count too, but have no repository to post to.
+  // Builds count even when their project has no repository to post to.
   const { state, description } = mapCommitStatus({ finalized, builds });
   const targetUrl = `${deps.baseUrl}/commits/${encodeURIComponent(commit.commitSha)}`;
   let retryableError: unknown;
 
-  for (const repoBuilds of groupByRepo(builds.filter(isConnected))) {
+  for (const repoBuilds of groupByRepo(builds.filter(postsStatuses))) {
     const latest = latestOf(repoBuilds);
 
     try {

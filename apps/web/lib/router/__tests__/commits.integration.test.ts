@@ -139,6 +139,25 @@ describe("commits", () => {
       expect(result).toEqual({ buildCount: 3, repositoryCount: 2 });
     });
 
+    test("should not count the repository of a project with status checks disabled", async ({
+      admin,
+    }) => {
+      const { projectId, apiKey } = await createProjectWithApiKey();
+      await db.insert(gitIntegrations).values({
+        projectId,
+        provider: "github",
+        repoIdentifier: "acme/web",
+        encryptedToken: "encrypted",
+        statusChecksEnabled: false,
+      });
+      await seedBuild(projectId, admin.id);
+      setApiKeyHeader(apiKey);
+
+      const [, result] = await serverClient.commits.finalize({ commitSha: COMMIT_SHA });
+
+      expect(result).toEqual({ buildCount: 1, repositoryCount: 0 });
+    });
+
     test("should not count builds from projects that post their own status", async ({ admin }) => {
       const combined = await createProjectWithApiKey();
       const separate = await createProjectWithApiKey({ combinedStatusCheck: false });
