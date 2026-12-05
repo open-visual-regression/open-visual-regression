@@ -462,8 +462,6 @@ export const enqueuePublishStatus = (
     deduplication: { id: payload.buildId, keepLastIfActive: true },
   });
 
-// One publish job per commit, however many of its builds change at once. The worker re-reads every
-// build of the commit when it runs, so it publishes the latest state of all of them.
 export const enqueuePublishCommitStatus = (
   payload: GitCommitStatusPublishJobPayload,
   connection: RedisConnection,
