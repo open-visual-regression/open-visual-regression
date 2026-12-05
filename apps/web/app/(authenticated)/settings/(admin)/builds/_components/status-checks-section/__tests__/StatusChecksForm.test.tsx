@@ -42,7 +42,9 @@ describe("StatusChecksForm", () => {
 
     expect(
       screen.getByRole("switch", { name: "combine status checks" }),
-    ).toHaveAccessibleDescription(/stays pending until ci runs ovr builds finalize --commit <sha>/);
+    ).toHaveAccessibleDescription(
+      /stays pending until ci runs ovr commits finalize --commit <sha>/,
+    );
   });
 
   it("should save the settings and disable the button while saving", async ({ user }) => {

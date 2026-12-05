@@ -94,7 +94,7 @@ There are two ways to stop a pull request from merging with unreviewed changes:
 
 ## Combine status checks
 
-If you upload builds for several projects from one commit, an admin can [combine their status checks](/manage/git-status-checks#combine-status-checks) into one. The combined status can't pass until CI says every build has uploaded. Add a job that runs `ovr builds finalize` after all the upload jobs:
+If you upload builds for several projects from one commit, an admin can [combine their status checks](/manage/git-status-checks#combine-status-checks) into one. The combined status can't pass until CI says every build has uploaded. Add a job that runs `ovr commits finalize` after all the upload jobs:
 
 ```yaml .github/workflows/ovr.yml
 jobs:
@@ -108,12 +108,12 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Finalize the commit in OVR
-        run: npx @open-visual-regression/cli builds finalize --commit "${{ github.event.pull_request.head.sha || github.sha }}"
+        run: npx @open-visual-regression/cli commits finalize --commit "${{ github.event.pull_request.head.sha || github.sha }}"
 ```
 
 Pass the same commit SHA as the uploads, and authenticate the same way they do. `if: ${{ !cancelled() }}` finalizes the commit even when an upload fails, so the status reports the failure without waiting.
 
-With other CI providers, run `ovr builds finalize --commit <sha>` in a step that runs after every upload.
+With other CI providers, run `ovr commits finalize --commit <sha>` in a step that runs after every upload.
 
 ## Faster pull request builds
 

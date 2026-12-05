@@ -25,11 +25,11 @@ The integration also links each build's commit and branch to GitHub.
 
 ## Combine status checks
 
-A combined status check reports every project's builds for a commit as one status, and links to the builds page filtered on the commit's branch. An admin turns it on for the whole organization:
+A combined status check reports every project's builds for a commit as one status, and links to the commit's builds. An admin turns it on for the whole organization:
 
 <Steps>
   <Step title="Finalize each commit in CI">
-    Add a step that runs [`ovr builds finalize`](/cli/builds#ovr-builds-finalize) once every build for the commit has uploaded. See [Run OVR in CI](/run-in-ci#combine-status-checks).
+    Add a step that runs [`ovr commits finalize`](/cli/commits#ovr-commits-finalize) once every build for the commit has uploaded. See [Run OVR in CI](/run-in-ci#combine-status-checks).
   </Step>
   <Step title="Turn it on">
     Under **Settings → Builds → status checks**, switch on **combine status checks**. **check name** is the status's name, `Open Visual Regression` by default.

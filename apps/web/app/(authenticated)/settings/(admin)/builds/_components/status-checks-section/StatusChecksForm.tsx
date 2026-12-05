@@ -93,8 +93,8 @@ export const StatusChecksForm = ({ settings }: StatusChecksFormProps) => {
               <FieldDescription id="combined-description">
                 post one status check per commit for every project&apos;s builds, instead of one per
                 project. it stays pending until ci runs{" "}
-                <code>ovr builds finalize --commit &lt;sha&gt;</code> after its uploads, so add that
-                step before you turn this on.
+                <code>ovr commits finalize --commit &lt;sha&gt;</code> after its uploads, so add
+                that step before you turn this on.
               </FieldDescription>
             </FieldContent>
           </Field>

@@ -1,11 +1,11 @@
 ---
 title: ovr builds
-description: List and inspect builds, cancel, rebuild, approve, or reject them, and finalize a commit.
+description: List and inspect builds, and cancel, rebuild, approve, or reject them.
 ---
 
 import RequiresPermission from "/snippets/requires-permission.mdx";
 
-Takes an [access token](/manage/api-keys-and-tokens#access-tokens), except `ovr builds finalize`. Every subcommand also takes the [global flags](/cli/overview#global-flags).
+Takes an [access token](/manage/api-keys-and-tokens#access-tokens). Every subcommand also takes the [global flags](/cli/overview#global-flags).
 
 ## `ovr builds list`
 
@@ -88,15 +88,3 @@ Votes on every snapshot in the build that needs review, like **approve all** and
 Only the latest build on a branch can be reviewed, once it has finished.
 
 <RequiresPermission permission="reviews:write" />
-
-## `ovr builds finalize`
-
-```sh
-ovr builds finalize --commit <sha>
-```
-
-`--commit` is required, and takes the commit SHA the builds were uploaded with.
-
-Tells OVR that CI has uploaded every build for a commit, so its [combined status check](/manage/git-status-checks#combine-status-checks) can pass. Run it after the last upload. See [Run OVR in CI](/run-in-ci#combine-status-checks).
-
-It authenticates like `ovr upload storybook`: with `OVR_API_KEY`, or with the CI job's OIDC token when your admin has set up [trusted issuers](/self-hosting/trusted-issuers). An API key works only for a commit its project has a build for.

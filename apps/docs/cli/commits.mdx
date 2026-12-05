@@ -1,0 +1,18 @@
+---
+title: ovr commits
+description: Finalize a commit once CI has uploaded every build for it.
+---
+
+Every subcommand takes the [global flags](/cli/overview#global-flags).
+
+## `ovr commits finalize`
+
+```sh
+ovr commits finalize --commit <sha>
+```
+
+`--commit` is required, and takes the commit SHA the builds were uploaded with.
+
+Tells OVR that CI has uploaded every build for a commit, so its [combined status check](/manage/git-status-checks#combine-status-checks) can pass. Run it after the last upload. See [Run OVR in CI](/run-in-ci#combine-status-checks).
+
+Authenticates like `ovr upload storybook`: with `OVR_API_KEY`, or with the CI job's OIDC token when your admin has set up [trusted issuers](/self-hosting/trusted-issuers). An API key works only for a commit its project has a build for.
