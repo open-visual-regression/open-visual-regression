@@ -11,10 +11,6 @@ export class BuildsSettingsPage {
     return this.page.getByRole("form", { name: "status checks" });
   }
 
-  combineStatusChecksSwitch(): Locator {
-    return this.statusChecksForm().getByRole("switch", { name: "combine status checks" });
-  }
-
   checkNameField(): Locator {
     return this.statusChecksForm().getByRole("textbox", { name: "check name" });
   }
@@ -23,11 +19,7 @@ export class BuildsSettingsPage {
     return this.statusChecksForm().getByRole("button", { name: /save changes/i });
   }
 
-  combinedToast(): Locator {
-    return this.page.getByText("builds now report to one status check per commit");
-  }
-
-  separateToast(): Locator {
-    return this.page.getByText("each project now posts its own status check");
+  savedToast(): Locator {
+    return this.page.getByText("status check name saved");
   }
 }

@@ -22,6 +22,6 @@ export const Default: Story = {
   args: { settings: DEFAULT_STATUS_CHECK_SETTINGS },
 };
 
-export const Combined: Story = {
-  args: { settings: { combined: true, context: "Visual review" } },
+export const Named: Story = {
+  args: { settings: { context: "Visual review" } },
 };

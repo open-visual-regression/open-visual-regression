@@ -94,7 +94,7 @@ There are two ways to stop a pull request from merging with unreviewed changes:
 
 ## Combine status checks
 
-If you upload builds for several projects from one commit, an admin can [combine their status checks](/manage/git-status-checks#combine-status-checks) into one. The combined status can't pass until CI says every build has uploaded. Add a job that runs `ovr commits finalize` after all the upload jobs:
+If you upload builds for several projects from one commit, they can [report to one combined status check](/manage/git-status-checks#combine-status-checks). The combined status can't pass until CI says every build has uploaded. Add a job that runs `ovr commits finalize` after all the upload jobs:
 
 ```yaml .github/workflows/ovr.yml
 jobs:

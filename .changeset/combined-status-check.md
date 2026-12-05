@@ -8,4 +8,4 @@
 "@ovr/api": patch
 ---
 
-Admins can combine every project's status checks into one per commit under **Settings → Builds**. Add `ovr commits finalize --commit <sha>` after CI's uploads first, then require the new check in branch protection.
+Projects can report to one combined status check per commit, instead of posting their own. Add `ovr commits finalize --commit <sha>` after CI's uploads first, then switch on **report to the combined status check** in each project's settings and require the new check in branch protection. Admins can rename the check under **Settings → Builds**.

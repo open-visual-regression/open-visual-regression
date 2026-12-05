@@ -19,7 +19,7 @@ vi.mock("next/navigation");
 const mockUpdate = vi.mocked(serverClient.settings.updateStatusCheckSettings);
 const mockRefresh = vi.mocked(useRouter)().refresh;
 
-const combinedSettings: StatusCheckSettings = { combined: true, context: "Visual review" };
+const namedSettings: StatusCheckSettings = { context: "Visual review" };
 
 const renderComponent = (settings: StatusCheckSettings = DEFAULT_STATUS_CHECK_SETTINGS) =>
   render(
@@ -30,57 +30,28 @@ const renderComponent = (settings: StatusCheckSettings = DEFAULT_STATUS_CHECK_SE
   );
 
 describe("StatusChecksForm", () => {
-  it("should show the saved settings", () => {
-    renderComponent(combinedSettings);
+  it("should show the saved check name", () => {
+    renderComponent(namedSettings);
 
-    expect(screen.getByRole("switch", { name: "combine status checks" })).toBeChecked();
     expect(screen.getByRole("textbox", { name: "check name" })).toHaveValue("Visual review");
   });
 
-  it("should explain that ci has to finalize the commit", () => {
-    renderComponent();
-
-    expect(
-      screen.getByRole("switch", { name: "combine status checks" }),
-    ).toHaveAccessibleDescription(
-      /stays pending until ci runs ovr commits finalize --commit <sha>/,
-    );
-  });
-
-  it("should save the settings and disable the button while saving", async ({ user }) => {
+  it("should save the check name and disable the button while saving", async ({ user }) => {
     const update = Promise.withResolvers<[null, undefined]>();
     mockUpdate.mockReturnValue(update.promise);
     renderComponent();
 
-    await user.click(screen.getByRole("switch", { name: "combine status checks" }));
     await user.clear(screen.getByRole("textbox", { name: "check name" }));
     await user.type(screen.getByRole("textbox", { name: "check name" }), "  Visual review  ");
     await user.click(screen.getByRole("button", { name: /save changes/i }));
 
     await waitFor(() => expect(screen.getByRole("button", { name: /saving/i })).toBeDisabled());
-    expect(mockUpdate).toHaveBeenCalledWith(combinedSettings);
+    expect(mockUpdate).toHaveBeenCalledWith(namedSettings);
 
     update.resolve([null, undefined]);
 
-    expect(
-      await screen.findByText("builds now report to one status check per commit"),
-    ).toBeVisible();
+    expect(await screen.findByText("status check name saved")).toBeVisible();
     expect(mockRefresh).toHaveBeenCalled();
-  });
-
-  it("should confirm that projects post their own checks once it's switched off", async ({
-    user,
-  }) => {
-    mockUpdate.mockResolvedValue([null, undefined]);
-    renderComponent(combinedSettings);
-
-    await user.click(screen.getByRole("switch", { name: "combine status checks" }));
-    await user.click(screen.getByRole("button", { name: /save changes/i }));
-
-    await waitFor(() =>
-      expect(mockUpdate).toHaveBeenCalledWith({ combined: false, context: "Visual review" }),
-    );
-    expect(await screen.findByText("each project now posts its own status check")).toBeVisible();
   });
 
   it("should not save without a check name", async ({ user }) => {
@@ -125,7 +96,7 @@ describe("StatusChecksForm", () => {
       },
       undefined,
     ]);
-    renderComponent(combinedSettings);
+    renderComponent(namedSettings);
 
     await user.click(screen.getByRole("button", { name: /save changes/i }));
 

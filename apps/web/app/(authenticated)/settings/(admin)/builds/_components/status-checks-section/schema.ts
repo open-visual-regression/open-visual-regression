@@ -3,7 +3,6 @@ import { z } from "zod";
 import { STATUS_CHECK_CONTEXT_MAX_LENGTH } from "@ovr/api/contracts/settings";
 
 export const statusChecksFormSchema = z.object({
-  combined: z.boolean(),
   context: z
     .string()
     .trim()

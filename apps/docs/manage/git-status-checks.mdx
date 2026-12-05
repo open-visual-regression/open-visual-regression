@@ -3,7 +3,7 @@ title: Git status checks
 description: Post build results to their commits on GitHub, so pull requests can wait for visual review.
 ---
 
-With a git integration, OVR posts a commit status for every build of a project, named `Open Visual Regression / <project name>`. If one commit has builds from many projects, you can [combine them into one status](#combine-status-checks). It's pending while the build runs and while changes wait for review, and passes once they're approved. It fails if changes are rejected. See [Statuses](/reference/statuses#commit-statuses) for every state.
+With a git integration, OVR posts a commit status for every build of a project, named `Open Visual Regression / <project name>`. If one commit has builds from many projects, they can [report to one combined status](#combine-status-checks) instead. It's pending while the build runs and while changes wait for review, and passes once they're approved. It fails if changes are rejected. See [Statuses](/reference/statuses#commit-statuses) for every state.
 
 To block merging until visual changes are approved, make the status required in your repository's branch protection rules.
 
@@ -25,24 +25,27 @@ The integration also links each build's commit and branch to GitHub.
 
 ## Combine status checks
 
-A combined status check reports every project's builds for a commit as one status, and links to the commit's builds. An admin turns it on for the whole organization:
+A combined status check reports the builds of several projects for a commit as one status, and links to the commit's builds. Each project opts in on its own, so projects from unrelated repositories can keep their own statuses:
 
 <Steps>
   <Step title="Finalize each commit in CI">
     Add a step that runs [`ovr commits finalize`](/cli/commits#ovr-commits-finalize) once every build for the commit has uploaded. See [Run OVR in CI](/run-in-ci#combine-status-checks).
   </Step>
-  <Step title="Turn it on">
-    Under **Settings → Builds → status checks**, switch on **combine status checks**. **check name** is the status's name, `Open Visual Regression` by default.
+  <Step title="Turn it on for each project">
+    On each project's **settings** page, switch on **report to the combined status check**, then click **save changes**.
+  </Step>
+  <Step title="Name the check">
+    Optionally, rename it under **Settings → Builds → status checks**. **check name** is `Open Visual Regression` by default, and is shared by every project that reports to it.
   </Step>
   <Step title="Update branch protection">
     Require the combined status in your branch protection rules, in place of the per-project ones.
   </Step>
 </Steps>
 
-The combined status shows the worst result among the commit's builds. It fails as soon as one build fails or is rejected, and it's pending while any build needs review. Until CI finalizes the commit, it stays pending as `waiting for every build to upload`, so it can't pass while a project's build is still on its way. Finalize every commit you want checked, or its status stays pending.
+The combined status shows the worst result among the commit's builds from those projects. It fails as soon as one build fails or is rejected, and it's pending while any build needs review. Until CI finalizes the commit, it stays pending as `waiting for every build to upload`, so it can't pass while a project's build is still on its way. Finalize every commit you want checked, or its status stays pending.
 
-Every project's build for the commit counts, including projects without a git integration and projects whose own status checks are disabled. The status is posted to the repository of each project that has a git integration.
+A project's build counts once the project reports to the combined status check, even if the project has no git integration or its own status checks are disabled. The status is posted to the repository of each of those projects that has a git integration.
 
 ## Turn status checks off
 
-**disable** stops a project's builds from posting statuses, and keeps the commit and branch links. **enable** turns them back on. **disconnect** removes the integration and its stored token. While status checks are combined, **disable** and **enable** are hidden. Turn off **combine status checks** to stop the combined status.
+**disable** stops a project's builds from posting statuses, and keeps the commit and branch links. **enable** turns them back on. **disconnect** removes the integration and its stored token. While a project reports to the combined status check, **disable** and **enable** are hidden. Switch off **report to the combined status check** to post the project's own status again.

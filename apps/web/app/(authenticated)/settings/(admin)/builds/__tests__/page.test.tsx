@@ -25,7 +25,7 @@ describe("SettingsBuildsPage", () => {
   beforeEach(() => {
     mockGetStatusCheckSettings.mockResolvedValue([
       null,
-      { settings: { combined: false, context: "Open Visual Regression" } },
+      { settings: { context: "Open Visual Regression" } },
     ]);
   });
 
@@ -43,7 +43,7 @@ describe("SettingsBuildsPage", () => {
     expect(screen.getByRole("combobox", { name: /highlight/i })).toHaveTextContent("exact");
   });
 
-  it("should show the saved status check settings for admins", async () => {
+  it("should show the saved status check name for admins", async () => {
     mockGetSession.mockResolvedValue({
       user: mocks.user.generateAuthUser({ role: "admin" }),
       session: mocks.session.generateSession(),
@@ -51,13 +51,12 @@ describe("SettingsBuildsPage", () => {
     mockGetDiffSettings.mockResolvedValue([null, { settings: { highlight: "exact" } }]);
     mockGetStatusCheckSettings.mockResolvedValue([
       null,
-      { settings: { combined: true, context: "Visual review" } },
+      { settings: { context: "Visual review" } },
     ]);
 
     render(await SettingsBuildsPage());
 
     expect(screen.getByRole("heading", { level: 2, name: "status checks" })).toBeVisible();
-    expect(screen.getByRole("switch", { name: "combine status checks" })).toBeChecked();
     expect(screen.getByRole("textbox", { name: "check name" })).toHaveValue("Visual review");
   });
 
