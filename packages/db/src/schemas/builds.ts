@@ -138,6 +138,7 @@ export const builds = pgTable(
     index("builds_createdBy_idx").on(table.createdBy).concurrently(),
     index("builds_canceledBy_idx").on(table.canceledBy).concurrently(),
     index("builds_baseBuildId_idx").on(table.baseBuildId).concurrently(),
+    index("builds_commitSha_idx").on(table.commitSha).concurrently(),
     // Stays small as finished builds accumulate.
     index("builds_inProgress_createdAt_idx")
       .on(table.createdAt)

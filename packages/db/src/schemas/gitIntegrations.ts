@@ -12,6 +12,7 @@ import {
 import { sql } from "drizzle-orm/sql";
 import { v7 as uuidv7 } from "uuid";
 
+import { organization } from "./auth";
 import { builds } from "./builds";
 import { projects, utcTimestamp } from "./schemas";
 
@@ -64,9 +65,8 @@ export const gitStatusPublications = pgTable(
   "git_status_publications",
   {
     id: uuid().primaryKey().$defaultFn(uuidv7),
-    buildId: uuid("build_id")
-      .references(() => builds.id, { onDelete: "cascade" })
-      .notNull(),
+    // Empty for a commit's combined status, which no single build owns.
+    buildId: uuid("build_id").references(() => builds.id, { onDelete: "cascade" }),
     commitSha: varchar("commit_sha", { length: 64 }).notNull(),
     context: varchar({ length: 255 }).notNull(),
     state: gitStatusStateEnum().notNull(),
@@ -79,5 +79,27 @@ export const gitStatusPublications = pgTable(
   },
   (table) => [
     index("git_status_publications_buildId_createdAt_idx").on(table.buildId, table.createdAt),
+  ],
+);
+
+// A commit CI has finished uploading builds for. Its combined status stays pending until then, so
+// it can't pass while a project's build is still on its way.
+export const commitFinalizations = pgTable(
+  "commit_finalizations",
+  {
+    id: uuid().primaryKey().$defaultFn(uuidv7),
+    organizationId: text("organization_id")
+      .references(() => organization.id, { onDelete: "cascade" })
+      .notNull(),
+    commitSha: varchar("commit_sha", { length: 64 }).notNull(),
+    finalizedAt: utcTimestamp("finalized_at")
+      .default(sql`now()`)
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex("commit_finalizations_organizationId_commitSha_uidx").on(
+      table.organizationId,
+      table.commitSha,
+    ),
   ],
 );

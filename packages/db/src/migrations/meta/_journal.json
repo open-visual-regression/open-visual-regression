@@ -533,6 +533,20 @@
       "when": 1796298951321,
       "tag": "0075_build_uploader_fingerprint",
       "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1796450170825,
+      "tag": "0076_commit_finalizations",
+      "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1796450171703,
+      "tag": "0077_add_build_commit_sha_index",
+      "breakpoints": true
     }
   ]
 }

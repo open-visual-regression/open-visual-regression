@@ -23,6 +23,7 @@ import {
   baselines,
   builds,
   diffs,
+  gitIntegrations,
   projects,
   snapshots,
   type BuildProcessingStatus,
@@ -220,6 +221,36 @@ export const findMany = async (
 
   return limit === undefined ? query : query.limit(limit);
 };
+
+type FindLatestForCommitInput = {
+  organizationId: string;
+  commitSha: string;
+};
+
+// The latest build of each project with a git integration, for one commit. A rebuild or a retried
+// upload replaces the earlier build of its project rather than adding to the commit's builds.
+export const findLatestForCommit = ({ organizationId, commitSha }: FindLatestForCommitInput) =>
+  db
+    .selectDistinctOn([builds.projectId], {
+      id: builds.id,
+      projectId: builds.projectId,
+      branch: builds.branch,
+      commitSha: builds.commitSha,
+      processingStatus: builds.processingStatus,
+      reviewStatus: builds.reviewStatus,
+      createdAt: builds.createdAt,
+      integration: {
+        provider: gitIntegrations.provider,
+        repoIdentifier: gitIntegrations.repoIdentifier,
+        authType: gitIntegrations.authType,
+        encryptedToken: gitIntegrations.encryptedToken,
+      },
+    })
+    .from(builds)
+    .innerJoin(projects, eq(builds.projectId, projects.id))
+    .innerJoin(gitIntegrations, eq(gitIntegrations.projectId, builds.projectId))
+    .where(and(eq(builds.commitSha, commitSha), eq(projects.organizationId, organizationId)))
+    .orderBy(asc(builds.projectId), desc(builds.createdAt), desc(builds.id));
 
 const countMatching = async (filters: BuildFilters): Promise<number> => {
   const [result] = await db

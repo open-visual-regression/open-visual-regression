@@ -5,6 +5,7 @@ import * as baselineRevisions from "./repository/baselineRevisions";
 import * as baselines from "./repository/baselines";
 import * as buildExtractDefaults from "./repository/buildExtractDefaults";
 import * as builds from "./repository/builds";
+import * as commitFinalizations from "./repository/commitFinalizations";
 import * as diffReviews from "./repository/diffReviews";
 import * as diffs from "./repository/diffs";
 import * as flakySnapshots from "./repository/flakySnapshots";
@@ -39,6 +40,7 @@ export const dbClient = {
   storageOutbox,
   gitIntegrations,
   gitStatusPublications,
+  commitFinalizations,
   jobState,
   settings,
   transaction: db.transaction.bind(db),

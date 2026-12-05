@@ -5,6 +5,7 @@ import { dbClient } from "../client";
 import { db } from "../db";
 import {
   builds,
+  gitIntegrations,
   organization as organizationTable,
   projects,
   type BuildProcessingStatus,
@@ -991,6 +992,109 @@ describe("builds", () => {
         projectId: project.id,
       });
       expect(statuses).toEqual([]);
+    });
+  });
+
+  describe("findLatestForCommit", () => {
+    const COMMIT_SHA = "c".repeat(40);
+
+    const createProject = async (organizationId: string, creatorId: string, name: string) => {
+      const [created] = await db
+        .insert(projects)
+        .values({ name, gitMainBranch: "main", organizationId, creatorId })
+        .returning();
+      return created!;
+    };
+
+    const connect = (projectId: string) =>
+      db.insert(gitIntegrations).values({
+        projectId,
+        provider: "github",
+        repoIdentifier: "acme/web",
+        encryptedToken: "encrypted",
+      });
+
+    const createBuild = (projectId: string, createdBy: string, commitSha = COMMIT_SHA) =>
+      dbClient.builds.create({
+        projectId,
+        branch: "feature/x",
+        commitSha,
+        artifactPath: `builds/${uuidv7()}/artifact`,
+        createdBy,
+      });
+
+    test("should return the latest build of each connected project, with its integration", async ({
+      organization,
+      project,
+      user,
+    }) => {
+      const otherProject = await createProject(organization.id, user.id, "Other Project");
+      await connect(project.id);
+      await connect(otherProject.id);
+
+      const replaced = await createBuild(project.id, user.id);
+      const latest = await createBuild(project.id, user.id);
+      const otherLatest = await createBuild(otherProject.id, user.id);
+
+      const found = await dbClient.builds.findLatestForCommit({
+        organizationId: organization.id,
+        commitSha: COMMIT_SHA,
+      });
+
+      expect(found.map((build) => build.id).sort()).toEqual([latest!.id, otherLatest!.id].sort());
+      expect(found.map((build) => build.id)).not.toContain(replaced!.id);
+      expect(found.find((build) => build.id === latest!.id)).toMatchObject({
+        projectId: project.id,
+        branch: "feature/x",
+        commitSha: COMMIT_SHA,
+        processingStatus: "queued",
+        reviewStatus: "not_required",
+        integration: {
+          provider: "github",
+          repoIdentifier: "acme/web",
+          authType: "token",
+          encryptedToken: "encrypted",
+        },
+      });
+    });
+
+    test("should leave out projects without a git integration", async ({
+      organization,
+      project,
+      user,
+    }) => {
+      await createBuild(project.id, user.id);
+
+      expect(
+        await dbClient.builds.findLatestForCommit({
+          organizationId: organization.id,
+          commitSha: COMMIT_SHA,
+        }),
+      ).toEqual([]);
+    });
+
+    test("should leave out builds of other commits and other organizations", async ({
+      organization,
+      project,
+      user,
+    }) => {
+      const [otherOrg] = await db
+        .insert(organizationTable)
+        .values({ id: uuidv7(), name: "Other Org", slug: uuidv7(), createdAt: new Date() })
+        .returning();
+      const otherOrgProject = await createProject(otherOrg!.id, user.id, "Other Org Project");
+      await connect(project.id);
+      await connect(otherOrgProject.id);
+
+      await createBuild(project.id, user.id, "d".repeat(40));
+      await createBuild(otherOrgProject.id, user.id);
+
+      expect(
+        await dbClient.builds.findLatestForCommit({
+          organizationId: organization.id,
+          commitSha: COMMIT_SHA,
+        }),
+      ).toEqual([]);
     });
   });
 
