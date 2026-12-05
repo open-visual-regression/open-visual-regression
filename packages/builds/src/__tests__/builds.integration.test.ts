@@ -176,6 +176,23 @@ describe("builds", () => {
       expect(await findExtractJob(connection, buildId)).toBeUndefined();
     });
 
+    test("reports to the combined status check when its project does", async ({
+      project,
+      user,
+    }) => {
+      await dbClient.projects.updateProject(project.id, { combinedStatusCheck: true });
+
+      const result = await createBuild(
+        { projectId: project.id, branch: "main", commitSha: "a".repeat(40) },
+        user.id,
+      );
+
+      assert(result.status === "ok");
+      expect(await dbClient.builds.findById(result.data)).toMatchObject({
+        combinedStatusCheck: true,
+      });
+    });
+
     test("records the main-branch build at a branch build's merge base", async ({
       project,
       user,
@@ -1092,6 +1109,21 @@ describe("builds", () => {
         });
       },
     );
+
+    test("keeps reporting where the source build did after its project changes", async ({
+      project,
+      user,
+    }) => {
+      const buildId = await seedSettledBuild({ projectId: project.id, userId: user.id });
+      await dbClient.projects.updateProject(project.id, { combinedStatusCheck: true });
+
+      const result = await rebuildBuild(buildId, user.id);
+
+      assert(result.status === "ok");
+      expect(await dbClient.builds.findById(result.data)).toMatchObject({
+        combinedStatusCheck: false,
+      });
+    });
 
     test("carries the source's pull request number", async ({ project, user }) => {
       const created = await createBuild(
@@ -2199,20 +2231,36 @@ describe("builds", () => {
       expect(await findPublishStatusJob(connection, featureBuild.id)).toBeDefined();
     });
 
-    test("queues one publish for the build's commit when its project is on the combined check", async ({
+    test("keeps queuing a publish for the build after its project moves to the combined check", async ({
       featureBuild,
-      organization,
       connection,
     }) => {
       await dbClient.projects.updateProject(featureBuild.projectId, { combinedStatusCheck: true });
 
       await publishStatus(featureBuild.id);
 
-      expect(await findPublishStatusJob(connection, featureBuild.id)).toBeUndefined();
+      expect(await findPublishStatusJob(connection, featureBuild.id)).toBeDefined();
+    });
+
+    test("queues one publish for the build's commit when it reports to the combined check", async ({
+      project,
+      user,
+      organization,
+      connection,
+    }) => {
+      await dbClient.projects.updateProject(project.id, { combinedStatusCheck: true });
+      const created = await createBuild(
+        { projectId: project.id, branch: "feature/x", commitSha: "e".repeat(40) },
+        user.id,
+      );
+      assert(created.status === "ok");
+
+      await publishStatus(created.data);
+
+      expect(await findPublishStatusJob(connection, created.data)).toBeUndefined();
       expect(
-        (await findPublishCommitStatusJob(connection, organization.id, featureBuild.commitSha))
-          ?.data,
-      ).toEqual({ organizationId: organization.id, commitSha: featureBuild.commitSha });
+        (await findPublishCommitStatusJob(connection, organization.id, "e".repeat(40)))?.data,
+      ).toEqual({ organizationId: organization.id, commitSha: "e".repeat(40) });
     });
   });
 });

@@ -203,7 +203,7 @@ describe("upload tokens", () => {
       const [error, result] = await serverClient.commits.finalize({ commitSha: BUILD.commitSha });
 
       expect(error).toBeNull();
-      expect(result).toEqual({ buildCount: 0 });
+      expect(result).toEqual({ buildCount: 0, repositoryCount: 0 });
       expect(
         await dbClient.commitFinalizations.find({
           organizationId: organization!.id,

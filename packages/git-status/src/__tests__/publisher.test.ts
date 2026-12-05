@@ -1,7 +1,14 @@
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 
-import { mapBuildStatus, mapCommitStatus, send, verify, WAITING_FOR_BUILDS } from "../publisher";
+import {
+  mapBuildStatus,
+  mapCommitStatus,
+  send,
+  verify,
+  WAITING_FOR_BUILDS,
+  worstStatus,
+} from "../publisher";
 import { server } from "./setup";
 
 describe("mapBuildStatus", () => {
@@ -81,6 +88,26 @@ describe("mapCommitStatus", () => {
       state: "error",
       description: "build failed to process",
     });
+  });
+});
+
+describe("worstStatus", () => {
+  it("should rank by state before description", () => {
+    expect(
+      worstStatus([
+        { state: "pending", description: "visual changes need review" },
+        { state: "failure", description: "a description it doesn't know" },
+      ]),
+    ).toEqual({ state: "failure", description: "a description it doesn't know" });
+  });
+
+  it("should rank a description it doesn't know after the ones it does in the same state", () => {
+    expect(
+      worstStatus([
+        { state: "pending", description: "a description it doesn't know" },
+        { state: "pending", description: "visual changes need review" },
+      ]),
+    ).toEqual({ state: "pending", description: "visual changes need review" });
   });
 });
 
