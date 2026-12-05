@@ -41,6 +41,7 @@ const WITH_GITHUB_APP = { github: ["token" as const, "github_app" as const] };
 const renderComponent = (
   integration: GitIntegrationSchema | null = null,
   availableAuthTypes: GitIntegrationFormProps["availableAuthTypes"] = TOKEN_ONLY,
+  combinedStatusCheck: string | null = null,
 ) =>
   render(
     <>
@@ -48,6 +49,7 @@ const renderComponent = (
         projectId={PROJECT_ID}
         integration={integration}
         availableAuthTypes={availableAuthTypes}
+        combinedStatusCheck={combinedStatusCheck}
       />
       <Toaster />
     </>,
@@ -243,5 +245,33 @@ describe("GitIntegrationForm", () => {
     expect(screen.getByRole("combobox", { name: /authentication/i })).toHaveTextContent(
       "github app",
     );
+  });
+
+  describe("with a combined status check", () => {
+    it("should say the project reports to the combined check and link to build settings", () => {
+      renderComponent(INTEGRATION, TOKEN_ONLY, "Visual review");
+
+      expect(
+        screen.getByText(/report to the combined “Visual review” status check/i),
+      ).toBeVisible();
+      expect(screen.getByRole("link", { name: "build settings" })).toHaveAttribute(
+        "href",
+        "/settings/builds",
+      );
+    });
+
+    it("should hide the project's own status check toggle", () => {
+      renderComponent(INTEGRATION, TOKEN_ONLY, "Visual review");
+
+      expect(screen.queryByRole("button", { name: /disable/i })).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /disconnect/i })).toBeVisible();
+    });
+
+    it("should show the toggle and no note when each project posts its own status", () => {
+      renderComponent(INTEGRATION);
+
+      expect(screen.getByRole("button", { name: /disable/i })).toBeVisible();
+      expect(screen.queryByText(/combined/i)).not.toBeInTheDocument();
+    });
   });
 });

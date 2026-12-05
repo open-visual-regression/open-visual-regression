@@ -11,12 +11,14 @@ type GitIntegrationSectionProps = {
   projectId: string;
   integration: GitIntegrationSchema | null;
   availableAuthTypes: GitIntegrationFormProps["availableAuthTypes"];
+  combinedStatusCheck?: GitIntegrationFormProps["combinedStatusCheck"];
 };
 
 export const GitIntegrationSection = ({
   projectId,
   integration,
   availableAuthTypes,
+  combinedStatusCheck,
 }: GitIntegrationSectionProps) => (
   <div className="flex flex-col gap-4">
     <Typography variant="h2">git integration</Typography>
@@ -24,6 +26,7 @@ export const GitIntegrationSection = ({
       projectId={projectId}
       integration={integration}
       availableAuthTypes={availableAuthTypes}
+      combinedStatusCheck={combinedStatusCheck}
     />
   </div>
 );

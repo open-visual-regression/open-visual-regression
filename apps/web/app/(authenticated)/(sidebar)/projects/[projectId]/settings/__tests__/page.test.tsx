@@ -20,6 +20,7 @@ const mockGetSession = vi.mocked(auth.api.getSession);
 const mockGetProject = vi.mocked(serverClient.projects.getOne);
 const mockListApiKeys = vi.mocked(serverClient.apiKeys.list);
 const mockGetGitIntegration = vi.mocked(serverClient.gitIntegrations.get);
+const mockGetStatusCheckSettings = vi.mocked(serverClient.settings.getStatusCheckSettings);
 const mockNotFound = vi.mocked(notFound);
 
 const PROJECT_ID = "01900000-0000-7000-8000-000000000099";
@@ -33,6 +34,10 @@ describe("ProjectSettingsPage", () => {
     mockGetGitIntegration.mockResolvedValue([
       null,
       { integration: null, availableAuthTypes: { github: ["token"] } },
+    ]);
+    mockGetStatusCheckSettings.mockResolvedValue([
+      null,
+      { settings: { combined: false, context: "Open Visual Regression" } },
     ]);
   });
 
@@ -128,5 +133,23 @@ describe("ProjectSettingsPage", () => {
     mockListApiKeys.mockResolvedValue([createORPCError("INTERNAL_SERVER_ERROR"), undefined]);
 
     await expect(ProjectSettingsPage(pageProps)).rejects.toThrow();
+  });
+
+  it("should say when the project reports to the combined status check", async () => {
+    const project = mocks.project.generateProject({ id: PROJECT_ID });
+    mockGetSession.mockResolvedValue({
+      user: mocks.user.generateAuthUser({ role: "admin" }),
+      session: mocks.session.generateSession(),
+    });
+    mockGetProject.mockResolvedValue([null, { project }]);
+    mockListApiKeys.mockResolvedValue([null, { apiKeys: [], total: 0 }]);
+    mockGetStatusCheckSettings.mockResolvedValue([
+      null,
+      { settings: { combined: true, context: "Visual review" } },
+    ]);
+
+    render(await ProjectSettingsPage(pageProps));
+
+    expect(screen.getByText(/combined “Visual review” status check/i)).toBeVisible();
   });
 });

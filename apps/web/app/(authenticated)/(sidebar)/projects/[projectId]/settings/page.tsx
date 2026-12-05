@@ -30,19 +30,23 @@ export default async function ProjectSettingsPage(props: ProjectSettingsPageProp
     [projectError, projectResult],
     [apiKeysError, apiKeysResult],
     [gitIntegrationError, gitIntegrationResult],
+    [statusCheckSettingsError, statusCheckSettingsResult],
   ] = await Promise.all([
     serverClient.projects.getOne({ projectId }),
     serverClient.apiKeys.list({ projectId }),
     serverClient.gitIntegrations.get({ projectId }),
+    serverClient.settings.getStatusCheckSettings(),
   ]);
 
   if (projectError?.code === "NOT_FOUND") {
     return notFound();
   }
 
-  if (projectError || apiKeysError || gitIntegrationError) {
-    serverError(projectError || apiKeysError || gitIntegrationError);
+  if (projectError || apiKeysError || gitIntegrationError || statusCheckSettingsError) {
+    serverError(projectError || apiKeysError || gitIntegrationError || statusCheckSettingsError);
   }
+
+  const { settings: statusCheckSettings } = statusCheckSettingsResult;
 
   return (
     <div className="flex flex-col gap-6">
@@ -55,6 +59,7 @@ export default async function ProjectSettingsPage(props: ProjectSettingsPageProp
           projectId={projectId}
           integration={gitIntegrationResult.integration}
           availableAuthTypes={gitIntegrationResult.availableAuthTypes}
+          combinedStatusCheck={statusCheckSettings.combined ? statusCheckSettings.context : null}
         />
         <ApiKeysSection projectId={projectId} apiKeys={apiKeysResult.apiKeys} />
         <DeleteProjectSection project={projectResult.project} />

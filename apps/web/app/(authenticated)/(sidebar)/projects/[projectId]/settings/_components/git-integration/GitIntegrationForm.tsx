@@ -3,6 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { onError, onSuccess } from "@orpc/client";
 import { useServerAction } from "@orpc/react/hooks";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
@@ -14,7 +15,14 @@ import type {
 } from "@ovr/api/contracts/gitIntegrations";
 import { Button } from "@ovr/ui/components/button";
 import { Card, CardContent, CardFooter } from "@ovr/ui/components/card";
-import { Field, FieldError, FieldGroup, FieldLabel, FieldSkeleton } from "@ovr/ui/components/field";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+  FieldSkeleton,
+} from "@ovr/ui/components/field";
 import { CheckIcon, Icon } from "@ovr/ui/components/icon";
 import { Input } from "@ovr/ui/components/input";
 import {
@@ -60,12 +68,16 @@ export type GitIntegrationFormProps = {
   projectId: string;
   integration: GitIntegrationSchema | null;
   availableAuthTypes: Record<GitProviderSchema, GitAuthTypeSchema[]>;
+  // The name of the organization's combined status check, when builds report to it instead of
+  // posting their own.
+  combinedStatusCheck?: string | null;
 };
 
 export const GitIntegrationForm = ({
   projectId,
   integration,
   availableAuthTypes,
+  combinedStatusCheck = null,
 }: GitIntegrationFormProps) => {
   const router = useRouter();
 
@@ -233,6 +245,13 @@ export const GitIntegrationForm = ({
               </Field>
             </FieldGroup>
           ) : null}
+          {combinedStatusCheck !== null ? (
+            <FieldDescription>
+              this project&apos;s builds report to the combined &ldquo;{combinedStatusCheck}&rdquo;
+              status check instead of posting their own. change it in{" "}
+              <Link href="/settings/builds">build settings</Link>.
+            </FieldDescription>
+          ) : null}
           <FieldError errors={[errors.root]} />
         </CardContent>
         <CardFooter className="flex flex-col items-stretch gap-2 @md:flex-row @md:items-center @md:justify-between">
@@ -248,11 +267,13 @@ export const GitIntegrationForm = ({
               >
                 disconnect
               </Button>
-              <StatusChecksToggleButton
-                projectId={projectId}
-                enabled={integration.statusChecksEnabled}
-                className="w-full @md:w-auto"
-              />
+              {combinedStatusCheck === null ? (
+                <StatusChecksToggleButton
+                  projectId={projectId}
+                  enabled={integration.statusChecksEnabled}
+                  className="w-full @md:w-auto"
+                />
+              ) : null}
             </div>
           ) : null}
           <div className="flex flex-col gap-2 @md:ml-auto @md:flex-row">

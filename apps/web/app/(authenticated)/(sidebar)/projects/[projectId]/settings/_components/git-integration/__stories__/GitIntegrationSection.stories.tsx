@@ -41,6 +41,15 @@ export const Connected: Story = {
   },
 };
 
+export const CombinedStatusCheck: Story = {
+  args: {
+    integration: mocks.gitIntegration.generateGitIntegration({
+      repoIdentifier: "acme/web",
+    }),
+    combinedStatusCheck: "Open Visual Regression",
+  },
+};
+
 export const ChecksDisabled: Story = {
   args: {
     integration: mocks.gitIntegration.generateGitIntegration({
