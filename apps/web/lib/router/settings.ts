@@ -60,7 +60,7 @@ export const updateAnnouncementBanner = os.settings.updateAnnouncementBanner
   })
   .actionable();
 
-// Any member can read these, since a project's settings page says when its status is combined.
+// Not admin-only: project settings pages show whether checks are combined.
 export const getStatusCheckSettings = os.settings.getStatusCheckSettings
   .use(authenticatedMiddleware)
   .handler(async () => ({ settings: await getStoredStatusCheckSettings() }))
