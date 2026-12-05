@@ -92,6 +92,28 @@ There are two ways to stop a pull request from merging with unreviewed changes:
 - **Commit status.** With a [git integration](/manage/git-status-checks), OVR posts a status on each commit that stays pending until changes are approved. Make it required in your branch protection rules. Your CI job finishes as soon as the upload is done, and the status updates when someone reviews the build.
 - **`--wait`.** The upload waits for OVR's result and fails the CI job if anything needs review. A reviewer has to approve the changes and then re-run the job. Use it when a git integration isn't an option.
 
+## Combine status checks
+
+If you upload builds for several projects from one commit, they can [report to one combined status check](/manage/git-status-checks#combine-status-checks). The combined status can't pass until CI says every build has uploaded. Add a job that runs `ovr commits finalize` after all the upload jobs:
+
+```yaml .github/workflows/ovr.yml
+jobs:
+  # ...one upload job per project, as above
+
+  ovr-finalize:
+    needs: [ovr-web, ovr-docs]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Finalize the commit in OVR
+        run: npx @open-visual-regression/cli commits finalize --commit "${{ github.event.pull_request.head.sha || github.sha }}"
+```
+
+Pass the same commit SHA as the uploads, and authenticate the same way they do. If an upload job fails, the finalize job doesn't run and the combined status stays pending. Re-run the failed job to finish the check.
+
+With other CI providers, run `ovr commits finalize --commit <sha>` in a step that runs after every upload.
+
 ## Faster pull request builds
 
 On pull requests, `--only-affected` captures only the stories a change can affect. See [Capture only affected stories](/storybook/only-affected).
