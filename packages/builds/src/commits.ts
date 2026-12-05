@@ -12,8 +12,6 @@ type FinalizeCommitInput = {
   commitSha: string;
 };
 
-// Records that CI has uploaded every build for the commit, so its combined status check can pass,
-// and publishes that status. Finalizing again, such as from a re-run workflow, publishes it again.
 export const finalizeCommit = async (
   commit: FinalizeCommitInput,
 ): Promise<Result<{ buildCount: number }, "QUEUE_UNAVAILABLE">> => {
@@ -35,5 +33,8 @@ export const finalizeCommit = async (
   }
 
   const builds = await dbClient.builds.findLatestForCommit(commit);
-  return { status: "ok", data: { buildCount: builds.length } };
+  return {
+    status: "ok",
+    data: { buildCount: builds.filter((build) => build.integration !== null).length },
+  };
 };

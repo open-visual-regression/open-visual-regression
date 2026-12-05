@@ -67,13 +67,8 @@ export const updateAnnouncementBannerContract = oc
   .input(updateAnnouncementBannerInputSchema)
   .output(z.void());
 
-/** The same limit as a project's own check name. */
 export const STATUS_CHECK_CONTEXT_MAX_LENGTH = 255;
 
-/**
- * With `combined` on, a commit gets one status check, named `context`, for all of its projects'
- * builds instead of one per project. It stays pending until CI finalizes the commit.
- */
 export const statusCheckSettingsSchema = z.object({
   combined: z.boolean(),
   context: z.string().trim().min(1).max(STATUS_CHECK_CONTEXT_MAX_LENGTH),
@@ -86,7 +81,7 @@ export const DEFAULT_STATUS_CHECK_SETTINGS: StatusCheckSettings = {
   context: "Open Visual Regression",
 };
 
-/** Falls back to the defaults (one status per project) for anything missing or invalid. */
+/** Falls back to the defaults for anything missing or invalid. */
 export const storedStatusCheckSettingsSchema = z
   .object({
     combined: z.boolean().catch(DEFAULT_STATUS_CHECK_SETTINGS.combined),

@@ -68,8 +68,6 @@ export type GitIntegrationFormProps = {
   projectId: string;
   integration: GitIntegrationSchema | null;
   availableAuthTypes: Record<GitProviderSchema, GitAuthTypeSchema[]>;
-  // The name of the organization's combined status check, when builds report to it instead of
-  // posting their own.
   combinedStatusCheck?: string | null;
 };
 

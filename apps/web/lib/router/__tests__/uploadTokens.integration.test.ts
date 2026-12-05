@@ -200,9 +200,7 @@ describe("upload tokens", () => {
       const organization = await dbClient.organizations.getOrganization();
       asBearer(await uploadToken());
 
-      const [error, result] = await serverClient.builds.finalizeCommit({
-        commitSha: BUILD.commitSha,
-      });
+      const [error, result] = await serverClient.commits.finalize({ commitSha: BUILD.commitSha });
 
       expect(error).toBeNull();
       expect(result).toEqual({ buildCount: 0 });

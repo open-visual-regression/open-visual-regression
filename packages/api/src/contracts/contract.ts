@@ -3,6 +3,7 @@ import { contract as accountContract } from "./account";
 import { contract as apiKeysContract } from "./apiKeys";
 import { contract as baselineContract } from "./baseline";
 import { contract as buildsContract } from "./builds";
+import { contract as commitsContract } from "./commits";
 import { contract as diffsContract } from "./diffs";
 import { contract as gitIntegrationsContract } from "./gitIntegrations";
 import { contract as healthContract } from "./health";
@@ -28,6 +29,7 @@ export const contract = {
   storybook: { ...storybookContract },
   baseline: { ...baselineContract },
   builds: { ...buildsContract },
+  commits: { ...commitsContract },
   account: { ...accountContract },
   users: { ...usersContract },
   invitations: { ...invitationsContract },

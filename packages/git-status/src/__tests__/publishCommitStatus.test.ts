@@ -22,7 +22,6 @@ type CommitBuild = Awaited<ReturnType<PublishCommitStatusDeps["findBuilds"]>>[nu
 
 const commitBuild = (overrides: Partial<CommitBuild> = {}): CommitBuild => ({
   id: "build-1",
-  branch: "feature/checkout",
   processingStatus: "success",
   reviewStatus: "unchanged",
   createdAt: "2026-12-01T10:00:00.000Z",
@@ -56,7 +55,7 @@ const makeDeps = (overrides: Partial<PublishCommitStatusDeps> = {}): PublishComm
 });
 
 describe("publishCommitStatus", () => {
-  test("posts one status for the commit's builds, linked to the builds on its branch", async () => {
+  test("posts one status for the commit's builds, linked to the commit", async () => {
     const deps = makeDeps();
     await publishCommitStatus(COMMIT, deps);
 
@@ -68,7 +67,7 @@ describe("publishCommitStatus", () => {
           state: "success",
           context: "Visual review",
           description: "no visual changes",
-          target_url: "https://ovr.example.com/builds?branch=feature%2Fcheckout",
+          target_url: "https://ovr.example.com/commits/abc123",
         },
       }),
     );
@@ -99,24 +98,34 @@ describe("publishCommitStatus", () => {
     );
   });
 
-  test("links to the branch of the commit's latest build", async () => {
+  test("leaves out builds of projects without a git integration", async () => {
     const deps = makeDeps({
       findBuilds: vi
         .fn<PublishCommitStatusDeps["findBuilds"]>()
         .mockResolvedValue([
-          commitBuild({ branch: "main", createdAt: "2026-12-01T10:00:00.000Z" }),
-          commitBuild({ id: "build-2", branch: "release", createdAt: "2026-12-01T11:00:00.000Z" }),
+          commitBuild(),
+          commitBuild({ id: "build-2", reviewStatus: "rejected", integration: null }),
         ]),
     });
     await publishCommitStatus(COMMIT, deps);
 
+    expect(deps.send).toHaveBeenCalledOnce();
     expect(deps.send).toHaveBeenCalledWith(
       expect.objectContaining({
-        body: expect.objectContaining({
-          target_url: "https://ovr.example.com/builds?branch=release",
-        }),
+        body: expect.objectContaining({ state: "success", description: "no visual changes" }),
       }),
     );
+  });
+
+  test("posts nothing when none of the commit's projects has a git integration", async () => {
+    const deps = makeDeps({
+      findBuilds: vi
+        .fn<PublishCommitStatusDeps["findBuilds"]>()
+        .mockResolvedValue([commitBuild({ integration: null })]),
+    });
+    await publishCommitStatus(COMMIT, deps);
+
+    expect(deps.send).not.toHaveBeenCalled();
   });
 
   test("posts one status to each repository the commit's builds report to", async () => {

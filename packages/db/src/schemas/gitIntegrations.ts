@@ -65,7 +65,7 @@ export const gitStatusPublications = pgTable(
   "git_status_publications",
   {
     id: uuid().primaryKey().$defaultFn(uuidv7),
-    // Empty for a commit's combined status, which no single build owns.
+    // Null for a commit's combined status.
     buildId: uuid("build_id").references(() => builds.id, { onDelete: "cascade" }),
     commitSha: varchar("commit_sha", { length: 64 }).notNull(),
     context: varchar({ length: 255 }).notNull(),
@@ -82,8 +82,6 @@ export const gitStatusPublications = pgTable(
   ],
 );
 
-// A commit CI has finished uploading builds for. Its combined status stays pending until then, so
-// it can't pass while a project's build is still on its way.
 export const commitFinalizations = pgTable(
   "commit_finalizations",
   {
