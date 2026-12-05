@@ -3,7 +3,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { onError, onSuccess } from "@orpc/client";
 import { useServerAction } from "@orpc/react/hooks";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
@@ -246,8 +245,7 @@ export const GitIntegrationForm = ({
           {combinedStatusCheck !== null ? (
             <FieldDescription>
               this project&apos;s builds report to the combined &ldquo;{combinedStatusCheck}&rdquo;
-              status check instead of posting their own. change it in{" "}
-              <Link href="/settings/builds">build settings</Link>.
+              status check instead of posting their own.
             </FieldDescription>
           ) : null}
           <FieldError errors={[errors.root]} />

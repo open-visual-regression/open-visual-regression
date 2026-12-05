@@ -18,12 +18,13 @@ const PROJECT = {
   gitMainBranch: "main",
   retentionDays: 90,
   requiredReviewerCount: 1,
+  combinedStatusCheck: false,
 };
 
 const renderComponent = () =>
   render(
     <>
-      <UpdateProjectForm project={PROJECT} />
+      <UpdateProjectForm project={PROJECT} statusCheckName="Visual review" />
       <Toaster />
     </>,
   );
@@ -62,5 +63,31 @@ describe("UpdateProjectForm", () => {
       }),
     );
     expect(await screen.findByText("settings saved")).toBeVisible();
+  });
+
+  it("should explain the combined status check by its name", () => {
+    renderComponent();
+
+    expect(
+      screen.getByRole("switch", { name: "report to the combined status check" }),
+    ).not.toBeChecked();
+    expect(
+      screen.getByRole("switch", { name: "report to the combined status check" }),
+    ).toHaveAccessibleDescription(/“Visual review” status check.*ovr commits finalize/);
+  });
+
+  it("should save the project onto the combined status check", async ({ user }) => {
+    mockUpdate.mockResolvedValue([null, undefined]);
+    renderComponent();
+
+    await user.click(screen.getByRole("switch", { name: "report to the combined status check" }));
+    await user.click(screen.getByRole("button", { name: /save changes/i }));
+
+    await waitFor(() =>
+      expect(mockUpdate).toHaveBeenCalledWith({
+        id: PROJECT.id,
+        patch: expect.objectContaining({ combinedStatusCheck: true }),
+      }),
+    );
   });
 });

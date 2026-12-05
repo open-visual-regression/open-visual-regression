@@ -248,16 +248,12 @@ describe("GitIntegrationForm", () => {
   });
 
   describe("with a combined status check", () => {
-    it("should say the project reports to the combined check and link to build settings", () => {
+    it("should say the project reports to the combined check", () => {
       renderComponent(INTEGRATION, TOKEN_ONLY, "Visual review");
 
       expect(
         screen.getByText(/report to the combined “Visual review” status check/i),
       ).toBeVisible();
-      expect(screen.getByRole("link", { name: "build settings" })).toHaveAttribute(
-        "href",
-        "/settings/builds",
-      );
     });
 
     it("should hide the project's own status check toggle", () => {
