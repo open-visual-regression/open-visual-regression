@@ -3,16 +3,26 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { onError, onSuccess } from "@orpc/client";
 import { useServerAction } from "@orpc/react/hooks";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
 
 import type { ProjectDto } from "@ovr/api/contracts/projects";
+import { COMBINED_CHECK_CONTEXT } from "@ovr/git-status/checkContext";
 import { Button } from "@ovr/ui/components/button";
 import { Card, CardContent, CardFooter } from "@ovr/ui/components/card";
-import { Field, FieldError, FieldGroup, FieldLabel, FieldSkeleton } from "@ovr/ui/components/field";
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+  FieldSkeleton,
+} from "@ovr/ui/components/field";
 import { CheckIcon, Icon } from "@ovr/ui/components/icon";
 import { Input } from "@ovr/ui/components/input";
 import { Skeleton } from "@ovr/ui/components/skeleton";
+import { Switch } from "@ovr/ui/components/switch";
 import { Textarea } from "@ovr/ui/components/textarea";
 import { toast } from "@ovr/ui/components/toast";
 import { Typography, TypographySkeleton } from "@ovr/ui/components/typography";
@@ -37,6 +47,7 @@ const updateProjectSchema = z.object({
     .number()
     .int("required reviewer count must be a whole number")
     .min(1, "required reviewer count must be at least 1"),
+  combinedStatusCheck: z.boolean(),
 });
 
 type UpdateProjectFormValues = z.infer<typeof updateProjectSchema>;
@@ -44,7 +55,13 @@ type UpdateProjectFormValues = z.infer<typeof updateProjectSchema>;
 type UpdateProjectFormProps = {
   project: Pick<
     ProjectDto,
-    "id" | "name" | "description" | "gitMainBranch" | "retentionDays" | "requiredReviewerCount"
+    | "id"
+    | "name"
+    | "description"
+    | "gitMainBranch"
+    | "retentionDays"
+    | "requiredReviewerCount"
+    | "combinedStatusCheck"
   >;
 };
 
@@ -52,6 +69,7 @@ export const UpdateProjectForm = ({ project }: UpdateProjectFormProps) => {
   const {
     register,
     handleSubmit,
+    control,
     setError,
     formState: { errors },
   } = useForm<UpdateProjectFormValues>({
@@ -62,6 +80,7 @@ export const UpdateProjectForm = ({ project }: UpdateProjectFormProps) => {
       gitMainBranch: project.gitMainBranch,
       retentionDays: project.retentionDays,
       requiredReviewerCount: project.requiredReviewerCount,
+      combinedStatusCheck: project.combinedStatusCheck,
     },
   });
 
@@ -154,6 +173,27 @@ export const UpdateProjectForm = ({ project }: UpdateProjectFormProps) => {
                 </Field>
               </FieldGroup>
             </div>
+            <Field orientation="horizontal">
+              <Controller
+                control={control}
+                name="combinedStatusCheck"
+                render={({ field }) => (
+                  <Switch
+                    id="combinedStatusCheck"
+                    checked={field.value}
+                    onCheckedChange={field.onChange}
+                    aria-describedby="combinedStatusCheck-description"
+                  />
+                )}
+              />
+              <FieldContent>
+                <FieldLabel htmlFor="combinedStatusCheck">combined status check</FieldLabel>
+                <FieldDescription id="combinedStatusCheck-description">
+                  reports to &ldquo;{COMBINED_CHECK_CONTEXT}&rdquo; instead of this project&apos;s
+                  own check
+                </FieldDescription>
+              </FieldContent>
+            </Field>
             <FieldError errors={[errors.root]} />
           </CardContent>
           <CardFooter className="flex flex-row justify-end">
@@ -190,6 +230,13 @@ export const UpdateProjectFormSkeleton = () => (
             <FieldSkeleton />
           </FieldGroup>
         </div>
+        <Field orientation="horizontal">
+          <Skeleton className="h-4 w-7 rounded-lg" />
+          <FieldContent>
+            <FieldLabel>combined status check</FieldLabel>
+            <Skeleton className="h-4 w-2/3" />
+          </FieldContent>
+        </Field>
       </CardContent>
       <CardFooter className="flex flex-row justify-end">
         <Skeleton className="h-8 w-32 rounded-lg" />

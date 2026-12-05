@@ -25,3 +25,9 @@ export default meta;
 type Story = StoryObj<typeof UpdateProjectForm>;
 
 export const Default: Story = {};
+
+export const CombinedStatusCheck: Story = {
+  args: {
+    project: mocks.project.generateProject({ name: "checkout-flow", combinedStatusCheck: true }),
+  },
+};
