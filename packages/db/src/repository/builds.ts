@@ -252,6 +252,8 @@ export const findLatestForCommit = ({ organizationId, commitSha }: FindLatestFor
     .where(and(eq(builds.commitSha, commitSha), eq(projects.organizationId, organizationId)))
     .orderBy(asc(builds.projectId), desc(builds.createdAt), desc(builds.id));
 
+export type CommitBuildDbSchema = Awaited<ReturnType<typeof findLatestForCommit>>[number];
+
 const countMatching = async (filters: BuildFilters): Promise<number> => {
   const [result] = await db
     .select({ count: count() })
