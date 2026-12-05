@@ -50,8 +50,7 @@ export const mapBuildStatus = ({
   }
 };
 
-// From the status that most needs attention to the one that needs least, so a commit's combined
-// status shows its worst build.
+// Most to least severe: a commit's combined status shows its worst build.
 const SEVERITY: MappedStatus[] = [
   { state: "error", description: "build failed to process" },
   { state: "failure", description: "visual changes rejected" },
@@ -69,7 +68,6 @@ const severityOf = (status: MappedStatus): number =>
   );
 
 export type CommitStatusInput = {
-  // Whether CI has said it finished uploading the commit's builds.
   finalized: boolean;
   builds: BuildStatusInput[];
 };
@@ -79,8 +77,7 @@ export const WAITING_FOR_BUILDS: MappedStatus = {
   description: "waiting for every build to upload",
 };
 
-// One status for all of a commit's builds. It can't pass until the commit is finalized, since a
-// project's build may still be on its way, but it can fail before then.
+// Can't pass until the commit is finalized, but can fail before then.
 export const mapCommitStatus = ({ finalized, builds }: CommitStatusInput): MappedStatus => {
   const worst = builds
     .map(mapBuildStatus)

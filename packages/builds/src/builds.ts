@@ -73,9 +73,8 @@ export const DEFAULT_DIFF_THRESHOLD = 0.05;
 export const getArtifactPath = (projectId: string, buildId: string): string =>
   `${projectId}/builds/${buildId}/artifact.tar.gz`;
 
-// With combined status checks, one publish job per commit (keyed by commit); otherwise one per
-// build (keyed by build id). The worker re-reads the builds when it runs, so updates that land
-// close together collapse into a single publish of the latest state.
+// One publish job per commit with combined status checks, otherwise per build. The worker re-reads
+// the builds when it runs, so updates that land close together collapse into one publish.
 const enqueueGitStatusPublish = async (buildId: string): Promise<void> => {
   const { combined } = await getStatusCheckSettings();
   if (!combined) {
