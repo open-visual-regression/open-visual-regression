@@ -24,7 +24,7 @@ export const formatFinalizeOutput = (
   const shortSha = commitSha.slice(0, 7);
 
   if (buildCount === 0) {
-    return `Finalized ${shortSha}, but none of its builds are from a project connected to a repository, so there's no status check to update.`;
+    return `Finalized ${shortSha}. None of its builds count toward a combined status check, so there's nothing to update.`;
   }
 
   return `Finalized ${shortSha}. Its status check covers ${buildCount} ${buildCount === 1 ? "build" : "builds"} and can pass once they do.`;

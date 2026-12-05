@@ -30,6 +30,7 @@ type CommitBuild = {
   processingStatus: BuildProcessingStatus;
   reviewStatus: BuildReviewStatus;
   createdAt: string;
+  combinedStatusCheck: boolean;
   integration: Integration | null;
 };
 
@@ -71,17 +72,14 @@ export const publishCommitStatus = async (
   commit: CommitKey,
   deps: PublishCommitStatusDeps = defaultDeps(),
 ): Promise<void> => {
-  const settings = await deps.getSettings();
-  // Turned off since the job was queued.
-  if (!settings.combined) {
-    return;
-  }
-
-  const [builds, finalized] = await Promise.all([
+  const [settings, commitBuilds, finalized] = await Promise.all([
+    deps.getSettings(),
     deps.findBuilds(commit),
     deps.isFinalized(commit),
   ]);
 
+  // Projects can leave the combined check after the job was queued.
+  const builds = commitBuilds.filter((build) => build.combinedStatusCheck);
   // Builds without a git integration count too, but have no repository to post to.
   const { state, description } = mapCommitStatus({ finalized, builds });
   const targetUrl = `${deps.baseUrl}/commits/${encodeURIComponent(commit.commitSha)}`;
