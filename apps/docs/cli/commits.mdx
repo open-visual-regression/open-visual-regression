@@ -13,6 +13,6 @@ ovr commits finalize --commit <sha>
 
 `--commit` is required, and takes the commit SHA the builds were uploaded with.
 
-Tells OVR that CI has uploaded every build for a commit, so its [combined status check](/manage/git-status-checks#combine-status-checks) can pass. Run it after the last upload. See [Run OVR in CI](/run-in-ci#combine-status-checks).
+Tells OVR that CI has uploaded every build for a commit, so its [combined status check](/manage/git-status-checks#combine-status-checks) can pass. It finalizes the commit for every project that reports to the check, not only the API key's project, so run it once the uploads for all of them are done, including uploads in other workflows. If one of them fails, don't finalize: the check would pass without that project's build. See [Run OVR in CI](/run-in-ci#combine-status-checks).
 
 Authenticates like `ovr upload storybook`: with `OVR_API_KEY`, or with the CI job's OIDC token when your admin has set up [trusted issuers](/self-hosting/trusted-issuers). An API key works only for a commit its project has a build for.

@@ -102,7 +102,6 @@ jobs:
 
   ovr-finalize:
     needs: [ovr-web, ovr-docs]
-    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -111,7 +110,7 @@ jobs:
         run: npx @open-visual-regression/cli commits finalize --commit "${{ github.event.pull_request.head.sha || github.sha }}"
 ```
 
-Pass the same commit SHA as the uploads, and authenticate the same way they do. `if: ${{ !cancelled() }}` finalizes the commit even when an upload fails, so the status reports the failure without waiting.
+Pass the same commit SHA as the uploads, and authenticate the same way they do. If an upload job fails, the finalize job doesn't run and the combined status stays pending. Re-run the failed job to finish the check.
 
 With other CI providers, run `ovr commits finalize --commit <sha>` in a step that runs after every upload.
 

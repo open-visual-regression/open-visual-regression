@@ -32,7 +32,7 @@ A combined status check reports the builds of several projects for a commit as o
     Add a step that runs [`ovr commits finalize`](/cli/commits#ovr-commits-finalize) once every build for the commit has uploaded. See [Run OVR in CI](/run-in-ci#combine-status-checks).
   </Step>
   <Step title="Turn it on for each project">
-    On each project's **settings** page, switch on **report to the combined status check**, then click **save changes**.
+    On each project's **settings** page, switch on **report to the combined status check**, then click **save changes**. Builds uploaded before you switch it on keep posting the project's own status.
   </Step>
   <Step title="Name the check">
     Optionally, rename it under **Settings → Builds → status checks**. **check name** is `Open Visual Regression` by default, and is shared by every project that reports to it.
@@ -48,4 +48,4 @@ A project's build counts once the project reports to the combined status check, 
 
 ## Turn status checks off
 
-**disable** stops a project's builds from posting statuses, and keeps the commit and branch links. **enable** turns them back on. **disconnect** removes the integration and its stored token. While a project reports to the combined status check, **disable** and **enable** are hidden. Switch off **report to the combined status check** to post the project's own status again.
+**disable** stops a project's builds from posting statuses, and keeps the commit and branch links. **enable** turns them back on. **disconnect** removes the integration and its stored token. While a project reports to the combined status check, **disable** and **enable** are hidden. Switch off **report to the combined status check** to post the project's own status again. Builds uploaded before you switch it off keep reporting to the combined status check.
