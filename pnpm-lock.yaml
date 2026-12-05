@@ -578,6 +578,9 @@ importers:
       '@ovr/db':
         specifier: workspace:*
         version: link:../db
+      '@ovr/git-status':
+        specifier: workspace:*
+        version: link:../git-status
       '@ovr/logger':
         specifier: workspace:*
         version: link:../logger

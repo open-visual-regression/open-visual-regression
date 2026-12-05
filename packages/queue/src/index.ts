@@ -124,6 +124,7 @@ export enum QueueName {
   PROJECT_PURGE = "project-purge",
   BUILD_REAPER = "build-reaper",
   GIT_STATUS_PUBLISH = "git-status-publish",
+  GIT_COMMIT_STATUS_PUBLISH = "git-commit-status-publish",
   FLAKY_SNAPSHOT_DISPATCH = "flaky-snapshot-dispatch",
   FLAKY_SNAPSHOT_SCAN = "flaky-snapshot-scan",
 }
@@ -185,6 +186,11 @@ export type GitStatusPublishJobPayload = {
   buildId: string;
 };
 
+export type GitCommitStatusPublishJobPayload = {
+  organizationId: string;
+  commitSha: string;
+};
+
 export type FlakySnapshotDispatchJobPayload = Record<string, never>;
 
 export type FlakySnapshotScanJobPayload = {
@@ -239,6 +245,12 @@ const JOB_OPTIONS: Record<QueueName, JobsOptions> = {
     ...RETENTION,
   },
   [QueueName.GIT_STATUS_PUBLISH]: {
+    attempts: 5,
+    backoff: { type: "exponential", delay: 5000 },
+    removeOnComplete: true,
+    removeOnFail: true,
+  },
+  [QueueName.GIT_COMMIT_STATUS_PUBLISH]: {
     attempts: 5,
     backoff: { type: "exponential", delay: 5000 },
     removeOnComplete: true,
@@ -448,6 +460,19 @@ export const enqueuePublishStatus = (
 ): Promise<Job<GitStatusPublishJobPayload>> =>
   enqueue(QueueName.GIT_STATUS_PUBLISH, payload, connection, {
     deduplication: { id: payload.buildId, keepLastIfActive: true },
+  });
+
+// One publish job per commit, however many of its builds change at once. The worker re-reads every
+// build of the commit when it runs, so it publishes the latest state of all of them.
+export const enqueuePublishCommitStatus = (
+  payload: GitCommitStatusPublishJobPayload,
+  connection: RedisConnection,
+): Promise<Job<GitCommitStatusPublishJobPayload>> =>
+  enqueue(QueueName.GIT_COMMIT_STATUS_PUBLISH, payload, connection, {
+    deduplication: {
+      id: `${payload.organizationId}:${payload.commitSha}`,
+      keepLastIfActive: true,
+    },
   });
 
 export const enqueuePurgeMany = async (

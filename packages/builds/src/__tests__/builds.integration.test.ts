@@ -13,6 +13,7 @@ import {
   type DiffProcessingStatus,
   type DiffReviewStatus,
 } from "@ovr/db/schema";
+import { saveStatusCheckSettings } from "@ovr/git-status/statusCheckSettings";
 import {
   QueueName,
   QueueUnavailableError,
@@ -34,6 +35,7 @@ import {
   findBaselineBuild,
   finalizeBuild,
   getArtifactPath,
+  publishStatus,
   rebuildBuild,
   rebuildSnapshots,
   updateBuildReviewStatus,
@@ -90,6 +92,20 @@ const findPublishStatusJob = async (connection: RedisConnection, buildId: string
   const queue = new Queue(QueueName.GIT_STATUS_PUBLISH, { connection });
   try {
     const jobId = await queue.getDeduplicationJobId(buildId);
+    return jobId ? await queue.getJob(jobId) : undefined;
+  } finally {
+    await queue.close();
+  }
+};
+
+const findPublishCommitStatusJob = async (
+  connection: RedisConnection,
+  organizationId: string,
+  commitSha: string,
+) => {
+  const queue = new Queue(QueueName.GIT_COMMIT_STATUS_PUBLISH, { connection });
+  try {
+    const jobId = await queue.getDeduplicationJobId(`${organizationId}:${commitSha}`);
     return jobId ? await queue.getJob(jobId) : undefined;
   } finally {
     await queue.close();
@@ -2171,6 +2187,34 @@ describe("builds", () => {
       await updateBuildReviewStatus(mainBuild.id);
 
       expect(await findPublishStatusJob(connection, mainBuild.id)).toBeUndefined();
+    });
+  });
+
+  describe("publishStatus", () => {
+    test("queues a publish for the build when each project posts its own status", async ({
+      featureBuild,
+      connection,
+    }) => {
+      await publishStatus(featureBuild.id);
+
+      expect(await findPublishStatusJob(connection, featureBuild.id)).toBeDefined();
+    });
+
+    test("queues one publish for the build's commit with combined status checks", async ({
+      featureBuild,
+      organization,
+      user,
+      connection,
+    }) => {
+      await saveStatusCheckSettings({ combined: true, context: "Visual review" }, user.id);
+
+      await publishStatus(featureBuild.id);
+
+      expect(await findPublishStatusJob(connection, featureBuild.id)).toBeUndefined();
+      expect(
+        (await findPublishCommitStatusJob(connection, organization.id, featureBuild.commitSha))
+          ?.data,
+      ).toEqual({ organizationId: organization.id, commitSha: featureBuild.commitSha });
     });
   });
 });

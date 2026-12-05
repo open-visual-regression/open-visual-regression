@@ -17,6 +17,7 @@ import {
   getJobNextRunAt,
   isJobRunning,
   enqueuePublishStatus,
+  enqueuePublishCommitStatus,
   enqueuePurgeMany,
   QueueName,
   runCaptureGroupRetryFirst,
@@ -28,6 +29,7 @@ import {
   type ExtractJobPayload,
   type FinalizeJobPayload,
   type GitStatusPublishJobPayload,
+  type GitCommitStatusPublishJobPayload,
 } from "../index";
 import { describe, expect, test } from "./fixtures";
 
@@ -657,6 +659,65 @@ describe("queue", () => {
         await vi.waitFor(() => expect(publish).toHaveBeenCalledTimes(1));
 
         await enqueuePublishStatus(payload, connection);
+        releaseFirstPublish();
+
+        await vi.waitFor(() => expect(publish).toHaveBeenNthCalledWith(2, payload));
+      } finally {
+        await worker.close();
+      }
+    });
+  });
+
+  describe("enqueuePublishCommitStatus", () => {
+    test("should queue one publish for a commit however many of its builds change", async ({
+      connection,
+      openQueue,
+    }) => {
+      const queue = openQueue(QueueName.GIT_COMMIT_STATUS_PUBLISH);
+      const payload: GitCommitStatusPublishJobPayload = {
+        organizationId: "org-a",
+        commitSha: "a".repeat(40),
+      };
+
+      try {
+        await enqueuePublishCommitStatus(payload, connection);
+        await enqueuePublishCommitStatus(payload, connection);
+        await enqueuePublishCommitStatus({ ...payload, commitSha: "b".repeat(40) }, connection);
+        await enqueuePublishCommitStatus({ ...payload, organizationId: "org-b" }, connection);
+
+        const jobs = await queue.getJobs(["waiting"]);
+        expect(jobs.map((job) => job.data)).toHaveLength(3);
+        expect(jobs[0]?.opts.removeOnFail).toBe(true);
+      } finally {
+        await queue.obliterate({ force: true });
+      }
+    });
+
+    test("should publish the commit again when it changes while its earlier publish is running", async ({
+      connection,
+    }) => {
+      const payload: GitCommitStatusPublishJobPayload = {
+        organizationId: "org-a",
+        commitSha: "c".repeat(40),
+      };
+      let releaseFirstPublish = () => {};
+      const firstPublishReleased = new Promise<void>((resolve) => {
+        releaseFirstPublish = resolve;
+      });
+      const publish = vi
+        .fn<(payload: GitCommitStatusPublishJobPayload) => Promise<void>>()
+        .mockReturnValueOnce(firstPublishReleased);
+      const worker = new Worker<GitCommitStatusPublishJobPayload>(
+        QueueName.GIT_COMMIT_STATUS_PUBLISH,
+        async (job) => publish(job.data),
+        { connection },
+      );
+
+      try {
+        await enqueuePublishCommitStatus(payload, connection);
+        await vi.waitFor(() => expect(publish).toHaveBeenCalledTimes(1));
+
+        await enqueuePublishCommitStatus(payload, connection);
         releaseFirstPublish();
 
         await vi.waitFor(() => expect(publish).toHaveBeenNthCalledWith(2, payload));

@@ -50,6 +50,53 @@ export const mapBuildStatus = ({
   }
 };
 
+// From the status that most needs attention to the one that needs least, so a commit's combined
+// status shows its worst build.
+const SEVERITY: MappedStatus[] = [
+  { state: "error", description: "build failed to process" },
+  { state: "failure", description: "visual changes rejected" },
+  { state: "failure", description: "build canceled" },
+  { state: "pending", description: "visual changes need review" },
+  { state: "pending", description: "analyzing visual changes" },
+  { state: "success", description: "visual changes approved" },
+  { state: "success", description: "changes within threshold" },
+  { state: "success", description: "no visual changes" },
+];
+
+const severityOf = (status: MappedStatus): number =>
+  SEVERITY.findIndex(
+    ({ state, description }) => state === status.state && description === status.description,
+  );
+
+export type CommitStatusInput = {
+  // Whether CI has said it finished uploading the commit's builds.
+  finalized: boolean;
+  builds: BuildStatusInput[];
+};
+
+export const WAITING_FOR_BUILDS: MappedStatus = {
+  state: "pending",
+  description: "waiting for every build to upload",
+};
+
+// One status for all of a commit's builds. It can't pass until the commit is finalized, since a
+// project's build may still be on its way, but it can fail before then.
+export const mapCommitStatus = ({ finalized, builds }: CommitStatusInput): MappedStatus => {
+  const worst = builds
+    .map(mapBuildStatus)
+    .reduce<MappedStatus | undefined>(
+      (current, status) =>
+        current === undefined || severityOf(status) < severityOf(current) ? status : current,
+      undefined,
+    );
+
+  if (!worst || (!finalized && worst.state === "success")) {
+    return WAITING_FOR_BUILDS;
+  }
+
+  return worst;
+};
+
 export type AdapterConfig = {
   provider: GitProvider;
   repoIdentifier: string;

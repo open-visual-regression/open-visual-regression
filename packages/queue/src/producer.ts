@@ -17,6 +17,7 @@ import {
   enqueueFlakySnapshotDispatch as enqueueFlakySnapshotDispatchJob,
   enqueueFlakySnapshotScanMany as enqueueFlakySnapshotScanManyJob,
   enqueuePublishStatus as enqueuePublishStatusJob,
+  enqueuePublishCommitStatus as enqueuePublishCommitStatusJob,
   enqueueProjectPurge as enqueueProjectPurgeJob,
   enqueuePurge as enqueuePurgeJob,
   enqueuePurgeMany as enqueuePurgeManyJob,
@@ -33,6 +34,7 @@ import {
   type FlakySnapshotDispatchJobPayload,
   type FlakySnapshotScanJobPayload,
   type GitStatusPublishJobPayload,
+  type GitCommitStatusPublishJobPayload,
   type ProjectPurgeJobPayload,
   type PurgeJobPayload,
   type QueueJobCount,
@@ -95,6 +97,11 @@ export const enqueuePublishStatus = (
   payload: GitStatusPublishJobPayload,
 ): Promise<Job<GitStatusPublishJobPayload>> =>
   whenConnected(() => enqueuePublishStatusJob(payload, connection));
+
+export const enqueuePublishCommitStatus = (
+  payload: GitCommitStatusPublishJobPayload,
+): Promise<Job<GitCommitStatusPublishJobPayload>> =>
+  whenConnected(() => enqueuePublishCommitStatusJob(payload, connection));
 
 export const publishBuildStatusEvent = (event: BuildStatusEvent): Promise<void> =>
   whenConnected(() => publishBuildStatusEventCmd(event, connection));
