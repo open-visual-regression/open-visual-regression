@@ -20,7 +20,7 @@ describe("formatFinalizeOutput", () => {
   it("should say build, not builds, for one build", () => {
     expect(
       formatFinalizeOutput(COMMIT_SHA, { buildCount: 1, repositoryCount: 1 }, false),
-    ).toContain("covers 1 build and");
+    ).toContain("covers 1 build and can pass once it does.");
   });
 
   it("should explain when none of the commit's builds report to a combined status check", () => {
@@ -31,7 +31,7 @@ describe("formatFinalizeOutput", () => {
 
   it("should explain when the status has no repository to be posted to", () => {
     expect(formatFinalizeOutput(COMMIT_SHA, { buildCount: 2, repositoryCount: 0 }, false)).toBe(
-      "Finalized 4f2c9e1. Its status check covers 2 builds, but none of their projects has a git integration, so it isn't posted anywhere.",
+      "Finalized 4f2c9e1. Its status check covers 2 builds, but there's no git integration to post it with.",
     );
   });
 });
