@@ -30,9 +30,6 @@ const commitBuild = (overrides: Partial<CommitBuild> = {}): CommitBuild => ({
 });
 
 const makeDeps = (overrides: Partial<PublishCommitStatusDeps> = {}): PublishCommitStatusDeps => ({
-  getSettings: vi
-    .fn<PublishCommitStatusDeps["getSettings"]>()
-    .mockResolvedValue({ context: "Visual review" }),
   findBuilds: vi
     .fn<PublishCommitStatusDeps["findBuilds"]>()
     .mockResolvedValue([
@@ -65,7 +62,7 @@ describe("publishCommitStatus", () => {
         url: "https://api.github.com/repos/acme/web/statuses/abc123",
         body: {
           state: "success",
-          context: "Visual review",
+          context: "Open Visual Regression",
           description: "no visual changes",
           target_url: "https://ovr.example.com/commits/abc123",
         },
@@ -74,7 +71,7 @@ describe("publishCommitStatus", () => {
     expect(deps.recordPublication).toHaveBeenCalledWith({
       buildId: null,
       commitSha: "abc123",
-      context: "Visual review",
+      context: "Open Visual Regression",
       state: "success",
       outcome: "ok",
       httpStatus: 201,
