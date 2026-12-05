@@ -67,38 +67,9 @@ export const updateAnnouncementBannerContract = oc
   .input(updateAnnouncementBannerInputSchema)
   .output(z.void());
 
-export const STATUS_CHECK_CONTEXT_MAX_LENGTH = 255;
-
-export const statusCheckSettingsSchema = z.object({
-  context: z.string().trim().min(1).max(STATUS_CHECK_CONTEXT_MAX_LENGTH),
-});
-
-export type StatusCheckSettings = z.infer<typeof statusCheckSettingsSchema>;
-
-export const DEFAULT_STATUS_CHECK_SETTINGS: StatusCheckSettings = {
-  context: "Open Visual Regression",
-};
-
-/** Falls back to the defaults for anything missing or invalid. */
-export const storedStatusCheckSettingsSchema = z
-  .object({
-    context: statusCheckSettingsSchema.shape.context.catch(DEFAULT_STATUS_CHECK_SETTINGS.context),
-  })
-  .catch(DEFAULT_STATUS_CHECK_SETTINGS);
-
-export const getStatusCheckSettingsContract = oc.output(
-  z.object({ settings: statusCheckSettingsSchema }),
-);
-
-export const updateStatusCheckSettingsContract = oc
-  .input(statusCheckSettingsSchema)
-  .output(z.void());
-
 export const contract = {
   getDiffSettings: getDiffSettingsContract,
   updateDiffSettings: updateDiffSettingsContract,
   getAnnouncementBanner: getAnnouncementBannerContract,
   updateAnnouncementBanner: updateAnnouncementBannerContract,
-  getStatusCheckSettings: getStatusCheckSettingsContract,
-  updateStatusCheckSettings: updateStatusCheckSettingsContract,
 } as const;
