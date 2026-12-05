@@ -24,7 +24,7 @@ describe("formatFinalizeOutput", () => {
 
   it("should explain when the commit has no builds to cover", () => {
     expect(formatFinalizeOutput(COMMIT_SHA, 0, false)).toBe(
-      "Finalized 4f2c9e1, but none of its builds are from a project connected to a repository, so there's no status check to update.",
+      "Finalized 4f2c9e1. None of its builds count toward a combined status check, so there's nothing to update.",
     );
   });
 });
