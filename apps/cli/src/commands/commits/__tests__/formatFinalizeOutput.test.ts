@@ -31,7 +31,7 @@ describe("formatFinalizeOutput", () => {
 
   it("should explain when the status has no repository to be posted to", () => {
     expect(formatFinalizeOutput(COMMIT_SHA, { buildCount: 2, repositoryCount: 0 }, false)).toBe(
-      "Finalized 4f2c9e1. Its status check covers 2 builds, but there's no git integration to post it with.",
+      "Finalized 4f2c9e1. Its status check covers 2 builds, but it isn't posted to any repository.",
     );
   });
 });
