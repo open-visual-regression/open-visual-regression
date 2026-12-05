@@ -319,11 +319,29 @@ export const rebuildBuildContract = oc
   .input(rebuildBuildInputSchema)
   .output(rebuildBuildOutputSchema);
 
+// CI finalizes a commit once it has uploaded every build for it. Until then, the commit's combined
+// status check can't pass, since another project's build may still be on its way.
+export const finalizeCommitInputSchema = z.object({
+  commitSha: z.string().min(1).max(64),
+});
+
+export const finalizeCommitOutputSchema = z.object({
+  // The commit's latest build from each project connected to a repository.
+  buildCount: z.number().int().nonnegative(),
+});
+
+export type FinalizeCommitOutput = z.infer<typeof finalizeCommitOutputSchema>;
+
+export const finalizeCommitContract = oc
+  .input(finalizeCommitInputSchema)
+  .output(finalizeCommitOutputSchema);
+
 export const contract = {
   createBuild: createBuildContract,
   confirmUpload: confirmUploadContract,
   findAncestorBuild: findAncestorBuildContract,
   getBuildStatus: getBuildStatusContract,
+  finalizeCommit: finalizeCommitContract,
   cancel: cancelBuildContract,
   rebuild: rebuildBuildContract,
   list: listBuildsContract,

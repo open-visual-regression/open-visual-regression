@@ -14,6 +14,7 @@ import {
   rebuildBuild as rebuildBuildService,
   type RebuildBlockedReason,
 } from "@ovr/builds/builds";
+import { finalizeCommit as finalizeCommitService } from "@ovr/builds/commits";
 import { dbClient } from "@ovr/db/client";
 import { buildWebLinks } from "@ovr/git-status/webLinks";
 import { checkBuildReviewable } from "@ovr/reviews/reviewable";
@@ -211,6 +212,49 @@ export const confirmUpload = os.builds.confirmUpload
     }
 
     return { ok: true as const };
+  })
+  .actionable();
+
+// The organization whose commit is finalized. An upload token finalizes commits in its own
+// organization, and an API key only a commit its project has a build on, so a key for one project
+// can't finalize commits it has nothing to do with.
+const resolveFinalizeOrganizationId = async (
+  uploader: Uploader,
+  commitSha: string,
+): Promise<string> => {
+  if (uploader.kind === "uploadToken") {
+    return uploader.organizationId;
+  }
+
+  const project = await dbClient.projects.findById(uploader.projectId);
+  const [build] = await dbClient.builds.findMany(
+    { projectIds: [uploader.projectId], commitShas: [commitSha] },
+    { limit: 1 },
+  );
+
+  if (!project || !build) {
+    throw new ORPCError("NOT_FOUND", {
+      message: "this API key's project has no build for this commit",
+    });
+  }
+
+  return project.organizationId;
+};
+
+export const finalizeCommit = os.builds.finalizeCommit
+  .use(uploaderMiddleware)
+  .handler(async ({ input, context }) => {
+    const organizationId = await resolveFinalizeOrganizationId(context.uploader, input.commitSha);
+
+    const result = await finalizeCommitService({ organizationId, commitSha: input.commitSha });
+
+    if (result.status === "error") {
+      throw new ORPCError("SERVICE_UNAVAILABLE", {
+        message: "the build queue is unavailable, so the commit status wasn't published",
+      });
+    }
+
+    return result.data;
   })
   .actionable();
 
