@@ -7,7 +7,6 @@ import { verifyRole } from "@/lib/utils/authorization";
 import { serverError } from "@/lib/utils/errors";
 
 import { DiffSettingsSection } from "./_components/diff-settings-section/DiffSettingsSection";
-import { StatusChecksSection } from "./_components/status-checks-section/StatusChecksSection";
 
 export default async function SettingsBuildsPage() {
   const verifyRoleResult = await verifyRole("admin");
@@ -20,20 +19,10 @@ export default async function SettingsBuildsPage() {
     notFound();
   }
 
-  const [
-    [diffSettingsError, diffSettingsResult],
-    [statusCheckSettingsError, statusCheckSettingsResult],
-  ] = await Promise.all([
-    serverClient.settings.getDiffSettings(),
-    serverClient.settings.getStatusCheckSettings(),
-  ]);
+  const [diffSettingsError, diffSettingsResult] = await serverClient.settings.getDiffSettings();
 
   if (diffSettingsError) {
     serverError(diffSettingsError);
-  }
-
-  if (statusCheckSettingsError) {
-    serverError(statusCheckSettingsError);
   }
 
   return (
@@ -42,7 +31,6 @@ export default async function SettingsBuildsPage() {
         builds
       </Typography>
       <DiffSettingsSection settings={diffSettingsResult.settings} />
-      <StatusChecksSection settings={statusCheckSettingsResult.settings} />
     </div>
   );
 }

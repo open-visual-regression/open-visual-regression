@@ -25,7 +25,7 @@ The integration also links each build's commit and branch to GitHub.
 
 ## Combine status checks
 
-A combined status check reports the builds of several projects for a commit as one status, and links to the commit's builds. Each project opts in on its own, so projects from unrelated repositories can keep their own statuses:
+A combined status check reports the builds of several projects for a commit as one status, named `Open Visual Regression`, and links to the commit's builds. Each project opts in on its own, so projects from unrelated repositories can keep their own statuses:
 
 <Steps>
   <Step title="Finalize each commit in CI">
@@ -34,11 +34,8 @@ A combined status check reports the builds of several projects for a commit as o
   <Step title="Turn it on for each project">
     On each project's **settings** page, switch on **combined status check**, then click **save changes**. Builds uploaded before you switch it on keep posting the project's own status.
   </Step>
-  <Step title="Name the check">
-    Optionally, rename it under **Settings → Builds → status checks**. **check name** is `Open Visual Regression` by default, and is shared by every project that reports to it.
-  </Step>
   <Step title="Update branch protection">
-    Require the combined status in your branch protection rules, in place of the per-project ones.
+    Require `Open Visual Regression` in your branch protection rules, in place of the per-project statuses.
   </Step>
 </Steps>
 
