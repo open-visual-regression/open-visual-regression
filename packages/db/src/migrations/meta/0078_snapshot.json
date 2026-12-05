@@ -1,5 +1,5 @@
 {
-  "id": "fd6f032a-adaa-4753-94d6-692d27243ea9",
+  "id": "08a04743-0b60-4d6e-a92f-e1a2ac09172d",
   "prevId": "3af19821-5c44-44a7-804e-03f86c72e741",
   "version": "7",
   "dialect": "postgresql",
@@ -1542,6 +1542,13 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'storybook'"
+        },
+        "combined_status_check": {
+          "name": "combined_status_check",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         },
         "artifact_path": {
           "name": "artifact_path",

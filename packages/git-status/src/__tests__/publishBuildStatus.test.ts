@@ -38,9 +38,6 @@ const makeDeps = (overrides: Partial<PublishBuildStatusDeps> = {}): PublishBuild
   findIntegration: vi
     .fn<PublishBuildStatusDeps["findIntegration"]>()
     .mockResolvedValue(integration),
-  findProject: vi
-    .fn<PublishBuildStatusDeps["findProject"]>()
-    .mockResolvedValue({ combinedStatusCheck: false }),
   recordPublication: vi
     .fn<PublishBuildStatusDeps["recordPublication"]>()
     .mockResolvedValue(undefined),
@@ -84,17 +81,6 @@ describe("publishBuildStatus", () => {
 
     expect(deps.send).not.toHaveBeenCalled();
     expect(deps.recordPublication).not.toHaveBeenCalled();
-  });
-
-  it("skips when the project reports to the combined status check", async () => {
-    const deps = makeDeps({
-      findProject: vi
-        .fn<PublishBuildStatusDeps["findProject"]>()
-        .mockResolvedValue({ combinedStatusCheck: true }),
-    });
-    await publishBuildStatus("build-1", deps);
-
-    expect(deps.send).not.toHaveBeenCalled();
   });
 
   it("skips when no integration is configured", async () => {

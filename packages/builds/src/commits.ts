@@ -14,7 +14,7 @@ type FinalizeCommitInput = {
 
 export const finalizeCommit = async (
   commit: FinalizeCommitInput,
-): Promise<Result<{ buildCount: number }, "QUEUE_UNAVAILABLE">> => {
+): Promise<Result<{ buildCount: number; repositoryCount: number }, "QUEUE_UNAVAILABLE">> => {
   await dbClient.commitFinalizations.finalize(commit);
 
   try {
@@ -35,6 +35,10 @@ export const finalizeCommit = async (
   const builds = (await dbClient.builds.findLatestForCommit(commit)).filter(
     (build) => build.combinedStatusCheck,
   );
-  const hasRepository = builds.some((build) => build.integration !== null);
-  return { status: "ok", data: { buildCount: hasRepository ? builds.length : 0 } };
+  const repositories = new Set(
+    builds.flatMap(({ integration }) =>
+      integration ? [`${integration.provider}:${integration.repoIdentifier}`] : [],
+    ),
+  );
+  return { status: "ok", data: { buildCount: builds.length, repositoryCount: repositories.size } };
 };

@@ -12,22 +12,32 @@ type CommitsFinalizeCommandOptions = {
   json?: boolean;
 };
 
+type FinalizeResult = {
+  buildCount: number;
+  repositoryCount: number;
+};
+
 export const formatFinalizeOutput = (
   commitSha: string,
-  buildCount: number,
+  { buildCount, repositoryCount }: FinalizeResult,
   json: boolean | undefined,
 ): string => {
   if (json) {
-    return JSON.stringify({ commitSha, buildCount }, null, 2);
+    return JSON.stringify({ commitSha, buildCount, repositoryCount }, null, 2);
   }
 
   const shortSha = commitSha.slice(0, 7);
+  const builds = `${buildCount} ${buildCount === 1 ? "build" : "builds"}`;
 
   if (buildCount === 0) {
-    return `Finalized ${shortSha}. None of its builds count toward a combined status check, so there's nothing to update.`;
+    return `Finalized ${shortSha}. None of its builds report to a combined status check, so there's nothing to update.`;
   }
 
-  return `Finalized ${shortSha}. Its status check covers ${buildCount} ${buildCount === 1 ? "build" : "builds"} and can pass once they do.`;
+  if (repositoryCount === 0) {
+    return `Finalized ${shortSha}. Its status check covers ${builds}, but none of their projects has a git integration, so it isn't posted anywhere.`;
+  }
+
+  return `Finalized ${shortSha}. Its status check covers ${builds} and can pass once they do.`;
 };
 
 export const finalizeCommand = new Command("finalize")
@@ -37,7 +47,10 @@ export const finalizeCommand = new Command("finalize")
   .requiredOption("--commit <sha>", "commit SHA, the same one the builds were uploaded with")
   .option("--server-url <url>", "OVR server URL (defaults to ovr.config's serverUrl)")
   .option("-c, --config <path>", "path to ovr.config file")
-  .option("--json", "print the commit and how many builds its status covers as JSON")
+  .option(
+    "--json",
+    "print the commit, how many builds its status covers and how many repositories it's posted to as JSON",
+  )
   .action(async (options: CommitsFinalizeCommandOptions) => {
     const serverUrl = await getServerUrl(process.cwd(), options.serverUrl, options.config);
 
@@ -45,9 +58,9 @@ export const finalizeCommand = new Command("finalize")
       const credential = resolveUploadCredential(serverUrl);
       const client = createClient(serverUrl, credential);
 
-      const { buildCount } = await client.commits.finalize({ commitSha: options.commit });
+      const result = await client.commits.finalize({ commitSha: options.commit });
 
-      console.log(formatFinalizeOutput(options.commit, buildCount, options.json));
+      console.log(formatFinalizeOutput(options.commit, result, options.json));
     } catch (error) {
       console.error(formatCliError(error, serverUrl));
       process.exit(1);

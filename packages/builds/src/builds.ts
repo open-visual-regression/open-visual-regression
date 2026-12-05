@@ -72,22 +72,25 @@ export const DEFAULT_DIFF_THRESHOLD = 0.05;
 export const getArtifactPath = (projectId: string, buildId: string): string =>
   `${projectId}/builds/${buildId}/artifact.tar.gz`;
 
-// One publish job per commit for a project on the combined status check, otherwise per build. The
+// One publish job per commit for a build on the combined status check, otherwise per build. The
 // worker re-reads the builds when it runs, so updates that land close together collapse into one.
 const enqueueGitStatusPublish = async (buildId: string): Promise<void> => {
   const build = await dbClient.builds.findById(buildId);
-  const project = build && (await dbClient.projects.findById(build.projectId));
-  if (!build || !project) {
+  if (!build) {
     return;
   }
 
-  if (project.combinedStatusCheck) {
+  if (!build.combinedStatusCheck) {
+    await enqueuePublishStatus({ buildId });
+    return;
+  }
+
+  const project = await dbClient.projects.findById(build.projectId);
+  if (project) {
     await enqueuePublishCommitStatus({
       organizationId: project.organizationId,
       commitSha: build.commitSha,
     });
-  } else {
-    await enqueuePublishStatus({ buildId });
   }
 };
 
@@ -282,6 +285,7 @@ export const createBuild = async (
       processingStatus: "queued",
       captureMode: "worker",
       buildType: input.buildType ?? "storybook",
+      combinedStatusCheck: project.combinedStatusCheck,
       artifactPath: getArtifactPath(input.projectId, buildId),
       createdBy: callerId,
       uploaderFingerprint,
@@ -513,6 +517,7 @@ export const rebuildBuild = async (
       processingStatus: "queued",
       captureMode: source.captureMode,
       buildType: source.buildType,
+      combinedStatusCheck: source.combinedStatusCheck,
       artifactPath,
       createdBy: requestedBy,
     });
