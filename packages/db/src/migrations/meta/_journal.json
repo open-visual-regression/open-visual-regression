@@ -547,6 +547,13 @@
       "when": 1796450171703,
       "tag": "0077_add_build_commit_sha_index",
       "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1796482137080,
+      "tag": "0078_project_combined_status_check",
+      "breakpoints": true
     }
   ]
 }
