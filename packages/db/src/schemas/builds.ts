@@ -110,6 +110,8 @@ export const builds = pgTable(
     errorMessage: text("error_message"),
     captureMode: captureModeEnum("capture_mode").notNull().default("worker"),
     buildType: buildTypeEnum("build_type").notNull().default("storybook"),
+    // Set from the project at creation, so a build keeps reporting where it started.
+    combinedStatusCheck: boolean("combined_status_check").notNull().default(false),
     artifactPath: text("artifact_path").notNull(),
     createdAt: utcTimestamp("created_at")
       .default(sql`now()`)
