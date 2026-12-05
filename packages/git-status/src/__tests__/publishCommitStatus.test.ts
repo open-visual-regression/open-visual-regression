@@ -98,7 +98,7 @@ describe("publishCommitStatus", () => {
     );
   });
 
-  test("leaves out builds of projects without a git integration", async () => {
+  test("counts builds of projects without a git integration", async () => {
     const deps = makeDeps({
       findBuilds: vi
         .fn<PublishCommitStatusDeps["findBuilds"]>()
@@ -112,7 +112,7 @@ describe("publishCommitStatus", () => {
     expect(deps.send).toHaveBeenCalledOnce();
     expect(deps.send).toHaveBeenCalledWith(
       expect.objectContaining({
-        body: expect.objectContaining({ state: "success", description: "no visual changes" }),
+        body: expect.objectContaining({ state: "failure", description: "visual changes rejected" }),
       }),
     );
   });
@@ -128,7 +128,7 @@ describe("publishCommitStatus", () => {
     expect(deps.send).not.toHaveBeenCalled();
   });
 
-  test("posts one status to each repository the commit's builds report to", async () => {
+  test("posts the same status to each repository the commit's builds report to", async () => {
     const deps = makeDeps({
       findBuilds: vi.fn<PublishCommitStatusDeps["findBuilds"]>().mockResolvedValue([
         commitBuild(),
@@ -145,7 +145,7 @@ describe("publishCommitStatus", () => {
     expect(deps.send).toHaveBeenCalledWith(
       expect.objectContaining({
         url: "https://api.github.com/repos/acme/web/statuses/abc123",
-        body: expect.objectContaining({ state: "success" }),
+        body: expect.objectContaining({ state: "pending" }),
       }),
     );
     expect(deps.send).toHaveBeenCalledWith(
