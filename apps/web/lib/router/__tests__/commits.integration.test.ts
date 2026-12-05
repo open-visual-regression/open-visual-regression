@@ -44,14 +44,17 @@ describe("commits", () => {
   describe("finalize", () => {
     const COMMIT_SHA = "f".repeat(40);
 
-    const seedBuild = (projectId: string, createdBy: string, commitSha = COMMIT_SHA) =>
-      dbClient.builds.create({
+    const seedBuild = async (projectId: string, createdBy: string, commitSha = COMMIT_SHA) => {
+      const project = await dbClient.projects.findById(projectId);
+      return dbClient.builds.create({
         projectId,
         branch: "feature/cards",
         commitSha,
         artifactPath: `builds/${uuidv7()}/artifact`,
         createdBy,
+        combinedStatusCheck: project!.combinedStatusCheck,
       });
+    };
 
     const findFinalization = async () => {
       const org = await dbClient.organizations.getOrganization();
@@ -85,7 +88,7 @@ describe("commits", () => {
       const [error, result] = await serverClient.commits.finalize({ commitSha: COMMIT_SHA });
 
       expect(error).toBeNull();
-      expect(result).toEqual({ buildCount: 1 });
+      expect(result).toEqual({ buildCount: 1, repositoryCount: 1 });
       expect(await findFinalization()).toBeDefined();
       expect(enqueuePublishCommitStatus).toHaveBeenCalledWith({
         organizationId: (await dbClient.organizations.getOrganization())!.id,
@@ -108,7 +111,32 @@ describe("commits", () => {
 
       const [, result] = await serverClient.commits.finalize({ commitSha: COMMIT_SHA });
 
-      expect(result).toEqual({ buildCount: 2 });
+      expect(result).toEqual({ buildCount: 2, repositoryCount: 1 });
+    });
+
+    test("should count a repository once however many projects post to it", async ({ admin }) => {
+      const web = await createProjectWithApiKey();
+      const docs = await createProjectWithApiKey();
+      const site = await createProjectWithApiKey();
+      await db.insert(gitIntegrations).values(
+        [
+          { projectId: web.projectId, repoIdentifier: "acme/monorepo" },
+          { projectId: docs.projectId, repoIdentifier: "acme/monorepo" },
+          { projectId: site.projectId, repoIdentifier: "acme/site" },
+        ].map((values) => ({
+          ...values,
+          provider: "github" as const,
+          encryptedToken: "encrypted",
+        })),
+      );
+      await seedBuild(web.projectId, admin.id);
+      await seedBuild(docs.projectId, admin.id);
+      await seedBuild(site.projectId, admin.id);
+      setApiKeyHeader(web.apiKey);
+
+      const [, result] = await serverClient.commits.finalize({ commitSha: COMMIT_SHA });
+
+      expect(result).toEqual({ buildCount: 3, repositoryCount: 2 });
     });
 
     test("should not count builds from projects that post their own status", async ({ admin }) => {
@@ -126,19 +154,17 @@ describe("commits", () => {
 
       const [, result] = await serverClient.commits.finalize({ commitSha: COMMIT_SHA });
 
-      expect(result).toEqual({ buildCount: 1 });
+      expect(result).toEqual({ buildCount: 1, repositoryCount: 1 });
     });
 
-    test("should count no builds when no project is connected to a repository", async ({
-      admin,
-    }) => {
+    test("should count no repositories when no project is connected to one", async ({ admin }) => {
       const { projectId, apiKey } = await createProjectWithApiKey();
       await seedBuild(projectId, admin.id);
       setApiKeyHeader(apiKey);
 
       const [, result] = await serverClient.commits.finalize({ commitSha: COMMIT_SHA });
 
-      expect(result).toEqual({ buildCount: 0 });
+      expect(result).toEqual({ buildCount: 1, repositoryCount: 0 });
     });
 
     test("should accept finalizing the same commit again", async ({ admin }) => {
