@@ -8,7 +8,6 @@ import type {
   DiffProcessingStatus,
   SnapshotStatus,
 } from "@ovr/db/schema";
-import { getStatusCheckSettings } from "@ovr/git-status/statusCheckSettings";
 import { createLogger } from "@ovr/logger";
 import { QueueUnavailableError, type CanceledBuildJobs } from "@ovr/queue";
 import {
@@ -73,22 +72,22 @@ export const DEFAULT_DIFF_THRESHOLD = 0.05;
 export const getArtifactPath = (projectId: string, buildId: string): string =>
   `${projectId}/builds/${buildId}/artifact.tar.gz`;
 
-// One publish job per commit with combined status checks, otherwise per build. The worker re-reads
-// the builds when it runs, so updates that land close together collapse into one publish.
+// One publish job per commit for a project on the combined status check, otherwise per build. The
+// worker re-reads the builds when it runs, so updates that land close together collapse into one.
 const enqueueGitStatusPublish = async (buildId: string): Promise<void> => {
-  const { combined } = await getStatusCheckSettings();
-  if (!combined) {
-    await enqueuePublishStatus({ buildId });
+  const build = await dbClient.builds.findById(buildId);
+  const project = build && (await dbClient.projects.findById(build.projectId));
+  if (!build || !project) {
     return;
   }
 
-  const build = await dbClient.builds.findById(buildId);
-  const project = build && (await dbClient.projects.findById(build.projectId));
-  if (build && project) {
+  if (project.combinedStatusCheck) {
     await enqueuePublishCommitStatus({
       organizationId: project.organizationId,
       commitSha: build.commitSha,
     });
+  } else {
+    await enqueuePublishStatus({ buildId });
   }
 };
 
