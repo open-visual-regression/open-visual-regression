@@ -92,7 +92,27 @@ describe("commits", () => {
       });
     });
 
-    test("should count only builds from projects connected to a repository", async ({ admin }) => {
+    test("should count builds from projects without a git integration", async ({ admin }) => {
+      const connected = await createProjectWithApiKey();
+      const unconnected = await createProjectWithApiKey();
+      await db.insert(gitIntegrations).values({
+        projectId: connected.projectId,
+        provider: "github",
+        repoIdentifier: "acme/web",
+        encryptedToken: "encrypted",
+      });
+      await seedBuild(connected.projectId, admin.id);
+      await seedBuild(unconnected.projectId, admin.id);
+      setApiKeyHeader(unconnected.apiKey);
+
+      const [, result] = await serverClient.commits.finalize({ commitSha: COMMIT_SHA });
+
+      expect(result).toEqual({ buildCount: 2 });
+    });
+
+    test("should count no builds when no project is connected to a repository", async ({
+      admin,
+    }) => {
       const { projectId, apiKey } = await createProjectWithApiKey();
       await seedBuild(projectId, admin.id);
       setApiKeyHeader(apiKey);
