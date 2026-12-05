@@ -60,7 +60,7 @@ export const updateAnnouncementBanner = os.settings.updateAnnouncementBanner
   })
   .actionable();
 
-// Not admin-only: project settings pages show whether checks are combined.
+// Not admin-only: project settings pages show the check's name.
 export const getStatusCheckSettings = os.settings.getStatusCheckSettings
   .use(authenticatedMiddleware)
   .handler(async () => ({ settings: await getStoredStatusCheckSettings() }))
