@@ -1,7 +1,5 @@
 import { vi } from "vitest";
 
-import { DEFAULT_STATUS_CHECK_SETTINGS } from "@ovr/api/contracts/settings";
-
 import { resolveAdapter } from "../adapters";
 import { createGitHubAppAuth } from "../authMethods/githubApp";
 import { publishCommitStatus, type PublishCommitStatusDeps } from "../publishCommitStatus";
@@ -25,6 +23,7 @@ const commitBuild = (overrides: Partial<CommitBuild> = {}): CommitBuild => ({
   processingStatus: "success",
   reviewStatus: "unchanged",
   createdAt: "2026-12-01T10:00:00.000Z",
+  combinedStatusCheck: true,
   integration,
   ...overrides,
 });
@@ -32,7 +31,7 @@ const commitBuild = (overrides: Partial<CommitBuild> = {}): CommitBuild => ({
 const makeDeps = (overrides: Partial<PublishCommitStatusDeps> = {}): PublishCommitStatusDeps => ({
   getSettings: vi
     .fn<PublishCommitStatusDeps["getSettings"]>()
-    .mockResolvedValue({ combined: true, context: "Visual review" }),
+    .mockResolvedValue({ context: "Visual review" }),
   findBuilds: vi
     .fn<PublishCommitStatusDeps["findBuilds"]>()
     .mockResolvedValue([
@@ -156,15 +155,30 @@ describe("publishCommitStatus", () => {
     );
   });
 
-  test("does nothing when combined status checks are off", async () => {
+  test("leaves out builds of projects that post their own status", async () => {
     const deps = makeDeps({
-      getSettings: vi
-        .fn<PublishCommitStatusDeps["getSettings"]>()
-        .mockResolvedValue(DEFAULT_STATUS_CHECK_SETTINGS),
+      findBuilds: vi
+        .fn<PublishCommitStatusDeps["findBuilds"]>()
+        .mockResolvedValue([
+          commitBuild(),
+          commitBuild({ id: "build-2", reviewStatus: "rejected", combinedStatusCheck: false }),
+        ]),
     });
     await publishCommitStatus(COMMIT, deps);
 
-    expect(deps.findBuilds).not.toHaveBeenCalled();
+    expect(deps.send).toHaveBeenCalledWith(
+      expect.objectContaining({ body: expect.objectContaining({ state: "success" }) }),
+    );
+  });
+
+  test("posts nothing when no project on the commit reports to the combined check", async () => {
+    const deps = makeDeps({
+      findBuilds: vi
+        .fn<PublishCommitStatusDeps["findBuilds"]>()
+        .mockResolvedValue([commitBuild({ combinedStatusCheck: false })]),
+    });
+    await publishCommitStatus(COMMIT, deps);
+
     expect(deps.send).not.toHaveBeenCalled();
   });
 

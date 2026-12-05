@@ -13,7 +13,6 @@ import {
   type DiffProcessingStatus,
   type DiffReviewStatus,
 } from "@ovr/db/schema";
-import { saveStatusCheckSettings } from "@ovr/git-status/statusCheckSettings";
 import {
   QueueName,
   QueueUnavailableError,
@@ -2200,13 +2199,12 @@ describe("builds", () => {
       expect(await findPublishStatusJob(connection, featureBuild.id)).toBeDefined();
     });
 
-    test("queues one publish for the build's commit with combined status checks", async ({
+    test("queues one publish for the build's commit when its project is on the combined check", async ({
       featureBuild,
       organization,
-      user,
       connection,
     }) => {
-      await saveStatusCheckSettings({ combined: true, context: "Visual review" }, user.id);
+      await dbClient.projects.updateProject(featureBuild.projectId, { combinedStatusCheck: true });
 
       await publishStatus(featureBuild.id);
 

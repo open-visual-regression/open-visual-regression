@@ -149,14 +149,14 @@ describe("settings", () => {
   });
 
   describe("status checks", () => {
-    const combined: StatusCheckSettings = { combined: true, context: "Visual review" };
+    const named: StatusCheckSettings = { context: "Visual review" };
 
     test("should return UNAUTHORIZED without a session cookie", async () => {
       const [error] = await serverClient.settings.getStatusCheckSettings();
       expect(error?.code).toBe("UNAUTHORIZED");
     });
 
-    test("should return one status per project when none have been saved", async ({
+    test("should return the default check name when none has been saved", async ({
       reviewer: _,
     }) => {
       const [error, result] = await serverClient.settings.getStatusCheckSettings();
@@ -168,40 +168,34 @@ describe("settings", () => {
     test("should return FORBIDDEN when a user who is not an admin saves them", async ({
       reviewer: _,
     }) => {
-      const [error] = await serverClient.settings.updateStatusCheckSettings(combined);
+      const [error] = await serverClient.settings.updateStatusCheckSettings(named);
       expect(error?.code).toBe("FORBIDDEN");
     });
 
     test("should save them so every member reads them afterwards", async ({ admin: _ }) => {
-      const [updateError] = await serverClient.settings.updateStatusCheckSettings(combined);
+      const [updateError] = await serverClient.settings.updateStatusCheckSettings(named);
       const [, result] = await serverClient.settings.getStatusCheckSettings();
 
       expect(updateError).toBeNull();
-      expect(result?.settings).toEqual(combined);
+      expect(result?.settings).toEqual(named);
     });
 
     test("should trim the check name before saving it", async ({ admin: _ }) => {
-      await serverClient.settings.updateStatusCheckSettings({
-        combined: true,
-        context: "  Visual review  ",
-      });
+      await serverClient.settings.updateStatusCheckSettings({ context: "  Visual review  " });
       const [, result] = await serverClient.settings.getStatusCheckSettings();
 
       expect(result?.settings.context).toBe("Visual review");
     });
 
     test("should return BAD_REQUEST for a blank check name", async ({ admin: _ }) => {
-      const [error] = await serverClient.settings.updateStatusCheckSettings({
-        combined: true,
-        context: "   ",
-      });
+      const [error] = await serverClient.settings.updateStatusCheckSettings({ context: "   " });
       expect(error?.code).toBe("BAD_REQUEST");
     });
 
     test("should fall back to the defaults when the stored value is invalid", async ({ admin }) => {
       await dbClient.settings.upsert({
         key: "status_checks",
-        value: { combined: "yes", context: "" },
+        value: { context: "" },
         updatedBy: admin.id,
       });
 
