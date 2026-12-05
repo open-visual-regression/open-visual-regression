@@ -1,5 +1,7 @@
 import { vi } from "vitest";
 
+import { mocks } from "@ovr/mocks";
+
 import { resolveAdapter } from "../adapters";
 import { createGitHubAppAuth } from "../authMethods/githubApp";
 import { publishCommitStatus, type PublishCommitStatusDeps } from "../publishCommitStatus";
@@ -17,25 +19,10 @@ const integration = {
   statusChecksEnabled: true,
 };
 
-type CommitBuild = Awaited<ReturnType<PublishCommitStatusDeps["findBuilds"]>>[number];
-
-const commitBuild = (overrides: Partial<CommitBuild> = {}): CommitBuild => ({
-  id: "build-1",
-  processingStatus: "success",
-  reviewStatus: "unchanged",
-  createdAt: "2026-12-01T10:00:00.000Z",
-  combinedStatusCheck: true,
-  integration,
-  ...overrides,
-});
-
 const makeDeps = (overrides: Partial<PublishCommitStatusDeps> = {}): PublishCommitStatusDeps => ({
   findBuilds: vi
     .fn<PublishCommitStatusDeps["findBuilds"]>()
-    .mockResolvedValue([
-      commitBuild(),
-      commitBuild({ id: "build-2", createdAt: "2026-12-01T10:05:00.000Z" }),
-    ]),
+    .mockResolvedValue([mocks.build.generateCommitBuild(), mocks.build.generateCommitBuild()]),
   isFinalized: vi.fn<PublishCommitStatusDeps["isFinalized"]>().mockResolvedValue(true),
   recordPublication: vi
     .fn<PublishCommitStatusDeps["recordPublication"]>()
@@ -100,8 +87,8 @@ describe("publishCommitStatus", () => {
       findBuilds: vi
         .fn<PublishCommitStatusDeps["findBuilds"]>()
         .mockResolvedValue([
-          commitBuild(),
-          commitBuild({ id: "build-2", reviewStatus: "rejected", integration: null }),
+          mocks.build.generateCommitBuild(),
+          mocks.build.generateCommitBuild({ reviewStatus: "rejected", integration: null }),
         ]),
     });
     await publishCommitStatus(COMMIT, deps);
@@ -118,7 +105,7 @@ describe("publishCommitStatus", () => {
     const deps = makeDeps({
       findBuilds: vi
         .fn<PublishCommitStatusDeps["findBuilds"]>()
-        .mockResolvedValue([commitBuild({ integration: null })]),
+        .mockResolvedValue([mocks.build.generateCommitBuild({ integration: null })]),
     });
     await publishCommitStatus(COMMIT, deps);
 
@@ -128,11 +115,14 @@ describe("publishCommitStatus", () => {
   test("counts builds of projects with status checks disabled without posting to their repository", async () => {
     const deps = makeDeps({
       findBuilds: vi.fn<PublishCommitStatusDeps["findBuilds"]>().mockResolvedValue([
-        commitBuild(),
-        commitBuild({
-          id: "build-2",
+        mocks.build.generateCommitBuild(),
+        mocks.build.generateCommitBuild({
           reviewStatus: "rejected",
-          integration: { ...integration, repoIdentifier: "acme/docs", statusChecksEnabled: false },
+          integration: {
+            ...integration,
+            repoIdentifier: "acme/docs",
+            statusChecksEnabled: false,
+          },
         }),
       ]),
     });
@@ -150,9 +140,8 @@ describe("publishCommitStatus", () => {
   test("posts the same status to each repository the commit's builds report to", async () => {
     const deps = makeDeps({
       findBuilds: vi.fn<PublishCommitStatusDeps["findBuilds"]>().mockResolvedValue([
-        commitBuild(),
-        commitBuild({
-          id: "build-2",
+        mocks.build.generateCommitBuild(),
+        mocks.build.generateCommitBuild({
           reviewStatus: "needs_review",
           integration: { ...integration, repoIdentifier: "acme/docs" },
         }),
@@ -180,8 +169,8 @@ describe("publishCommitStatus", () => {
       findBuilds: vi
         .fn<PublishCommitStatusDeps["findBuilds"]>()
         .mockResolvedValue([
-          commitBuild(),
-          commitBuild({ id: "build-2", reviewStatus: "rejected", combinedStatusCheck: false }),
+          mocks.build.generateCommitBuild(),
+          mocks.build.generateCommitBuild({ reviewStatus: "rejected", combinedStatusCheck: false }),
         ]),
     });
     await publishCommitStatus(COMMIT, deps);
@@ -195,7 +184,7 @@ describe("publishCommitStatus", () => {
     const deps = makeDeps({
       findBuilds: vi
         .fn<PublishCommitStatusDeps["findBuilds"]>()
-        .mockResolvedValue([commitBuild({ combinedStatusCheck: false })]),
+        .mockResolvedValue([mocks.build.generateCommitBuild({ combinedStatusCheck: false })]),
     });
     await publishCommitStatus(COMMIT, deps);
 
@@ -218,9 +207,8 @@ describe("publishCommitStatus", () => {
       .mockResolvedValueOnce({ outcome: "ok", httpStatus: 201, retryable: false });
     const deps = makeDeps({
       findBuilds: vi.fn<PublishCommitStatusDeps["findBuilds"]>().mockResolvedValue([
-        commitBuild(),
-        commitBuild({
-          id: "build-2",
+        mocks.build.generateCommitBuild(),
+        mocks.build.generateCommitBuild({
           integration: { ...integration, repoIdentifier: "acme/docs" },
         }),
       ]),
@@ -234,7 +222,7 @@ describe("publishCommitStatus", () => {
   test("publishes as a GitHub App installation", async ({ githubApp, github }) => {
     const deps = makeDeps({
       findBuilds: vi.fn<PublishCommitStatusDeps["findBuilds"]>().mockResolvedValue([
-        commitBuild({
+        mocks.build.generateCommitBuild({
           integration: { ...integration, authType: "github_app", encryptedToken: null },
         }),
       ]),
