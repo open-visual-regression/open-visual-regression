@@ -227,8 +227,10 @@ type FindLatestForCommitInput = {
   commitSha: string;
 };
 
-// The latest build of each project with a git integration, for one commit. A rebuild or a retried
-// upload replaces the earlier build of its project rather than adding to the commit's builds.
+// The latest build of each project for one commit: the set of builds a commit's combined status
+// and anything else about the commit as a whole should agree on. A rebuild or a retried upload
+// replaces the earlier build of its project rather than adding to the commit's builds.
+// `integration` is null for a project without a git integration.
 export const findLatestForCommit = ({ organizationId, commitSha }: FindLatestForCommitInput) =>
   db
     .selectDistinctOn([builds.projectId], {
@@ -248,7 +250,7 @@ export const findLatestForCommit = ({ organizationId, commitSha }: FindLatestFor
     })
     .from(builds)
     .innerJoin(projects, eq(builds.projectId, projects.id))
-    .innerJoin(gitIntegrations, eq(gitIntegrations.projectId, builds.projectId))
+    .leftJoin(gitIntegrations, eq(gitIntegrations.projectId, builds.projectId))
     .where(and(eq(builds.commitSha, commitSha), eq(projects.organizationId, organizationId)))
     .orderBy(asc(builds.projectId), desc(builds.createdAt), desc(builds.id));
 
