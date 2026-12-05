@@ -24,7 +24,7 @@ const PROJECT = {
 const renderComponent = () =>
   render(
     <>
-      <UpdateProjectForm project={PROJECT} statusCheckName="Visual review" />
+      <UpdateProjectForm project={PROJECT} />
       <Toaster />
     </>,
   );
@@ -71,7 +71,9 @@ describe("UpdateProjectForm", () => {
     expect(screen.getByRole("switch", { name: "combined status check" })).not.toBeChecked();
     expect(
       screen.getByRole("switch", { name: "combined status check" }),
-    ).toHaveAccessibleDescription("reports to “Visual review” instead of this project's own check");
+    ).toHaveAccessibleDescription(
+      "reports to “Open Visual Regression” instead of this project's own check",
+    );
   });
 
   it("should save the project onto the combined status check", async ({ user }) => {

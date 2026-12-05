@@ -14,7 +14,6 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@ovr/api": "workspace:*",
     "@ovr/db": "workspace:*",
     "@ovr/logger": "workspace:*",
     "@ovr/metrics": "workspace:*",

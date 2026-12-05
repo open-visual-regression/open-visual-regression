@@ -24,13 +24,10 @@ const meta: Meta<typeof UpdateProjectForm> = {
 export default meta;
 type Story = StoryObj<typeof UpdateProjectForm>;
 
-export const Default: Story = {
-  args: { statusCheckName: "Open Visual Regression" },
-};
+export const Default: Story = {};
 
 export const CombinedStatusCheck: Story = {
   args: {
     project: mocks.project.generateProject({ name: "checkout-flow", combinedStatusCheck: true }),
-    statusCheckName: "Visual review",
   },
 };

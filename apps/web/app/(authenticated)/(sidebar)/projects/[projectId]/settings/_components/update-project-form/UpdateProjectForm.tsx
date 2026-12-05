@@ -7,6 +7,7 @@ import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
 
 import type { ProjectDto } from "@ovr/api/contracts/projects";
+import { COMBINED_CHECK_CONTEXT } from "@ovr/git-status/checkContext";
 import { Button } from "@ovr/ui/components/button";
 import { Card, CardContent, CardFooter } from "@ovr/ui/components/card";
 import {
@@ -62,10 +63,9 @@ type UpdateProjectFormProps = {
     | "requiredReviewerCount"
     | "combinedStatusCheck"
   >;
-  statusCheckName: string;
 };
 
-export const UpdateProjectForm = ({ project, statusCheckName }: UpdateProjectFormProps) => {
+export const UpdateProjectForm = ({ project }: UpdateProjectFormProps) => {
   const {
     register,
     handleSubmit,
@@ -189,8 +189,8 @@ export const UpdateProjectForm = ({ project, statusCheckName }: UpdateProjectFor
               <FieldContent>
                 <FieldLabel htmlFor="combinedStatusCheck">combined status check</FieldLabel>
                 <FieldDescription id="combinedStatusCheck-description">
-                  reports to &ldquo;{statusCheckName}&rdquo; instead of this project&apos;s own
-                  check
+                  reports to &ldquo;{COMBINED_CHECK_CONTEXT}&rdquo; instead of this project&apos;s
+                  own check
                 </FieldDescription>
               </FieldContent>
             </Field>
