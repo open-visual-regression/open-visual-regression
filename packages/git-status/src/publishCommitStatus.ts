@@ -1,4 +1,3 @@
-import type { StatusCheckSettings } from "@ovr/api/contracts/settings";
 import { dbClient } from "@ovr/db/client";
 import type {
   BuildProcessingStatus,
@@ -9,9 +8,9 @@ import type {
 
 import { resolveAdapter } from "./adapters";
 import { resolveToken } from "./auth";
+import { COMBINED_CHECK_CONTEXT } from "./checkContext";
 import { mapCommitStatus, send } from "./publisher";
 import { sendStatus, type SendStatusDeps } from "./sendStatus";
-import { getStatusCheckSettings } from "./statusCheckSettings";
 
 type CommitKey = {
   organizationId: string;
@@ -38,14 +37,12 @@ type CommitBuild = {
 type ConnectedBuild = CommitBuild & { integration: Integration };
 
 export type PublishCommitStatusDeps = SendStatusDeps & {
-  getSettings: () => Promise<StatusCheckSettings>;
   findBuilds: (commit: CommitKey) => Promise<CommitBuild[]>;
   isFinalized: (commit: CommitKey) => Promise<boolean>;
   baseUrl: string;
 };
 
 const defaultDeps = (): PublishCommitStatusDeps => ({
-  getSettings: getStatusCheckSettings,
   findBuilds: dbClient.builds.findLatestForCommit,
   isFinalized: async (commit) => (await dbClient.commitFinalizations.find(commit)) !== undefined,
   recordPublication: dbClient.gitStatusPublications.record,
@@ -74,8 +71,7 @@ export const publishCommitStatus = async (
   commit: CommitKey,
   deps: PublishCommitStatusDeps = defaultDeps(),
 ): Promise<void> => {
-  const [settings, commitBuilds, finalized] = await Promise.all([
-    deps.getSettings(),
+  const [commitBuilds, finalized] = await Promise.all([
     deps.findBuilds(commit),
     deps.isFinalized(commit),
   ]);
@@ -97,7 +93,7 @@ export const publishCommitStatus = async (
           request: {
             sha: commit.commitSha,
             state,
-            context: settings.context,
+            context: COMBINED_CHECK_CONTEXT,
             description,
             targetUrl,
           },
