@@ -82,12 +82,13 @@ export const publishCommitStatus = async (
     deps.isFinalized(commit),
   ]);
 
+  // Builds without a git integration count too, but have no repository to post to.
+  const { state, description } = mapCommitStatus({ finalized, builds });
   const targetUrl = `${deps.baseUrl}/commits/${encodeURIComponent(commit.commitSha)}`;
   let retryableError: unknown;
 
   for (const repoBuilds of groupByRepo(builds.filter(isConnected))) {
     const latest = latestOf(repoBuilds);
-    const { state, description } = mapCommitStatus({ finalized, builds: repoBuilds });
 
     try {
       await sendStatus(

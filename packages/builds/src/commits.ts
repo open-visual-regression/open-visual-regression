@@ -33,8 +33,6 @@ export const finalizeCommit = async (
   }
 
   const builds = await dbClient.builds.findLatestForCommit(commit);
-  return {
-    status: "ok",
-    data: { buildCount: builds.filter((build) => build.integration !== null).length },
-  };
+  const hasRepository = builds.some((build) => build.integration !== null);
+  return { status: "ok", data: { buildCount: hasRepository ? builds.length : 0 } };
 };
