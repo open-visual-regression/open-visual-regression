@@ -878,6 +878,9 @@ importers:
 
   packages/git-status:
     dependencies:
+      '@ovr/api':
+        specifier: workspace:*
+        version: link:../api
       '@ovr/db':
         specifier: workspace:*
         version: link:../db

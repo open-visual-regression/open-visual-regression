@@ -2,7 +2,11 @@ import { implement } from "@orpc/server";
 
 import { contract } from "@ovr/api/contracts/contract";
 import { DEFAULT_FLAKY_DETECTION_SETTINGS } from "@ovr/api/contracts/jobs";
-import { DEFAULT_ANNOUNCEMENT_BANNER, DEFAULT_DIFF_SETTINGS } from "@ovr/api/contracts/settings";
+import {
+  DEFAULT_ANNOUNCEMENT_BANNER,
+  DEFAULT_DIFF_SETTINGS,
+  DEFAULT_STATUS_CHECK_SETTINGS,
+} from "@ovr/api/contracts/settings";
 
 import type { serverClient as RealServerClient } from "../../lib/router";
 
@@ -219,6 +223,12 @@ export const serverClient: typeof RealServerClient = {
       .handler(() => ({ banner: DEFAULT_ANNOUNCEMENT_BANNER }))
       .actionable(),
     updateAnnouncementBanner: os.settings.updateAnnouncementBanner
+      .handler(() => undefined)
+      .actionable(),
+    getStatusCheckSettings: os.settings.getStatusCheckSettings
+      .handler(() => ({ settings: DEFAULT_STATUS_CHECK_SETTINGS }))
+      .actionable(),
+    updateStatusCheckSettings: os.settings.updateStatusCheckSettings
       .handler(() => undefined)
       .actionable(),
   },

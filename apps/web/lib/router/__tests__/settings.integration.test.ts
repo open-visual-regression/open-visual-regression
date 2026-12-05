@@ -4,8 +4,10 @@ import { vi } from "vitest";
 import {
   DEFAULT_ANNOUNCEMENT_BANNER,
   DEFAULT_DIFF_SETTINGS,
+  DEFAULT_STATUS_CHECK_SETTINGS,
   type AnnouncementBanner,
   type DiffSettings,
+  type StatusCheckSettings,
 } from "@ovr/api/contracts/settings";
 import { dbClient } from "@ovr/db/client";
 
@@ -143,6 +145,69 @@ describe("settings", () => {
       const [, result] = await serverClient.settings.getAnnouncementBanner();
 
       expect(result?.banner).toEqual(DEFAULT_ANNOUNCEMENT_BANNER);
+    });
+  });
+
+  describe("status checks", () => {
+    const combined: StatusCheckSettings = { combined: true, context: "Visual review" };
+
+    test("should return UNAUTHORIZED without a session cookie", async () => {
+      const [error] = await serverClient.settings.getStatusCheckSettings();
+      expect(error?.code).toBe("UNAUTHORIZED");
+    });
+
+    test("should return one status per project when none have been saved", async ({
+      reviewer: _,
+    }) => {
+      const [error, result] = await serverClient.settings.getStatusCheckSettings();
+
+      expect(error).toBeNull();
+      expect(result?.settings).toEqual(DEFAULT_STATUS_CHECK_SETTINGS);
+    });
+
+    test("should return FORBIDDEN when a user who is not an admin saves them", async ({
+      reviewer: _,
+    }) => {
+      const [error] = await serverClient.settings.updateStatusCheckSettings(combined);
+      expect(error?.code).toBe("FORBIDDEN");
+    });
+
+    test("should save them so every member reads them afterwards", async ({ admin: _ }) => {
+      const [updateError] = await serverClient.settings.updateStatusCheckSettings(combined);
+      const [, result] = await serverClient.settings.getStatusCheckSettings();
+
+      expect(updateError).toBeNull();
+      expect(result?.settings).toEqual(combined);
+    });
+
+    test("should trim the check name before saving it", async ({ admin: _ }) => {
+      await serverClient.settings.updateStatusCheckSettings({
+        combined: true,
+        context: "  Visual review  ",
+      });
+      const [, result] = await serverClient.settings.getStatusCheckSettings();
+
+      expect(result?.settings.context).toBe("Visual review");
+    });
+
+    test("should return BAD_REQUEST for a blank check name", async ({ admin: _ }) => {
+      const [error] = await serverClient.settings.updateStatusCheckSettings({
+        combined: true,
+        context: "   ",
+      });
+      expect(error?.code).toBe("BAD_REQUEST");
+    });
+
+    test("should fall back to the defaults when the stored value is invalid", async ({ admin }) => {
+      await dbClient.settings.upsert({
+        key: "status_checks",
+        value: { combined: "yes", context: "" },
+        updatedBy: admin.id,
+      });
+
+      const [, result] = await serverClient.settings.getStatusCheckSettings();
+
+      expect(result?.settings).toEqual(DEFAULT_STATUS_CHECK_SETTINGS);
     });
   });
 });
