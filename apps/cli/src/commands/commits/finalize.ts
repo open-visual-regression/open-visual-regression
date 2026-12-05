@@ -5,7 +5,7 @@ import { getServerUrl } from "../../config";
 import { resolveUploadCredential } from "../../credentials";
 import { formatCliError } from "../../errors";
 
-type BuildsFinalizeCommandOptions = {
+type CommitsFinalizeCommandOptions = {
   commit: string;
   serverUrl?: string;
   config?: string;
@@ -38,14 +38,14 @@ export const finalizeCommand = new Command("finalize")
   .option("--server-url <url>", "OVR server URL (defaults to ovr.config's serverUrl)")
   .option("-c, --config <path>", "path to ovr.config file")
   .option("--json", "print the commit and how many builds its status covers as JSON")
-  .action(async (options: BuildsFinalizeCommandOptions) => {
+  .action(async (options: CommitsFinalizeCommandOptions) => {
     const serverUrl = await getServerUrl(process.cwd(), options.serverUrl, options.config);
 
     try {
       const credential = resolveUploadCredential(serverUrl);
       const client = createClient(serverUrl, credential);
 
-      const { buildCount } = await client.builds.finalizeCommit({ commitSha: options.commit });
+      const { buildCount } = await client.commits.finalize({ commitSha: options.commit });
 
       console.log(formatFinalizeOutput(options.commit, buildCount, options.json));
     } catch (error) {
