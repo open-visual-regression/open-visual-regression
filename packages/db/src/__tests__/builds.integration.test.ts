@@ -1014,13 +1014,19 @@ describe("builds", () => {
         encryptedToken: "encrypted",
       });
 
-    const createBuild = (projectId: string, createdBy: string, commitSha = COMMIT_SHA) =>
+    const createBuild = (
+      projectId: string,
+      createdBy: string,
+      commitSha = COMMIT_SHA,
+      combinedStatusCheck = false,
+    ) =>
       dbClient.builds.create({
         projectId,
         branch: "feature/x",
         commitSha,
         artifactPath: `builds/${uuidv7()}/artifact`,
         createdBy,
+        combinedStatusCheck,
       });
 
     test("should return the latest build of each project, with its integration", async ({
@@ -1072,6 +1078,23 @@ describe("builds", () => {
       });
 
       expect(found).toEqual([expect.objectContaining({ id: build!.id, integration: null })]);
+    });
+
+    test("should say whether the build reports to the combined check, whatever its project says now", async ({
+      organization,
+      project,
+      user,
+    }) => {
+      const build = await createBuild(project.id, user.id, COMMIT_SHA, true);
+
+      const found = await dbClient.builds.findLatestForCommit({
+        organizationId: organization.id,
+        commitSha: COMMIT_SHA,
+      });
+
+      expect(found).toEqual([
+        expect.objectContaining({ id: build!.id, combinedStatusCheck: true }),
+      ]);
     });
 
     test("should leave out builds of other commits and other organizations", async ({
