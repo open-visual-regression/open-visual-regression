@@ -1,5 +1,6 @@
 import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
 import { headers } from "next/headers";
+import { connection } from "next/server";
 
 import { getSignOutUrl } from "@/lib/auth/config";
 import { toRole } from "@/lib/auth/roles";
@@ -22,6 +23,8 @@ import { REQUEST_PATH_HEADER } from "@/lib/utils/redirects";
 import { NavigationBarContent } from "../navigation-bar-content/NavigationBarContent";
 
 const prefetchBreadcrumbTrail = async () => {
+  await connection();
+
   const requestPath = (await headers()).get(REQUEST_PATH_HEADER) ?? "/";
   const queryClient = getQueryClient();
 
