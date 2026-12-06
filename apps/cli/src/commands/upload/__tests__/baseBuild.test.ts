@@ -24,7 +24,7 @@ type AncestorBuild = { id: string; commitSha: string } | null;
 const clientFor = (build: AncestorBuild) => ({
   builds: {
     findAncestorBuild: vi.fn<
-      (input: { commitShas: string[] }) => Promise<{ build: AncestorBuild }>
+      (input: { projectId?: string; commitShas: string[] }) => Promise<{ build: AncestorBuild }>
     >(async () => ({ build })),
   },
 });
@@ -57,6 +57,24 @@ describe("findBaseBuild", () => {
     expect(base).toEqual({ status: "found", build: { id: "build-1", commitSha: mergeBase } });
     expect(client.builds.findAncestorBuild).toHaveBeenCalledWith({
       commitShas: [head, mergeBase],
+    });
+  });
+
+  it("looks in the named project", async () => {
+    const mergeBase = await commit("main");
+    const client = clientFor({ id: "build-1", commitSha: mergeBase });
+    const projectId = "01a23312-09a6-757b-b249-e54858a3c468";
+
+    await findBaseBuild({
+      client: client as never,
+      cwd: repo,
+      projectId,
+      log: vi.fn<(message: string) => void>(),
+    });
+
+    expect(client.builds.findAncestorBuild).toHaveBeenCalledWith({
+      projectId,
+      commitShas: [mergeBase],
     });
   });
 

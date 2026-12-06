@@ -98,6 +98,24 @@ export const getServerUrl = async (
   }
 };
 
+const PROJECT_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+// The project to upload to, from --project or ovr.config's `project`, if either is set.
+export const resolveProject = (
+  config: OvrConfig | undefined,
+  override?: string,
+): string | undefined => {
+  const project = override ?? config?.project;
+
+  if (project !== undefined && !PROJECT_ID_PATTERN.test(project)) {
+    throw new Error(
+      `"${project}" isn't a project ID. Copy it from the project's URL in OVR, e.g. /projects/<project-id>.`,
+    );
+  }
+
+  return project;
+};
+
 export const DEFAULT_DIFF_THRESHOLD = 0.05;
 
 export const resolveDiffThreshold = (config: OvrConfig | undefined): number => {
