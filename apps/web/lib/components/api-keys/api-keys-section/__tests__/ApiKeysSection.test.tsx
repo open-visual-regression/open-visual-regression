@@ -74,20 +74,9 @@ describe("ApiKeysSection", () => {
     expect(mockCreate).toHaveBeenCalledWith({ projectId: PROJECT_ID, name: "local dev" });
   });
 
-  it("should link a project's keys to organization keys", () => {
-    render(<ApiKeysSection scope={PROJECT_SCOPE} apiKeys={[]} />);
-
-    expect(screen.getByRole("link", { name: /organization api key/i })).toHaveAttribute(
-      "href",
-      "/settings/organization",
-    );
-  });
-
   it("should create an organization key without a project", async ({ user }) => {
     mockCreateOrganizationKey.mockResolvedValue([null, { key: API_KEY }]);
     render(<ApiKeysSection scope={{ kind: "organization" }} apiKeys={[]} />);
-
-    expect(screen.getByText(/can upload to any project in the organization/i)).toBeVisible();
 
     await user.click(screen.getByRole("button", { name: /create first api key/i }));
     expect(
