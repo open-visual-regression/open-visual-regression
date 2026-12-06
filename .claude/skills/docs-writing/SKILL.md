@@ -67,7 +67,7 @@ Use these words for these things, and only these:
 | **baseline** | The approved snapshot a new snapshot is compared against |
 | **diff** | The comparison between a snapshot and its baseline |
 | **review** | Approving or rejecting diffs |
-| **API key** | A project's key, used to upload builds |
+| **API key** | A project's or the organization's key, used to upload builds |
 | **access token** | A person's token, used by the CLI's other commands |
 
 Write roles in lowercase: admin, reviewer, viewer.

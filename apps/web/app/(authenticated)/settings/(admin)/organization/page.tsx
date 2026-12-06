@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 
 import { Typography } from "@ovr/ui/components/typography";
 
+import { ApiKeysSection } from "@/lib/components/api-keys/api-keys-section/ApiKeysSection";
 import { serverClient } from "@/lib/router";
 import { verifyRole } from "@/lib/utils/authorization";
 import { serverError } from "@/lib/utils/errors";
@@ -20,10 +21,12 @@ export default async function SettingsOrganizationPage() {
     notFound();
   }
 
-  const [[orgError, orgResult], [bannerError, bannerResult]] = await Promise.all([
-    serverClient.organizations.getOne(),
-    serverClient.settings.getAnnouncementBanner(),
-  ]);
+  const [[orgError, orgResult], [bannerError, bannerResult], [apiKeysError, apiKeysResult]] =
+    await Promise.all([
+      serverClient.organizations.getOne(),
+      serverClient.settings.getAnnouncementBanner(),
+      serverClient.apiKeys.listOrganizationKeys({}),
+    ]);
 
   if (orgError) {
     serverError(orgError);
@@ -33,6 +36,10 @@ export default async function SettingsOrganizationPage() {
     serverError(bannerError);
   }
 
+  if (apiKeysError) {
+    serverError(apiKeysError);
+  }
+
   return (
     <div className="flex flex-col gap-6">
       <Typography variant="h1" as="h1">
@@ -40,6 +47,7 @@ export default async function SettingsOrganizationPage() {
       </Typography>
       <UpdateOrganizationForm organization={orgResult.organization} />
       <AnnouncementBannerSection banner={bannerResult.banner} />
+      <ApiKeysSection scope={{ kind: "organization" }} apiKeys={apiKeysResult.apiKeys} />
     </div>
   );
 }

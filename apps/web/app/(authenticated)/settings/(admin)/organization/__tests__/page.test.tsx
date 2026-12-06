@@ -20,11 +20,13 @@ vi.mock("@/lib/router");
 const mockGetSession = vi.mocked(auth.api.getSession);
 const mockGetOrganization = vi.mocked(serverClient.organizations.getOne);
 const mockGetAnnouncementBanner = vi.mocked(serverClient.settings.getAnnouncementBanner);
+const mockListOrganizationKeys = vi.mocked(serverClient.apiKeys.listOrganizationKeys);
 const mockNotFound = vi.mocked(notFound);
 
 describe("SettingsOrganizationPage", () => {
   beforeEach(() => {
     mockGetAnnouncementBanner.mockResolvedValue([null, { banner: DEFAULT_ANNOUNCEMENT_BANNER }]);
+    mockListOrganizationKeys.mockResolvedValue([null, { apiKeys: [], total: 0 }]);
   });
 
   it("should show the organization form prefilled with the organization name for admins", async () => {
@@ -103,6 +105,43 @@ describe("SettingsOrganizationPage", () => {
       { organization: mocks.organization.generateOrganization({ name: "Acme Inc" }) },
     ]);
     mockGetAnnouncementBanner.mockResolvedValue([
+      createORPCError("INTERNAL_SERVER_ERROR"),
+      undefined,
+    ]);
+
+    await expect(SettingsOrganizationPage()).rejects.toThrow();
+  });
+
+  it("should list the organization's api keys", async () => {
+    mockGetSession.mockResolvedValue({
+      user: mocks.user.generateAuthUser({ role: "admin" }),
+      session: mocks.session.generateSession(),
+    });
+    mockGetOrganization.mockResolvedValue([
+      null,
+      { organization: mocks.organization.generateOrganization({ name: "Acme Inc" }) },
+    ]);
+    mockListOrganizationKeys.mockResolvedValue([
+      null,
+      { apiKeys: [mocks.apiKey.generateApiKey({ name: "buildkite" })], total: 1 },
+    ]);
+
+    render(await SettingsOrganizationPage());
+
+    expect(screen.getByRole("heading", { level: 2, name: "api keys" })).toBeVisible();
+    expect(screen.getByRole("cell", { name: "buildkite" })).toBeVisible();
+  });
+
+  it("should show an error page when the api keys cannot be retrieved", async () => {
+    mockGetSession.mockResolvedValue({
+      user: mocks.user.generateAuthUser({ role: "admin" }),
+      session: mocks.session.generateSession(),
+    });
+    mockGetOrganization.mockResolvedValue([
+      null,
+      { organization: mocks.organization.generateOrganization({ name: "Acme Inc" }) },
+    ]);
+    mockListOrganizationKeys.mockResolvedValue([
       createORPCError("INTERNAL_SERVER_ERROR"),
       undefined,
     ]);
