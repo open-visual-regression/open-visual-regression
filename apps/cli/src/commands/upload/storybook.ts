@@ -32,7 +32,7 @@ type StorybookCommandOptions = {
   branch: string;
   commit: string;
   pullRequest?: string;
-  name?: string;
+  name: string;
   author?: string;
   wait?: boolean;
   onlyAffected?: boolean;
@@ -63,7 +63,7 @@ export const createStorybookCommand = (): Command =>
     .requiredOption("--branch <name>", "branch name")
     .requiredOption("--commit <sha>", "commit SHA")
     .option("--pull-request <number>", "pull request number")
-    .option("--name <name>", "build name (e.g. commit message)")
+    .requiredOption("--name <name>", "build name (e.g. commit message)")
     .option("--author <author>", "commit author")
     .option("--wait", "wait for the build to finish processing before exiting")
     .option(
