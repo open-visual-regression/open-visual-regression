@@ -1,13 +1,6 @@
-import { useParams } from "next/navigation";
-import { vi } from "vitest";
-
 import { describe, expect, it, render, screen } from "@/test-utils";
 
 import { BuildNotFound } from "../BuildNotFound";
-
-vi.mock("next/navigation");
-
-vi.mocked(useParams).mockReturnValue({ projectId: "project-1" });
 
 describe("BuildNotFound", () => {
   it("should explain that a missing build may have been deleted for retention", () => {
@@ -32,12 +25,9 @@ describe("BuildNotFound", () => {
     ).toBeVisible();
   });
 
-  it("should link back to the project's builds", () => {
+  it("should link back to the builds list", () => {
     render(<BuildNotFound resource="build" />);
 
-    expect(screen.getByRole("link", { name: "view project builds" })).toHaveAttribute(
-      "href",
-      "/projects/project-1",
-    );
+    expect(screen.getByRole("link", { name: "view builds" })).toHaveAttribute("href", "/builds");
   });
 });
