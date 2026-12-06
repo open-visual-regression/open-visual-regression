@@ -1,47 +1,21 @@
-import { beforeEach, vi } from "vitest";
+import { vi } from "vitest";
 
-import { useScrollPositionStore } from "@/lib/stores/scrollPositionStore";
-import { describe, expect, it, renderHook } from "@/test-utils";
+import { ScrollRestoration } from "@/lib/providers/ScrollRestoration";
+import { describe, expect, it, render, screen } from "@/test-utils";
 
-import { useScrollRestoration } from "../useScrollRestoration";
-
-vi.mock("next/navigation", () => ({
-  usePathname: () => "/builds",
-  useSearchParams: () => new URLSearchParams(),
-}));
-
-const addContainer = (id: string, scrollTop: number) => {
-  const container = document.createElement("ul");
-  container.setAttribute("data-scroll-restoration-id", id);
-  container.scrollTop = scrollTop;
-  document.body.append(container);
-};
-
-const savedEntries = () => Object.values(useScrollPositionStore.getState().entries);
+vi.mock("next/navigation");
 
 describe("useScrollRestoration", () => {
-  beforeEach(() => {
-    document.body.replaceChildren();
-    useScrollPositionStore.setState({ entries: {} });
-    // An entry the App Router has committed.
+  it("should return to where the user scrolled before hydration after going back", () => {
     window.history.replaceState({ __NA: true }, "");
-  });
+    render(<ul aria-label="builds" data-scroll-restoration-id="builds-list" />);
+    const list = screen.getByRole("list", { name: "builds" });
+    list.scrollTop = 150;
 
-  it("should keep scrolling the user did before the app mounted", () => {
-    addContainer("builds-list", 150);
-    addContainer("sidebar", 0);
+    render(<ScrollRestoration />);
+    list.scrollTop = 0;
+    window.dispatchEvent(new PopStateEvent("popstate"));
 
-    renderHook(() => useScrollRestoration());
-
-    expect(savedEntries()).toEqual([{ "builds-list": 150 }]);
-  });
-
-  it("should save nothing for an entry the App Router has not committed", () => {
-    window.history.replaceState(null, "");
-    addContainer("builds-list", 150);
-
-    renderHook(() => useScrollRestoration());
-
-    expect(savedEntries()).toEqual([]);
+    expect(list.scrollTop).toBe(150);
   });
 });
