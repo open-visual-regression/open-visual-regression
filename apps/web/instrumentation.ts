@@ -12,9 +12,6 @@ export const register = async () => {
   const { assertAuthConfig } = await import("@/lib/auth/config");
   assertAuthConfig();
 
-  const { assertTrustedIssuersConfig } = await import("@/lib/auth/trustedIssuers");
-  assertTrustedIssuersConfig();
-
   const { startMetrics } = await import("@ovr/metrics/server");
   const { APP_VERSION } = await import("@/lib/utils/version");
   if (await startMetrics({ serviceName: "ovr-web", serviceVersion: APP_VERSION })) {

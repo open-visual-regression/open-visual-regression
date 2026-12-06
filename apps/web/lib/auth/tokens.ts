@@ -8,9 +8,6 @@ export const PERSONAL_TOKEN_PREFIX = "ovr_pat_";
 
 export const API_KEY_PREFIX = "ovr_api_key_";
 
-// A short-lived token that uploads to any project in the organization. See uploadTokens.ts.
-export const UPLOAD_TOKEN_PREFIX = "ovr_upload_";
-
 export const OVR_TOKEN_PREFIXES = [PERSONAL_TOKEN_PREFIX, API_KEY_PREFIX];
 
 export const readBearerToken = (headers: Headers, prefixes: string[]): string | undefined => {

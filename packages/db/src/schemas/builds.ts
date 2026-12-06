@@ -122,8 +122,8 @@ export const builds = pgTable(
       .$onUpdate(() => sql`now()`)
       .notNull(),
     createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
-    // Identifies the credential that uploaded a build with no user behind it, such as an upload
-    // token, so only that credential can retry the upload. Never shown.
+    // Unused. Upload tokens, which set it, were removed. It stays because releases before that
+    // still write it, and dropping it would break them while a deploy rolls out.
     uploaderFingerprint: text("uploader_fingerprint"),
     canceledBy: text("canceled_by").references(() => user.id, { onDelete: "set null" }),
   },

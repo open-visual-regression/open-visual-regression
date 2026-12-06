@@ -15,7 +15,6 @@ import { contract as setupContract } from "./setup";
 import { contract as snapshotsContract } from "./snapshots";
 import { contract as storageContract } from "./storage";
 import { contract as storybookContract } from "./storybook";
-import { contract as uploadTokensContract } from "./uploadTokens";
 import { contract as usersContract } from "./users";
 
 export const contract = {
@@ -37,7 +36,6 @@ export const contract = {
   accessTokens: { ...accessTokensContract },
   jobs: { ...jobsContract },
   settings: { ...settingsContract },
-  uploadTokens: { ...uploadTokensContract },
 } as const;
 
 export const SERVER_VERSION_HEADER = "x-ovr-version";

@@ -1,8 +1,0 @@
-existingSecret: ovr-secrets
-
-auth:
-  trustedIssuers:
-    - issuer: https://token.actions.githubusercontent.com
-      provider: github
-      claims:
-        repository_owner: acme

@@ -64,6 +64,3 @@ data:
   {{- end }}
   {{- end }}
   {{- end }}
-  {{- with .Values.auth.trustedIssuers }}
-  OVR_TRUSTED_ISSUERS: {{ . | toJson | quote }}
-  {{- end }}
