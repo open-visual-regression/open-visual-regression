@@ -95,8 +95,7 @@ export const useScrollRestoration = () => {
     document.addEventListener("pointerup", onPointerUp, options);
     document.addEventListener("keydown", onKeyDown, options);
 
-    // Scrolling before hydration happened with no listener to see it. Nothing but
-    // the user scrolls these containers before the app mounts, so keep it.
+    // Only the user can have scrolled these before hydration.
     const entryKey = getHistoryEntryKey();
     if (entryKey) {
       for (const container of document.querySelectorAll(CONTAINER_SELECTOR)) {

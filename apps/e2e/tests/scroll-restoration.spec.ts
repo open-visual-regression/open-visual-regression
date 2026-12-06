@@ -44,8 +44,7 @@ test.describe("Scroll restoration", () => {
     const row = buildsPage.buildRow(target.projectId, target.buildId);
     await expect(row).toBeAttached();
 
-    // Stop short of the row: clicking a clipped row makes Playwright scroll it
-    // back into view mid-press, which would be saved as the user's scroll.
+    // Keep the row fully in view, so clicking it doesn't scroll the list.
     await buildsPage.scrollDown((await buildsPage.offsetInList(row)) - 10);
     const scrolled = await buildsPage.scrollOffset();
     expect(scrolled).toBeGreaterThan(0);
