@@ -68,6 +68,9 @@ export const targetSchema = z.object({
 export type TargetSchema = z.infer<typeof targetSchema>;
 
 export const createBuildInputSchema = z.object({
+  // Required with an organization API key, which can upload to any project. A project key
+  // uploads to its own project, and naming any other project is an error.
+  projectId: z.uuidv7().optional(),
   buildId: z.uuidv7().optional(),
   branch: z.string().min(1),
   commitSha: z.string().min(1),
@@ -118,6 +121,8 @@ export const confirmUploadContract = oc
   .output(confirmUploadOutputSchema);
 
 export const findAncestorBuildInputSchema = z.object({
+  // As for createBuild.
+  projectId: z.uuidv7().optional(),
   commitShas: z.array(z.string().min(1)).min(1).max(1000),
 });
 

@@ -151,6 +151,79 @@ describe("apiKeys", () => {
     });
   });
 
+  describe("createOrganizationKey", () => {
+    test("should return UNAUTHORIZED when no session cookie is provided", async () => {
+      const [error] = await serverClient.apiKeys.createOrganizationKey({ name: "my key" });
+      expect(error?.code).toBe("UNAUTHORIZED");
+    });
+
+    test("should return FORBIDDEN when the session user is not an admin", async ({
+      reviewer: _,
+    }) => {
+      const [error] = await serverClient.apiKeys.createOrganizationKey({ name: "my key" });
+      expect(error?.code).toBe("FORBIDDEN");
+    });
+
+    test("should return a key that can write builds", async ({ admin: _ }) => {
+      const [error, result] = await serverClient.apiKeys.createOrganizationKey({
+        name: "my key",
+      });
+      expect(error).toBeNull();
+      expect(result?.key).toMatch(/^ovr_api_key_/);
+
+      const verified = await auth.api.verifyApiKey({
+        body: { key: result!.key, permissions: { builds: ["write"] } },
+      });
+      expect(verified.valid).toBe(true);
+    });
+  });
+
+  describe("listOrganizationKeys", () => {
+    test("should return UNAUTHORIZED when no session cookie is provided", async () => {
+      const [error] = await serverClient.apiKeys.listOrganizationKeys({});
+      expect(error?.code).toBe("UNAUTHORIZED");
+    });
+
+    test("should return FORBIDDEN when the session user is not an admin", async ({
+      reviewer: _,
+    }) => {
+      const [error] = await serverClient.apiKeys.listOrganizationKeys({});
+      expect(error?.code).toBe("FORBIDDEN");
+    });
+
+    test("should return organization keys and not project keys", async ({ admin }) => {
+      const [, addResult] = await serverClient.projects.add(TEST_PROJECT);
+      const projectId = addResult!.projectId;
+
+      await serverClient.apiKeys.create({ projectId, name: "project key" });
+      await serverClient.apiKeys.createOrganizationKey({ name: "org key one" });
+      await serverClient.apiKeys.createOrganizationKey({ name: "org key two" });
+
+      const [error, result] = await serverClient.apiKeys.listOrganizationKeys({});
+      expect(error).toBeNull();
+      expect(result?.total).toBe(2);
+      expect(result?.apiKeys.map((key) => key.name).sort()).toEqual(["org key one", "org key two"]);
+      expect(result?.apiKeys[0]).toMatchObject({ ownerName: admin.name });
+
+      const [, projectKeys] = await serverClient.apiKeys.list({ projectId });
+      expect(projectKeys?.apiKeys.map((key) => key.name)).toEqual(["project key"]);
+    });
+
+    test("should respect the limit and offset params", async ({ admin: _ }) => {
+      await serverClient.apiKeys.createOrganizationKey({ name: "key one" });
+      await serverClient.apiKeys.createOrganizationKey({ name: "key two" });
+      await serverClient.apiKeys.createOrganizationKey({ name: "key three" });
+
+      const [error, result] = await serverClient.apiKeys.listOrganizationKeys({
+        limit: 2,
+        offset: 1,
+      });
+      expect(error).toBeNull();
+      expect(result?.apiKeys).toHaveLength(2);
+      expect(result?.total).toBe(3);
+    });
+  });
+
   describe("revoke", () => {
     test("should return UNAUTHORIZED when no session cookie is provided", async () => {
       const [error] = await serverClient.apiKeys.revoke({ keyId: "fake-id" });
@@ -181,6 +254,17 @@ describe("apiKeys", () => {
       expect(error).toBeNull();
 
       const [, afterList] = await serverClient.apiKeys.list({ projectId });
+      expect(afterList?.apiKeys).toHaveLength(0);
+    });
+
+    test("should revoke an organization key", async ({ admin: _ }) => {
+      await serverClient.apiKeys.createOrganizationKey({ name: "org key" });
+      const [, beforeList] = await serverClient.apiKeys.listOrganizationKeys({});
+
+      const [error] = await serverClient.apiKeys.revoke({ keyId: beforeList!.apiKeys[0]!.id });
+      expect(error).toBeNull();
+
+      const [, afterList] = await serverClient.apiKeys.listOrganizationKeys({});
       expect(afterList?.apiKeys).toHaveLength(0);
     });
   });

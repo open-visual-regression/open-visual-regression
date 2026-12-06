@@ -14,6 +14,12 @@ export const serverClient: typeof RealServerClient = {
   apiKeys: {
     create: os.apiKeys.create.handler(() => ({ key: "" })).actionable(),
     list: os.apiKeys.list.handler(() => ({ apiKeys: [], total: 0 })).actionable(),
+    createOrganizationKey: os.apiKeys.createOrganizationKey
+      .handler(() => ({ key: "" }))
+      .actionable(),
+    listOrganizationKeys: os.apiKeys.listOrganizationKeys
+      .handler(() => ({ apiKeys: [], total: 0 }))
+      .actionable(),
     revoke: os.apiKeys.revoke.handler(() => undefined).actionable(),
   },
   accessTokens: {
