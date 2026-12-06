@@ -23,10 +23,11 @@ import { buildStatusHub } from "@/lib/events/buildStatusHub";
 
 import {
   callerMiddleware,
-  apiKeyMiddleware,
   authenticatedMiddleware,
   organizationBuildMiddleware,
   reviewerMiddleware,
+  type Uploader,
+  uploaderMiddleware,
 } from "./middleware";
 import { os } from "./os";
 import {
@@ -40,13 +41,100 @@ import { getBuildTimings } from "./utils/buildTimings";
 
 const UPLOAD_URL_TTL_SECONDS = 3600;
 
+// The project an upload goes to. An API key always uploads to its own project, and an upload
+// token uploads to whichever project in its organization the request names.
+const resolveUploadProjectId = async (
+  uploader: Uploader,
+  requestedProjectId: string | undefined,
+): Promise<string> => {
+  if (uploader.kind === "apiKey") {
+    if (requestedProjectId && requestedProjectId !== uploader.projectId) {
+      throw new ORPCError("FORBIDDEN", { message: "this API key belongs to another project" });
+    }
+
+    return uploader.projectId;
+  }
+
+  if (!requestedProjectId) {
+    throw new ORPCError("BAD_REQUEST", {
+      message: "an upload token needs a project: set `project` in ovr.config or pass --project",
+    });
+  }
+
+  const project = await dbClient.projects.getProject({
+    projectId: requestedProjectId,
+    organizationId: uploader.organizationId,
+  });
+
+  if (!project) {
+    throw new ORPCError("NOT_FOUND", { message: "no project with this ID" });
+  }
+
+  return project.id;
+};
+
+// Main-branch builds are approved automatically and become the baselines everything else is
+// compared against, so an upload token can only upload one when its credential vouched that the
+// job runs the main branch's own code. Otherwise a pull request's job could replace the
+// baselines with its own changes and skip review.
+const assertCanUploadToBranch = async (
+  uploader: Extract<Uploader, { kind: "uploadToken" }>,
+  projectId: string,
+  branch: string,
+) => {
+  const project = await dbClient.projects.findById(projectId);
+
+  if (!project || branch !== project.gitMainBranch) {
+    return;
+  }
+
+  if (uploader.ref !== `refs/heads/${project.gitMainBranch}`) {
+    throw new ORPCError("FORBIDDEN", {
+      message: `only a job running on ${project.gitMainBranch} itself can upload ${project.gitMainBranch}-branch builds, which become the baselines`,
+    });
+  }
+};
+
+// Whether the uploader can see this build: an API key only sees its own project's builds, and an
+// upload token sees any build in its organization.
+const canAccessBuild = async (uploader: Uploader, projectId: string): Promise<boolean> => {
+  if (uploader.kind === "apiKey") {
+    return projectId === uploader.projectId;
+  }
+
+  const project = await dbClient.projects.getProject({
+    projectId,
+    organizationId: uploader.organizationId,
+  });
+
+  return !!project;
+};
+
+// The user behind an upload, if any. A project key outlives the user who created it, so once
+// they're deleted, its builds have no creator rather than failing on a user that no longer exists.
+const findUploaderUserId = async (uploader: Uploader): Promise<string | null> => {
+  if (uploader.kind !== "apiKey") {
+    return null;
+  }
+
+  const keyOwner = await dbClient.users.findById(uploader.keyOwnerId);
+  return keyOwner?.id ?? null;
+};
+
 export const createBuild = os.builds.createBuild
-  .use(apiKeyMiddleware)
+  .use(uploaderMiddleware)
   .handler(async ({ input, context }) => {
+    const { uploader } = context;
+    const projectId = await resolveUploadProjectId(uploader, input.projectId);
+
+    if (uploader.kind === "uploadToken") {
+      await assertCanUploadToBranch(uploader, projectId, input.branch);
+    }
+
     const result = await createBuildService(
       {
         buildId: input.buildId,
-        projectId: context.projectId,
+        projectId,
         branch: input.branch,
         commitSha: input.commitSha,
         pullRequestNumber: input.pullRequestNumber,
@@ -54,7 +142,8 @@ export const createBuild = os.builds.createBuild
         name: input.name,
         author: input.author,
       },
-      context.apiKey.referenceId,
+      await findUploaderUserId(uploader),
+      uploader.kind === "uploadToken" ? uploader.fingerprint : null,
     );
 
     if (result.status === "error") {
@@ -66,24 +155,24 @@ export const createBuild = os.builds.createBuild
     }
 
     const uploadUrl = await storage.getPresignedUploadUrl(
-      getArtifactPath(context.projectId, result.data),
+      getArtifactPath(projectId, result.data),
       UPLOAD_URL_TTL_SECONDS,
     );
 
     return {
       buildId: result.data,
       uploadUrl,
-      buildUrl: getBuildUrl(context.projectId, result.data),
+      buildUrl: getBuildUrl(projectId, result.data),
     };
   })
   .actionable();
 
 export const confirmUpload = os.builds.confirmUpload
-  .use(apiKeyMiddleware)
+  .use(uploaderMiddleware)
   .handler(async ({ input, context }) => {
     const build = await dbClient.builds.findById(input.buildId);
 
-    if (!build || build.projectId !== context.projectId) {
+    if (!build || !(await canAccessBuild(context.uploader, build.projectId))) {
       throw new ORPCError("NOT_FOUND");
     }
 
@@ -126,9 +215,10 @@ export const confirmUpload = os.builds.confirmUpload
   .actionable();
 
 export const findAncestorBuild = os.builds.findAncestorBuild
-  .use(apiKeyMiddleware)
+  .use(uploaderMiddleware)
   .handler(async ({ input, context }) => {
-    const result = await findAncestorBuildService(context.projectId, input.commitShas);
+    const projectId = await resolveUploadProjectId(context.uploader, input.projectId);
+    const result = await findAncestorBuildService(projectId, input.commitShas);
 
     if (result.status === "error") {
       throw new ORPCError("NOT_FOUND");
@@ -139,7 +229,7 @@ export const findAncestorBuild = os.builds.findAncestorBuild
   .actionable();
 
 export const getBuildStatus = os.builds.getBuildStatus
-  .use(apiKeyMiddleware)
+  .use(uploaderMiddleware)
   .handler(async ({ input, context }) => {
     const build = await dbClient.builds.findById(input.buildId);
 
@@ -147,7 +237,7 @@ export const getBuildStatus = os.builds.getBuildStatus
       throw new ORPCError("NOT_FOUND");
     }
 
-    if (build.projectId !== context.projectId) {
+    if (!(await canAccessBuild(context.uploader, build.projectId))) {
       throw new ORPCError("FORBIDDEN");
     }
 

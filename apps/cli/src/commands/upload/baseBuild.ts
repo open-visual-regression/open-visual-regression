@@ -12,6 +12,8 @@ export type BaseBuildLookup =
 type FindBaseBuildInput = {
   client: Pick<OvrClient, "builds">;
   cwd: string;
+  // Needed with an upload token. An API key looks in its own project.
+  projectId?: string;
   log?: (message: string) => void;
 };
 
@@ -23,6 +25,7 @@ const describeError = (error: unknown): string =>
 export const findBaseBuild = async ({
   client,
   cwd,
+  projectId,
   log = console.log,
 }: FindBaseBuildInput): Promise<BaseBuildLookup> => {
   let commits: string[];
@@ -42,7 +45,10 @@ export const findBaseBuild = async ({
 
   let build: BaseBuild | null;
   try {
-    ({ build } = await client.builds.findAncestorBuild({ commitShas: commits }));
+    ({ build } = await client.builds.findAncestorBuild({
+      ...(projectId && { projectId }),
+      commitShas: commits,
+    }));
   } catch (error) {
     return {
       status: "missing",

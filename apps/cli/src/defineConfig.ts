@@ -9,6 +9,11 @@ export type Viewport = {
 export type OvrConfig = {
   /** OVR server URL. Overridden by a command's `--server-url` flag. */
   serverUrl?: string;
+  /**
+   * ID of the project to upload to, from the project's URL. Needed when uploading without an API
+   * key, as from a CI job's OIDC token. Overridden by `--project`.
+   */
+  project?: string;
   /** Every viewport available, named or not. */
   viewports?: readonly Viewport[];
   /**

@@ -5,6 +5,7 @@ import type { ContractRouterClient } from "@orpc/contract";
 
 import { contract, SERVER_VERSION_HEADER } from "@ovr/api/contracts/contract";
 
+import type { Credential } from "./credentials";
 import { describeError, UnsupportedByServerError } from "./errors";
 
 export type OvrClient = ContractRouterClient<typeof contract>;
@@ -29,16 +30,19 @@ export class RequestTimeoutError extends Error {
 const isUnknownProcedure = (response: Response): boolean =>
   response.status === 404 && !response.headers.get("content-type");
 
+// `auth` is an API key or access token, a credential that can change between requests, or null
+// for the few requests that don't need one.
 export const createClient = (
   serverUrl: string,
-  apiKey: string,
+  auth: string | Credential | null,
   { timeoutMs = REQUEST_TIMEOUT_MS, retryDelayMs = RETRY_DELAY_MS }: ClientOptions = {},
 ): OvrClient => {
+  const getToken = typeof auth === "string" ? async () => auth : auth?.getToken;
+
   const link = new RPCLink({
     url: `${serverUrl}/api/rpc`,
-    headers: () => ({
-      authorization: `Bearer ${apiKey}`,
-    }),
+    headers: async (): Promise<Record<string, string>> =>
+      getToken ? { authorization: `Bearer ${await getToken()}` } : {},
     fetch: async (request, init) => {
       const timeout = AbortSignal.timeout(timeoutMs);
       let response: Response;

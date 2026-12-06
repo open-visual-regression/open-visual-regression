@@ -11,8 +11,14 @@ import { type Session, type User } from "../auth/auth";
 import { getAuthConfig, usesTrustedProxy } from "../auth/config";
 import { canReview } from "../auth/roles";
 import { getCachedSession } from "../auth/session";
-import { API_KEY_PREFIX, OVR_TOKEN_PREFIXES, readBearerToken } from "../auth/tokens";
+import {
+  API_KEY_PREFIX,
+  OVR_TOKEN_PREFIXES,
+  readBearerToken,
+  UPLOAD_TOKEN_PREFIX,
+} from "../auth/tokens";
 import { TRUSTED_PROXY_PROVIDER_ID } from "../auth/trustedProxy";
+import { isUploadToken, verifyUploadToken } from "../auth/uploadTokens";
 import { type RequestContext } from "./os";
 
 export type OrganizationScopedContext = RequestContext & {
@@ -161,32 +167,61 @@ export const reviewerMiddleware = os
     return next();
   });
 
-export const apiKeyMiddleware = os
+// Who's uploading: a project's API key, which can only upload to that project, or an upload
+// token, which can upload to any project in its organization.
+export type Uploader =
+  | { kind: "apiKey"; projectId: string; keyOwnerId: string }
+  | { kind: "uploadToken"; organizationId: string; fingerprint: string; ref?: string };
+
+const resolveApiKeyUploader = async (bearer: string): Promise<Uploader> => {
+  const result = await auth.api.verifyApiKey({ body: { key: bearer } });
+
+  if (result.error?.code === "RATE_LIMITED") {
+    throw new ORPCError("TOO_MANY_REQUESTS");
+  }
+
+  if (!result.valid || !result.key) {
+    throw new ORPCError("UNAUTHORIZED");
+  }
+
+  const projectId = result.key.metadata?.projectId;
+
+  if (typeof projectId !== "string") {
+    throw new ORPCError("UNAUTHORIZED");
+  }
+
+  return { kind: "apiKey", projectId, keyOwnerId: result.key.referenceId };
+};
+
+const resolveUploadTokenUploader = async (bearer: string): Promise<Uploader> => {
+  const claims = await verifyUploadToken(bearer);
+
+  if (!claims) {
+    throw new ORPCError("UNAUTHORIZED");
+  }
+
+  return {
+    kind: "uploadToken",
+    organizationId: claims.organizationId,
+    fingerprint: claims.uploader,
+    ...(claims.ref && { ref: claims.ref }),
+  };
+};
+
+export const uploaderMiddleware = os
   .$context<RequestContext>()
   .middleware(async ({ context, next }) => {
-    const bearer = readBearerToken(context.headers, [API_KEY_PREFIX]);
+    const bearer = readBearerToken(context.headers, [API_KEY_PREFIX, UPLOAD_TOKEN_PREFIX]);
 
     if (!bearer) {
       throw new ORPCError("UNAUTHORIZED");
     }
 
-    const result = await auth.api.verifyApiKey({ body: { key: bearer } });
+    const uploader = isUploadToken(bearer)
+      ? await resolveUploadTokenUploader(bearer)
+      : await resolveApiKeyUploader(bearer);
 
-    if (result.error?.code === "RATE_LIMITED") {
-      throw new ORPCError("TOO_MANY_REQUESTS");
-    }
-
-    if (!result.valid || !result.key) {
-      throw new ORPCError("UNAUTHORIZED");
-    }
-
-    const projectId = result.key.metadata?.projectId;
-
-    if (typeof projectId !== "string") {
-      throw new ORPCError("UNAUTHORIZED");
-    }
-
-    return next({ context: { apiKey: result.key, projectId } });
+    return next({ context: { uploader } });
   });
 
 export const callerMiddleware = (resource: string, action: string) =>

@@ -121,9 +121,10 @@ export const builds = pgTable(
       .default(sql`now()`)
       .$onUpdate(() => sql`now()`)
       .notNull(),
-    createdBy: text("created_by")
-      .references(() => user.id, { onDelete: "cascade" })
-      .notNull(),
+    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+    // Identifies the credential that uploaded a build with no user behind it, such as an upload
+    // token, so only that credential can retry the upload. Never shown.
+    uploaderFingerprint: text("uploader_fingerprint"),
     canceledBy: text("canceled_by").references(() => user.id, { onDelete: "set null" }),
   },
   (table) => [
@@ -411,9 +412,7 @@ export const baselines = pgTable(
     approvedAt: utcTimestamp("approved_at")
       .default(sql`now()`)
       .notNull(),
-    approvedBy: text("approved_by")
-      .references(() => user.id, { onDelete: "cascade" })
-      .notNull(),
+    approvedBy: text("approved_by").references(() => user.id, { onDelete: "set null" }),
   },
   (table) => [
     uniqueIndex("baselines_project_browser_viewport_target_uidx").on(

@@ -1,5 +1,13 @@
 # @ovr/mocks
 
+## 0.2.30
+
+### Patch Changes
+
+- Updated dependencies [[`47f2f1b`](https://github.com/open-visual-regression/open-visual-regression/commit/47f2f1bf7558f1837c52532e003621b655eee932), [`80b9953`](https://github.com/open-visual-regression/open-visual-regression/commit/80b99539bf56c05bda76e7efd44bcbd7beac19c3), [`eb05f42`](https://github.com/open-visual-regression/open-visual-regression/commit/eb05f422834ad8df0c7c3338bd51ef8279c06a71)]:
+  - @ovr/db@0.4.17
+  - @ovr/api@0.5.13
+
 ## 0.2.29
 
 ### Patch Changes
