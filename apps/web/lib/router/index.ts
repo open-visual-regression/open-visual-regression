@@ -15,7 +15,6 @@ import * as setup from "./setup";
 import * as snapshots from "./snapshots";
 import * as storage from "./storage";
 import * as storybook from "./storybook";
-import * as uploadTokens from "./uploadTokens";
 import * as users from "./users";
 
 export const serverClient = {
@@ -37,5 +36,4 @@ export const serverClient = {
   accessTokens,
   jobs,
   settings,
-  uploadTokens,
 } as const;

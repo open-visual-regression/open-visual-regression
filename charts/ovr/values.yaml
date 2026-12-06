@@ -85,13 +85,6 @@ auth:
     roleGroups: {}
     logoutUrl: ""
     organizationName: ""
-  # OIDC issuers whose tokens CI jobs can exchange for upload tokens, so they can upload without
-  # an API key. Each needs at least one claim to match. See the "Trusted issuers" docs page.
-  # - issuer: https://token.actions.githubusercontent.com
-  #   provider: github
-  #   claims:
-  #     repository_owner: acme
-  trustedIssuers: []
 
 # Optional GitHub App that projects can publish commit statuses as, instead of
 # a personal access token. Set both, or set appId and put the key in

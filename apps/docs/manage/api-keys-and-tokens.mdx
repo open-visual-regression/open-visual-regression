@@ -16,8 +16,6 @@ OVR has two kinds of credentials, and each CLI command takes one of them:
 | API key | A project | `ovr upload storybook`, usually in CI |
 | Access token | A person | `ovr builds`, `ovr snapshots`, and `ovr diffs` |
 
-CI jobs can also upload without an API key, using their own OIDC token, once your OVR admin sets up [trusted issuers](/self-hosting/trusted-issuers).
-
 ## API keys
 
 An API key can only upload builds, and only to its own project. Admins create them on the project's **settings** page, under **api keys**, with **new api key**. The key is shown once, so copy it into your CI's secrets straight away. Revoke a key from the same list.

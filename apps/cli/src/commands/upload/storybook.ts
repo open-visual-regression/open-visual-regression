@@ -6,16 +6,15 @@ import { STATS_FILENAME } from "@ovr/storybook-compat/moduleGraph";
 
 import { createClient } from "../../client";
 import {
+  getApiKey,
   getServerUrl,
   loadOvrConfig,
-  resolveProject,
   resolveBlockExternalRequests,
   resolveScreenshotStability,
   resolveDiffThreshold,
   resolveViewports,
   resolveWaitForTimeout,
 } from "../../config";
-import { CredentialError, resolveUploadCredential } from "../../credentials";
 import { formatCliError, runStep } from "../../errors";
 import { findUnaffectedTargets } from "./affected";
 import { createArtifactTarball, uploadArtifact } from "./artifact";
@@ -39,7 +38,6 @@ type StorybookCommandOptions = {
   onlyAffected?: boolean;
   timeout: string;
   config?: string;
-  project?: string;
 };
 
 // CI providers leave their pull request variable empty outside pull requests.
@@ -74,11 +72,8 @@ export const createStorybookCommand = (): Command =>
     )
     .option("--timeout <seconds>", "maximum seconds to wait for build result (with --wait)", "600")
     .option("-c, --config <path>", "path to ovr.config file")
-    .option(
-      "--project <id>",
-      "ID of the project to upload to (defaults to ovr.config's project). Needed without OVR_API_KEY",
-    )
     .action(async (options: StorybookCommandOptions) => {
+      const apiKey = getApiKey();
       const serverUrl = await getServerUrl(process.cwd(), options.serverUrl, options.config);
 
       try {
@@ -92,23 +87,9 @@ export const createStorybookCommand = (): Command =>
         const { branch, commit: commitSha, name, author } = options;
         const pullRequestNumber = parsePullRequestNumber(options.pullRequest);
 
-        const projectId = resolveProject(config, options.project);
-        const credential = resolveUploadCredential(serverUrl);
+        const client = createClient(serverUrl, apiKey);
 
-        if (credential.kind === "ciToken") {
-          if (!projectId) {
-            throw new CredentialError(
-              "Uploading without OVR_API_KEY needs the project: set `project` in ovr.config or pass --project.",
-            );
-          }
-
-          console.log(`Authenticating with ${credential.source}...`);
-          await credential.getToken();
-        }
-
-        const client = createClient(serverUrl, credential);
-
-        const base = await findBaseBuild({ client, cwd: process.cwd(), projectId });
+        const base = await findBaseBuild({ client, cwd: process.cwd() });
         if (base.status === "missing") {
           console.log(
             `Comparing against the latest baselines instead of the merge base: ${base.reason}.`,
@@ -128,7 +109,6 @@ export const createStorybookCommand = (): Command =>
         console.log(`Creating build for ${branch}@${commitSha} (${targets.length} stories)...`);
         const { buildId, uploadUrl, buildUrl } = await runStep("creating the build", () =>
           client.builds.createBuild({
-            ...(projectId && { projectId }),
             buildId: uuidv7(),
             branch,
             commitSha,

@@ -178,32 +178,6 @@
             "logoutUrl": { "type": "string" },
             "organizationName": { "type": "string" }
           }
-        },
-        "trustedIssuers": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": ["issuer", "claims"],
-            "properties": {
-              "issuer": { "type": "string", "minLength": 1 },
-              "provider": { "type": "string", "enum": ["github", "generic"] },
-              "audience": { "type": "string" },
-              "jwksUrl": { "type": "string" },
-              "algorithms": { "type": "array", "items": { "type": "string" } },
-              "claims": {
-                "type": "object",
-                "minProperties": 1,
-                "additionalProperties": {
-                  "oneOf": [
-                    { "type": "string", "minLength": 1 },
-                    { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
-                  ]
-                }
-              },
-              "refClaim": { "type": "string" }
-            }
-          }
         }
       }
     },

@@ -9,18 +9,7 @@ The examples below upload a [Storybook](/storybook/overview) build.
 
 ## GitHub Actions
 
-If your OVR admin has set up [trusted issuers](/self-hosting/trusted-issuers) for your repositories, the job uploads with its own OIDC token and there's no secret to add. Set `project` in your [`ovr.config`](/reference/ovr-config) to the project's ID, from its URL in OVR:
-
-```ts ovr.config.ts
-import { defineConfig } from "@open-visual-regression/cli/config";
-
-export default defineConfig({
-  serverUrl: "https://ovr.example.com",
-  project: "<project-id>",
-});
-```
-
-Then add a workflow:
+Add the project's [API key](/manage/api-keys-and-tokens#api-keys) to your repository's secrets as `OVR_API_KEY`, then add a workflow:
 
 ```yaml .github/workflows/ovr.yml
 name: Visual regression
@@ -29,11 +18,6 @@ on:
   push:
     branches: [main]
   pull_request:
-
-permissions:
-  contents: read
-  # Lets the job request an OIDC token to upload with.
-  id-token: write
 
 jobs:
   ovr:
@@ -54,9 +38,12 @@ jobs:
       - run: npx storybook build
 
       - name: Upload to OVR
+        env:
+          OVR_API_KEY: ${{ secrets.OVR_API_KEY }}
         run: |
           npx @open-visual-regression/cli upload storybook \
             --dir storybook-static \
+            --server-url https://ovr.example.com \
             --branch "${{ github.head_ref || github.ref_name }}" \
             --commit "${{ github.event.pull_request.head.sha || github.sha }}" \
             --pull-request "${{ github.event.pull_request.number }}" \
@@ -64,9 +51,7 @@ jobs:
             --author "$(git log -1 --pretty=%an)"
 ```
 
-Without trusted issuers, add the project's [API key](/manage/api-keys-and-tokens#api-keys) to your repository's secrets as `OVR_API_KEY`, and set it on the upload step with `env: OVR_API_KEY: ${{ secrets.OVR_API_KEY }}`. The CLI uses `OVR_API_KEY` whenever it's set, and `project` isn't needed.
-
-Two checkout settings matter:
+Two settings matter:
 
 - **The pull request's own commit.** On pull requests, GitHub checks out a merge of the pull request into its base branch by default. Checking out the pull request's head commit makes the images match the commit OVR records.
 - **`fetch-depth: 0`.** OVR uses the git history to compare a branch against main [as it was when the branch was cut](/baselines#branch-builds). In a shallow clone, it compares against main's latest baselines instead.

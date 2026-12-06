@@ -25,7 +25,6 @@ export default defineConfig({
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | `serverUrl` | `string` | | OVR server URL. Overridden by a command's `--server-url` flag |
-| `project` | `string` | | ID of the project to upload to, from its URL in OVR. Needed when CI uploads [without an API key](/self-hosting/trusted-issuers). Overridden by `upload storybook --project` |
 | `viewports` | `Viewport[]` | `[]` | Every viewport available, named or not |
 | `defaultViewports` | `string[]` | every named viewport | Names from `viewports` to capture by default |
 | `diffThreshold` | `number`, `(0, 1]` | `0.05` | Fraction of pixels that may differ before a snapshot needs review |
