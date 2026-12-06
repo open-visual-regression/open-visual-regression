@@ -42,7 +42,7 @@
     "better-auth": "^1.7.14",
     "jose": "^6.2.12",
     "mdast-util-from-markdown": "^2.1.0",
-    "next": "16.4.5",
+    "next": "16.5.0",
     "react": "^19.2.8",
     "react-compare-slider": "^4.0.0",
     "react-dom": "^19.2.8",
