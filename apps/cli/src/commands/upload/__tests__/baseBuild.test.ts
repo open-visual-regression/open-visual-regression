@@ -3,8 +3,10 @@ import { mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
+import { ORPCError } from "@orpc/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { CliStepError } from "../../../errors";
 import { findBaseBuild } from "../baseBuild";
 
 let repo: string;
@@ -75,6 +77,43 @@ describe("findBaseBuild", () => {
     expect(client.builds.findAncestorBuild).toHaveBeenCalledWith({
       projectId,
       commitShas: [mergeBase],
+    });
+  });
+
+  it("fails when the server refuses the request, such as an organization key with no project", async () => {
+    await commit("main");
+    const client = clientFor(null);
+    client.builds.findAncestorBuild.mockRejectedValue(
+      new ORPCError("BAD_REQUEST", { message: "an organization API key needs a project" }),
+    );
+    const log = vi.fn<(message: string) => void>();
+
+    const lookup = findBaseBuild({ client: client as never, cwd: repo, log });
+
+    await expect(lookup).rejects.toBeInstanceOf(CliStepError);
+    await expect(lookup).rejects.toMatchObject({
+      step: "finding the build to compare against",
+      cause: expect.objectContaining({ status: 400 }),
+    });
+    expect(log).not.toHaveBeenCalledWith(expect.stringContaining("Comparing against"));
+  });
+
+  it("falls back to the latest baselines when the lookup fails for another reason", async () => {
+    await commit("main");
+    const client = clientFor(null);
+    client.builds.findAncestorBuild.mockRejectedValue(
+      new ORPCError("INTERNAL_SERVER_ERROR", { message: "database unavailable" }),
+    );
+
+    const base = await findBaseBuild({
+      client: client as never,
+      cwd: repo,
+      log: vi.fn<(message: string) => void>(),
+    });
+
+    expect(base).toMatchObject({
+      status: "missing",
+      reason: expect.stringContaining("database unavailable"),
     });
   });
 
