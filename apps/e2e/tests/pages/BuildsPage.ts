@@ -18,6 +18,19 @@ export class BuildsPage {
     return this.list().locator(`a[href="/projects/${projectId}/builds/${buildId}"]`);
   }
 
+  /** How far below the top of the list's scrolled content `item` starts. */
+  offsetInList(item: Locator): Promise<number> {
+    return item.evaluate((element) => {
+      const list = element.closest('[data-scroll-restoration-id="builds-list"]');
+      if (!list) {
+        throw new Error("item is not in the builds list");
+      }
+      return (
+        element.getBoundingClientRect().top - list.getBoundingClientRect().top + list.scrollTop
+      );
+    });
+  }
+
   scrollOffset(): Promise<number> {
     return this.list().evaluate((element) => element.scrollTop);
   }
