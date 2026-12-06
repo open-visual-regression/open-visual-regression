@@ -7,6 +7,10 @@ import { createLogger } from "@ovr/logger";
 const logger = createLogger("page");
 
 export const isNextControlFlowError = (error: unknown) => {
+  if (error instanceof Error && error.name === "AbortError") {
+    return true;
+  }
+
   try {
     unstable_rethrow(error);
     return false;
@@ -14,11 +18,6 @@ export const isNextControlFlowError = (error: unknown) => {
     return true;
   }
 };
-
-// An operation cancelled through an AbortSignal, as when Next abandons a render it no longer
-// needs, such as the second render `next dev` does to check a page. It isn't a failure.
-export const isAbortError = (error: unknown): boolean =>
-  error instanceof Error && error.name === "AbortError";
 
 export function serverError(cause: unknown, message?: string): never {
   // While prerendering, `connection()` and `headers()` reject once the shell is
