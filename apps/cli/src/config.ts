@@ -99,7 +99,6 @@ export const getServerUrl = async (
   }
 };
 
-// The project to upload to, from --project or ovr.config's `project`, if either is set.
 export const resolveProject = (
   config: OvrConfig | undefined,
   override?: string,

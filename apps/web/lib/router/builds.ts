@@ -41,8 +41,6 @@ import { getBuildTimings } from "./utils/buildTimings";
 
 const UPLOAD_URL_TTL_SECONDS = 3600;
 
-// The project an upload goes to. A project key always uploads to its own project, and an
-// organization key uploads to whichever project in its organization the request names.
 const resolveKeyProjectId = async (
   keyScope: ApiKeyScope,
   requestedProjectId: string | undefined,
@@ -74,8 +72,6 @@ const resolveKeyProjectId = async (
   return project.id;
 };
 
-// Whether the key can see a project's builds: a project key only its own project's, and an
-// organization key any project's in its organization.
 const canKeyAccessProject = async (keyScope: ApiKeyScope, projectId: string): Promise<boolean> =>
   keyScope.kind === "project"
     ? projectId === keyScope.projectId

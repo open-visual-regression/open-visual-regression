@@ -15,7 +15,6 @@ export type BaseBuildLookup =
 type FindBaseBuildInput = {
   client: Pick<OvrClient, "builds">;
   cwd: string;
-  // Needed with an organization API key. A project key looks in its own project.
   projectId?: string;
   log?: (message: string) => void;
 };
