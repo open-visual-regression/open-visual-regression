@@ -4,6 +4,7 @@ import { pathToFileURL } from "node:url";
 
 import { createJiti } from "jiti";
 
+import { createBuildInputSchema } from "@ovr/api/contracts/builds";
 import {
   DEFAULT_SCREENSHOT_STABILITY,
   MAX_WAIT_FOR_TIMEOUT_MS,
@@ -98,22 +99,21 @@ export const getServerUrl = async (
   }
 };
 
-const PROJECT_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-
 // The project to upload to, from --project or ovr.config's `project`, if either is set.
 export const resolveProject = (
   config: OvrConfig | undefined,
   override?: string,
 ): string | undefined => {
   const project = override ?? config?.project;
+  const result = createBuildInputSchema.shape.projectId.safeParse(project);
 
-  if (project !== undefined && !PROJECT_ID_PATTERN.test(project)) {
+  if (!result.success) {
     throw new Error(
       `"${project}" isn't a project ID. Copy it from the project's URL in OVR, e.g. /projects/<project-id>.`,
     );
   }
 
-  return project;
+  return result.data;
 };
 
 export const DEFAULT_DIFF_THRESHOLD = 0.05;
