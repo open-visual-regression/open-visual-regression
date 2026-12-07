@@ -3,7 +3,7 @@ title: ovr upload storybook
 description: Upload a Storybook build for OVR to capture and compare.
 ---
 
-Uploads a Storybook 8.5+ static build (the output of `storybook build`) as a new build. Takes a project [API key](/manage/api-keys-and-tokens#api-keys), and the [global flags](/cli/overview#global-flags).
+Uploads a Storybook 8.5+ static build (the output of `storybook build`) as a new build. Takes an [API key](/manage/api-keys-and-tokens#api-keys), and the [global flags](/cli/overview#global-flags).
 
 ```sh
 ovr upload storybook \
@@ -28,6 +28,7 @@ ovr upload storybook \
 | `--wait` | no | `false` | Wait for the build's result before exiting |
 | `--timeout <seconds>` | no | `600` | How long `--wait` waits |
 | `--only-affected` | no | `false` | Only capture the stories a change can affect. See [Capture only affected stories](/storybook/only-affected) |
+| `--project <id>` | with an organization API key | `project` in `ovr.config` | ID of the project to upload to. A project's API key always uploads to its own project |
 
 Without `--wait`, the command prints the build's URL and exits as soon as the upload is done. With `--wait`, it waits for OVR to capture and compare the build, and its [exit code](/cli/overview#exit-codes) tells your CI whether the build passed.
 
