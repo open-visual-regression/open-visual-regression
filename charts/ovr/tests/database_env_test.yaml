@@ -1,0 +1,171 @@
+suite: database pool and timeout settings
+templates:
+  - templates/deployment-web.yaml
+  - templates/deployment-worker.yaml
+  - templates/job-migrate.yaml
+  - templates/configmap.yaml
+release:
+  name: ovr-app
+set:
+  existingSecret: ovr-secrets
+tests:
+  - it: sets no pool or timeout env vars by default, so the app defaults apply
+    templates:
+      - templates/deployment-web.yaml
+      - templates/deployment-worker.yaml
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content: { name: DATABASE_POOL_MAX }
+          any: true
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content: { name: DATABASE_POOL_CONNECTION_TIMEOUT_MS }
+          any: true
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content: { name: DATABASE_POOL_IDLE_TIMEOUT_MS }
+          any: true
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content: { name: DATABASE_POOL_KEEPALIVE }
+          any: true
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content: { name: DATABASE_POOL_KEEPALIVE_INITIAL_DELAY_MS }
+          any: true
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content: { name: DATABASE_STATEMENT_TIMEOUT_MS }
+          any: true
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content: { name: DATABASE_QUERY_TIMEOUT_MS }
+          any: true
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content: { name: OVR_READINESS_REQUIRE_DEPENDENCIES }
+          any: true
+
+  - it: renders each component's pool settings on that component only
+    set:
+      web.database.pool.max: 5
+      web.database.pool.connectionTimeoutMs: 15000
+      web.database.pool.idleTimeoutMs: 0
+      worker.database.pool.max: 3
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: DATABASE_POOL_MAX, value: "5" }
+        template: templates/deployment-web.yaml
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: DATABASE_POOL_CONNECTION_TIMEOUT_MS, value: "15000" }
+        template: templates/deployment-web.yaml
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: DATABASE_POOL_IDLE_TIMEOUT_MS, value: "0" }
+        template: templates/deployment-web.yaml
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: DATABASE_POOL_MAX, value: "3" }
+        template: templates/deployment-worker.yaml
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content: { name: DATABASE_POOL_CONNECTION_TIMEOUT_MS, value: "15000" }
+        template: templates/deployment-worker.yaml
+
+  - it: renders the shared timeouts and keepalive on web and worker
+    set:
+      database.statementTimeoutMs: 0
+      database.queryTimeoutMs: 120000
+      database.keepAlive: false
+      database.keepAliveInitialDelayMs: 5000
+    templates:
+      - templates/deployment-web.yaml
+      - templates/deployment-worker.yaml
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: DATABASE_STATEMENT_TIMEOUT_MS, value: "0" }
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: DATABASE_QUERY_TIMEOUT_MS, value: "120000" }
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: DATABASE_POOL_KEEPALIVE, value: "false" }
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: DATABASE_POOL_KEEPALIVE_INITIAL_DELAY_MS, value: "5000" }
+
+  - it: renders large numbers from a values file without exponent notation
+    values:
+      - ./values/database-pool.yaml
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: DATABASE_QUERY_TIMEOUT_MS, value: "1000000" }
+        template: templates/deployment-web.yaml
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: DATABASE_POOL_MAX, value: "25" }
+        template: templates/deployment-worker.yaml
+
+  - it: gives the migrate job no pool or timeout settings
+    set:
+      web.database.pool.max: 5
+      worker.database.pool.max: 3
+      database.statementTimeoutMs: 1000
+      database.queryTimeoutMs: 2000
+      database.keepAlive: true
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content: { name: DATABASE_POOL_MAX }
+          any: true
+        template: templates/job-migrate.yaml
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content: { name: DATABASE_POOL_CONNECTION_TIMEOUT_MS }
+          any: true
+        template: templates/job-migrate.yaml
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content: { name: DATABASE_POOL_IDLE_TIMEOUT_MS }
+          any: true
+        template: templates/job-migrate.yaml
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content: { name: DATABASE_POOL_KEEPALIVE }
+          any: true
+        template: templates/job-migrate.yaml
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content: { name: DATABASE_POOL_KEEPALIVE_INITIAL_DELAY_MS }
+          any: true
+        template: templates/job-migrate.yaml
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content: { name: DATABASE_STATEMENT_TIMEOUT_MS }
+          any: true
+        template: templates/job-migrate.yaml
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content: { name: DATABASE_QUERY_TIMEOUT_MS }
+          any: true
+        template: templates/job-migrate.yaml
+      - notExists:
+          path: data.DATABASE_STATEMENT_TIMEOUT_MS
+        template: templates/configmap.yaml
+      - notExists:
+          path: data.DATABASE_QUERY_TIMEOUT_MS
+        template: templates/configmap.yaml
+
+  - it: makes readiness fail on any outage when web.readiness.requireDependencies is set
+    set:
+      web.readiness.requireDependencies: true
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: OVR_READINESS_REQUIRE_DEPENDENCIES, value: "true" }
+        template: templates/deployment-web.yaml

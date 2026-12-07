@@ -68,6 +68,13 @@ spec:
             {{- include "ovr.appSecretEnv" . | nindent 12 }}
             - name: PORT
               value: {{ .Values.web.port | quote }}
+            {{- with (include "ovr.databaseEnv" (dict "root" . "component" "web") | trim) }}
+            {{- . | nindent 12 }}
+            {{- end }}
+            {{- if .Values.web.readiness.requireDependencies }}
+            - name: OVR_READINESS_REQUIRE_DEPENDENCIES
+              value: "true"
+            {{- end }}
             {{- if .Values.metrics.enabled }}
             {{- include "ovr.metricsEnv" . | nindent 12 }}
             {{- end }}

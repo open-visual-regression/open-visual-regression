@@ -192,6 +192,32 @@ fifo
 {{- end -}}
 {{- end -}}
 
+{{/*
+Connection pool and timeout env vars for web or worker ("component"), each only when set,
+so empty values keep the app's defaults. The migrate job gets none of them: it uses its own
+connection and turns timeouts off, since a migration can run for minutes.
+*/}}
+{{- define "ovr.databaseEnv" -}}
+{{- $pool := dig "database" "pool" (dict) (index .root.Values .component) -}}
+{{- $shared := .root.Values.database -}}
+{{- $vars := list -}}
+{{- $vars = append $vars (list "DATABASE_POOL_MAX" $pool.max) -}}
+{{- $vars = append $vars (list "DATABASE_POOL_CONNECTION_TIMEOUT_MS" $pool.connectionTimeoutMs) -}}
+{{- $vars = append $vars (list "DATABASE_POOL_IDLE_TIMEOUT_MS" $pool.idleTimeoutMs) -}}
+{{- $vars = append $vars (list "DATABASE_POOL_KEEPALIVE" $shared.keepAlive) -}}
+{{- $vars = append $vars (list "DATABASE_POOL_KEEPALIVE_INITIAL_DELAY_MS" $shared.keepAliveInitialDelayMs) -}}
+{{- $vars = append $vars (list "DATABASE_STATEMENT_TIMEOUT_MS" $shared.statementTimeoutMs) -}}
+{{- $vars = append $vars (list "DATABASE_QUERY_TIMEOUT_MS" $shared.queryTimeoutMs) -}}
+{{- range $vars }}
+{{- $value := index . 1 }}
+{{- if and (not (kindIs "invalid" $value)) (ne (toString $value) "") }}
+{{- if kindIs "float64" $value }}{{ $value = int64 $value }}{{ end }}
+- name: {{ index . 0 }}
+  value: {{ $value | toString | quote }}
+{{- end }}
+{{- end }}
+{{- end -}}
+
 {{- define "ovr.metricsEnv" -}}
 - name: OVR_METRICS_PORT
   value: {{ .Values.metrics.port | quote }}
