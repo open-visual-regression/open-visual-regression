@@ -622,6 +622,44 @@ describe("snapshots", () => {
       }
     });
 
+    test("should keep one document across a group's stories when the project turns the reload off", async ({
+      mainBuild,
+      captureConfiguration,
+    }) => {
+      await dbClient.projects.updateProject(mainBuild.projectId, { reloadBetweenSnapshots: false });
+      // A later story fails if it still sees the global the first story left behind.
+      const iframeHtml = IFRAME_HTML.replace(
+        "_render(payload) {",
+        `_render(payload) {
+          if (payload.storyId === "story-leaves-state") {
+            window.__LEFTOVER__ = true;
+          } else if (window.__LEFTOVER__) {
+            for (const listener of this._l["storyErrored"] || []) {
+              listener({ description: "rendered with state left by an earlier story" });
+            }
+          }`,
+      );
+      await uploadArtifactWithIframe(mainBuild.artifactPath, iframeHtml);
+      const [leavesState, later] = await dbClient.snapshots.createMany({
+        values: [
+          { buildId: mainBuild.id, ...captureConfiguration, targetId: "story-leaves-state" },
+          { buildId: mainBuild.id, ...captureConfiguration, targetId: "story-a" },
+        ],
+      });
+
+      await captureBuildGroup(mainBuild.id, captureConfiguration.browser, [
+        leavesState!.id,
+        later!.id,
+      ]);
+
+      expect(await dbClient.snapshots.findById(leavesState!.id)).toMatchObject({
+        hasRenderError: false,
+      });
+      expect(await dbClient.snapshots.findById(later!.id)).toMatchObject({
+        hasRenderError: true,
+      });
+    });
+
     test("should load Storybook at each snapshot's own viewport", async ({
       mainBuild,
       captureConfiguration,

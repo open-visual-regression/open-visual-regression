@@ -21,6 +21,7 @@ A project's **settings** page has:
 | **git main branch** | | The branch whose builds are approved automatically and become the baseline |
 | **required reviewers** | `1` | How many approvals a changed snapshot needs. One rejection rejects it, whatever this is set to |
 | **retention days** | `90` | How long builds are kept. Builds older than this are deleted each night, except those holding a current baseline |
+| **reload page between screenshots** | on | Reloads the page before each snapshot, so nothing an earlier snapshot left behind changes it. Turn it off to capture about a third faster, if your snapshots don't depend on which ones were captured before them |
 
 Below them are the project's [API keys](/manage/api-keys-and-tokens#api-keys) and its [git integration](/manage/git-status-checks).
 

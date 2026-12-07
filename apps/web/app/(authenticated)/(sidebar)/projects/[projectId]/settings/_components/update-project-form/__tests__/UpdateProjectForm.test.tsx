@@ -18,6 +18,7 @@ const PROJECT = {
   gitMainBranch: "main",
   retentionDays: 90,
   requiredReviewerCount: 1,
+  reloadBetweenSnapshots: true,
 };
 
 const renderComponent = () =>
@@ -34,6 +35,7 @@ describe("UpdateProjectForm", () => {
 
     expect(screen.getByLabelText(/^name$/i)).toHaveValue(PROJECT.name);
     expect(screen.getByLabelText(/required reviewers/i)).toHaveValue(PROJECT.requiredReviewerCount);
+    expect(screen.getByRole("switch", { name: /reload page between screenshots/i })).toBeChecked();
   });
 
   it("should show a validation error when required reviewers is less than 1", async ({ user }) => {
@@ -62,5 +64,20 @@ describe("UpdateProjectForm", () => {
       }),
     );
     expect(await screen.findByText("settings saved")).toBeVisible();
+  });
+
+  it("should submit turning off the reload between screenshots", async ({ user }) => {
+    mockUpdate.mockResolvedValue([null, undefined]);
+    renderComponent();
+
+    await user.click(screen.getByRole("switch", { name: /reload page between screenshots/i }));
+    await user.click(screen.getByRole("button", { name: /save changes/i }));
+
+    await waitFor(() =>
+      expect(mockUpdate).toHaveBeenCalledWith({
+        id: PROJECT.id,
+        patch: expect.objectContaining({ reloadBetweenSnapshots: false }),
+      }),
+    );
   });
 });
