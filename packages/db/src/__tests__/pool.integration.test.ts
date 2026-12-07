@@ -5,7 +5,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 
 import type { createLogger } from "@ovr/logger";
 
-import { createPool } from "../pool";
+import { buildPoolConfig, createPool } from "../pool";
 import { startTcpProxy, type TcpProxy } from "./tcpProxy";
 
 const STATEMENT_TIMEOUT_MS = 800;
@@ -245,5 +245,72 @@ describe("createPool", () => {
 
     expect(failed.size).toBeGreaterThanOrEqual(3);
     expect(reused).toEqual([]);
+  });
+});
+
+describe("buildPoolConfig", () => {
+  const poolFromEnv = (env: NodeJS.ProcessEnv) => {
+    const pool = createPool(buildPoolConfig(env).config, createTestLogger() as unknown as Logger);
+    pools.push(pool);
+    return pool;
+  };
+
+  test("should cap open connections at DATABASE_POOL_MAX", async () => {
+    const appName = `ovr_pool_max_${Date.now()}`;
+    const pool = poolFromEnv({
+      DATABASE_URL: `${process.env.DATABASE_URL}?application_name=${appName}`,
+      DATABASE_POOL_MAX: "3",
+    });
+
+    let peak = 0;
+    const sample = setInterval(() => {
+      withAdminClient((admin) =>
+        admin.query<{ count: string }>(
+          "SELECT count(*) FROM pg_stat_activity WHERE application_name = $1",
+          [appName],
+        ),
+      ).then(
+        ({ rows }) => (peak = Math.max(peak, Number(rows[0]!.count))),
+        () => {},
+      );
+    }, 50);
+
+    try {
+      await Promise.all(Array.from({ length: 12 }, () => pool.query("SELECT pg_sleep(0.2)")));
+    } finally {
+      clearInterval(sample);
+    }
+
+    expect(pool.totalCount).toBeLessThanOrEqual(3);
+    expect(peak).toBeGreaterThan(0);
+    expect(peak).toBeLessThanOrEqual(3);
+  });
+
+  test("should have Postgres cancel a statement that runs past DATABASE_STATEMENT_TIMEOUT_MS", async () => {
+    const pool = poolFromEnv({
+      DATABASE_URL: process.env.DATABASE_URL,
+      DATABASE_STATEMENT_TIMEOUT_MS: "300",
+      DATABASE_QUERY_TIMEOUT_MS: "2000",
+    });
+
+    await expect(pool.query("SELECT pg_sleep(5)")).rejects.toThrow(/statement timeout/);
+    await expect(pool.query("SELECT 1 AS one")).resolves.toMatchObject({ rows: [{ one: 1 }] });
+  });
+
+  test("should have a query fail when the database stops answering for DATABASE_QUERY_TIMEOUT_MS", async () => {
+    const proxy = await startTcpProxy(process.env.DATABASE_URL!);
+    proxies.push(proxy);
+    const pool = poolFromEnv({
+      DATABASE_URL: proxy.url,
+      DATABASE_STATEMENT_TIMEOUT_MS: "0",
+      DATABASE_QUERY_TIMEOUT_MS: "500",
+    });
+    await pool.query("SELECT 1");
+
+    proxy.blackhole();
+    const result = await timed(pool.query("SELECT 1"));
+
+    expect(result).toMatchObject({ ok: false });
+    expect(result.ms).toBeLessThan(500 + SLACK_MS);
   });
 });

@@ -88,6 +88,10 @@ histogram_quantile(0.95, sum by (le) (rate(ovr_build_capture_wait_seconds_bucket
 | `ovr_worker_browser_processes_killed_total` | Counter | | Leftover browser processes a worker killed after their builds finished. Linux only. |
 | `ovr_capture_slots` | Gauge | | Capture groups a worker can run at once. |
 | `ovr_capture_slots_busy` | Gauge | | Capture groups a worker is running. |
+| `ovr_db_pool_connections` | Gauge | `component` | Database connections the process has open. `component` is `web` or `worker`. |
+| `ovr_db_pool_connections_idle` | Gauge | `component` | Open database connections the process isn't using. |
+| `ovr_db_pool_connections_max` | Gauge | `component` | Most database connections the process can open, from `DATABASE_POOL_MAX`. |
+| `ovr_db_pool_waiting` | Gauge | `component` | Requests or jobs waiting for a free database connection. Above `0` for long means the pool is too small or the database is slow. |
 | `ovr_git_status_publications_total` | Counter | `provider`, `state`, `outcome` | Commit statuses sent to your git provider, by `ok` or `error`. |
 | `ovr_http_request_errors_total` | Counter | `route_type` | Web app requests that failed with an unexpected error. |
 | `process_memory_usage_bytes` | Gauge | | Memory used by the process. |

@@ -155,6 +155,29 @@ means uninstalling and reinstalling.
 The queue requires `maxmemory-policy noeviction`. Managed Redis services often
 default to an eviction policy, which can silently drop queued jobs.
 
+## Database connections
+
+Every web and worker pod keeps its own pool of up to 10 Postgres connections by
+default (`web.database.pool.max`, `worker.database.pool.max`). At most, the
+deployment opens:
+
+```
+web replicas × web.database.pool.max
+  + worker max replicas × worker.database.pool.max
+  + 1 for the migrate job
+```
+
+Count the most replicas the autoscaler can reach, and keep the total well
+below what the database has memory for, not only below `max_connections`. A
+small instance can run out of memory long before it reaches
+`max_connections`.
+
+Queries time out by default (`database.statementTimeoutMs`,
+`database.queryTimeoutMs`), so pods recover from a database outage without a
+restart. The migrate job gets none of the pool or timeout settings.
+See the [environment variables reference](https://docs.openvisualregression.com/reference/environment-variables#database)
+for every setting and its default.
+
 ## Scaling
 
 Everything here is off by default and changes nothing until you enable it.
