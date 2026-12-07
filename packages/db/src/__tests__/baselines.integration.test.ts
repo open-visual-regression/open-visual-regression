@@ -1,7 +1,48 @@
+import { eq } from "drizzle-orm";
+import { v7 as uuidv7 } from "uuid";
+
 import { dbClient } from "../client";
+import { db } from "../db";
+import { user as userTable } from "../schema";
 import { describe, expect, test } from "./fixtures";
 
 describe("baselines", () => {
+  describe("deleting the user behind a build", () => {
+    test("should keep their build and the baselines it approved, with no user", async ({
+      project,
+      captureConfiguration,
+    }) => {
+      const [uploader] = await db
+        .insert(userTable)
+        .values({ id: uuidv7(), name: "Departed Admin", email: `${uuidv7()}@example.com` })
+        .returning();
+      const build = await dbClient.builds.create({
+        projectId: project.id,
+        branch: "main",
+        commitSha: "a".repeat(40),
+        artifactPath: "builds/seed/artifact",
+        createdBy: uploader!.id,
+      });
+      const [snapshot] = await dbClient.snapshots.createMany({
+        values: [{ buildId: build!.id, ...captureConfiguration, targetId: "button--primary" }],
+      });
+      await dbClient.baselines.upsert({
+        projectId: project.id,
+        ...captureConfiguration,
+        targetId: "button--primary",
+        snapshotId: snapshot!.id,
+        approvedBy: uploader!.id,
+      });
+
+      await db.delete(userTable).where(eq(userTable.id, uploader!.id));
+
+      expect(await dbClient.builds.findById(build!.id)).toMatchObject({ createdBy: null });
+      expect(await dbClient.baselines.findByProject(project.id)).toEqual([
+        expect.objectContaining({ snapshotId: snapshot!.id, approvedBy: null }),
+      ]);
+    });
+  });
+
   describe("upsert", () => {
     test("should create a baseline when none exists", async ({
       project,

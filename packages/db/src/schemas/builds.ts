@@ -121,9 +121,10 @@ export const builds = pgTable(
       .default(sql`now()`)
       .$onUpdate(() => sql`now()`)
       .notNull(),
-    createdBy: text("created_by")
-      .references(() => user.id, { onDelete: "cascade" })
-      .notNull(),
+    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+    // Unused. Upload tokens, which set it, were removed. It stays because releases before that
+    // still write it, and dropping it would break them while a deploy rolls out.
+    uploaderFingerprint: text("uploader_fingerprint"),
     canceledBy: text("canceled_by").references(() => user.id, { onDelete: "set null" }),
   },
   (table) => [
@@ -411,9 +412,7 @@ export const baselines = pgTable(
     approvedAt: utcTimestamp("approved_at")
       .default(sql`now()`)
       .notNull(),
-    approvedBy: text("approved_by")
-      .references(() => user.id, { onDelete: "cascade" })
-      .notNull(),
+    approvedBy: text("approved_by").references(() => user.id, { onDelete: "set null" }),
   },
   (table) => [
     uniqueIndex("baselines_project_browser_viewport_target_uidx").on(

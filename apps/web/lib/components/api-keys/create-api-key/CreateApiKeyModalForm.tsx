@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { onError, onSuccess } from "@orpc/client";
 import { useServerAction } from "@orpc/react/hooks";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
@@ -26,6 +26,7 @@ import { Input } from "@ovr/ui/components/input";
 
 import { serverClient } from "@/lib/router";
 
+import type { ApiKeyScope } from "../scope";
 import { CreateApiKeyModalReveal } from "./CreateApiKeyModalReveal";
 
 const createApiKeyFormSchema = z.object({
@@ -41,11 +42,17 @@ const createApiKeyFormSchema = z.object({
 type CreateApiKeyFormValues = z.infer<typeof createApiKeyFormSchema>;
 
 type CreateApiKeyModalFormProps = {
-  projectId: string;
+  scope: ApiKeyScope;
 };
 
-export const CreateApiKeyModalForm = ({ projectId }: CreateApiKeyModalFormProps) => {
+const DESCRIPTIONS = {
+  project: "used to authenticate uploads for this project",
+  organization: "used to authenticate uploads to any project in the organization",
+} satisfies Record<ApiKeyScope["kind"], string>;
+
+export const CreateApiKeyModalForm = ({ scope }: CreateApiKeyModalFormProps) => {
   const [apiKey, setApiKey] = useState<string | null>(null);
+  const nameId = useId();
   const {
     register,
     handleSubmit,
@@ -56,11 +63,13 @@ export const CreateApiKeyModalForm = ({ projectId }: CreateApiKeyModalFormProps)
     defaultValues: { name: "" },
   });
 
-  const { execute, status } = useServerAction(serverClient.apiKeys.create, {
-    interceptors: [
-      onSuccess(({ key }) => setApiKey(key)),
-      onError((err) => setError("root", { message: err.message })),
-    ],
+  const onCreated = ({ key }: { key: string }) => setApiKey(key);
+  const onFailed = (err: { message: string }) => setError("root", { message: err.message });
+  const createProjectKey = useServerAction(serverClient.apiKeys.create, {
+    interceptors: [onSuccess(onCreated), onError(onFailed)],
+  });
+  const createOrganizationKey = useServerAction(serverClient.apiKeys.createOrganizationKey, {
+    interceptors: [onSuccess(onCreated), onError(onFailed)],
   });
 
   if (apiKey) {
@@ -75,23 +84,28 @@ export const CreateApiKeyModalForm = ({ projectId }: CreateApiKeyModalFormProps)
   }
 
   const handleFormSubmit = (values: CreateApiKeyFormValues) => {
-    execute({ projectId, ...values });
+    if (scope.kind === "project") {
+      createProjectKey.execute({ projectId: scope.projectId, ...values });
+    } else {
+      createOrganizationKey.execute(values);
+    }
   };
 
-  const isSubmitting = status === "pending";
+  const isSubmitting =
+    (scope.kind === "project" ? createProjectKey : createOrganizationKey).status === "pending";
 
   return (
     <>
       <DialogHeader>
         <DialogTitle>new api key</DialogTitle>
-        <DialogDescription>used to authenticate uploads for this project</DialogDescription>
+        <DialogDescription>{DESCRIPTIONS[scope.kind]}</DialogDescription>
       </DialogHeader>
       <form onSubmit={handleSubmit(handleFormSubmit)}>
         <FieldGroup className="pb-6">
           <Field data-invalid={!!errors.name}>
-            <FieldLabel htmlFor="name">name</FieldLabel>
+            <FieldLabel htmlFor={nameId}>name</FieldLabel>
             <Input
-              id="name"
+              id={nameId}
               placeholder="enter a name for the api key"
               aria-invalid={!!errors.name}
               {...register("name")}

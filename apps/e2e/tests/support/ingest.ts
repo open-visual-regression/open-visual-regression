@@ -16,6 +16,7 @@ export const STORYBOOK_DIR =
 
 export type IngestOptions = {
   apiKey: string;
+  project?: string;
   branch?: string;
   commitSha?: string;
   name?: string;
@@ -48,6 +49,7 @@ const buildArgs = (commitSha: string, options: IngestOptions): string[] => [
   commitSha,
   "--name",
   options.name ?? `e2e ingest ${commitSha.slice(0, 7)}`,
+  ...(options.project ? ["--project", options.project] : []),
   ...((options.wait ?? true) ? ["--wait", "--timeout", "600"] : []),
 ];
 

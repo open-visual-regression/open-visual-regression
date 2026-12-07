@@ -7,6 +7,10 @@ import { createLogger } from "@ovr/logger";
 const logger = createLogger("page");
 
 export const isNextControlFlowError = (error: unknown) => {
+  if (error instanceof Error && error.name === "AbortError") {
+    return true;
+  }
+
   try {
     unstable_rethrow(error);
     return false;

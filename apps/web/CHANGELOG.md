@@ -1,5 +1,79 @@
 # @ovr/web
 
+## 0.30.0
+
+### Minor Changes
+
+- [#661](https://github.com/open-visual-regression/open-visual-regression/pull/661) [`dd4a79e`](https://github.com/open-visual-regression/open-visual-regression/commit/dd4a79e4eb84ee145f5bd9dfd5d0d09f997ad895) Thanks [@tgfischer](https://github.com/tgfischer)! - Admins can create organization API keys under **Settings → Organization**. One key uploads to any project, so CI needs one secret. Name the project with `project` in `ovr.config` or `--project`.
+
+- [#664](https://github.com/open-visual-regression/open-visual-regression/pull/664) [`138e3e6`](https://github.com/open-visual-regression/open-visual-regression/commit/138e3e63294ba3ae9b2138bc340ac3690bd5bede) Thanks [@tgfischer](https://github.com/tgfischer)! - **Breaking:** CI jobs can no longer upload with their OIDC token, and `OVR_TRUSTED_ISSUERS` (Helm: `auth.trustedIssuers`) is removed. Upload with an organization API key instead.
+
+### Patch Changes
+
+- [#658](https://github.com/open-visual-regression/open-visual-regression/pull/658) [`c4f80c5`](https://github.com/open-visual-regression/open-visual-regression/commit/c4f80c5772275f448a8f25b350d29114d3fa440c) Thanks [@tgfischer](https://github.com/tgfischer)! - The build and snapshot not-found pages link to the builds list instead of the project page.
+
+- [#620](https://github.com/open-visual-regression/open-visual-regression/pull/620) [`bcda299`](https://github.com/open-visual-regression/open-visual-regression/commit/bcda299d2ae214c9c46976aa8507491ac254bcb4) Thanks [@tgfischer](https://github.com/tgfischer)! - Rebuilding a main-branch build no longer marks every snapshot unchanged. Snapshots the original build auto-approved are auto-approved again.
+
+- [#665](https://github.com/open-visual-regression/open-visual-regression/pull/665) [`fab865a`](https://github.com/open-visual-regression/open-visual-regression/commit/fab865a05afbc5fc22ada4c3580c92f6ae76928e) Thanks [@tgfischer](https://github.com/tgfischer)! - The web app runs on Next.js 16.5.0.
+
+- [#668](https://github.com/open-visual-regression/open-visual-regression/pull/668) [`4f4b826`](https://github.com/open-visual-regression/open-visual-regression/commit/4f4b826c1f0d5463758567b27cfc1e1467debd94) Thanks [@tgfischer](https://github.com/tgfischer)! - Going back to a list you scrolled right after the page loaded returns you to where you left off instead of losing your place.
+- Updated dependencies [[`bcda299`](https://github.com/open-visual-regression/open-visual-regression/commit/bcda299d2ae214c9c46976aa8507491ac254bcb4), [`dd4a79e`](https://github.com/open-visual-regression/open-visual-regression/commit/dd4a79e4eb84ee145f5bd9dfd5d0d09f997ad895), [`138e3e6`](https://github.com/open-visual-regression/open-visual-regression/commit/138e3e63294ba3ae9b2138bc340ac3690bd5bede)]:
+  - @ovr/reviews@0.1.38
+  - @ovr/api@0.5.14
+  - @ovr/db@0.4.18
+  - @ovr/builds@0.2.23
+  - @ovr/ui@0.1.6
+  - @ovr/git-status@0.1.31
+  - @ovr/queue@0.4.8
+
+## 0.29.0
+
+### Minor Changes
+
+- [#633](https://github.com/open-visual-regression/open-visual-regression/pull/633) [`eb05f42`](https://github.com/open-visual-regression/open-visual-regression/commit/eb05f422834ad8df0c7c3338bd51ef8279c06a71) Thanks [@tgfischer](https://github.com/tgfischer)! - CI jobs can upload without an API key: set `OVR_TRUSTED_ISSUERS` (Helm: `auth.trustedIssuers`), give GitHub Actions jobs `id-token: write`, and set `project` in `ovr.config`. See [Trusted issuers](https://docs.openvisualregression.com/self-hosting/trusted-issuers).
+
+### Patch Changes
+
+- [#646](https://github.com/open-visual-regression/open-visual-regression/pull/646) [`861c770`](https://github.com/open-visual-regression/open-visual-regression/commit/861c770cd08994b1acfd8067ed32e94110147afe) Thanks [@tgfischer](https://github.com/tgfischer)! - The announcement banner's message error sits directly under the text box, next to the character count, instead of on its own line below it.
+
+- [#630](https://github.com/open-visual-regression/open-visual-regression/pull/630) [`47f2f1b`](https://github.com/open-visual-regression/open-visual-regression/commit/47f2f1bf7558f1837c52532e003621b655eee932) Thanks [@tgfischer](https://github.com/tgfischer)! - Deleting a user no longer deletes the builds uploaded with their API keys or the baselines they approved, and those API keys keep uploading instead of failing.
+
+- [#631](https://github.com/open-visual-regression/open-visual-regression/pull/631) [`80b9953`](https://github.com/open-visual-regression/open-visual-regression/commit/80b99539bf56c05bda76e7efd44bcbd7beac19c3) Thanks [@tgfischer](https://github.com/tgfischer)! - Upgrading adds a column to the builds table, in preparation for uploading builds from CI without an API key. The migration doesn't rewrite existing rows.
+- Updated dependencies [[`47f2f1b`](https://github.com/open-visual-regression/open-visual-regression/commit/47f2f1bf7558f1837c52532e003621b655eee932), [`80b9953`](https://github.com/open-visual-regression/open-visual-regression/commit/80b99539bf56c05bda76e7efd44bcbd7beac19c3), [`eb05f42`](https://github.com/open-visual-regression/open-visual-regression/commit/eb05f422834ad8df0c7c3338bd51ef8279c06a71)]:
+  - @ovr/db@0.4.17
+  - @ovr/builds@0.2.22
+  - @ovr/reviews@0.1.37
+  - @ovr/api@0.5.13
+  - @ovr/git-status@0.1.30
+  - @ovr/queue@0.4.7
+  - @ovr/ui@0.1.6
+
+## 0.28.0
+
+### Minor Changes
+
+- [#638](https://github.com/open-visual-regression/open-visual-regression/pull/638) [`95ba77d`](https://github.com/open-visual-regression/open-visual-regression/commit/95ba77d4920f66731b01f7fdb9c25a13cd44b6d7) Thanks [@tgfischer](https://github.com/tgfischer)! - Admins can show a banner above the navigation bar to everyone who's signed in, with inline links like `[#ops](https://...)`, under **Settings → Organization**.
+
+- [#642](https://github.com/open-visual-regression/open-visual-regression/pull/642) [`af99b1b`](https://github.com/open-visual-regression/open-visual-regression/commit/af99b1bc38821be0724272761d8e895a174ab0cf) Thanks [@tgfischer](https://github.com/tgfischer)! - **smart (beta)** diffs outline each element that changed, using a layout captures now store beside each screenshot. Set `OVR_DIFF_ENGINE=image` to keep the previous smart highlight.
+
+- [#623](https://github.com/open-visual-regression/open-visual-regression/pull/623) [`a422f44`](https://github.com/open-visual-regression/open-visual-regression/commit/a422f44c0f1627539381040d76bb550dd34f4a09) Thanks [@tgfischer](https://github.com/tgfischer)! - Diffs tint removed or changed content red on the baseline and added or changed content green on the new snapshot, so moved content and changed spacing read like a code diff. Diffs from before the upgrade keep one overlay.
+
+- [#644](https://github.com/open-visual-regression/open-visual-regression/pull/644) [`5cc2456`](https://github.com/open-visual-regression/open-visual-regression/commit/5cc24567bde9fc39c9b8bf9de102f2b395539ca2) Thanks [@tgfischer](https://github.com/tgfischer)! - Commit statuses stay pending, instead of failing, while a build's visual changes wait for review. Rejected changes still fail the status, and a required status still blocks merging.
+
+### Patch Changes
+
+- [#645](https://github.com/open-visual-regression/open-visual-regression/pull/645) [`51a1e36`](https://github.com/open-visual-regression/open-visual-regression/commit/51a1e3654df378bf5b7ef17324ec9d859913937f) Thanks [@tgfischer](https://github.com/tgfischer)! - Opening a build or snapshot that no longer exists, such as one deleted after the project's retention period, now explains it may have expired instead of showing a generic "Not found" page.
+
+- [#629](https://github.com/open-visual-regression/open-visual-regression/pull/629) [`3e11bb0`](https://github.com/open-visual-regression/open-visual-regression/commit/3e11bb01c2fdfd2b067e273a23c8322a78e65dd4) Thanks [@tgfischer](https://github.com/tgfischer)! - Deleting a user no longer deletes the projects they created, along with every build in them. The projects stay, with no creator.
+- Updated dependencies [[`95ba77d`](https://github.com/open-visual-regression/open-visual-regression/commit/95ba77d4920f66731b01f7fdb9c25a13cd44b6d7), [`af99b1b`](https://github.com/open-visual-regression/open-visual-regression/commit/af99b1bc38821be0724272761d8e895a174ab0cf), [`a422f44`](https://github.com/open-visual-regression/open-visual-regression/commit/a422f44c0f1627539381040d76bb550dd34f4a09), [`5cc2456`](https://github.com/open-visual-regression/open-visual-regression/commit/5cc24567bde9fc39c9b8bf9de102f2b395539ca2), [`3e11bb0`](https://github.com/open-visual-regression/open-visual-regression/commit/3e11bb01c2fdfd2b067e273a23c8322a78e65dd4)]:
+  - @ovr/api@0.5.12
+  - @ovr/db@0.4.16
+  - @ovr/ui@0.1.6
+  - @ovr/git-status@0.1.29
+  - @ovr/builds@0.2.21
+  - @ovr/reviews@0.1.36
+  - @ovr/queue@0.4.6
+
 ## 0.27.0
 
 ### Minor Changes
