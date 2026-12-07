@@ -1,5 +1,31 @@
 # @ovr/web
 
+## 0.30.0
+
+### Minor Changes
+
+- [#661](https://github.com/open-visual-regression/open-visual-regression/pull/661) [`dd4a79e`](https://github.com/open-visual-regression/open-visual-regression/commit/dd4a79e4eb84ee145f5bd9dfd5d0d09f997ad895) Thanks [@tgfischer](https://github.com/tgfischer)! - Admins can create organization API keys under **Settings → Organization**. One key uploads to any project, so CI needs one secret. Name the project with `project` in `ovr.config` or `--project`.
+
+- [#664](https://github.com/open-visual-regression/open-visual-regression/pull/664) [`138e3e6`](https://github.com/open-visual-regression/open-visual-regression/commit/138e3e63294ba3ae9b2138bc340ac3690bd5bede) Thanks [@tgfischer](https://github.com/tgfischer)! - **Breaking:** CI jobs can no longer upload with their OIDC token, and `OVR_TRUSTED_ISSUERS` (Helm: `auth.trustedIssuers`) is removed. Upload with an organization API key instead.
+
+### Patch Changes
+
+- [#658](https://github.com/open-visual-regression/open-visual-regression/pull/658) [`c4f80c5`](https://github.com/open-visual-regression/open-visual-regression/commit/c4f80c5772275f448a8f25b350d29114d3fa440c) Thanks [@tgfischer](https://github.com/tgfischer)! - The build and snapshot not-found pages link to the builds list instead of the project page.
+
+- [#620](https://github.com/open-visual-regression/open-visual-regression/pull/620) [`bcda299`](https://github.com/open-visual-regression/open-visual-regression/commit/bcda299d2ae214c9c46976aa8507491ac254bcb4) Thanks [@tgfischer](https://github.com/tgfischer)! - Rebuilding a main-branch build no longer marks every snapshot unchanged. Snapshots the original build auto-approved are auto-approved again.
+
+- [#665](https://github.com/open-visual-regression/open-visual-regression/pull/665) [`fab865a`](https://github.com/open-visual-regression/open-visual-regression/commit/fab865a05afbc5fc22ada4c3580c92f6ae76928e) Thanks [@tgfischer](https://github.com/tgfischer)! - The web app runs on Next.js 16.5.0.
+
+- [#668](https://github.com/open-visual-regression/open-visual-regression/pull/668) [`4f4b826`](https://github.com/open-visual-regression/open-visual-regression/commit/4f4b826c1f0d5463758567b27cfc1e1467debd94) Thanks [@tgfischer](https://github.com/tgfischer)! - Going back to a list you scrolled right after the page loaded returns you to where you left off instead of losing your place.
+- Updated dependencies [[`bcda299`](https://github.com/open-visual-regression/open-visual-regression/commit/bcda299d2ae214c9c46976aa8507491ac254bcb4), [`dd4a79e`](https://github.com/open-visual-regression/open-visual-regression/commit/dd4a79e4eb84ee145f5bd9dfd5d0d09f997ad895), [`138e3e6`](https://github.com/open-visual-regression/open-visual-regression/commit/138e3e63294ba3ae9b2138bc340ac3690bd5bede)]:
+  - @ovr/reviews@0.1.38
+  - @ovr/api@0.5.14
+  - @ovr/db@0.4.18
+  - @ovr/builds@0.2.23
+  - @ovr/ui@0.1.6
+  - @ovr/git-status@0.1.31
+  - @ovr/queue@0.4.8
+
 ## 0.29.0
 
 ### Minor Changes

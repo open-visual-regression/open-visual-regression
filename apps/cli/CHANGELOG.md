@@ -1,5 +1,15 @@
 # @open-visual-regression/cli
 
+## 0.17.0
+
+### Minor Changes
+
+- [#660](https://github.com/open-visual-regression/open-visual-regression/pull/660) [`7bc652a`](https://github.com/open-visual-regression/open-visual-regression/commit/7bc652af199ed74df76b7ce97a7a85f5edf3ac45) Thanks [@tgfischer](https://github.com/tgfischer)! - `upload storybook` takes `--project`, or `project` in `ovr.config`, to name the project an organization API key uploads to.
+
+- [#664](https://github.com/open-visual-regression/open-visual-regression/pull/664) [`138e3e6`](https://github.com/open-visual-regression/open-visual-regression/commit/138e3e63294ba3ae9b2138bc340ac3690bd5bede) Thanks [@tgfischer](https://github.com/tgfischer)! - **Breaking:** CI jobs can no longer upload with their OIDC token, and `OVR_TRUSTED_ISSUERS` (Helm: `auth.trustedIssuers`) is removed. Upload with an organization API key instead.
+
+- [#667](https://github.com/open-visual-regression/open-visual-regression/pull/667) [`a49da6c`](https://github.com/open-visual-regression/open-visual-regression/commit/a49da6c29319a616ac92b00f6118f33bbea9882b) Thanks [@tgfischer](https://github.com/tgfischer)! - **Breaking:** `ovr upload storybook` requires `--name`, so every build has a title. Pass the commit message, as in `--name "$(git log -1 --pretty=%s)"`.
+
 ## 0.16.0
 
 ### Minor Changes
