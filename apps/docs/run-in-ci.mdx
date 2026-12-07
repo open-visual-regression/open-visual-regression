@@ -9,7 +9,7 @@ The examples below upload a [Storybook](/storybook/overview) build.
 
 ## GitHub Actions
 
-Add the project's [API key](/manage/api-keys-and-tokens#api-keys) to your repository's secrets as `OVR_API_KEY`, then add a workflow:
+Add an [API key](/manage/api-keys-and-tokens#api-keys) to your repository's secrets as `OVR_API_KEY`, then add a workflow. With an organization key, also set `project` in [`ovr.config`](/reference/ovr-config) to the project's ID, from its URL in OVR.
 
 ```yaml .github/workflows/ovr.yml
 name: Visual regression

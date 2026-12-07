@@ -9,7 +9,7 @@ const meta: Meta<typeof ApiKeysSection> = {
   component: ApiKeysSection,
   tags: ["autodocs"],
   args: {
-    projectId: "00000000-0000-7000-8000-000000000000",
+    scope: { kind: "project", projectId: "00000000-0000-7000-8000-000000000000" },
   },
   parameters: {
     ovr: {
@@ -41,6 +41,27 @@ export const WithApiKeys: Story = {
         ownerName: "Sam Okafor",
         createdAt: new Date("2026-06-15T16:45:00.000Z"),
         lastRequest: null,
+      }),
+    ],
+  },
+};
+
+export const OrganizationEmpty: Story = {
+  args: {
+    scope: { kind: "organization" },
+    apiKeys: [],
+  },
+};
+
+export const OrganizationWithApiKeys: Story = {
+  args: {
+    scope: { kind: "organization" },
+    apiKeys: [
+      mocks.apiKey.generateApiKey({
+        name: "buildkite",
+        ownerName: "Jamie Rivera",
+        createdAt: new Date("2026-05-01T09:00:00.000Z"),
+        lastRequest: new Date("2026-08-01T14:30:00.000Z"),
       }),
     ],
   },
