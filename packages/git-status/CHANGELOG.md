@@ -1,5 +1,12 @@
 # @ovr/git-status
 
+## 0.1.31
+
+### Patch Changes
+
+- Updated dependencies [[`dd4a79e`](https://github.com/open-visual-regression/open-visual-regression/commit/dd4a79e4eb84ee145f5bd9dfd5d0d09f997ad895)]:
+  - @ovr/db@0.4.18
+
 ## 0.1.30
 
 ### Patch Changes
