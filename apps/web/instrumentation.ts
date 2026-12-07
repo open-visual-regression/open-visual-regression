@@ -20,6 +20,9 @@ export const register = async () => {
     observeQueues();
     observeBuildsInProgress();
     observeStorageOutbox();
+
+    const { observeDatabasePool } = await import("@ovr/db/metrics");
+    observeDatabasePool("web");
   }
 };
 
