@@ -776,6 +776,9 @@ importers:
       '@ovr/logger':
         specifier: workspace:*
         version: link:../logger
+      '@ovr/metrics':
+        specifier: workspace:*
+        version: link:../metrics
       drizzle-orm:
         specifier: ^0.45.2
         version: 0.45.2(@opentelemetry/api@1.9.1)(@types/pg@8.20.3)(kysely@0.29.4)(pg@8.22.0)
@@ -785,6 +788,9 @@ importers:
       uuid:
         specifier: ^14.0.1
         version: 14.0.1
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
     devDependencies:
       '@ovr/typescript-config':
         specifier: workspace:*
@@ -2910,6 +2916,9 @@ packages:
 
   '@ovr/logger@file:packages/logger':
     resolution: {directory: packages/logger, type: directory}
+
+  '@ovr/metrics@file:packages/metrics':
+    resolution: {directory: packages/metrics, type: directory}
 
   '@ovr/mocks@file:packages/mocks':
     resolution: {directory: packages/mocks, type: directory}
@@ -9537,9 +9546,11 @@ snapshots:
   '@ovr/db@file:packages/db(@opentelemetry/api@1.9.1)(@types/pg@8.20.3)(kysely@0.29.4)':
     dependencies:
       '@ovr/logger': file:packages/logger
+      '@ovr/metrics': file:packages/metrics
       drizzle-orm: 0.45.2(@opentelemetry/api@1.9.1)(@types/pg@8.20.3)(kysely@0.29.4)(pg@8.22.0)
       pg: 8.22.0
       uuid: 14.0.1
+      zod: 4.6.7
     transitivePeerDependencies:
       - '@aws-sdk/client-rds-data'
       - '@cloudflare/workers-types'
@@ -9575,6 +9586,16 @@ snapshots:
     dependencies:
       pino: 10.3.1
       pino-pretty: 13.2.0
+
+  '@ovr/metrics@file:packages/metrics':
+    dependencies:
+      '@opentelemetry/api': 1.9.1
+      '@opentelemetry/exporter-prometheus': 0.223.0(@opentelemetry/api@1.9.1)
+      '@opentelemetry/resources': 2.12.0(@opentelemetry/api@1.9.1)
+      '@opentelemetry/sdk-metrics': 2.12.0(@opentelemetry/api@1.9.1)
+      '@opentelemetry/semantic-conventions': 1.43.0
+      '@ovr/logger': file:packages/logger
+      zod: 4.6.7
 
   '@ovr/mocks@file:packages/mocks(@opentelemetry/api@1.9.1)(@types/pg@8.20.3)(kysely@0.29.4)':
     dependencies:
