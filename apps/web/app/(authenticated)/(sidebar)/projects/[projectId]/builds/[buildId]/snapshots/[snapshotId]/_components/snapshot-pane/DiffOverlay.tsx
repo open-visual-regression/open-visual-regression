@@ -10,13 +10,7 @@ export type DiffOverlayProps = {
   visible: boolean;
 };
 
-/**
- * A diff overlay, laid over its snapshot inside the snapshot's own box. An
- * overlay is always the same size as its snapshot, so it fills the box's width
- * and keeps its own aspect ratio, and lines up with the snapshot whatever size
- * the box is drawn at. It shows nothing if it fails to load, leaving the
- * snapshot as it is.
- */
+/** A diff overlay filling its snapshot's box, which it matches in size. Hidden if it fails to load. */
 export const DiffOverlay = ({ imagePath, alt, visible }: DiffOverlayProps) => {
   const [failed, setFailed] = useState(false);
 

@@ -44,12 +44,7 @@ export const useCanvasSize = (imagePaths: (string | null)[]) =>
     },
   });
 
-/**
- * Records an image's size as read from the element showing it. The sizes above
- * come from loading each image a second time, off screen, and are cached for the
- * session, so a wrong reading would otherwise stick until a reload. The image
- * on screen is what everything is laid out around, so its size wins.
- */
+/** Caches an image's size as read from the element showing it, replacing the off-screen measurement. */
 export const useRecordImageSize = () => {
   const queryClient = useQueryClient();
 

@@ -18,10 +18,7 @@ export type SnapshotFrameImageProps = {
   className?: string;
 };
 
-/**
- * A snapshot on the canvas, with its diff overlay in the same box so the two
- * always line up. The box takes the snapshot's share of the canvas width.
- */
+/** A snapshot and its diff overlay, sized to the snapshot's share of the canvas width. */
 export const SnapshotFrameImage = ({
   imagePath,
   alt,
