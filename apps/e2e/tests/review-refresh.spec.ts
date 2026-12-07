@@ -27,6 +27,33 @@ test.describe("Review refresh", () => {
     await expect(buildPage.snapshotCard(reviewable, "approved")).toBeVisible();
   });
 
+  test("should let you change your vote after approving, moving on, and going back", async ({
+    page,
+    seedClient,
+    smallStorybookDir,
+    snapshotReviewPage,
+  }) => {
+    const reviewable = await seedReviewableSnapshot(seedClient, smallStorybookDir);
+
+    await snapshotReviewPage.goto(reviewable.projectId, reviewable.buildId, reviewable.snapshotId);
+    // Holding the vote back lets the move to the next snapshot finish first, which hides
+    // this page while the vote is still in flight.
+    await page.route("**/*", async (route) => {
+      if (route.request().headers()["next-action"]) {
+        await new Promise((resolve) => setTimeout(resolve, 2_000));
+      }
+      await route.continue();
+    });
+    await snapshotReviewPage.approveButton().click();
+    await page.waitForURL((url) => !url.pathname.endsWith(reviewable.snapshotId));
+
+    await snapshotReviewPage.prevButton().click();
+    await page.waitForURL(`**/snapshots/${reviewable.snapshotId}`);
+
+    await expect(snapshotReviewPage.approvedButton()).toBeVisible();
+    await expect(snapshotReviewPage.rejectButton()).toBeEnabled();
+  });
+
   test("should update the badge and the cards when rejecting all on a settled build", async ({
     buildPage,
     seedClient,

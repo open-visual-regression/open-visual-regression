@@ -26,6 +26,10 @@ export class SnapshotReviewPage {
     return this.page.getByRole("button", { name: "approved", exact: true });
   }
 
+  prevButton(): Locator {
+    return this.page.getByRole("link", { name: "prev", exact: true });
+  }
+
   rejectButton(): Locator {
     return this.page.getByRole("button", { name: "reject", exact: true });
   }
