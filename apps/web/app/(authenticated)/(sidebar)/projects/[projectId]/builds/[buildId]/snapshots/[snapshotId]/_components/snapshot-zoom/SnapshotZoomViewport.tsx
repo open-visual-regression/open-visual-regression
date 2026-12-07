@@ -5,7 +5,6 @@ import { TransformComponent, useControls } from "react-zoom-pan-pinch";
 
 import { cn } from "@ovr/ui/lib/utils";
 
-import { DiffOverlay } from "../snapshot-pane/DiffOverlay";
 import { SnapshotFrameImage } from "../snapshot-pane/SnapshotFrameImage";
 import type {
   BaselineSnapshotPaneData,
@@ -57,6 +56,11 @@ export const SnapshotZoomViewport = ({
             imagePath={baseline.imagePath}
             alt={baseline.alt}
             canvasSize={canvasSize}
+            overlay={
+              diffImages.baseline
+                ? { imagePath: diffImages.baseline, visible: view === "baseline" && showDiff }
+                : null
+            }
             className={cn(view !== "baseline" && "invisible")}
           />
         ) : null}
@@ -64,24 +68,13 @@ export const SnapshotZoomViewport = ({
           imagePath={newSnapshot.imagePath}
           alt={newSnapshot.alt}
           canvasSize={canvasSize}
+          overlay={
+            diffImages.newSnapshot
+              ? { imagePath: diffImages.newSnapshot, visible: view === "new" && showDiff }
+              : null
+          }
           className={cn(view !== "new" && "invisible")}
         />
-        {baseline && diffImages.baseline ? (
-          <DiffOverlay
-            imagePath={diffImages.baseline}
-            alt={`diff overlay of ${baseline.alt}`}
-            canvasSize={canvasSize}
-            visible={view === "baseline" && showDiff}
-          />
-        ) : null}
-        {diffImages.newSnapshot ? (
-          <DiffOverlay
-            imagePath={diffImages.newSnapshot}
-            alt={`diff overlay of ${newSnapshot.alt}`}
-            canvasSize={canvasSize}
-            visible={view === "new" && showDiff}
-          />
-        ) : null}
       </div>
     </TransformComponent>
   );

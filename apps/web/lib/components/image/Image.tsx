@@ -7,9 +7,21 @@ import { cn } from "@ovr/ui/lib/utils";
 
 export type ImageProps = React.ComponentProps<"img"> & {
   errorFallback: React.ReactNode;
+  /**
+   * Called with the element once its image has loaded, including an image that
+   * finished loading before React attached `onLoad`, which never fires for it.
+   */
+  onLoaded?: (image: HTMLImageElement) => void;
 };
 
-export const Image = ({ errorFallback, className, onLoad, onError, ...props }: ImageProps) => {
+export const Image = ({
+  errorFallback,
+  className,
+  onLoad,
+  onLoaded,
+  onError,
+  ...props
+}: ImageProps) => {
   const [status, setStatus] = useState<"loading" | "loaded" | "error">("loading");
 
   if (status === "error") {
@@ -23,12 +35,16 @@ export const Image = ({ errorFallback, className, onLoad, onError, ...props }: I
         ref={(img) => {
           if (img?.complete) {
             setStatus(img.naturalWidth > 0 ? "loaded" : "error");
+            if (img.naturalWidth > 0) {
+              onLoaded?.(img);
+            }
           }
         }}
         className={cn(className, status === "loading" && "invisible")}
         onLoad={(event) => {
           setStatus("loaded");
           onLoad?.(event);
+          onLoaded?.(event.currentTarget);
         }}
         onError={(event) => {
           setStatus("error");

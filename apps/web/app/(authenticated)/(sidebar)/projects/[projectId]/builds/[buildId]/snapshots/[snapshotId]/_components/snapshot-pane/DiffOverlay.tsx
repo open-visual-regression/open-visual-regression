@@ -4,23 +4,20 @@ import { useState } from "react";
 
 import { cn } from "@ovr/ui/lib/utils";
 
-import type { SnapshotSize } from "./types";
-import { useCanvasSize } from "./useCanvasSize";
-
 export type DiffOverlayProps = {
   imagePath: string;
   alt: string;
-  canvasSize: SnapshotSize | null;
   visible: boolean;
 };
 
 /**
- * A diff overlay over its snapshot, sized to match it on the canvas. It stays
- * hidden until both sizes are known, so it never shows at the wrong size, and
- * shows nothing if it fails to load, leaving the snapshot as it is.
+ * A diff overlay, laid over its snapshot inside the snapshot's own box. An
+ * overlay is always the same size as its snapshot, so it fills the box's width
+ * and keeps its own aspect ratio, and lines up with the snapshot whatever size
+ * the box is drawn at. It shows nothing if it fails to load, leaving the
+ * snapshot as it is.
  */
-export const DiffOverlay = ({ imagePath, alt, canvasSize, visible }: DiffOverlayProps) => {
-  const overlaySize = useCanvasSize([imagePath]);
+export const DiffOverlay = ({ imagePath, alt, visible }: DiffOverlayProps) => {
   const [failed, setFailed] = useState(false);
 
   if (failed) {
@@ -34,14 +31,9 @@ export const DiffOverlay = ({ imagePath, alt, canvasSize, visible }: DiffOverlay
       draggable={false}
       onError={() => setFailed(true)}
       className={cn(
-        "pointer-events-none absolute top-0 left-0 block h-auto select-none",
-        (!visible || !overlaySize || !canvasSize) && "invisible",
+        "pointer-events-none absolute top-0 left-0 block h-auto w-full max-w-none select-none",
+        !visible && "invisible",
       )}
-      style={
-        overlaySize && canvasSize
-          ? { width: `${(overlaySize.width / canvasSize.width) * 100}%` }
-          : undefined
-      }
     />
   );
 };
