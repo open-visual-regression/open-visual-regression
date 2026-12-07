@@ -161,7 +161,6 @@ export const reviewerMiddleware = os
     return next();
   });
 
-// What an API key can upload to: its own project, or any project in its organization.
 export type ApiKeyScope =
   | { kind: "project"; projectId: string }
   | { kind: "organization"; organizationId: string };

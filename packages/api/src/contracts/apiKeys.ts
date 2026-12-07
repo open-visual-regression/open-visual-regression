@@ -49,7 +49,6 @@ export const revokeApiKeyInputSchema = z.object({
 export const contract = {
   create: oc.input(createApiKeyInputSchema).output(createApiKeyOutputSchema),
   list: oc.input(listApiKeysInputSchema).output(listApiKeysOutputSchema),
-  // Organization keys can upload to any project in the organization.
   createOrganizationKey: oc
     .input(createOrganizationApiKeyInputSchema)
     .output(createApiKeyOutputSchema),
