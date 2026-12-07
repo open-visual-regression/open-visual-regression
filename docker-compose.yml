@@ -116,6 +116,7 @@ services:
         condition: service_completed_successfully
     environment:
       <<: *app-env
+      OVR_READINESS_REQUIRE_DEPENDENCIES: ${OVR_READINESS_REQUIRE_DEPENDENCIES:-}
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET in your .env}
       BASE_URL: ${BASE_URL:-http://localhost:3000}
       PORT: ${WEB_PORT:-3000}

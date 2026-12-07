@@ -155,6 +155,12 @@ web:
     targetMemoryUtilizationPercentage: ""
     metrics: []
     behavior: {}
+  readiness:
+    # The readiness probe fails until the database and Redis have both
+    # answered once, then reports outages without failing, so a shared outage
+    # doesn't take every pod out of the Service. Set true to fail it whenever
+    # either is down, for example to fail over to another cluster.
+    requireDependencies: false
 
 worker:
   enabled: true

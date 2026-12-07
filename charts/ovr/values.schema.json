@@ -215,6 +215,16 @@
         "enabled": { "type": "boolean" },
         "replicas": { "type": "integer", "minimum": 0 },
         "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
+        "readiness": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "requireDependencies": {
+              "type": "boolean",
+              "description": "Fail the readiness probe whenever the database or Redis is down, not only until they first answer."
+            }
+          }
+        },
         "resources": { "$ref": "#/definitions/resources" },
         "updateStrategy": { "$ref": "#/definitions/updateStrategy" },
         "nodeSelector": { "$ref": "#/definitions/stringMap" },

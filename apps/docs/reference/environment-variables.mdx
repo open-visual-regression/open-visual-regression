@@ -88,6 +88,14 @@ Every night, OVR deletes builds older than each project's retention period. Thes
 | `OVR_PURGE_BATCH_PAUSE_MS` | `worker.purge.batchPauseMs` | `500` | Pause between batches, so other queries can run |
 | `OVR_PURGE_TIME_BUDGET_MS` | `worker.purge.timeBudgetMs` | `600000` (10 minutes) | How long one project's purge runs before leaving the rest for the next night |
 
+## Health checks
+
+The web app's readiness endpoint, `/api/rpc/health/ready`, fails until the database and Redis have both answered once. After that it stays ready during an outage and reports which one is down. Its liveness endpoint, `/api/rpc/health/live`, never checks either.
+
+| Variable | Helm value | Default | Description |
+| --- | --- | --- | --- |
+| `OVR_READINESS_REQUIRE_DEPENDENCIES` | `web.readiness.requireDependencies` | `false` | `true` fails the readiness endpoint whenever the database or Redis is down. Every replica then leaves the load balancer at once during an outage. Web app only |
+
 ## Logging
 
 | Variable | Helm value | Default | Description |

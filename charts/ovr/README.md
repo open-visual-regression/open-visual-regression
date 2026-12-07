@@ -155,6 +155,13 @@ means uninstalling and reinstalling.
 The queue requires `maxmemory-policy noeviction`. Managed Redis services often
 default to an eviction policy, which can silently drop queued jobs.
 
+## Readiness
+
+The web readiness probe fails only until the database and Redis have both
+answered once. After that it stays ready during an outage, so a shared outage
+doesn't take every pod out of the Service. Set
+`web.readiness.requireDependencies: true` to make it fail on any outage.
+
 ## Scaling
 
 Everything here is off by default and changes nothing until you enable it.

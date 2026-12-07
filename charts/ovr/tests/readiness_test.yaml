@@ -1,0 +1,22 @@
+suite: web readiness
+templates:
+  - templates/deployment-web.yaml
+release:
+  name: ovr-app
+set:
+  existingSecret: ovr-secrets
+tests:
+  - it: leaves readiness on first contact by default
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content: { name: OVR_READINESS_REQUIRE_DEPENDENCIES }
+          any: true
+
+  - it: makes readiness fail on any outage when web.readiness.requireDependencies is set
+    set:
+      web.readiness.requireDependencies: true
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: OVR_READINESS_REQUIRE_DEPENDENCIES, value: "true" }
