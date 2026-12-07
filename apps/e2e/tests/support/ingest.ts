@@ -16,7 +16,6 @@ export const STORYBOOK_DIR =
 
 export type IngestOptions = {
   apiKey: string;
-  // The project to upload to, which an organization API key needs.
   project?: string;
   branch?: string;
   commitSha?: string;

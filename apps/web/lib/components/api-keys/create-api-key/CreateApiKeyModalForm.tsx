@@ -52,7 +52,6 @@ const DESCRIPTIONS = {
 
 export const CreateApiKeyModalForm = ({ scope }: CreateApiKeyModalFormProps) => {
   const [apiKey, setApiKey] = useState<string | null>(null);
-  // Unique, because the page behind the dialog can have its own "name" field.
   const nameId = useId();
   const {
     register,
