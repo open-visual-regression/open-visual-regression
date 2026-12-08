@@ -39,7 +39,7 @@ A combined status check reports the builds of several projects for a commit as o
   </Step>
 </Steps>
 
-The combined status shows the worst result among the commit's builds from those projects. It fails as soon as one build fails or is rejected, and it's pending while any build needs review. Until CI finalizes the commit, it stays pending as `waiting for every build to upload`, so it can't pass while a project's build is still on its way. Finalize every commit you want checked, or its status stays pending.
+The combined status stays pending as `analyzing visual changes` until every one of the commit's builds from those projects has finished processing, so you see the whole result at once. Then it shows the worst one: it fails if a build failed or was rejected, and it's pending while any build needs review. Until CI finalizes the commit, it stays pending as `waiting for every build to upload`, so it can't pass while a project's build is still on its way. Finalize every commit you want checked, or its status stays pending.
 
 A project's build counts once the project reports to the combined status check, even if the project has no git integration or its status checks are disabled. The status is posted to the repository of each of those projects whose status checks are enabled.
 
