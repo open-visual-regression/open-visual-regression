@@ -68,6 +68,7 @@
               "cli/upload-storybook",
               "cli/capture-storybook",
               "cli/builds",
+              "cli/commits",
               "cli/snapshots",
               "cli/diffs"
             ]
