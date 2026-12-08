@@ -373,7 +373,7 @@ const captureSnapshotOnPage = async (
   };
 
   const capture = async (): Promise<CapturedSnapshot> => {
-    // Reload so no story sees state an earlier one left behind, unless the project turned it off.
+    // Reload so no target sees state an earlier one left behind, unless the project turned it off.
     await page.setViewportSize({ width, height });
     const fresh = capturePage.freshViewport;
     const bootedAtViewport = fresh?.width === width && fresh.height === height;
