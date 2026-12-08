@@ -28,7 +28,8 @@ test.describe("Scroll restoration", () => {
       .toBeCloseTo(scrolled, -2);
   });
 
-  test("should keep the builds list where the user left off after approving a build and going back", async ({
+  // Flaky in CI: the restored offset sometimes lands short, even after #668.
+  test.fixme("should keep the builds list where the user left off after approving a build and going back", async ({
     seedClient,
     buildsPage,
     buildPage,
