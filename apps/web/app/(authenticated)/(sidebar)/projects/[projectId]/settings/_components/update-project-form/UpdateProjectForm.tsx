@@ -185,12 +185,18 @@ export const UpdateProjectForm = ({ project }: UpdateProjectFormProps) => {
                     id="reloadBetweenSnapshots"
                     checked={field.value}
                     onCheckedChange={field.onChange}
+                    aria-describedby="reloadBetweenSnapshots-description"
                   />
                 )}
               />
-              <FieldLabel htmlFor="reloadBetweenSnapshots">
-                reload page between screenshots
-              </FieldLabel>
+              <FieldContent>
+                <FieldLabel htmlFor="reloadBetweenSnapshots">
+                  reload page between screenshots
+                </FieldLabel>
+                <FieldDescription id="reloadBetweenSnapshots-description">
+                  keeps one story&apos;s state from changing the next snapshot
+                </FieldDescription>
+              </FieldContent>
             </Field>
             <Field orientation="horizontal">
               <Controller
@@ -249,7 +255,13 @@ export const UpdateProjectFormSkeleton = () => (
             <FieldSkeleton />
           </FieldGroup>
         </div>
-        <Skeleton className="h-4 w-64" />
+        <Field orientation="horizontal">
+          <Skeleton className="h-4 w-7 rounded-lg" />
+          <FieldContent>
+            <Skeleton className="h-3 w-52" />
+            <Skeleton className="h-4 w-2/3" />
+          </FieldContent>
+        </Field>
         <Field orientation="horizontal">
           <Skeleton className="h-4 w-7 rounded-lg" />
           <FieldContent>
