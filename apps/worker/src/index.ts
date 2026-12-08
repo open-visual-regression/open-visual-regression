@@ -25,6 +25,7 @@ import * as finalize from "./handlers/finalize";
 import * as flakySnapshotDispatch from "./handlers/flakySnapshotDispatch";
 import * as flakySnapshotScan from "./handlers/flakySnapshotScan";
 import * as projectPurge from "./handlers/projectPurge";
+import * as publishCommitStatus from "./handlers/publishCommitStatus";
 import * as publishStatus from "./handlers/publishStatus";
 import * as purge from "./handlers/purge";
 import * as purgeDispatch from "./handlers/purgeDispatch";
@@ -112,6 +113,11 @@ const purgeWorker = new Worker(QueueName.BUILD_PURGE, purge.run, options);
 const projectPurgeWorker = new Worker(QueueName.PROJECT_PURGE, projectPurge.run, options);
 const reaperWorker = new Worker(QueueName.BUILD_REAPER, reaper.run, options);
 const publishStatusWorker = new Worker(QueueName.GIT_STATUS_PUBLISH, publishStatus.run, options);
+const publishCommitStatusWorker = new Worker(
+  QueueName.GIT_COMMIT_STATUS_PUBLISH,
+  publishCommitStatus.run,
+  options,
+);
 const flakySnapshotDispatchWorker = new Worker(
   QueueName.FLAKY_SNAPSHOT_DISPATCH,
   flakySnapshotDispatch.run,
@@ -161,6 +167,7 @@ purgeWorker.on("failed", guard(purge.failed));
 projectPurgeWorker.on("failed", guard(projectPurge.failed));
 reaperWorker.on("failed", guard(reaper.failed));
 publishStatusWorker.on("failed", guard(publishStatus.failed));
+publishCommitStatusWorker.on("failed", guard(publishCommitStatus.failed));
 flakySnapshotDispatchWorker.on("failed", guard(flakySnapshotDispatch.failed));
 flakySnapshotScanWorker.on("failed", guard(flakySnapshotScan.failed));
 
@@ -174,6 +181,7 @@ const workers = [
   projectPurgeWorker,
   reaperWorker,
   publishStatusWorker,
+  publishCommitStatusWorker,
   flakySnapshotDispatchWorker,
   flakySnapshotScanWorker,
 ];
