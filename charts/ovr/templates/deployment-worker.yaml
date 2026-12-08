@@ -69,6 +69,9 @@ spec:
             {{- include "ovr.appSecretEnv" . | nindent 12 }}
             - name: OVR_CAPTURE_GROUP_CONCURRENCY
               value: {{ .Values.worker.concurrency | quote }}
+            {{- with (include "ovr.databaseEnv" (dict "root" . "component" "worker") | trim) }}
+            {{- . | nindent 12 }}
+            {{- end }}
             {{- with .Values.worker.groupSize }}
             - name: OVR_CAPTURE_GROUP_SIZE
               value: {{ . | quote }}

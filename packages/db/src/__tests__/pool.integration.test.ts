@@ -1,6 +1,7 @@
 import { drizzle } from "drizzle-orm/node-postgres";
 
 import { db, sql } from "../db";
+import { buildPoolConfig } from "../pool";
 import { describe, expect, test } from "./fixtures";
 
 describe("createPool", () => {
@@ -17,5 +18,49 @@ describe("createPool", () => {
 
     await expect(transaction).rejects.toThrow();
     await expect(pool.query("SELECT 1 AS one")).resolves.toMatchObject({ rows: [{ one: 1 }] });
+  });
+});
+
+describe("buildPoolConfig", () => {
+  test("should not open more connections than DATABASE_POOL_MAX", async ({ openPool }) => {
+    const pool = openPool(
+      buildPoolConfig({
+        DATABASE_URL: process.env.DATABASE_URL,
+        DATABASE_POOL_MAX: "2",
+        DATABASE_POOL_CONNECTION_TIMEOUT_MS: "500",
+      }).config,
+    );
+
+    const clients = await Promise.all([pool.connect(), pool.connect()]);
+
+    await expect(pool.connect()).rejects.toThrow(/timeout/);
+    clients.forEach((client) => client.release());
+  });
+
+  test("should have Postgres cancel a statement that runs past DATABASE_STATEMENT_TIMEOUT_MS", async ({
+    openPool,
+  }) => {
+    const pool = openPool(
+      buildPoolConfig({
+        DATABASE_URL: process.env.DATABASE_URL,
+        DATABASE_STATEMENT_TIMEOUT_MS: "300",
+      }).config,
+    );
+
+    await expect(pool.query("SELECT pg_sleep(5)")).rejects.toThrow(/statement timeout/);
+  });
+
+  test("should fail a query the database doesn't answer within DATABASE_QUERY_TIMEOUT_MS", async ({
+    openPool,
+  }) => {
+    const pool = openPool(
+      buildPoolConfig({
+        DATABASE_URL: process.env.DATABASE_URL,
+        DATABASE_STATEMENT_TIMEOUT_MS: "0",
+        DATABASE_QUERY_TIMEOUT_MS: "300",
+      }).config,
+    );
+
+    await expect(pool.query("SELECT pg_sleep(5)")).rejects.toThrow(/timeout/);
   });
 });

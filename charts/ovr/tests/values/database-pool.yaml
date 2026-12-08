@@ -1,0 +1,6 @@
+database:
+  queryTimeoutMs: 1000000
+worker:
+  database:
+    pool:
+      max: 25

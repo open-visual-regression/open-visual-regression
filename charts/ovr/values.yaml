@@ -97,6 +97,19 @@ githubApp:
 
 database:
   url: ""  # postgresql://user:pass@host:5432/open_visual_regression
+  # Timeouts and keepalive for web and worker connections. The migrate job
+  # ignores them. Empty values use the app defaults. Size the pools with
+  # web.database.pool and worker.database.pool: see the chart README.
+  # Postgres cancels a statement that runs longer than this (60000). 0 turns it off.
+  statementTimeoutMs: ""
+  # A query fails if the database doesn't answer within this long (65000), so
+  # a connection to a database that went away mid-query is freed. Keep it
+  # longer than statementTimeoutMs. 0 turns it off.
+  queryTimeoutMs: ""
+  # TCP keepalive on database connections (true).
+  keepAlive: ""
+  # Milliseconds of idle time before the first keepalive probe (10000).
+  keepAliveInitialDelayMs: ""
 
 redis:
   url: ""  # redis://host:6379
@@ -155,6 +168,15 @@ web:
     targetMemoryUtilizationPercentage: ""
     metrics: []
     behavior: {}
+  database:
+    pool:
+      # Most database connections each web pod opens (10).
+      max: ""
+      # Milliseconds to wait for a free connection, or for a new one to
+      # connect, before the request fails (30000). 0 waits forever.
+      connectionTimeoutMs: ""
+      # Milliseconds an unused connection stays open (10000). 0 keeps it open.
+      idleTimeoutMs: ""
 
 worker:
   enabled: true
@@ -189,6 +211,15 @@ worker:
   # Minutes without snapshot or diff updates, and with no jobs left to run,
   # before an unfinished build is errored. Empty uses the app default (30).
   reaperStaleMinutes: ""
+  database:
+    pool:
+      # Most database connections each worker pod opens (10).
+      max: ""
+      # Milliseconds to wait for a free connection, or for a new one to
+      # connect, before the job attempt fails (30000). 0 waits forever.
+      connectionTimeoutMs: ""
+      # Milliseconds an unused connection stays open (10000). 0 keeps it open.
+      idleTimeoutMs: ""
   # Daily retention purge. Empty values use the app defaults.
   purge:
     # Jobs at once across all workers (1).

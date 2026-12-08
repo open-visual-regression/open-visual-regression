@@ -17,6 +17,22 @@ Unless a row says otherwise, set a variable on both the web app and the worker.
 | `DATABASE_URL` | `database.url` | Postgres connection string, `postgresql://…` |
 | `REDIS_URL` | `redis.url` | Redis connection string, `redis://…` or `rediss://…` for TLS. Any Redis-compatible server works, such as Valkey |
 
+## Database
+
+Each web app and worker process keeps its own pool of database connections. See [Database connections](/self-hosting/helm#database-connections) for how to size them.
+
+| Variable | Helm value | Default | Description |
+| --- | --- | --- | --- |
+| `DATABASE_POOL_MAX` | `web.database.pool.max`, `worker.database.pool.max` | `10` | Most connections each process opens |
+| `DATABASE_POOL_CONNECTION_TIMEOUT_MS` | `web.database.pool.connectionTimeoutMs`, `worker.database.pool.connectionTimeoutMs` | `30000` | How long a request or job waits for a free connection, or for a new one to connect, before it fails. `0` waits forever |
+| `DATABASE_POOL_IDLE_TIMEOUT_MS` | `web.database.pool.idleTimeoutMs`, `worker.database.pool.idleTimeoutMs` | `10000` | How long an unused connection stays open. `0` keeps it open |
+| `DATABASE_STATEMENT_TIMEOUT_MS` | `database.statementTimeoutMs` | `60000` | Postgres cancels a statement that runs longer than this. `0` turns it off |
+| `DATABASE_QUERY_TIMEOUT_MS` | `database.queryTimeoutMs` | `65000` | A query fails if the database hasn't answered within this long, so a process recovers from a database outage without a restart. Keep it longer than `DATABASE_STATEMENT_TIMEOUT_MS`. `0` turns it off |
+| `DATABASE_POOL_KEEPALIVE` | `database.keepAlive` | `true` | TCP keepalive on database connections |
+| `DATABASE_POOL_KEEPALIVE_INITIAL_DELAY_MS` | `database.keepAliveInitialDelayMs` | `10000` | Idle time before the first keepalive probe |
+
+`statement_timeout` and `query_timeout` in `DATABASE_URL` take precedence over these settings. Migrations ignore all of them, since a migration can run for minutes.
+
 ## Redis
 
 | Variable | Helm value | Default | Description |

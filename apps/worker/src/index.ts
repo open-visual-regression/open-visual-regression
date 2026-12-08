@@ -3,6 +3,7 @@ import { Worker, type Job } from "bullmq";
 import { z } from "zod";
 
 import { scheduleFlakyDetection } from "@ovr/builds/flakiness";
+import { observeDatabasePool } from "@ovr/db/metrics";
 import { assertEncryptionKey } from "@ovr/git-status/crypto";
 import { assertGitHubAppConfig } from "@ovr/git-status/githubApp/config";
 import { createLogger } from "@ovr/logger";
@@ -204,6 +205,7 @@ for (const worker of workers) {
 if (metrics) {
   observeBrowserProcesses();
   captureSlots.observe();
+  observeDatabasePool("worker");
 }
 
 if (MEMORY_LOG_INTERVAL_MS > 0) {

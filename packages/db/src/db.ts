@@ -1,13 +1,23 @@
 import { drizzle } from "drizzle-orm/node-postgres";
 export { sql } from "drizzle-orm";
 
-import { createPool } from "./pool";
+import { createLogger } from "@ovr/logger";
+
+import { buildPoolConfig, createPool } from "./pool";
 import * as schema from "./schema";
-import { buildDatabaseUrl } from "./url";
 
-const client = createPool({ connectionString: buildDatabaseUrl() });
+const logger = createLogger("db");
 
-export const db = drizzle({ schema, client, casing: "snake_case" });
+const { config, settings, warnings } = buildPoolConfig();
+
+for (const warning of warnings) {
+  logger.warn(warning);
+}
+logger.info(settings, "database pool settings");
+
+export const pool = createPool(config);
+
+export const db = drizzle({ schema, client: pool, casing: "snake_case" });
 
 export type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
