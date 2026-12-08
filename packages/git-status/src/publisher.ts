@@ -43,11 +43,61 @@ export const mapBuildStatus = ({
     case "approved":
       return { state: "success", description: "visual changes approved" };
     case "auto_approved":
-      return { state: "success", description: "changes within threshold" };
     case "unchanged":
     case "not_required":
-      return { state: "success", description: "no visual changes" };
+      return { state: "success", description: "no visible changes" };
   }
+};
+
+const STATE_SEVERITY: GitStatusState[] = ["error", "failure", "pending", "success"];
+
+// Breaks ties within a state, most severe first. A description missing here sorts last in its state.
+const DESCRIPTION_SEVERITY = [
+  "visual changes rejected",
+  "build canceled",
+  "visual changes need review",
+  "analyzing visual changes",
+  "visual changes approved",
+  "no visible changes",
+];
+
+const descriptionSeverity = (description: string): number => {
+  const index = DESCRIPTION_SEVERITY.indexOf(description);
+  return index === -1 ? DESCRIPTION_SEVERITY.length : index;
+};
+
+const isMoreSevere = (status: MappedStatus, than: MappedStatus): boolean => {
+  const byState = STATE_SEVERITY.indexOf(status.state) - STATE_SEVERITY.indexOf(than.state);
+  return byState === 0
+    ? descriptionSeverity(status.description) < descriptionSeverity(than.description)
+    : byState < 0;
+};
+
+export const worstStatus = (statuses: MappedStatus[]): MappedStatus | undefined =>
+  statuses.reduce<MappedStatus | undefined>(
+    (worst, status) => (worst === undefined || isMoreSevere(status, worst) ? status : worst),
+    undefined,
+  );
+
+export type CommitStatusInput = {
+  finalized: boolean;
+  builds: BuildStatusInput[];
+};
+
+export const WAITING_FOR_BUILDS: MappedStatus = {
+  state: "pending",
+  description: "waiting for every build to upload",
+};
+
+// Can't pass until the commit is finalized, but can fail before then.
+export const mapCommitStatus = ({ finalized, builds }: CommitStatusInput): MappedStatus => {
+  const worst = worstStatus(builds.map(mapBuildStatus));
+
+  if (!worst || (!finalized && worst.state === "success")) {
+    return WAITING_FOR_BUILDS;
+  }
+
+  return worst;
 };
 
 export type AdapterConfig = {
