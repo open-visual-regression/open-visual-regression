@@ -184,7 +184,7 @@ const RETRY_WINDOW_MS = 60 * 60 * 1000;
 const isRetryOfPendingUpload = async (
   buildId: string,
   projectId: string,
-  callerId: string,
+  callerId: string | null,
 ): Promise<boolean> => {
   const existing = await dbClient.builds.findById(buildId);
 
@@ -229,9 +229,11 @@ const resolveBaseBuildId = async (
   return null;
 };
 
+// `callerId` is the user behind the upload, or null when there isn't one, such as an API key
+// whose creator has been deleted.
 export const createBuild = async (
   input: CreateBuildInput,
-  callerId: string,
+  callerId: string | null,
 ): Promise<Result<string, "PROJECT_NOT_FOUND" | "BUILD_ID_CONFLICT">> => {
   const project = await dbClient.projects.findById(input.projectId);
 

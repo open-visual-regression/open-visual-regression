@@ -19,6 +19,7 @@ export {
   GitCommitHorizontalIcon,
   ExternalLinkIcon,
   GlobeIcon,
+  InfoIcon,
   KeyRoundIcon,
   ListFilterIcon,
   LogOutIcon,

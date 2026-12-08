@@ -9,7 +9,7 @@ The examples below upload a [Storybook](/storybook/overview) build.
 
 ## GitHub Actions
 
-Add the project's [API key](/manage/api-keys-and-tokens#api-keys) to your repository's secrets as `OVR_API_KEY`, then add a workflow:
+Add an [API key](/manage/api-keys-and-tokens#api-keys) to your repository's secrets as `OVR_API_KEY`, then add a workflow. With an organization key, also set `project` in [`ovr.config`](/reference/ovr-config) to the project's ID, from its URL in OVR.
 
 ```yaml .github/workflows/ovr.yml
 name: Visual regression
@@ -74,7 +74,7 @@ Check out the full git history, as with `fetch-depth: 0` above.
 
 There are two ways to stop a pull request from merging with unreviewed changes:
 
-- **Commit status.** With a [git integration](/manage/git-status-checks), OVR posts a status on each commit that fails until changes are approved. Make it required in your branch protection rules. Your CI job finishes as soon as the upload is done, and the status updates when someone reviews the build.
+- **Commit status.** With a [git integration](/manage/git-status-checks), OVR posts a status on each commit that stays pending until changes are approved. Make it required in your branch protection rules. Your CI job finishes as soon as the upload is done, and the status updates when someone reviews the build.
 - **`--wait`.** The upload waits for OVR's result and fails the CI job if anything needs review. A reviewer has to approve the changes and then re-run the job. Use it when a git integration isn't an option.
 
 ## Faster pull request builds

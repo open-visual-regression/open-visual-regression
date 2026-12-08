@@ -6,7 +6,7 @@ import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { Client, Pool, type QueryResultRow } from "pg";
 import { vi } from "vitest";
 
-import { runMigrations } from "../migrate";
+import { runMigrations, withoutQueryTimeout } from "../migrate";
 import { describe, expect, test } from "./fixtures";
 
 const migrationsFolder = resolve(import.meta.dirname, "../migrations");
@@ -307,5 +307,47 @@ CREATE TABLE "broken" ("id" not_a_type);`,
     );
 
     expect(await findAppliedMigrations(databaseUrl)).toHaveLength(2);
+  });
+
+  test.for([
+    ["statement_timeout", "statement_timeout=200"],
+    ["query_timeout", "query_timeout=200"],
+    ["options=-c statement_timeout", "options=-c%20statement_timeout%3D200"],
+  ])(
+    "should run a migration that takes longer than a %s in the database URL",
+    async ([, param], { databaseUrl, createMigrationsFolder }) => {
+      const url = `${databaseUrl}${databaseUrl.includes("?") ? "&" : "?"}${param}`;
+      const slow = `CREATE TABLE "slow" ("id" integer);--> statement-breakpoint
+SELECT pg_sleep(0.5);`;
+      const slowConcurrently = `-- ovr:no-transaction
+SELECT pg_sleep(0.5);--> statement-breakpoint
+CREATE INDEX CONCURRENTLY IF NOT EXISTS "slow_id_idx" ON "slow" USING btree ("id");`;
+
+      await runMigrations(
+        url,
+        createMigrationsFolder([
+          { tag: "0000_slow", when: 1000, sql: slow },
+          { tag: "0001_slow_concurrently", when: 2000, sql: slowConcurrently },
+        ]),
+      );
+
+      expect(await findAppliedMigrations(databaseUrl)).toHaveLength(2);
+    },
+  );
+});
+
+describe("withoutQueryTimeout", () => {
+  test("should drop only query_timeout and keep every other parameter", () => {
+    const url = withoutQueryTimeout(
+      "postgresql://user:p%40ss@db:5432/ovr?sslmode=require&query_timeout=5000&uselibpqcompat=true",
+    );
+
+    expect(url).toBe("postgresql://user:p%40ss@db:5432/ovr?sslmode=require&uselibpqcompat=true");
+  });
+
+  test("should leave a URL without query_timeout untouched", () => {
+    const url = "postgresql://user:pass@db:5432/ovr?options=-c%20search_path%3Dovr";
+
+    expect(withoutQueryTimeout(url)).toBe(url);
   });
 });

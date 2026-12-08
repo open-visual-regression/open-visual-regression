@@ -1,0 +1,1 @@
+ALTER TABLE "builds" ADD COLUMN "uploader_fingerprint" text;

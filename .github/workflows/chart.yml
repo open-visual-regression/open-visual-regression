@@ -66,6 +66,11 @@ jobs:
       - name: Lint
         run: ct lint --all
 
+      - name: Unit tests
+        run: |
+          helm plugin install https://github.com/helm-unittest/helm-unittest --version v0.7.2
+          helm unittest charts/ovr
+
       - name: Test alert rules
         run: |
           docker run --rm --entrypoint promtool -v "$PWD/charts/ovr/files:/rules" -w /rules \
@@ -112,6 +117,8 @@ jobs:
           fails --set auth.mode=sso
           fails --set githubApp.appID=1
           fails --set githubApp.privateKey=k
+          fails --set podLabels.cost-center=1234
+          fails --set commonLabels=team
           if ! helm template ovr-app charts/ovr --set existingSecret=s --set githubApp.appId=1 >/dev/null; then
             echo "::error::githubApp.appId with existingSecret was rejected"; exit 1
           fi

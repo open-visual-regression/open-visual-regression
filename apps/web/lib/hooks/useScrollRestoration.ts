@@ -95,6 +95,17 @@ export const useScrollRestoration = () => {
     document.addEventListener("pointerup", onPointerUp, options);
     document.addEventListener("keydown", onKeyDown, options);
 
+    // Only the user can have scrolled these before hydration.
+    const entryKey = getHistoryEntryKey();
+    if (entryKey) {
+      for (const container of document.querySelectorAll(CONTAINER_SELECTOR)) {
+        const id = container.getAttribute(SCROLL_ID_ATTRIBUTE);
+        if (id && container.scrollTop > 0) {
+          useScrollPositionStore.getState().save(entryKey, id, container.scrollTop);
+        }
+      }
+    }
+
     return () => {
       document.removeEventListener("scroll", onScroll, options);
       document.removeEventListener("wheel", onGesture, options);

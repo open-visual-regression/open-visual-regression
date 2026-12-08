@@ -1,8 +1,9 @@
+import { eq } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 
 import { dbClient } from "../client";
 import { db } from "../db";
-import { organization as organizationTable, projects } from "../schema";
+import { organization as organizationTable, projects, user as userTable } from "../schema";
 import { describe, expect, test } from "./fixtures";
 
 describe("projects", () => {
@@ -317,6 +318,32 @@ describe("projects", () => {
 
       expect(deleted).toBeUndefined();
       expect(await dbClient.projects.findById(project.id)).toMatchObject({ id: project.id });
+    });
+  });
+
+  describe("deleting the project's creator", () => {
+    test("should keep the project and clear its creator", async ({ organization }) => {
+      const [creator] = await db
+        .insert(userTable)
+        .values({ id: uuidv7(), name: "Departed Admin", email: `${uuidv7()}@example.com` })
+        .returning();
+      const [created] = await db
+        .insert(projects)
+        .values({
+          name: "Orphaned Project",
+          gitMainBranch: "main",
+          organizationId: organization.id,
+          creatorId: creator!.id,
+        })
+        .returning();
+
+      await db.delete(userTable).where(eq(userTable.id, creator!.id));
+
+      const project = await dbClient.projects.getProject({
+        projectId: created!.id,
+        organizationId: organization.id,
+      });
+      expect(project).toMatchObject({ id: created!.id, creator: null });
     });
   });
 

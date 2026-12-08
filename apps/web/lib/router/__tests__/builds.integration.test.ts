@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import { headers } from "next/headers";
 import { v7 as uuidv7 } from "uuid";
 import { vi } from "vitest";
@@ -5,11 +6,13 @@ import { vi } from "vitest";
 import type { AddProjectInputSchema } from "@ovr/api/contracts/projects";
 import { dbClient } from "@ovr/db/client";
 import { db } from "@ovr/db/db";
-import { organization, projects } from "@ovr/db/schema";
+import { organization, projects, user } from "@ovr/db/schema";
 import { QueueUnavailableError } from "@ovr/queue";
 import { enqueueExtract } from "@ovr/queue/producer";
 import { storage } from "@ovr/storage";
 
+import { auth } from "@/lib/auth/auth";
+import { API_KEY_PREFIX } from "@/lib/auth/tokens";
 import { serverClient } from "@/lib/router";
 import { test, describe, expect } from "@/lib/testing/fixtures";
 import { asBearer } from "@/lib/testing/headers";
@@ -144,6 +147,45 @@ describe("builds", () => {
       expect(await dbClient.builds.findById(result!.buildId)).toMatchObject({
         pullRequestNumber: 42,
       });
+    });
+  });
+
+  describe("createBuild with a key whose creator was deleted", () => {
+    const createOrphanedKey = async (projectId: string) => {
+      const [creator] = await db
+        .insert(user)
+        .values({ id: uuidv7(), name: "Departed Admin", email: `${uuidv7()}@example.com` })
+        .returning();
+      const { key } = await auth.api.createApiKey({
+        body: { name: "ci", prefix: API_KEY_PREFIX, userId: creator!.id, metadata: { projectId } },
+      });
+      await db.delete(user).where(eq(user.id, creator!.id));
+      return key;
+    };
+
+    test("still uploads, and the build has no creator", async ({ admin: _ }) => {
+      const [, added] = await serverClient.projects.add(TEST_PROJECT);
+      setApiKeyHeader(await createOrphanedKey(added!.projectId));
+
+      const [error, result] = await serverClient.builds.createBuild({
+        branch: "main",
+        commitSha: "a".repeat(40),
+      });
+
+      expect(error).toBeNull();
+      expect(await dbClient.builds.findById(result!.buildId)).toMatchObject({ createdBy: null });
+    });
+
+    test("still lets the client retry a pending upload", async ({ admin: _ }) => {
+      const [, added] = await serverClient.projects.add(TEST_PROJECT);
+      setApiKeyHeader(await createOrphanedKey(added!.projectId));
+      const input = { buildId: uuidv7(), branch: "main", commitSha: "a".repeat(40) };
+
+      await serverClient.builds.createBuild(input);
+      const [error, retried] = await serverClient.builds.createBuild(input);
+
+      expect(error).toBeNull();
+      expect(retried?.buildId).toBe(input.buildId);
     });
   });
 
@@ -510,7 +552,7 @@ describe("builds", () => {
       expect(error?.code).toBe("UNAUTHORIZED");
     });
 
-    test("finds the key's project's main build among the given commits", async ({ admin: _ }) => {
+    test("finds the key's project's main build among the given commits", async ({ admin }) => {
       const { projectId, apiKey } = await createProjectWithApiKey();
       const { apiKey: otherApiKey } = await createProjectWithApiKey();
       const project = await dbClient.projects.findById(projectId);
@@ -520,7 +562,7 @@ describe("builds", () => {
         commitSha: "c".repeat(40),
         processingStatus: "success",
         artifactPath: "builds/seed/artifact",
-        createdBy: project!.creatorId,
+        createdBy: admin.id,
       });
 
       setApiKeyHeader(apiKey);
@@ -1805,6 +1847,211 @@ describe("builds", () => {
 
       const [, after] = await serverClient.builds.getOne({ buildId: build!.id });
       expect(after?.build).toMatchObject({ latestBuildId: latest!.id });
+    });
+  });
+
+  describe("with a project API key and a named project", () => {
+    test("uploads to the key's project when the request names it", async ({ admin: _ }) => {
+      const { projectId, apiKey } = await createProjectWithApiKey();
+      setApiKeyHeader(apiKey);
+
+      const [error, result] = await serverClient.builds.createBuild({
+        projectId,
+        branch: "main",
+        commitSha: "a".repeat(40),
+      });
+
+      expect(error).toBeNull();
+      expect(await dbClient.builds.findById(result!.buildId)).toMatchObject({ projectId });
+    });
+
+    test("returns FORBIDDEN when the request names another project", async ({ admin: _ }) => {
+      const { apiKey } = await createProjectWithApiKey();
+      const { projectId: otherProjectId } = await createProjectWithApiKey();
+      setApiKeyHeader(apiKey);
+
+      const [error] = await serverClient.builds.createBuild({
+        projectId: otherProjectId,
+        branch: "main",
+        commitSha: "a".repeat(40),
+      });
+
+      expect(error?.code).toBe("FORBIDDEN");
+    });
+  });
+
+  describe("with an organization API key", () => {
+    const createOrganizationApiKey = async () => {
+      const [, projectA] = await serverClient.projects.add(TEST_PROJECT);
+      const [, projectB] = await serverClient.projects.add({
+        ...TEST_PROJECT,
+        projectName: "Project B",
+      });
+      const [, keyResult] = await serverClient.apiKeys.createOrganizationKey({ name: "ci" });
+
+      return {
+        projectAId: projectA!.projectId,
+        projectBId: projectB!.projectId,
+        apiKey: keyResult!.key,
+      };
+    };
+
+    test("uploads to whichever project in the organization the request names", async ({
+      admin,
+    }) => {
+      const { projectAId, projectBId, apiKey } = await createOrganizationApiKey();
+      setApiKeyHeader(apiKey);
+
+      const [errorA, resultA] = await serverClient.builds.createBuild({
+        projectId: projectAId,
+        branch: "feature",
+        commitSha: "a".repeat(40),
+      });
+      const [errorB, resultB] = await serverClient.builds.createBuild({
+        projectId: projectBId,
+        branch: "feature",
+        commitSha: "a".repeat(40),
+      });
+
+      expect(errorA).toBeNull();
+      expect(errorB).toBeNull();
+      expect(resultB?.buildUrl).toContain(`/projects/${projectBId}/builds/`);
+      expect(await dbClient.builds.findById(resultA!.buildId)).toMatchObject({
+        projectId: projectAId,
+        createdBy: admin.id,
+      });
+      expect(await dbClient.builds.findById(resultB!.buildId)).toMatchObject({
+        projectId: projectBId,
+      });
+    });
+
+    test("uploads main-branch builds", async ({ admin: _ }) => {
+      const { projectAId, apiKey } = await createOrganizationApiKey();
+      setApiKeyHeader(apiKey);
+
+      const [error, result] = await serverClient.builds.createBuild({
+        projectId: projectAId,
+        branch: "main",
+        commitSha: "a".repeat(40),
+      });
+
+      expect(error).toBeNull();
+      expect(await dbClient.builds.findById(result!.buildId)).toMatchObject({
+        projectId: projectAId,
+        branch: "main",
+      });
+    });
+
+    test("returns BAD_REQUEST when the request names no project", async ({ admin: _ }) => {
+      const { apiKey } = await createOrganizationApiKey();
+      setApiKeyHeader(apiKey);
+
+      const [createError] = await serverClient.builds.createBuild({
+        branch: "main",
+        commitSha: "a".repeat(40),
+      });
+      const [ancestorError] = await serverClient.builds.findAncestorBuild({
+        commitShas: ["a".repeat(40)],
+      });
+
+      expect(createError?.code).toBe("BAD_REQUEST");
+      expect(createError?.message).toContain("needs a project");
+      expect(ancestorError?.code).toBe("BAD_REQUEST");
+    });
+
+    test("returns NOT_FOUND for a project in another organization", async ({ admin }) => {
+      const { apiKey } = await createOrganizationApiKey();
+      const otherProject = await seedOtherOrgProject(admin.id);
+      setApiKeyHeader(apiKey);
+
+      const [error] = await serverClient.builds.createBuild({
+        projectId: otherProject.id,
+        branch: "main",
+        commitSha: "a".repeat(40),
+      });
+
+      expect(error?.code).toBe("NOT_FOUND");
+    });
+
+    test("finds the named project's main build among the given commits", async ({ admin }) => {
+      const { projectAId, projectBId, apiKey } = await createOrganizationApiKey();
+      const build = await dbClient.builds.create({
+        projectId: projectAId,
+        branch: "main",
+        commitSha: "c".repeat(40),
+        processingStatus: "success",
+        artifactPath: "builds/seed/artifact",
+        createdBy: admin.id,
+      });
+      setApiKeyHeader(apiKey);
+
+      const [, resultA] = await serverClient.builds.findAncestorBuild({
+        projectId: projectAId,
+        commitShas: ["c".repeat(40)],
+      });
+      const [, resultB] = await serverClient.builds.findAncestorBuild({
+        projectId: projectBId,
+        commitShas: ["c".repeat(40)],
+      });
+
+      expect(resultA).toEqual({ build: { id: build!.id, commitSha: "c".repeat(40) } });
+      expect(resultB).toEqual({ build: null });
+    });
+
+    test("sees the status of builds in any project in its organization", async ({ admin }) => {
+      const { projectBId, apiKey } = await createOrganizationApiKey();
+      const build = await dbClient.builds.create({
+        projectId: projectBId,
+        branch: "main",
+        commitSha: "a".repeat(40),
+        artifactPath: "builds/seed/artifact",
+        createdBy: admin.id,
+      });
+      setApiKeyHeader(apiKey);
+
+      const [error, result] = await serverClient.builds.getBuildStatus({ buildId: build!.id });
+
+      expect(error).toBeNull();
+      expect(result?.status).toBe("queued");
+    });
+
+    test("can't see or confirm builds in another organization", async ({ admin }) => {
+      const { apiKey } = await createOrganizationApiKey();
+      const otherProject = await seedOtherOrgProject(admin.id);
+      const build = await dbClient.builds.create({
+        projectId: otherProject.id,
+        branch: "main",
+        commitSha: "a".repeat(40),
+        artifactPath: "builds/seed/artifact",
+        createdBy: admin.id,
+      });
+      setApiKeyHeader(apiKey);
+
+      const [statusError] = await serverClient.builds.getBuildStatus({ buildId: build!.id });
+      const [confirmError] = await serverClient.builds.confirmUpload({
+        buildId: build!.id,
+        targets: [{ id: "story-a", title: "Story", name: "A" }],
+        viewports: VIEWPORTS,
+      });
+
+      expect(statusError?.code).toBe("FORBIDDEN");
+      expect(confirmError?.code).toBe("NOT_FOUND");
+    });
+  });
+
+  describe("with an API key that has neither a project nor an organization", () => {
+    test("returns UNAUTHORIZED", async ({ admin }) => {
+      const { key } = await auth.api.createApiKey({
+        body: { name: "unscoped", prefix: API_KEY_PREFIX, userId: admin.id, metadata: {} },
+      });
+      setApiKeyHeader(key);
+
+      const [error] = await serverClient.builds.createBuild({
+        branch: "main",
+        commitSha: "a".repeat(40),
+      });
+
+      expect(error?.code).toBe("UNAUTHORIZED");
     });
   });
 });

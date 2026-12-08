@@ -1,0 +1,50 @@
+suite: commonLabels on other resources
+release:
+  name: ovr-app
+set:
+  existingSecret: ovr-secrets
+  commonLabels:
+    team: platform
+tests:
+  - it: puts commonLabels on autoscalers
+    template: templates/hpa.yaml
+    set:
+      web:
+        autoscaling:
+          enabled: true
+    asserts:
+      - equal:
+          path: metadata.labels.team
+          value: platform
+
+  - it: lets a resource's own labels win over commonLabels
+    template: templates/podmonitor.yaml
+    set:
+      metrics:
+        enabled: true
+        podMonitor:
+          enabled: true
+          labels:
+            release: kube-prometheus-stack
+            team: observability
+    asserts:
+      - isSubset:
+          path: metadata.labels
+          content:
+            release: kube-prometheus-stack
+            team: observability
+            app.kubernetes.io/name: ovr
+
+  - it: keeps the Grafana sidecar label alongside commonLabels
+    template: templates/grafana-dashboard.yaml
+    set:
+      metrics:
+        enabled: true
+        grafanaDashboard:
+          enabled: true
+    asserts:
+      - isSubset:
+          path: metadata.labels
+          content:
+            grafana_dashboard: "1"
+            team: platform

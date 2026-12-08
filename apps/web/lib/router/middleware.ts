@@ -161,6 +161,24 @@ export const reviewerMiddleware = os
     return next();
   });
 
+export type ApiKeyScope =
+  | { kind: "project"; projectId: string }
+  | { kind: "organization"; organizationId: string };
+
+const readApiKeyScope = (
+  metadata: Record<string, unknown> | null | undefined,
+): ApiKeyScope | undefined => {
+  if (typeof metadata?.projectId === "string") {
+    return { kind: "project", projectId: metadata.projectId };
+  }
+
+  if (typeof metadata?.organizationId === "string") {
+    return { kind: "organization", organizationId: metadata.organizationId };
+  }
+
+  return undefined;
+};
+
 export const apiKeyMiddleware = os
   .$context<RequestContext>()
   .middleware(async ({ context, next }) => {
@@ -180,13 +198,13 @@ export const apiKeyMiddleware = os
       throw new ORPCError("UNAUTHORIZED");
     }
 
-    const projectId = result.key.metadata?.projectId;
+    const keyScope = readApiKeyScope(result.key.metadata);
 
-    if (typeof projectId !== "string") {
+    if (!keyScope) {
       throw new ORPCError("UNAUTHORIZED");
     }
 
-    return next({ context: { apiKey: result.key, projectId } });
+    return next({ context: { apiKey: result.key, keyScope } });
   });
 
 export const callerMiddleware = (resource: string, action: string) =>
