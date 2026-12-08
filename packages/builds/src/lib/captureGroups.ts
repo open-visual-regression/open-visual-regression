@@ -12,8 +12,6 @@ type GroupableSnapshot = {
   id: string;
   targetId: string;
   browser: string;
-  viewportWidth: number;
-  viewportHeight: number;
   externalRequestAllowlist: string[] | null;
 };
 
@@ -22,12 +20,6 @@ export type CaptureGroup = {
   externalRequestAllowlist: string[] | null;
   snapshotIds: string[];
 };
-
-const compareSnapshots = (a: GroupableSnapshot, b: GroupableSnapshot): number =>
-  a.targetId.localeCompare(b.targetId) ||
-  a.viewportWidth - b.viewportWidth ||
-  a.viewportHeight - b.viewportHeight ||
-  a.id.localeCompare(b.id);
 
 const toTargets = (snapshots: GroupableSnapshot[]): GroupableSnapshot[][] =>
   snapshots.reduce<GroupableSnapshot[][]>((targets, snapshot) => {
@@ -55,8 +47,9 @@ export const toCaptureGroups = (snapshots: GroupableSnapshot[]): CaptureGroup[] 
   }, new Map<string, Omit<CaptureGroup, "snapshotIds"> & { snapshots: GroupableSnapshot[] }>());
 
   return Array.from(byPage.values()).flatMap(({ snapshots: pageSnapshots, ...page }) =>
-    chunkByTarget(toTargets([...pageSnapshots].sort(compareSnapshots)), CAPTURE_GROUP_SIZE).map(
-      (group) => ({ ...page, snapshotIds: group.map(({ id }) => id) }),
-    ),
+    chunkByTarget(toTargets(pageSnapshots), CAPTURE_GROUP_SIZE).map((group) => ({
+      ...page,
+      snapshotIds: group.map(({ id }) => id),
+    })),
   );
 };

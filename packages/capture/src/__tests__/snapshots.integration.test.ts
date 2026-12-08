@@ -682,29 +682,40 @@ describe("snapshots", () => {
           window.__RENDERED__ = true;`,
       );
       await uploadArtifactWithIframe(mainBuild.artifactPath, iframeHtml);
-      const [first, ...later] = await dbClient.snapshots.createMany({
-        values: [375, 768, 1280].map((viewportWidth) => ({
-          buildId: mainBuild.id,
-          ...captureConfiguration,
-          targetId: "story-a",
-          viewportWidth,
-        })),
+      const [narrow, medium, wide] = await dbClient.snapshots.createMany({
+        values: [
+          {
+            buildId: mainBuild.id,
+            ...captureConfiguration,
+            targetId: "story-a",
+            viewportWidth: 375,
+          },
+          {
+            buildId: mainBuild.id,
+            ...captureConfiguration,
+            targetId: "story-a",
+            viewportWidth: 768,
+          },
+          {
+            buildId: mainBuild.id,
+            ...captureConfiguration,
+            targetId: "story-a",
+            viewportWidth: 1280,
+          },
+        ],
       });
 
       await captureBuildGroup(mainBuild.id, captureConfiguration.browser, [
-        first!.id,
-        ...later.map((snapshot) => snapshot!.id),
+        narrow!.id,
+        medium!.id,
+        wide!.id,
       ]);
 
-      expect(await dbClient.snapshots.findById(first!.id)).toMatchObject({
-        hasRenderError: false,
-      });
-      for (const snapshot of later) {
-        expect(await dbClient.snapshots.findById(snapshot!.id)).toMatchObject({
-          status: "success",
-          hasRenderError: true,
-        });
-      }
+      expect(await dbClient.snapshots.findByBuild(mainBuild.id)).toEqual([
+        expect.objectContaining({ viewportWidth: 375, status: "success", hasRenderError: false }),
+        expect.objectContaining({ viewportWidth: 768, status: "success", hasRenderError: true }),
+        expect.objectContaining({ viewportWidth: 1280, status: "success", hasRenderError: true }),
+      ]);
     });
 
     test("should clear a target's cookies and web storage between its viewports", async ({
@@ -728,27 +739,40 @@ describe("snapshots", () => {
           document.cookie = "leftover=1";`,
       );
       await uploadArtifactWithIframe(mainBuild.artifactPath, iframeHtml);
-      const snapshots = await dbClient.snapshots.createMany({
-        values: [375, 768, 1280].map((viewportWidth) => ({
-          buildId: mainBuild.id,
-          ...captureConfiguration,
-          targetId: "story-a",
-          viewportWidth,
-        })),
+      const [narrow, medium, wide] = await dbClient.snapshots.createMany({
+        values: [
+          {
+            buildId: mainBuild.id,
+            ...captureConfiguration,
+            targetId: "story-a",
+            viewportWidth: 375,
+          },
+          {
+            buildId: mainBuild.id,
+            ...captureConfiguration,
+            targetId: "story-a",
+            viewportWidth: 768,
+          },
+          {
+            buildId: mainBuild.id,
+            ...captureConfiguration,
+            targetId: "story-a",
+            viewportWidth: 1280,
+          },
+        ],
       });
 
-      await captureBuildGroup(
-        mainBuild.id,
-        captureConfiguration.browser,
-        snapshots.map((snapshot) => snapshot!.id),
-      );
+      await captureBuildGroup(mainBuild.id, captureConfiguration.browser, [
+        narrow!.id,
+        medium!.id,
+        wide!.id,
+      ]);
 
-      for (const snapshot of snapshots) {
-        expect(await dbClient.snapshots.findById(snapshot!.id)).toMatchObject({
-          status: "success",
-          hasRenderError: false,
-        });
-      }
+      expect(await dbClient.snapshots.findByBuild(mainBuild.id)).toEqual([
+        expect.objectContaining({ viewportWidth: 375, status: "success", hasRenderError: false }),
+        expect.objectContaining({ viewportWidth: 768, status: "success", hasRenderError: false }),
+        expect.objectContaining({ viewportWidth: 1280, status: "success", hasRenderError: false }),
+      ]);
     });
 
     test("downloads the storybook bundle once for a build split across capture groups", async ({
