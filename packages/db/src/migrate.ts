@@ -89,6 +89,28 @@ const acquireMigrationLock = async (client: Client) => {
   }
 };
 
+// A migration like CREATE INDEX CONCURRENTLY can run for minutes. pg applies a URL's
+// query_timeout on the client and a URL value beats a constructor option, so drop it here.
+export const withoutQueryTimeout = (connectionString: string): string => {
+  try {
+    const url = new URL(connectionString);
+    if (!url.searchParams.has("query_timeout")) {
+      return connectionString;
+    }
+    url.searchParams.delete("query_timeout");
+    return url.toString();
+  } catch {
+    return connectionString;
+  }
+};
+
+// Clears the server-side timeouts a URL can set, through statement_timeout or options=-c.
+// lock_timeout is left alone: each migration sets its own.
+const disableSessionTimeouts = async (client: Client) => {
+  await client.query("SET statement_timeout = 0");
+  await client.query("SET idle_in_transaction_session_timeout = 0");
+};
+
 const applyMigration = (client: Client, migration: MigrationMeta, lockTimeoutMs: number) =>
   migration.sql[0]?.trimStart().startsWith(NO_TRANSACTION_MARKER)
     ? applyMigrationWithoutTransaction(client, migration, lockTimeoutMs)
@@ -106,10 +128,11 @@ export const runMigrations = async (
   }: RunMigrationsOptions = {},
 ) => {
   const migrations = readMigrationFiles({ migrationsFolder });
-  const client = new Client({ connectionString });
+  const client = new Client({ connectionString: withoutQueryTimeout(connectionString) });
   await client.connect();
 
   try {
+    await disableSessionTimeouts(client);
     await acquireMigrationLock(client);
 
     await client.query(`CREATE SCHEMA IF NOT EXISTS "${MIGRATIONS_SCHEMA}"`);
