@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { onError, onSuccess } from "@orpc/client";
 import { useServerAction } from "@orpc/react/hooks";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
 
 import type { ProjectDto } from "@ovr/api/contracts/projects";
@@ -13,6 +13,7 @@ import { Field, FieldError, FieldGroup, FieldLabel, FieldSkeleton } from "@ovr/u
 import { CheckIcon, Icon } from "@ovr/ui/components/icon";
 import { Input } from "@ovr/ui/components/input";
 import { Skeleton } from "@ovr/ui/components/skeleton";
+import { Switch } from "@ovr/ui/components/switch";
 import { Textarea } from "@ovr/ui/components/textarea";
 import { toast } from "@ovr/ui/components/toast";
 import { Typography, TypographySkeleton } from "@ovr/ui/components/typography";
@@ -37,6 +38,7 @@ const updateProjectSchema = z.object({
     .number()
     .int("required reviewer count must be a whole number")
     .min(1, "required reviewer count must be at least 1"),
+  reloadBetweenSnapshots: z.boolean(),
 });
 
 type UpdateProjectFormValues = z.infer<typeof updateProjectSchema>;
@@ -44,7 +46,13 @@ type UpdateProjectFormValues = z.infer<typeof updateProjectSchema>;
 type UpdateProjectFormProps = {
   project: Pick<
     ProjectDto,
-    "id" | "name" | "description" | "gitMainBranch" | "retentionDays" | "requiredReviewerCount"
+    | "id"
+    | "name"
+    | "description"
+    | "gitMainBranch"
+    | "retentionDays"
+    | "requiredReviewerCount"
+    | "reloadBetweenSnapshots"
   >;
 };
 
@@ -52,6 +60,7 @@ export const UpdateProjectForm = ({ project }: UpdateProjectFormProps) => {
   const {
     register,
     handleSubmit,
+    control,
     setError,
     formState: { errors },
   } = useForm<UpdateProjectFormValues>({
@@ -62,6 +71,7 @@ export const UpdateProjectForm = ({ project }: UpdateProjectFormProps) => {
       gitMainBranch: project.gitMainBranch,
       retentionDays: project.retentionDays,
       requiredReviewerCount: project.requiredReviewerCount,
+      reloadBetweenSnapshots: project.reloadBetweenSnapshots,
     },
   });
 
@@ -154,6 +164,22 @@ export const UpdateProjectForm = ({ project }: UpdateProjectFormProps) => {
                 </Field>
               </FieldGroup>
             </div>
+            <Field orientation="horizontal">
+              <Controller
+                control={control}
+                name="reloadBetweenSnapshots"
+                render={({ field }) => (
+                  <Switch
+                    id="reloadBetweenSnapshots"
+                    checked={field.value}
+                    onCheckedChange={field.onChange}
+                  />
+                )}
+              />
+              <FieldLabel htmlFor="reloadBetweenSnapshots">
+                reload page between screenshots
+              </FieldLabel>
+            </Field>
             <FieldError errors={[errors.root]} />
           </CardContent>
           <CardFooter className="flex flex-row justify-end">
@@ -190,6 +216,7 @@ export const UpdateProjectFormSkeleton = () => (
             <FieldSkeleton />
           </FieldGroup>
         </div>
+        <Skeleton className="h-4 w-64" />
       </CardContent>
       <CardFooter className="flex flex-row justify-end">
         <Skeleton className="h-8 w-32 rounded-lg" />

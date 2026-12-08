@@ -310,6 +310,7 @@ const captureSnapshotOnPage = async (
   build: NonNullable<BuildDbSchema>,
   snapshotId: string,
   queuedAt: number | undefined,
+  reloadBetweenSnapshots: boolean,
 ): Promise<CapturedSnapshot | undefined> => {
   const snapshot = await dbClient.snapshots.findById(snapshotId);
   if (!snapshot) {
@@ -366,12 +367,10 @@ const captureSnapshotOnPage = async (
   };
 
   const capture = async (): Promise<CapturedSnapshot> => {
-    // Each story gets a fresh document at its own viewport, so nothing an earlier story left
-    // behind changes how it renders. Without this, a story could render differently depending on
-    // which stories happened to share its capture group.
+    // Reload so no story sees state an earlier one left behind, unless the project turned it off.
     await page.setViewportSize({ width, height });
     const fresh = capturePage.freshViewport;
-    const reload = fresh?.width !== width || fresh.height !== height;
+    const reload = reloadBetweenSnapshots && (fresh?.width !== width || fresh.height !== height);
     capturePage.freshViewport = null;
     const [, bootMs] = reload
       ? await runPagePhase("boot", () => reloadTargetPage(page, capturePage.origin, strategy))
@@ -646,6 +645,9 @@ export const captureBuildGroup = async (
     return;
   }
 
+  const project = await dbClient.projects.findById(build.projectId);
+  const reloadBetweenSnapshots = project?.reloadBetweenSnapshots ?? true;
+
   await withTimeout(
     (signal) =>
       withBundleDir(build.id, build.artifactPath, async (bundleDir) => {
@@ -699,6 +701,7 @@ export const captureBuildGroup = async (
                 build,
                 snapshotId,
                 queuedAt,
+                reloadBetweenSnapshots,
               );
 
               if (captured) {

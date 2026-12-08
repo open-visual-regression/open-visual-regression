@@ -8,6 +8,7 @@ export const generateProject = (overrides?: Partial<ProjectDto>): ProjectDto => 
   description: faker.lorem.sentence(),
   gitMainBranch: "main",
   retentionDays: 90,
+  reloadBetweenSnapshots: true,
   requiredReviewerCount: 1,
   totalBuildsCount: 0,
   creator: {

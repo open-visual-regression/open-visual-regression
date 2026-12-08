@@ -533,6 +533,13 @@
       "when": 1796298951321,
       "tag": "0075_build_uploader_fingerprint",
       "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1796690882693,
+      "tag": "0076_add_project_reload_between_snapshots",
+      "breakpoints": true
     }
   ]
 }

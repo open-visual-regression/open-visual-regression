@@ -1,0 +1,1 @@
+ALTER TABLE "projects" ADD COLUMN "reload_between_snapshots" boolean DEFAULT true NOT NULL;
