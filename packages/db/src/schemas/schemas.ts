@@ -28,6 +28,7 @@ export const projects = pgTable(
     creatorId: text("creator_id").references(() => user.id, { onDelete: "set null" }),
     retentionDays: integer("retention_days").notNull().default(90),
     reloadBetweenSnapshots: boolean("reload_between_snapshots").notNull().default(true),
+    combinedStatusCheck: boolean("combined_status_check").notNull().default(false),
     totalBuildsCount: integer("total_builds_count").notNull().default(0),
     flakyScannedAt: utcTimestamp("flaky_scanned_at"),
     createdAt: utcTimestamp("created_at")
