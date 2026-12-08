@@ -667,27 +667,69 @@ describe("snapshots", () => {
       });
     });
 
-    test("should load Storybook at each snapshot's own viewport", async ({
+    test("should share one document across a story's own viewports", async ({
       mainBuild,
       captureConfiguration,
     }) => {
-      // A story fails if Storybook loaded at a different width than it renders at.
       const iframeHtml = IFRAME_HTML.replace(
-        "<script>",
-        `<script>
-      const loadedWidth = window.innerWidth;`,
-      ).replace(
         "_render(payload) {",
         `_render(payload) {
-          if (window.innerWidth !== loadedWidth) {
+          if (window.__RENDERED__) {
             for (const listener of this._l["storyErrored"] || []) {
-              listener({ description: "loaded at " + loadedWidth + "px, rendered at " + window.innerWidth + "px" });
+              listener({ description: "rendered in the same document as an earlier viewport" });
             }
-          }`,
+          }
+          window.__RENDERED__ = true;`,
+      );
+      await uploadArtifactWithIframe(mainBuild.artifactPath, iframeHtml);
+      const [first, ...later] = await dbClient.snapshots.createMany({
+        values: [375, 768, 1280].map((viewportWidth) => ({
+          buildId: mainBuild.id,
+          ...captureConfiguration,
+          targetId: "story-a",
+          viewportWidth,
+        })),
+      });
+
+      await captureBuildGroup(mainBuild.id, captureConfiguration.browser, [
+        first!.id,
+        ...later.map((snapshot) => snapshot!.id),
+      ]);
+
+      expect(await dbClient.snapshots.findById(first!.id)).toMatchObject({
+        hasRenderError: false,
+      });
+      for (const snapshot of later) {
+        expect(await dbClient.snapshots.findById(snapshot!.id)).toMatchObject({
+          status: "success",
+          hasRenderError: true,
+        });
+      }
+    });
+
+    test("should clear a story's cookies and web storage between its viewports", async ({
+      mainBuild,
+      captureConfiguration,
+    }) => {
+      const iframeHtml = IFRAME_HTML.replace(
+        "_render(payload) {",
+        `_render(payload) {
+          if (
+            localStorage.getItem("leftover") ||
+            sessionStorage.getItem("leftover") ||
+            document.cookie.includes("leftover")
+          ) {
+            for (const listener of this._l["storyErrored"] || []) {
+              listener({ description: "rendered with state left by an earlier viewport" });
+            }
+          }
+          localStorage.setItem("leftover", "1");
+          sessionStorage.setItem("leftover", "1");
+          document.cookie = "leftover=1";`,
       );
       await uploadArtifactWithIframe(mainBuild.artifactPath, iframeHtml);
       const snapshots = await dbClient.snapshots.createMany({
-        values: [375, 1280, 768].map((viewportWidth) => ({
+        values: [375, 768, 1280].map((viewportWidth) => ({
           buildId: mainBuild.id,
           ...captureConfiguration,
           targetId: "story-a",
