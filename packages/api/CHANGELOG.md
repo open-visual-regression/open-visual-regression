@@ -1,5 +1,11 @@
 # @ovr/api
 
+## 0.5.15
+
+### Patch Changes
+
+- [#676](https://github.com/open-visual-regression/open-visual-regression/pull/676) [`161e8f4`](https://github.com/open-visual-regression/open-visual-regression/commit/161e8f42450600a6069b4f887a812f84987b0657) Thanks [@tgfischer](https://github.com/tgfischer)! - Projects can turn off **reload page between screenshots** in their settings to capture about a third faster, at the risk of one story's state changing the next story's snapshot.
+
 ## 0.5.14
 
 ### Patch Changes
