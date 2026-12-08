@@ -1,5 +1,17 @@
 # @ovr/capture
 
+## 0.3.34
+
+### Patch Changes
+
+- [#682](https://github.com/open-visual-regression/open-visual-regression/pull/682) [`922055b`](https://github.com/open-visual-regression/open-visual-regression/commit/922055b404590ec04762b8af5993f0ee42082c75) Thanks [@tgfischer](https://github.com/tgfischer)! - **Reload page between screenshots** no longer reloads when only the viewport changes, and clears cookies and storage instead, so captures take about as long as they did before reloading was added.
+- Updated dependencies [[`f603814`](https://github.com/open-visual-regression/open-visual-regression/commit/f60381443210b09c406f9a1a8e9ad0f38a2f337f), [`33ba91d`](https://github.com/open-visual-regression/open-visual-regression/commit/33ba91d443e421b162cf935ca13b0581b6a27282), [`922055b`](https://github.com/open-visual-regression/open-visual-regression/commit/922055b404590ec04762b8af5993f0ee42082c75)]:
+  - @ovr/builds@0.2.25
+  - @ovr/queue@0.4.10
+  - @ovr/api@0.5.16
+  - @ovr/db@0.4.20
+  - @ovr/reviews@0.1.40
+
 ## 0.3.33
 
 ### Patch Changes

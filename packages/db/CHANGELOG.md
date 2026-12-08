@@ -1,5 +1,11 @@
 # @ovr/db
 
+## 0.4.20
+
+### Patch Changes
+
+- [#649](https://github.com/open-visual-regression/open-visual-regression/pull/649) [`33ba91d`](https://github.com/open-visual-regression/open-visual-regression/commit/33ba91d443e421b162cf935ca13b0581b6a27282) Thanks [@tgfischer](https://github.com/tgfischer)! - Upgrading adds a table, a column on projects and builds, and an index on each build's commit, in preparation for one combined status check per commit. The index builds without blocking uploads.
+
 ## 0.4.19
 
 ### Patch Changes
