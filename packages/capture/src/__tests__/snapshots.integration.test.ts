@@ -667,7 +667,7 @@ describe("snapshots", () => {
       });
     });
 
-    test("should share one document across a story's own viewports", async ({
+    test("should share one document across a target's own viewports", async ({
       mainBuild,
       captureConfiguration,
     }) => {
@@ -707,7 +707,7 @@ describe("snapshots", () => {
       }
     });
 
-    test("should clear a story's cookies and web storage between its viewports", async ({
+    test("should clear a target's cookies and web storage between its viewports", async ({
       mainBuild,
       captureConfiguration,
     }) => {

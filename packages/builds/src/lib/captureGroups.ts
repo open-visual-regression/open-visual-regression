@@ -29,20 +29,20 @@ const compareSnapshots = (a: GroupableSnapshot, b: GroupableSnapshot): number =>
   a.viewportHeight - b.viewportHeight ||
   a.id.localeCompare(b.id);
 
-const toStories = (snapshots: GroupableSnapshot[]): GroupableSnapshot[][] =>
-  snapshots.reduce<GroupableSnapshot[][]>((stories, snapshot) => {
-    const last = stories.at(-1);
+const toTargets = (snapshots: GroupableSnapshot[]): GroupableSnapshot[][] =>
+  snapshots.reduce<GroupableSnapshot[][]>((targets, snapshot) => {
+    const last = targets.at(-1);
     return last?.[0]?.targetId === snapshot.targetId
-      ? [...stories.slice(0, -1), [...last, snapshot]]
-      : [...stories, [snapshot]];
+      ? [...targets.slice(0, -1), [...last, snapshot]]
+      : [...targets, [snapshot]];
   }, []);
 
-const chunkByStory = (stories: GroupableSnapshot[][], size: number): GroupableSnapshot[][] =>
-  stories.reduce<GroupableSnapshot[][]>((chunks, story) => {
+const chunkByTarget = (targets: GroupableSnapshot[][], size: number): GroupableSnapshot[][] =>
+  targets.reduce<GroupableSnapshot[][]>((chunks, target) => {
     const last = chunks.at(-1);
-    return last && last.length + story.length <= size
-      ? [...chunks.slice(0, -1), [...last, ...story]]
-      : [...chunks, story];
+    return last && last.length + target.length <= size
+      ? [...chunks.slice(0, -1), [...last, ...target]]
+      : [...chunks, target];
   }, []);
 
 export const toCaptureGroups = (snapshots: GroupableSnapshot[]): CaptureGroup[] => {
@@ -55,7 +55,7 @@ export const toCaptureGroups = (snapshots: GroupableSnapshot[]): CaptureGroup[] 
   }, new Map<string, Omit<CaptureGroup, "snapshotIds"> & { snapshots: GroupableSnapshot[] }>());
 
   return Array.from(byPage.values()).flatMap(({ snapshots: pageSnapshots, ...page }) =>
-    chunkByStory(toStories([...pageSnapshots].sort(compareSnapshots)), CAPTURE_GROUP_SIZE).map(
+    chunkByTarget(toTargets([...pageSnapshots].sort(compareSnapshots)), CAPTURE_GROUP_SIZE).map(
       (group) => ({ ...page, snapshotIds: group.map(({ id }) => id) }),
     ),
   );

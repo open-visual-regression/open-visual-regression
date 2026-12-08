@@ -176,7 +176,9 @@ export const UpdateProjectForm = ({ project }: UpdateProjectFormProps) => {
                   />
                 )}
               />
-              <FieldLabel htmlFor="reloadBetweenSnapshots">reload page between stories</FieldLabel>
+              <FieldLabel htmlFor="reloadBetweenSnapshots">
+                reload page between screenshots
+              </FieldLabel>
             </Field>
             <FieldError errors={[errors.root]} />
           </CardContent>

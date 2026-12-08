@@ -13,12 +13,12 @@ const snapshot = (id: string, targetId: string, viewportWidth: number): Snapshot
 });
 
 describe("toCaptureGroups", () => {
-  test("should put a story's viewports next to each other, narrowest first", () => {
+  test("should put a target's viewports next to each other, narrowest first", () => {
     const groups = toCaptureGroups([
-      snapshot("b-1280", "story-b", 1280),
-      snapshot("a-1280", "story-a", 1280),
-      snapshot("b-375", "story-b", 375),
-      snapshot("a-375", "story-a", 375),
+      snapshot("b-1280", "target-b", 1280),
+      snapshot("a-1280", "target-a", 1280),
+      snapshot("b-375", "target-b", 375),
+      snapshot("a-375", "target-a", 375),
     ]);
 
     expect(groups).toEqual([
@@ -30,9 +30,9 @@ describe("toCaptureGroups", () => {
     ]);
   });
 
-  test("should start a new group rather than split a story across two", () => {
-    const stories = ["story-a", "story-b", "story-c", "story-d"];
-    const snapshots = stories.flatMap((targetId) =>
+  test("should start a new group rather than split a target across two", () => {
+    const targets = ["target-a", "target-b", "target-c", "target-d"];
+    const snapshots = targets.flatMap((targetId) =>
       [375, 768, 1280].map((width) => snapshot(`${targetId}-${width}`, targetId, width)),
     );
 
@@ -40,26 +40,26 @@ describe("toCaptureGroups", () => {
 
     expect(groups.map((group) => group.snapshotIds)).toEqual([
       [
-        "story-a-375",
-        "story-a-768",
-        "story-a-1280",
-        "story-b-375",
-        "story-b-768",
-        "story-b-1280",
-        "story-c-375",
-        "story-c-768",
-        "story-c-1280",
+        "target-a-375",
+        "target-a-768",
+        "target-a-1280",
+        "target-b-375",
+        "target-b-768",
+        "target-b-1280",
+        "target-c-375",
+        "target-c-768",
+        "target-c-1280",
       ],
-      ["story-d-375", "story-d-768", "story-d-1280"],
+      ["target-d-375", "target-d-768", "target-d-1280"],
     ]);
   });
 
-  test("should give a story with more snapshots than a group holds a group of its own", () => {
+  test("should give a target with more snapshots than a group holds a group of its own", () => {
     const widths = Array.from({ length: 12 }, (_, index) => 300 + index * 100);
     const groups = toCaptureGroups([
-      snapshot("before", "story-a", 375),
-      ...widths.map((width) => snapshot(`wide-${width}`, "story-b", width)),
-      snapshot("after", "story-c", 375),
+      snapshot("before", "target-a", 375),
+      ...widths.map((width) => snapshot(`wide-${width}`, "target-b", width)),
+      snapshot("after", "target-c", 375),
     ]);
 
     expect(groups.map((group) => group.snapshotIds.length)).toEqual([1, 12, 1]);
