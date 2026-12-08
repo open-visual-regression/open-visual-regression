@@ -2,12 +2,13 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { Client } from "pg";
+import { Client, type Pool, type PoolConfig } from "pg";
 import { v7 as uuidv7 } from "uuid";
 import { test as vitest } from "vitest";
 
 import { dbClient } from "../client";
 import { db } from "../db";
+import { createPool } from "../pool";
 import type { BaselineRevisionDbSchema } from "../repository/baselineRevisions";
 import { baselineRevisions, organization, projects, user as userTable } from "../schema";
 
@@ -37,6 +38,7 @@ type Fixtures = {
   ) => Promise<BaselineRevisionDbSchema>;
   databaseUrl: string;
   createMigrationsFolder: (migrations: TestMigration[]) => string;
+  openPool: (config?: PoolConfig) => Pool;
 };
 
 const withAdminClient = async (run: (client: Client) => Promise<unknown>) => {
@@ -163,5 +165,18 @@ export const test = vitest.extend<Fixtures>({
     for (const folder of folders) {
       rmSync(folder, { recursive: true, force: true });
     }
+  },
+
+  // eslint-disable-next-line no-empty-pattern
+  openPool: async ({}, use) => {
+    const pools: Pool[] = [];
+
+    await use((config) => {
+      const pool = createPool({ connectionString: process.env.DATABASE_URL, ...config });
+      pools.push(pool);
+      return pool;
+    });
+
+    await Promise.all(pools.map((pool) => pool.end()));
   },
 });
