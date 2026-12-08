@@ -1,4 +1,5 @@
 import { drizzle } from "drizzle-orm/node-postgres";
+import type { Pool } from "pg";
 export { sql } from "drizzle-orm";
 
 import { createLogger } from "@ovr/logger";
@@ -8,14 +9,22 @@ import * as schema from "./schema";
 
 const logger = createLogger("db");
 
-const { config, settings, warnings } = buildPoolConfig();
+const openPool = () => {
+  const { config, settings, warnings } = buildPoolConfig();
 
-for (const warning of warnings) {
-  logger.warn(warning);
-}
-logger.info(settings, "database pool settings");
+  for (const warning of warnings) {
+    logger.warn(warning);
+  }
+  logger.info(settings, "database pool settings");
 
-export const pool = createPool(config);
+  return createPool(config);
+};
+
+// Next.js loads a separate copy of this module for instrumentation, pages and route handlers, so they share the pool through globalThis.
+const POOL_KEY = Symbol.for("ovr.db.pool");
+const shared = globalThis as typeof globalThis & { [POOL_KEY]?: Pool };
+
+export const pool = (shared[POOL_KEY] ??= openPool());
 
 export const db = drizzle({ schema, client: pool, casing: "snake_case" });
 

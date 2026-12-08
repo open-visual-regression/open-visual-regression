@@ -1,4 +1,5 @@
 import { drizzle } from "drizzle-orm/node-postgres";
+import { vi } from "vitest";
 
 import { db, sql } from "../db";
 import { buildPoolConfig } from "../pool";
@@ -62,5 +63,16 @@ describe("buildPoolConfig", () => {
     );
 
     await expect(pool.query("SELECT pg_sleep(5)")).rejects.toThrow(/timeout/);
+  });
+});
+
+describe("pool", () => {
+  test("should be shared by every copy of the db module", async () => {
+    vi.resetModules();
+    const first = await import("../db");
+    vi.resetModules();
+    const second = await import("../db");
+
+    expect(second.pool).toBe(first.pool);
   });
 });
