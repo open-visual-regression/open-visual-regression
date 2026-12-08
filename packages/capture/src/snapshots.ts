@@ -360,10 +360,7 @@ const captureSnapshotOnPage = async (
   };
 
   const capture = async (): Promise<CapturedSnapshot> => {
-    // Each story gets a fresh document at its own viewport, so nothing an earlier story left
-    // behind changes how it renders. Without this, a story could render differently depending on
-    // which stories happened to share its capture group. A project can turn this off to capture
-    // faster, and then stories share one document.
+    // Reload so no story sees state an earlier one left behind, unless the project turned it off.
     await page.setViewportSize({ width, height });
     const fresh = capturePage.freshViewport;
     const reload = reloadBetweenSnapshots && (fresh?.width !== width || fresh.height !== height);
