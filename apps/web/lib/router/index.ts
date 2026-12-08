@@ -3,6 +3,7 @@ import * as account from "./account";
 import * as apiKeys from "./apiKeys";
 import * as baseline from "./baseline";
 import * as builds from "./builds";
+import * as commits from "./commits";
 import * as diffs from "./diffs";
 import * as gitIntegrations from "./gitIntegrations";
 import * as health from "./health";
@@ -27,6 +28,7 @@ export const serverClient = {
   storybook,
   baseline,
   builds,
+  commits,
   account,
   users,
   invitations,
