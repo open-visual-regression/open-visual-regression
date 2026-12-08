@@ -207,6 +207,24 @@ export const apiKeyMiddleware = os
     return next({ context: { apiKey: result.key, keyScope } });
   });
 
+export const keyOrganizationMiddleware = os
+  .$context<RequestContext & { keyScope: ApiKeyScope }>()
+  .middleware(async ({ context, next }) => {
+    const { keyScope } = context;
+
+    if (keyScope.kind === "organization") {
+      return next({ context: { organizationId: keyScope.organizationId } });
+    }
+
+    const project = await dbClient.projects.findById(keyScope.projectId);
+
+    if (!project) {
+      throw new ORPCError("NOT_FOUND");
+    }
+
+    return next({ context: { organizationId: project.organizationId } });
+  });
+
 export const callerMiddleware = (resource: string, action: string) =>
   os.$context<RequestContext>().middleware(async ({ context, next }) => {
     const bearer = readBearerToken(context.headers, OVR_TOKEN_PREFIXES);
