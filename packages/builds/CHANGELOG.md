@@ -1,5 +1,19 @@
 # @ovr/builds
 
+## 0.2.25
+
+### Patch Changes
+
+- [#655](https://github.com/open-visual-regression/open-visual-regression/pull/655) [`f603814`](https://github.com/open-visual-regression/open-visual-regression/commit/f60381443210b09c406f9a1a8e9ad0f38a2f337f) Thanks [@tgfischer](https://github.com/tgfischer)! - Projects can report to one combined status check per commit, instead of posting their own. Add `ovr commits finalize --commit <sha>` after CI's uploads first, then switch on **combined status check** in each project's settings and require the new `Open Visual Regression` check in branch protection.
+
+  A build with no changes and one with changes within its threshold now both post "no visible changes".
+
+- [#682](https://github.com/open-visual-regression/open-visual-regression/pull/682) [`922055b`](https://github.com/open-visual-regression/open-visual-regression/commit/922055b404590ec04762b8af5993f0ee42082c75) Thanks [@tgfischer](https://github.com/tgfischer)! - **Reload page between screenshots** no longer reloads when only the viewport changes, and clears cookies and storage instead, so captures take about as long as they did before reloading was added.
+- Updated dependencies [[`f603814`](https://github.com/open-visual-regression/open-visual-regression/commit/f60381443210b09c406f9a1a8e9ad0f38a2f337f), [`33ba91d`](https://github.com/open-visual-regression/open-visual-regression/commit/33ba91d443e421b162cf935ca13b0581b6a27282)]:
+  - @ovr/queue@0.4.10
+  - @ovr/api@0.5.16
+  - @ovr/db@0.4.20
+
 ## 0.2.24
 
 ### Patch Changes

@@ -1,5 +1,13 @@
 # @ovr/api
 
+## 0.5.16
+
+### Patch Changes
+
+- [#655](https://github.com/open-visual-regression/open-visual-regression/pull/655) [`f603814`](https://github.com/open-visual-regression/open-visual-regression/commit/f60381443210b09c406f9a1a8e9ad0f38a2f337f) Thanks [@tgfischer](https://github.com/tgfischer)! - Projects can report to one combined status check per commit, instead of posting their own. Add `ovr commits finalize --commit <sha>` after CI's uploads first, then switch on **combined status check** in each project's settings and require the new `Open Visual Regression` check in branch protection.
+
+  A build with no changes and one with changes within its threshold now both post "no visible changes".
+
 ## 0.5.15
 
 ### Patch Changes

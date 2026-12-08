@@ -1,5 +1,14 @@
 # @ovr/reviews
 
+## 0.1.40
+
+### Patch Changes
+
+- Updated dependencies [[`f603814`](https://github.com/open-visual-regression/open-visual-regression/commit/f60381443210b09c406f9a1a8e9ad0f38a2f337f), [`33ba91d`](https://github.com/open-visual-regression/open-visual-regression/commit/33ba91d443e421b162cf935ca13b0581b6a27282), [`922055b`](https://github.com/open-visual-regression/open-visual-regression/commit/922055b404590ec04762b8af5993f0ee42082c75)]:
+  - @ovr/builds@0.2.25
+  - @ovr/api@0.5.16
+  - @ovr/db@0.4.20
+
 ## 0.1.39
 
 ### Patch Changes
