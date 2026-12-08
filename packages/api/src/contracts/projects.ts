@@ -17,6 +17,7 @@ export const projectSchema = z.object({
   retentionDays: z.number().int().min(1),
   requiredReviewerCount: z.number().int().min(1),
   reloadBetweenSnapshots: z.boolean(),
+  combinedStatusCheck: z.boolean(),
   totalBuildsCount: z.number().int().nonnegative(),
   creator: projectCreatorSchema.nullable(),
   createdAt: z.string().nonempty(),
@@ -107,6 +108,7 @@ export const updateProjectInputSchema = z.object({
     retentionDays: z.number().int().min(1).optional(),
     requiredReviewerCount: z.number().int().min(1).optional(),
     reloadBetweenSnapshots: z.boolean().optional(),
+    combinedStatusCheck: z.boolean().optional(),
   }),
 });
 
