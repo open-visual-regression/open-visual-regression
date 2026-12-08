@@ -1,5 +1,30 @@
 # @ovr/worker
 
+## 0.31.0
+
+### Minor Changes
+
+- [#673](https://github.com/open-visual-regression/open-visual-regression/pull/673) [`d408f09`](https://github.com/open-visual-regression/open-visual-regression/commit/d408f09f15e0bc37f2a8e75a9c26ebd4b3601647) Thanks [@tgfischer](https://github.com/tgfischer)! - Database queries time out after 60 seconds by default, so web and worker recover from a database outage. `DATABASE_*` variables change the timeouts and pool size; `0` turns a timeout off.
+
+- [#676](https://github.com/open-visual-regression/open-visual-regression/pull/676) [`161e8f4`](https://github.com/open-visual-regression/open-visual-regression/commit/161e8f42450600a6069b4f887a812f84987b0657) Thanks [@tgfischer](https://github.com/tgfischer)! - Projects can turn off **reload page between screenshots** in their settings to capture about a third faster, at the risk of one story's state changing the next story's snapshot.
+
+### Patch Changes
+
+- [#605](https://github.com/open-visual-regression/open-visual-regression/pull/605) [`9dbf4c8`](https://github.com/open-visual-regression/open-visual-regression/commit/9dbf4c8712b36b15d2f6f3a20161c5c78473a8a4) Thanks [@tgfischer](https://github.com/tgfischer)! - Reloading Storybook during a capture reuses the bundle the browser already loaded, so `ovr capture storybook --repeat` and browser relaunches no longer download and parse the whole bundle again.
+
+- [#671](https://github.com/open-visual-regression/open-visual-regression/pull/671) [`2bc1a67`](https://github.com/open-visual-regression/open-visual-regression/commit/2bc1a6736b7c5f527504b63bbaaa5a042ab04331) Thanks [@tgfischer](https://github.com/tgfischer)! - Web and worker no longer crash when the database closes a connection that is in use. The request or job fails, and the next one gets a working connection.
+
+- [#672](https://github.com/open-visual-regression/open-visual-regression/pull/672) [`37bcf39`](https://github.com/open-visual-regression/open-visual-regression/commit/37bcf39fc265fe860ae89899551668277226ba5c) Thanks [@tgfischer](https://github.com/tgfischer)! - Migrations no longer fail when `DATABASE_URL` sets `statement_timeout`, `query_timeout` or `options=-c statement_timeout=…`, so a long migration such as building an index can finish.
+
+- [#606](https://github.com/open-visual-regression/open-visual-regression/pull/606) [`b07b1d3`](https://github.com/open-visual-regression/open-visual-regression/commit/b07b1d32db093c350d89ee80d50e2d0889da8351) Thanks [@tgfischer](https://github.com/tgfischer)! - Storybook reloads before each snapshot, at the snapshot's viewport and with cookies and storage cleared, so a story no longer picks up mocks or state from the story captured before it. Captures take longer, and affected snapshots may change once.
+- Updated dependencies [[`9dbf4c8`](https://github.com/open-visual-regression/open-visual-regression/commit/9dbf4c8712b36b15d2f6f3a20161c5c78473a8a4), [`2bc1a67`](https://github.com/open-visual-regression/open-visual-regression/commit/2bc1a6736b7c5f527504b63bbaaa5a042ab04331), [`d408f09`](https://github.com/open-visual-regression/open-visual-regression/commit/d408f09f15e0bc37f2a8e75a9c26ebd4b3601647), [`37bcf39`](https://github.com/open-visual-regression/open-visual-regression/commit/37bcf39fc265fe860ae89899551668277226ba5c), [`161e8f4`](https://github.com/open-visual-regression/open-visual-regression/commit/161e8f42450600a6069b4f887a812f84987b0657), [`b07b1d3`](https://github.com/open-visual-regression/open-visual-regression/commit/b07b1d32db093c350d89ee80d50e2d0889da8351), [`d54cd62`](https://github.com/open-visual-regression/open-visual-regression/commit/d54cd62dd192f0c8584770c6a5cf2ba1d90232f5)]:
+  - @ovr/capture-browser@0.0.11
+  - @ovr/db@0.4.19
+  - @ovr/capture@0.3.33
+  - @ovr/builds@0.2.24
+  - @ovr/git-status@0.1.32
+  - @ovr/queue@0.4.9
+
 ## 0.30.0
 
 ### Minor Changes

@@ -1,5 +1,20 @@
 # @ovr/capture
 
+## 0.3.33
+
+### Patch Changes
+
+- [#676](https://github.com/open-visual-regression/open-visual-regression/pull/676) [`161e8f4`](https://github.com/open-visual-regression/open-visual-regression/commit/161e8f42450600a6069b4f887a812f84987b0657) Thanks [@tgfischer](https://github.com/tgfischer)! - Projects can turn off **reload page between screenshots** in their settings to capture about a third faster, at the risk of one story's state changing the next story's snapshot.
+
+- [#606](https://github.com/open-visual-regression/open-visual-regression/pull/606) [`b07b1d3`](https://github.com/open-visual-regression/open-visual-regression/commit/b07b1d32db093c350d89ee80d50e2d0889da8351) Thanks [@tgfischer](https://github.com/tgfischer)! - Storybook reloads before each snapshot, at the snapshot's viewport and with cookies and storage cleared, so a story no longer picks up mocks or state from the story captured before it. Captures take longer, and affected snapshots may change once.
+- Updated dependencies [[`9dbf4c8`](https://github.com/open-visual-regression/open-visual-regression/commit/9dbf4c8712b36b15d2f6f3a20161c5c78473a8a4), [`2bc1a67`](https://github.com/open-visual-regression/open-visual-regression/commit/2bc1a6736b7c5f527504b63bbaaa5a042ab04331), [`d408f09`](https://github.com/open-visual-regression/open-visual-regression/commit/d408f09f15e0bc37f2a8e75a9c26ebd4b3601647), [`37bcf39`](https://github.com/open-visual-regression/open-visual-regression/commit/37bcf39fc265fe860ae89899551668277226ba5c), [`161e8f4`](https://github.com/open-visual-regression/open-visual-regression/commit/161e8f42450600a6069b4f887a812f84987b0657), [`d54cd62`](https://github.com/open-visual-regression/open-visual-regression/commit/d54cd62dd192f0c8584770c6a5cf2ba1d90232f5)]:
+  - @ovr/capture-browser@0.0.11
+  - @ovr/db@0.4.19
+  - @ovr/api@0.5.15
+  - @ovr/builds@0.2.24
+  - @ovr/queue@0.4.9
+  - @ovr/reviews@0.1.39
+
 ## 0.3.32
 
 ### Patch Changes
