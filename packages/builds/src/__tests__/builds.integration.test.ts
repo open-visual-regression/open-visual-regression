@@ -1419,6 +1419,7 @@ describe("builds", () => {
       errorMessage?: string;
       withArtifact?: boolean;
       browsers?: string[];
+      targets?: { browser: string; targetId: string; viewportWidth: number }[];
       snapshotStatus?: "success" | "skipped";
     };
 
@@ -1431,6 +1432,11 @@ describe("builds", () => {
       errorMessage,
       withArtifact = true,
       browsers = ["chromium"],
+      targets = browsers.map((browser, index) => ({
+        browser,
+        targetId: `story-${index}`,
+        viewportWidth: viewport.viewportWidth,
+      })),
       snapshotStatus = "success",
     }: SeedRebuildOptions) => {
       const created = await createBuild({ projectId, branch, commitSha: "b".repeat(40) }, userId);
@@ -1442,13 +1448,14 @@ describe("builds", () => {
       }
 
       const snapshots = await dbClient.snapshots.createMany({
-        values: browsers.map((browser, index) => ({
+        values: targets.map(({ browser, targetId, viewportWidth }) => ({
           buildId,
           ...viewport,
           browser,
-          targetId: `story-${index}`,
+          targetId,
+          viewportWidth,
           status: snapshotStatus,
-          imagePath: `${projectId}/builds/${buildId}/snapshots/story-${index}-1.png`,
+          imagePath: `${projectId}/builds/${buildId}/snapshots/${targetId}-${viewportWidth}-1.png`,
         })),
       });
 
@@ -1818,6 +1825,43 @@ describe("builds", () => {
             deadline: expect.any(Number),
           },
         ]),
+      );
+    });
+
+    test("should start a new capture group rather than split a target's viewports across two", async ({
+      project,
+      user,
+      captureConfiguration,
+      connection,
+    }) => {
+      const { buildId, snapshots } = await seedFinalizedBuild({
+        projectId: project.id,
+        userId: user.id,
+        viewport: captureConfiguration,
+        targets: [
+          { browser: "chromium", targetId: "target-a", viewportWidth: 375 },
+          { browser: "chromium", targetId: "target-a", viewportWidth: 768 },
+          { browser: "chromium", targetId: "target-a", viewportWidth: 1280 },
+          { browser: "chromium", targetId: "target-b", viewportWidth: 375 },
+          { browser: "chromium", targetId: "target-b", viewportWidth: 768 },
+          { browser: "chromium", targetId: "target-b", viewportWidth: 1280 },
+          { browser: "chromium", targetId: "target-c", viewportWidth: 375 },
+          { browser: "chromium", targetId: "target-c", viewportWidth: 768 },
+          { browser: "chromium", targetId: "target-c", viewportWidth: 1280 },
+          { browser: "chromium", targetId: "target-d", viewportWidth: 375 },
+          { browser: "chromium", targetId: "target-d", viewportWidth: 768 },
+          { browser: "chromium", targetId: "target-d", viewportWidth: 1280 },
+        ],
+      });
+      const ids = snapshots.map((snapshot) => snapshot.id);
+
+      const result = await rebuildSnapshots(buildId, ids, user.id);
+
+      assert(result.status === "ok");
+      const groups = await findCaptureGroups(connection, buildId);
+      expect(groups.map((group) => group.snapshotIds)).toHaveLength(2);
+      expect(groups.map((group) => group.snapshotIds)).toEqual(
+        expect.arrayContaining([ids.slice(0, 9), ids.slice(9)]),
       );
     });
 

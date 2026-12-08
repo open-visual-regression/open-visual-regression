@@ -175,6 +175,7 @@ type CapturePage = {
   origin: string;
   // The viewport Storybook loaded at, while no story has rendered on the page yet.
   freshViewport: ViewportSize | null;
+  renderedTargetId: string | null;
   pageLogState: PageLogState;
   networkActivity: NetworkActivity;
   blockedHosts: BlockedHosts;
@@ -258,6 +259,7 @@ const launchCapturePage = async (
     page,
     origin: proxy.origin,
     freshViewport: page.viewportSize(),
+    renderedTargetId: null,
     pageLogState,
     networkActivity,
     blockedHosts,
@@ -269,12 +271,7 @@ const launchCapturePage = async (
   };
 };
 
-// A reload keeps cookies and web storage, so they're cleared first.
-const reloadTargetPage = async (
-  page: Page,
-  origin: string,
-  strategy: CaptureStrategy,
-): Promise<void> => {
+const clearStoredState = async (page: Page): Promise<void> => {
   await page.context().clearCookies();
   await page
     .evaluate(() => {
@@ -283,6 +280,15 @@ const reloadTargetPage = async (
     })
     // A page that never loaded Storybook has no storage to clear.
     .catch(() => undefined);
+};
+
+// A reload keeps cookies and web storage, so they're cleared first.
+const reloadTargetPage = async (
+  page: Page,
+  origin: string,
+  strategy: CaptureStrategy,
+): Promise<void> => {
+  await clearStoredState(page);
   await bootTargetPage(page, origin, strategy);
 };
 
@@ -367,11 +373,17 @@ const captureSnapshotOnPage = async (
   };
 
   const capture = async (): Promise<CapturedSnapshot> => {
-    // Reload so no story sees state an earlier one left behind, unless the project turned it off.
+    // Reload so no target sees state an earlier one left behind, unless the project turned it off.
     await page.setViewportSize({ width, height });
     const fresh = capturePage.freshViewport;
-    const reload = reloadBetweenSnapshots && (fresh?.width !== width || fresh.height !== height);
+    const bootedAtViewport = fresh?.width === width && fresh.height === height;
+    const sameTarget = capturePage.renderedTargetId === snapshot.targetId;
+    const reload = reloadBetweenSnapshots && !bootedAtViewport && !sameTarget;
     capturePage.freshViewport = null;
+    capturePage.renderedTargetId = snapshot.targetId;
+    if (reloadBetweenSnapshots && sameTarget) {
+      await clearStoredState(page);
+    }
     const [, bootMs] = reload
       ? await runPagePhase("boot", () => reloadTargetPage(page, capturePage.origin, strategy))
       : ([undefined, 0] as const);

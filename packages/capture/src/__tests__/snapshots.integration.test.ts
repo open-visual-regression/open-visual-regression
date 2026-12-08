@@ -667,46 +667,112 @@ describe("snapshots", () => {
       });
     });
 
-    test("should load Storybook at each snapshot's own viewport", async ({
+    test("should share one document across a target's own viewports", async ({
       mainBuild,
       captureConfiguration,
     }) => {
-      // A story fails if Storybook loaded at a different width than it renders at.
       const iframeHtml = IFRAME_HTML.replace(
-        "<script>",
-        `<script>
-      const loadedWidth = window.innerWidth;`,
-      ).replace(
         "_render(payload) {",
         `_render(payload) {
-          if (window.innerWidth !== loadedWidth) {
+          if (window.__RENDERED__) {
             for (const listener of this._l["storyErrored"] || []) {
-              listener({ description: "loaded at " + loadedWidth + "px, rendered at " + window.innerWidth + "px" });
+              listener({ description: "rendered in the same document as an earlier viewport" });
             }
-          }`,
+          }
+          window.__RENDERED__ = true;`,
       );
       await uploadArtifactWithIframe(mainBuild.artifactPath, iframeHtml);
-      const snapshots = await dbClient.snapshots.createMany({
-        values: [375, 1280, 768].map((viewportWidth) => ({
-          buildId: mainBuild.id,
-          ...captureConfiguration,
-          targetId: "story-a",
-          viewportWidth,
-        })),
+      const [narrow, medium, wide] = await dbClient.snapshots.createMany({
+        values: [
+          {
+            buildId: mainBuild.id,
+            ...captureConfiguration,
+            targetId: "story-a",
+            viewportWidth: 375,
+          },
+          {
+            buildId: mainBuild.id,
+            ...captureConfiguration,
+            targetId: "story-a",
+            viewportWidth: 768,
+          },
+          {
+            buildId: mainBuild.id,
+            ...captureConfiguration,
+            targetId: "story-a",
+            viewportWidth: 1280,
+          },
+        ],
       });
 
-      await captureBuildGroup(
-        mainBuild.id,
-        captureConfiguration.browser,
-        snapshots.map((snapshot) => snapshot!.id),
-      );
+      await captureBuildGroup(mainBuild.id, captureConfiguration.browser, [
+        narrow!.id,
+        medium!.id,
+        wide!.id,
+      ]);
 
-      for (const snapshot of snapshots) {
-        expect(await dbClient.snapshots.findById(snapshot!.id)).toMatchObject({
-          status: "success",
-          hasRenderError: false,
-        });
-      }
+      expect(await dbClient.snapshots.findByBuild(mainBuild.id)).toEqual([
+        expect.objectContaining({ viewportWidth: 375, status: "success", hasRenderError: false }),
+        expect.objectContaining({ viewportWidth: 768, status: "success", hasRenderError: true }),
+        expect.objectContaining({ viewportWidth: 1280, status: "success", hasRenderError: true }),
+      ]);
+    });
+
+    test("should clear a target's cookies and web storage between its viewports", async ({
+      mainBuild,
+      captureConfiguration,
+    }) => {
+      const iframeHtml = IFRAME_HTML.replace(
+        "_render(payload) {",
+        `_render(payload) {
+          if (
+            localStorage.getItem("leftover") ||
+            sessionStorage.getItem("leftover") ||
+            document.cookie.includes("leftover")
+          ) {
+            for (const listener of this._l["storyErrored"] || []) {
+              listener({ description: "rendered with state left by an earlier viewport" });
+            }
+          }
+          localStorage.setItem("leftover", "1");
+          sessionStorage.setItem("leftover", "1");
+          document.cookie = "leftover=1";`,
+      );
+      await uploadArtifactWithIframe(mainBuild.artifactPath, iframeHtml);
+      const [narrow, medium, wide] = await dbClient.snapshots.createMany({
+        values: [
+          {
+            buildId: mainBuild.id,
+            ...captureConfiguration,
+            targetId: "story-a",
+            viewportWidth: 375,
+          },
+          {
+            buildId: mainBuild.id,
+            ...captureConfiguration,
+            targetId: "story-a",
+            viewportWidth: 768,
+          },
+          {
+            buildId: mainBuild.id,
+            ...captureConfiguration,
+            targetId: "story-a",
+            viewportWidth: 1280,
+          },
+        ],
+      });
+
+      await captureBuildGroup(mainBuild.id, captureConfiguration.browser, [
+        narrow!.id,
+        medium!.id,
+        wide!.id,
+      ]);
+
+      expect(await dbClient.snapshots.findByBuild(mainBuild.id)).toEqual([
+        expect.objectContaining({ viewportWidth: 375, status: "success", hasRenderError: false }),
+        expect.objectContaining({ viewportWidth: 768, status: "success", hasRenderError: false }),
+        expect.objectContaining({ viewportWidth: 1280, status: "success", hasRenderError: false }),
+      ]);
     });
 
     test("downloads the storybook bundle once for a build split across capture groups", async ({
