@@ -1,0 +1,21 @@
+import { drizzle } from "drizzle-orm/node-postgres";
+
+import { db, sql } from "../db";
+import { describe, expect, test } from "./fixtures";
+
+describe("createPool", () => {
+  test("should reject a transaction whose connection the database closed, and keep serving others", async ({
+    openPool,
+  }) => {
+    const pool = openPool();
+
+    const transaction = drizzle({ client: pool }).transaction(async (tx) => {
+      const { rows } = await tx.execute<{ pid: number }>(sql`SELECT pg_backend_pid() AS pid`);
+      await db.execute(sql`SELECT pg_terminate_backend(${rows[0]!.pid}, 5000)`);
+      await tx.execute(sql`SELECT 1`);
+    });
+
+    await expect(transaction).rejects.toThrow();
+    await expect(pool.query("SELECT 1 AS one")).resolves.toMatchObject({ rows: [{ one: 1 }] });
+  });
+});

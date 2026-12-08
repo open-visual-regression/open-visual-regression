@@ -1,19 +1,11 @@
 import { drizzle } from "drizzle-orm/node-postgres";
-import { Pool } from "pg";
 export { sql } from "drizzle-orm";
 
-import { createLogger } from "@ovr/logger";
-
+import { createPool } from "./pool";
 import * as schema from "./schema";
 import { buildDatabaseUrl } from "./url";
 
-const logger = createLogger("db");
-
-const client = new Pool({ connectionString: buildDatabaseUrl() });
-
-client.on("error", (error) => {
-  logger.error({ err: error }, "idle database client errored");
-});
+const client = createPool({ connectionString: buildDatabaseUrl() });
 
 export const db = drizzle({ schema, client, casing: "snake_case" });
 
