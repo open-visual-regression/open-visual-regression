@@ -78,9 +78,16 @@ describe("publisher", () => {
     });
 
     it("stays pending while any build needs review", () => {
+      expect(mapCommitStatus({ finalized: true, builds: [passed, needsReview] })).toEqual({
+        state: "pending",
+        description: "visual changes need review",
+      });
+    });
+
+    it("keeps analyzing while any build is processing, whatever the others show", () => {
       expect(
-        mapCommitStatus({ finalized: true, builds: [passed, needsReview, processing] }),
-      ).toEqual({ state: "pending", description: "visual changes need review" });
+        mapCommitStatus({ finalized: true, builds: [failed, rejected, needsReview, processing] }),
+      ).toEqual({ state: "pending", description: "analyzing visual changes" });
     });
 
     it("fails before the commit is finalized when a build is rejected", () => {

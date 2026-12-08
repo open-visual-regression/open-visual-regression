@@ -19,12 +19,16 @@ export type MappedStatus = {
   description: string;
 };
 
-export const mapBuildStatus = ({
-  processingStatus,
-  reviewStatus,
-}: BuildStatusInput): MappedStatus => {
-  if (processingStatus === "queued" || processingStatus === "processing") {
-    return { state: "pending", description: "analyzing visual changes" };
+const isProcessing = ({ processingStatus }: BuildStatusInput): boolean =>
+  processingStatus === "queued" || processingStatus === "processing";
+
+const ANALYZING: MappedStatus = { state: "pending", description: "analyzing visual changes" };
+
+export const mapBuildStatus = (build: BuildStatusInput): MappedStatus => {
+  const { processingStatus, reviewStatus } = build;
+
+  if (isProcessing(build)) {
+    return ANALYZING;
   }
 
   if (processingStatus === "error") {
@@ -56,7 +60,6 @@ const DESCRIPTION_SEVERITY = [
   "visual changes rejected",
   "build canceled",
   "visual changes need review",
-  "analyzing visual changes",
   "visual changes approved",
   "no visible changes",
 ];
@@ -89,8 +92,12 @@ export const WAITING_FOR_BUILDS: MappedStatus = {
   description: "waiting for every build to upload",
 };
 
-// Can't pass until the commit is finalized, but can fail before then.
+// Waits for every build to finish processing. Can't pass until the commit is finalized, but can fail before then.
 export const mapCommitStatus = ({ finalized, builds }: CommitStatusInput): MappedStatus => {
+  if (builds.some(isProcessing)) {
+    return ANALYZING;
+  }
+
   const worst = worstStatus(builds.map(mapBuildStatus));
 
   if (!worst || (!finalized && worst.state === "success")) {
