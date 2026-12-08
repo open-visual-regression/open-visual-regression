@@ -194,7 +194,7 @@ export const UpdateProjectForm = ({ project }: UpdateProjectFormProps) => {
                   reload page between screenshots
                 </FieldLabel>
                 <FieldDescription id="reloadBetweenSnapshots-description">
-                  keeps one story&apos;s state from changing the next snapshot
+                  isolates one snapshot&apos;s state from others
                 </FieldDescription>
               </FieldContent>
             </Field>

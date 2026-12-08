@@ -44,7 +44,7 @@ describe("UpdateProjectForm", () => {
 
     expect(
       screen.getByRole("switch", { name: /reload page between screenshots/i }),
-    ).toHaveAccessibleDescription("keeps one story's state from changing the next snapshot");
+    ).toHaveAccessibleDescription("isolates one snapshot's state from others");
   });
 
   it("should show a validation error when required reviewers is less than 1", async ({ user }) => {
