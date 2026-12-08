@@ -1,5 +1,105 @@
 # @ovr/worker
 
+## 0.30.0
+
+### Minor Changes
+
+- [#661](https://github.com/open-visual-regression/open-visual-regression/pull/661) [`dd4a79e`](https://github.com/open-visual-regression/open-visual-regression/commit/dd4a79e4eb84ee145f5bd9dfd5d0d09f997ad895) Thanks [@tgfischer](https://github.com/tgfischer)! - Admins can create organization API keys under **Settings → Organization**. One key uploads to any project, so CI needs one secret. Name the project with `project` in `ovr.config` or `--project`.
+
+- [#664](https://github.com/open-visual-regression/open-visual-regression/pull/664) [`138e3e6`](https://github.com/open-visual-regression/open-visual-regression/commit/138e3e63294ba3ae9b2138bc340ac3690bd5bede) Thanks [@tgfischer](https://github.com/tgfischer)! - **Breaking:** CI jobs can no longer upload with their OIDC token, and `OVR_TRUSTED_ISSUERS` (Helm: `auth.trustedIssuers`) is removed. Upload with an organization API key instead.
+
+### Patch Changes
+
+- [#620](https://github.com/open-visual-regression/open-visual-regression/pull/620) [`bcda299`](https://github.com/open-visual-regression/open-visual-regression/commit/bcda299d2ae214c9c46976aa8507491ac254bcb4) Thanks [@tgfischer](https://github.com/tgfischer)! - Rebuilding a main-branch build no longer marks every snapshot unchanged. Snapshots the original build auto-approved are auto-approved again.
+- Updated dependencies [[`bcda299`](https://github.com/open-visual-regression/open-visual-regression/commit/bcda299d2ae214c9c46976aa8507491ac254bcb4), [`dd4a79e`](https://github.com/open-visual-regression/open-visual-regression/commit/dd4a79e4eb84ee145f5bd9dfd5d0d09f997ad895), [`138e3e6`](https://github.com/open-visual-regression/open-visual-regression/commit/138e3e63294ba3ae9b2138bc340ac3690bd5bede)]:
+  - @ovr/capture@0.3.32
+  - @ovr/db@0.4.18
+  - @ovr/builds@0.2.23
+  - @ovr/git-status@0.1.31
+  - @ovr/queue@0.4.8
+
+## 0.29.0
+
+### Minor Changes
+
+- [#633](https://github.com/open-visual-regression/open-visual-regression/pull/633) [`eb05f42`](https://github.com/open-visual-regression/open-visual-regression/commit/eb05f422834ad8df0c7c3338bd51ef8279c06a71) Thanks [@tgfischer](https://github.com/tgfischer)! - CI jobs can upload without an API key: set `OVR_TRUSTED_ISSUERS` (Helm: `auth.trustedIssuers`), give GitHub Actions jobs `id-token: write`, and set `project` in `ovr.config`. See [Trusted issuers](https://docs.openvisualregression.com/self-hosting/trusted-issuers).
+
+### Patch Changes
+
+- [#646](https://github.com/open-visual-regression/open-visual-regression/pull/646) [`861c770`](https://github.com/open-visual-regression/open-visual-regression/commit/861c770cd08994b1acfd8067ed32e94110147afe) Thanks [@tgfischer](https://github.com/tgfischer)! - The announcement banner's message error sits directly under the text box, next to the character count, instead of on its own line below it.
+
+- [#630](https://github.com/open-visual-regression/open-visual-regression/pull/630) [`47f2f1b`](https://github.com/open-visual-regression/open-visual-regression/commit/47f2f1bf7558f1837c52532e003621b655eee932) Thanks [@tgfischer](https://github.com/tgfischer)! - Deleting a user no longer deletes the builds uploaded with their API keys or the baselines they approved, and those API keys keep uploading instead of failing.
+
+- [#631](https://github.com/open-visual-regression/open-visual-regression/pull/631) [`80b9953`](https://github.com/open-visual-regression/open-visual-regression/commit/80b99539bf56c05bda76e7efd44bcbd7beac19c3) Thanks [@tgfischer](https://github.com/tgfischer)! - Upgrading adds a column to the builds table, in preparation for uploading builds from CI without an API key. The migration doesn't rewrite existing rows.
+- Updated dependencies [[`47f2f1b`](https://github.com/open-visual-regression/open-visual-regression/commit/47f2f1bf7558f1837c52532e003621b655eee932), [`80b9953`](https://github.com/open-visual-regression/open-visual-regression/commit/80b99539bf56c05bda76e7efd44bcbd7beac19c3)]:
+  - @ovr/db@0.4.17
+  - @ovr/builds@0.2.22
+  - @ovr/capture@0.3.31
+  - @ovr/git-status@0.1.30
+  - @ovr/queue@0.4.7
+
+## 0.28.0
+
+### Minor Changes
+
+- [#638](https://github.com/open-visual-regression/open-visual-regression/pull/638) [`95ba77d`](https://github.com/open-visual-regression/open-visual-regression/commit/95ba77d4920f66731b01f7fdb9c25a13cd44b6d7) Thanks [@tgfischer](https://github.com/tgfischer)! - Admins can show a banner above the navigation bar to everyone who's signed in, with inline links like `[#ops](https://...)`, under **Settings → Organization**.
+
+- [#642](https://github.com/open-visual-regression/open-visual-regression/pull/642) [`af99b1b`](https://github.com/open-visual-regression/open-visual-regression/commit/af99b1bc38821be0724272761d8e895a174ab0cf) Thanks [@tgfischer](https://github.com/tgfischer)! - **smart (beta)** diffs outline each element that changed, using a layout captures now store beside each screenshot. Set `OVR_DIFF_ENGINE=image` to keep the previous smart highlight.
+
+- [#623](https://github.com/open-visual-regression/open-visual-regression/pull/623) [`a422f44`](https://github.com/open-visual-regression/open-visual-regression/commit/a422f44c0f1627539381040d76bb550dd34f4a09) Thanks [@tgfischer](https://github.com/tgfischer)! - Diffs tint removed or changed content red on the baseline and added or changed content green on the new snapshot, so moved content and changed spacing read like a code diff. Diffs from before the upgrade keep one overlay.
+
+- [#644](https://github.com/open-visual-regression/open-visual-regression/pull/644) [`5cc2456`](https://github.com/open-visual-regression/open-visual-regression/commit/5cc24567bde9fc39c9b8bf9de102f2b395539ca2) Thanks [@tgfischer](https://github.com/tgfischer)! - Commit statuses stay pending, instead of failing, while a build's visual changes wait for review. Rejected changes still fail the status, and a required status still blocks merging.
+
+### Patch Changes
+
+- [#645](https://github.com/open-visual-regression/open-visual-regression/pull/645) [`51a1e36`](https://github.com/open-visual-regression/open-visual-regression/commit/51a1e3654df378bf5b7ef17324ec9d859913937f) Thanks [@tgfischer](https://github.com/tgfischer)! - Opening a build or snapshot that no longer exists, such as one deleted after the project's retention period, now explains it may have expired instead of showing a generic "Not found" page.
+
+- [#629](https://github.com/open-visual-regression/open-visual-regression/pull/629) [`3e11bb0`](https://github.com/open-visual-regression/open-visual-regression/commit/3e11bb01c2fdfd2b067e273a23c8322a78e65dd4) Thanks [@tgfischer](https://github.com/tgfischer)! - Deleting a user no longer deletes the projects they created, along with every build in them. The projects stay, with no creator.
+- Updated dependencies [[`95ba77d`](https://github.com/open-visual-regression/open-visual-regression/commit/95ba77d4920f66731b01f7fdb9c25a13cd44b6d7), [`af99b1b`](https://github.com/open-visual-regression/open-visual-regression/commit/af99b1bc38821be0724272761d8e895a174ab0cf), [`a422f44`](https://github.com/open-visual-regression/open-visual-regression/commit/a422f44c0f1627539381040d76bb550dd34f4a09), [`5cc2456`](https://github.com/open-visual-regression/open-visual-regression/commit/5cc24567bde9fc39c9b8bf9de102f2b395539ca2), [`3e11bb0`](https://github.com/open-visual-regression/open-visual-regression/commit/3e11bb01c2fdfd2b067e273a23c8322a78e65dd4)]:
+  - @ovr/db@0.4.16
+  - @ovr/capture@0.3.30
+  - @ovr/capture-browser@0.0.10
+  - @ovr/git-status@0.1.29
+  - @ovr/builds@0.2.21
+  - @ovr/queue@0.4.6
+
+## 0.27.0
+
+### Minor Changes
+
+- [#617](https://github.com/open-visual-regression/open-visual-regression/pull/617) [`a82d0ec`](https://github.com/open-visual-regression/open-visual-regression/commit/a82d0ec010544b066ba0abb18a59745690e73645) Thanks [@tgfischer](https://github.com/tgfischer)! - Diff images tint each area that changed instead of painting individual pixels red, so text that moved or changed stays readable under the highlight.
+
+- [#626](https://github.com/open-visual-regression/open-visual-regression/pull/626) [`a745cf6`](https://github.com/open-visual-regression/open-visual-regression/commit/a745cf65ead7cadfbe67da35d652dda0384fff24) Thanks [@tgfischer](https://github.com/tgfischer)! - The Helm chart can add your own labels to pods with `podLabels` (or `web.podLabels`, `worker.podLabels`, `migrate.podLabels`), and to every resource it creates with `commonLabels`.
+
+### Patch Changes
+
+- [#616](https://github.com/open-visual-regression/open-visual-regression/pull/616) [`565bff6`](https://github.com/open-visual-regression/open-visual-regression/commit/565bff6b7fd39fe42f387d8d442e51f5a322921a) Thanks [@tgfischer](https://github.com/tgfischer)! - Diff images highlight content that moved because the spacing above it changed, like a margin that shrank, instead of showing a red bar at the bottom of the screenshot.
+- Updated dependencies [[`565bff6`](https://github.com/open-visual-regression/open-visual-regression/commit/565bff6b7fd39fe42f387d8d442e51f5a322921a)]:
+  - @ovr/capture@0.3.29
+  - @ovr/builds@0.2.20
+
+## 0.26.0
+
+### Minor Changes
+
+- [#589](https://github.com/open-visual-regression/open-visual-regression/pull/589) [`3afcaea`](https://github.com/open-visual-regression/open-visual-regression/commit/3afcaeaad55b57de120525e896376edf6fdba27a) Thanks [@tgfischer](https://github.com/tgfischer)! - Diff images now highlight only what changed. Content pushed down or sideways by a change is no longer painted red.
+
+- [#589](https://github.com/open-visual-regression/open-visual-regression/pull/589) [`3afcaea`](https://github.com/open-visual-regression/open-visual-regression/commit/3afcaeaad55b57de120525e896376edf6fdba27a) Thanks [@tgfischer](https://github.com/tgfischer)! - Admins can choose how diff images highlight changes under **Settings → Builds**. Pick **exact** to highlight every changed pixel, as before.
+
+### Patch Changes
+
+- [#609](https://github.com/open-visual-regression/open-visual-regression/pull/609) [`a595146`](https://github.com/open-visual-regression/open-visual-regression/commit/a5951469d4cba901ffe86b3ba663c242c9d51ee4) Thanks [@tgfischer](https://github.com/tgfischer)! - Checking whether a build has finished, and loading the build and snapshot pages, no longer scan every diff ever recorded, so the web UI stays responsive while many workers run large builds.
+
+- [#607](https://github.com/open-visual-regression/open-visual-regression/pull/607) [`822d673`](https://github.com/open-visual-regression/open-visual-regression/commit/822d673580a88151e869b38dc22106bc41147e1f) Thanks [@tgfischer](https://github.com/tgfischer)! - The nightly purge now retries failed object storage deletes within minutes, with backoff, so purged builds' files no longer wait until the next night after a brief storage outage.
+
+- [#613](https://github.com/open-visual-regression/open-visual-regression/pull/613) [`1ba9b95`](https://github.com/open-visual-regression/open-visual-regression/commit/1ba9b95574a1e7c562f9a1ba9f83ac4f43bf08e7) Thanks [@tgfischer](https://github.com/tgfischer)! - A migration copies the flaky detection settings and their last run time from `job_settings` into new `settings` and `job_state` tables. The settings stay as they were, and `job_settings` is dropped in a later release.
+- Updated dependencies [[`3afcaea`](https://github.com/open-visual-regression/open-visual-regression/commit/3afcaeaad55b57de120525e896376edf6fdba27a), [`3afcaea`](https://github.com/open-visual-regression/open-visual-regression/commit/3afcaeaad55b57de120525e896376edf6fdba27a), [`a595146`](https://github.com/open-visual-regression/open-visual-regression/commit/a5951469d4cba901ffe86b3ba663c242c9d51ee4), [`822d673`](https://github.com/open-visual-regression/open-visual-regression/commit/822d673580a88151e869b38dc22106bc41147e1f), [`1ba9b95`](https://github.com/open-visual-regression/open-visual-regression/commit/1ba9b95574a1e7c562f9a1ba9f83ac4f43bf08e7)]:
+  - @ovr/capture@0.3.28
+  - @ovr/db@0.4.15
+  - @ovr/builds@0.2.19
+  - @ovr/git-status@0.1.28
+  - @ovr/queue@0.4.5
+
 ## 0.25.1
 
 ### Patch Changes

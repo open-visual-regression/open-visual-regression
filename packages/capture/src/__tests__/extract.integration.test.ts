@@ -550,7 +550,7 @@ describe("extractBuild", () => {
 
   describe("unaffected targets", () => {
     const seedBaseline = async (
-      build: { id: string; projectId: string; createdBy: string },
+      build: { id: string; projectId: string; createdBy: string | null },
       targetId: string,
       viewport: { browser: string; viewportWidth: number; viewportHeight: number },
     ): Promise<string> => {

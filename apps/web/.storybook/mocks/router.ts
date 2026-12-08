@@ -2,6 +2,7 @@ import { implement } from "@orpc/server";
 
 import { contract } from "@ovr/api/contracts/contract";
 import { DEFAULT_FLAKY_DETECTION_SETTINGS } from "@ovr/api/contracts/jobs";
+import { DEFAULT_ANNOUNCEMENT_BANNER, DEFAULT_DIFF_SETTINGS } from "@ovr/api/contracts/settings";
 
 import type { serverClient as RealServerClient } from "../../lib/router";
 
@@ -13,6 +14,12 @@ export const serverClient: typeof RealServerClient = {
   apiKeys: {
     create: os.apiKeys.create.handler(() => ({ key: "" })).actionable(),
     list: os.apiKeys.list.handler(() => ({ apiKeys: [], total: 0 })).actionable(),
+    createOrganizationKey: os.apiKeys.createOrganizationKey
+      .handler(() => ({ key: "" }))
+      .actionable(),
+    listOrganizationKeys: os.apiKeys.listOrganizationKeys
+      .handler(() => ({ apiKeys: [], total: 0 }))
+      .actionable(),
     revoke: os.apiKeys.revoke.handler(() => undefined).actionable(),
   },
   accessTokens: {
@@ -208,5 +215,17 @@ export const serverClient: typeof RealServerClient = {
       .actionable(),
     updateFlakyDetection: os.jobs.updateFlakyDetection.handler(() => undefined).actionable(),
     runFlakyDetection: os.jobs.runFlakyDetection.handler(() => undefined).actionable(),
+  },
+  settings: {
+    getDiffSettings: os.settings.getDiffSettings
+      .handler(() => ({ settings: DEFAULT_DIFF_SETTINGS }))
+      .actionable(),
+    updateDiffSettings: os.settings.updateDiffSettings.handler(() => undefined).actionable(),
+    getAnnouncementBanner: os.settings.getAnnouncementBanner
+      .handler(() => ({ banner: DEFAULT_ANNOUNCEMENT_BANNER }))
+      .actionable(),
+    updateAnnouncementBanner: os.settings.updateAnnouncementBanner
+      .handler(() => undefined)
+      .actionable(),
   },
 } as const;

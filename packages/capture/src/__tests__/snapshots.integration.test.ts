@@ -7,8 +7,15 @@ import { Worker } from "bullmq";
 import { PNG } from "pngjs";
 import { vi } from "vitest";
 
+import { saveDiffSettings } from "@ovr/builds/diffSettings";
 import { dbClient } from "@ovr/db/client";
 import type { BuildDbSchema } from "@ovr/db/repository/builds";
+import {
+  encodeLayout,
+  LAYOUT_VERSION,
+  layoutPathFor,
+  type Layout,
+} from "@ovr/diff-analysis/layout";
 import { QueueName, type RedisConnection, type DiffJobPayload } from "@ovr/queue";
 import { storage } from "@ovr/storage";
 
@@ -1125,12 +1132,77 @@ describe("snapshots", () => {
       expect(result!.diffImagePath).toBe(
         `${featureBuild.projectId}/builds/${featureBuild.id}/diffs/${diff!.id}.png`,
       );
+      const baselineDiffImagePath = `${featureBuild.projectId}/builds/${featureBuild.id}/diffs/${diff?.id}-baseline.png`;
+      expect(result?.baselineDiffImagePath).toBe(baselineDiffImagePath);
       expect(result!.pixelDiffCount).toBeGreaterThan(0);
 
       const diffImage = await storage.getFileStream(result!.diffImagePath!);
       expect(diffImage).toBeDefined();
+      const baselineDiffImage = await storage.getFileStream(baselineDiffImagePath);
+      expect(baselineDiffImage).toBeDefined();
 
       expect(await metrics.scrape()).toContain('ovr_diffs_compared_total{result="changed"} 1');
+    });
+
+    test("should read the layout of an older baseline from a later capture that looks the same for a smart diff", async ({
+      featureBuild,
+      user,
+      project,
+      captureConfiguration,
+    }) => {
+      const baselinePath = `builds/${featureBuild.id}/snapshots/baseline-without-layout.png`;
+      const identicalPath = `builds/${featureBuild.id}/snapshots/identical-with-layout.png`;
+      const capturePath = `builds/${featureBuild.id}/snapshots/capture-with-layout.png`;
+      const layout: Layout = {
+        version: LAYOUT_VERSION,
+        width: 2,
+        height: 2,
+        canvas: 0xffffffff,
+        truncated: false,
+        boxes: [],
+      };
+      await uploadPng(baselinePath, 0);
+      await uploadPng(identicalPath, 0);
+      await uploadPng(capturePath, 255);
+      await storage.uploadFile(
+        layoutPathFor(identicalPath),
+        encodeLayout(layout),
+        "application/gzip",
+      );
+      await storage.uploadFile(
+        layoutPathFor(capturePath),
+        encodeLayout(layout),
+        "application/gzip",
+      );
+
+      const [baselineSnapshot, , captureSnapshotRow] = await dbClient.snapshots.createMany({
+        values: [baselinePath, identicalPath, capturePath].map((imagePath) => ({
+          buildId: featureBuild.id,
+          ...captureConfiguration,
+          targetId: "story-older-baseline",
+          status: "success" as const,
+          imagePath,
+          imageHash: imagePath === capturePath ? "changed" : "unchanged",
+        })),
+      });
+      await dbClient.baselines.upsert({
+        projectId: project.id,
+        ...captureConfiguration,
+        targetId: "story-older-baseline",
+        snapshotId: baselineSnapshot!.id,
+        approvedBy: user.id,
+      });
+      await saveDiffSettings({ highlight: "smart" }, user.id);
+      const diff = await dbClient.diffs.create({ snapshotId: captureSnapshotRow!.id });
+      const downloadSpy = vi.spyOn(storage, "getFileStream");
+
+      await diffSnapshot(captureSnapshotRow!.id, diff!.id);
+
+      expect(await dbClient.diffs.findById(diff!.id)).toMatchObject({
+        processingStatus: "success",
+        reviewStatus: "needs_review",
+      });
+      expect(downloadSpy).toHaveBeenCalledWith(layoutPathFor(identicalPath));
     });
 
     test("compares later captures against an approved baseline without downloading it again", async ({
@@ -1431,6 +1503,145 @@ describe("snapshots", () => {
         });
         expect(await dbClient.snapshots.findById(snapshot!.id)).toMatchObject({
           baselineSnapshotId: latest.snapshot.id,
+        });
+      });
+    });
+
+    describe("on a main-branch rebuild", () => {
+      test("should still auto-approve a change the rebuilt build made", async ({
+        captureAndDiff,
+      }) => {
+        const before = await captureAndDiff(
+          { branch: "main", createdAt: "2026-01-01T00:00:00.000Z" },
+          0,
+        );
+        const source = await captureAndDiff(
+          { branch: "main", createdAt: "2026-01-02T00:00:00.000Z" },
+          255,
+        );
+
+        const rebuild = await captureAndDiff(
+          {
+            branch: "main",
+            createdAt: "2026-01-03T00:00:00.000Z",
+            commitSha: source.build.commitSha,
+          },
+          255,
+        );
+
+        expect(await dbClient.diffs.findById(rebuild.diff.id)).toMatchObject({
+          reviewStatus: "auto_approved",
+          diffPercent: 100,
+        });
+        expect(await dbClient.snapshots.findById(rebuild.snapshot.id)).toMatchObject({
+          baselineSnapshotId: before.snapshot.id,
+        });
+      });
+
+      test("should still auto-approve a target the rebuilt build added", async ({
+        captureAndDiff,
+      }) => {
+        const source = await captureAndDiff(
+          { branch: "main", createdAt: "2026-01-02T00:00:00.000Z" },
+          255,
+        );
+
+        const rebuild = await captureAndDiff(
+          {
+            branch: "main",
+            createdAt: "2026-01-03T00:00:00.000Z",
+            commitSha: source.build.commitSha,
+          },
+          255,
+        );
+
+        expect(await dbClient.diffs.findById(rebuild.diff.id)).toMatchObject({
+          reviewStatus: "auto_approved",
+        });
+        expect(await dbClient.snapshots.findById(rebuild.snapshot.id)).toMatchObject({
+          baselineSnapshotId: null,
+        });
+      });
+
+      test("should keep a target the rebuilt build left alone unchanged", async ({
+        captureAndDiff,
+      }) => {
+        await captureAndDiff({ branch: "main", createdAt: "2026-01-01T00:00:00.000Z" }, 255);
+        const source = await captureAndDiff(
+          { branch: "main", createdAt: "2026-01-02T00:00:00.000Z" },
+          255,
+        );
+
+        const rebuild = await captureAndDiff(
+          {
+            branch: "main",
+            createdAt: "2026-01-03T00:00:00.000Z",
+            commitSha: source.build.commitSha,
+          },
+          255,
+        );
+
+        expect(await dbClient.diffs.findById(rebuild.diff.id)).toMatchObject({
+          reviewStatus: "unchanged",
+        });
+      });
+
+      test("should keep auto-approving when the rebuild is rebuilt", async ({ captureAndDiff }) => {
+        const before = await captureAndDiff(
+          { branch: "main", createdAt: "2026-01-01T00:00:00.000Z" },
+          0,
+        );
+        const source = await captureAndDiff(
+          { branch: "main", createdAt: "2026-01-02T00:00:00.000Z" },
+          255,
+        );
+        const rebuild = { branch: "main", commitSha: source.build.commitSha };
+        await captureAndDiff({ ...rebuild, createdAt: "2026-01-03T00:00:00.000Z" }, 255);
+
+        const second = await captureAndDiff(
+          { ...rebuild, createdAt: "2026-01-04T00:00:00.000Z" },
+          255,
+        );
+
+        expect(await dbClient.diffs.findById(second.diff.id)).toMatchObject({
+          reviewStatus: "auto_approved",
+        });
+        expect(await dbClient.snapshots.findById(second.snapshot.id)).toMatchObject({
+          baselineSnapshotId: before.snapshot.id,
+        });
+      });
+
+      test("should not change what a branch cut at the rebuilt build compares against", async ({
+        captureAndDiff,
+      }) => {
+        await captureAndDiff({ branch: "main", createdAt: "2026-01-01T00:00:00.000Z" }, 0);
+        const source = await captureAndDiff(
+          { branch: "main", createdAt: "2026-01-02T00:00:00.000Z" },
+          255,
+        );
+        const rebuild = await captureAndDiff(
+          {
+            branch: "main",
+            createdAt: "2026-01-03T00:00:00.000Z",
+            commitSha: source.build.commitSha,
+          },
+          255,
+        );
+
+        const branch = await captureAndDiff(
+          {
+            branch: "feature/x",
+            createdAt: "2026-01-04T00:00:00.000Z",
+            baseBuildId: source.build.id,
+          },
+          255,
+        );
+
+        expect(await dbClient.diffs.findById(branch.diff.id)).toMatchObject({
+          reviewStatus: "unchanged",
+        });
+        expect(await dbClient.snapshots.findById(branch.snapshot.id)).toMatchObject({
+          baselineSnapshotId: rebuild.snapshot.id,
         });
       });
     });

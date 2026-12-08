@@ -1,5 +1,45 @@
 # @ovr/e2e
 
+## 0.1.35
+
+### Patch Changes
+
+- Updated dependencies [[`7bc652a`](https://github.com/open-visual-regression/open-visual-regression/commit/7bc652af199ed74df76b7ce97a7a85f5edf3ac45), [`dd4a79e`](https://github.com/open-visual-regression/open-visual-regression/commit/dd4a79e4eb84ee145f5bd9dfd5d0d09f997ad895), [`138e3e6`](https://github.com/open-visual-regression/open-visual-regression/commit/138e3e63294ba3ae9b2138bc340ac3690bd5bede), [`a49da6c`](https://github.com/open-visual-regression/open-visual-regression/commit/a49da6c29319a616ac92b00f6118f33bbea9882b)]:
+  - @open-visual-regression/cli@0.17.0
+  - @ovr/api@0.5.14
+
+## 0.1.34
+
+### Patch Changes
+
+- Updated dependencies [[`eb05f42`](https://github.com/open-visual-regression/open-visual-regression/commit/eb05f422834ad8df0c7c3338bd51ef8279c06a71)]:
+  - @open-visual-regression/cli@0.16.0
+  - @ovr/api@0.5.13
+
+## 0.1.33
+
+### Patch Changes
+
+- Updated dependencies [[`95ba77d`](https://github.com/open-visual-regression/open-visual-regression/commit/95ba77d4920f66731b01f7fdb9c25a13cd44b6d7), [`1bed378`](https://github.com/open-visual-regression/open-visual-regression/commit/1bed378e5c5a7a7e29e103f846aeb81b12dd47cd), [`a422f44`](https://github.com/open-visual-regression/open-visual-regression/commit/a422f44c0f1627539381040d76bb550dd34f4a09), [`3e11bb0`](https://github.com/open-visual-regression/open-visual-regression/commit/3e11bb01c2fdfd2b067e273a23c8322a78e65dd4)]:
+  - @ovr/api@0.5.12
+  - @open-visual-regression/cli@0.15.1
+
+## 0.1.32
+
+### Patch Changes
+
+- Updated dependencies [[`89b938f`](https://github.com/open-visual-regression/open-visual-regression/commit/89b938f07ab0358db90702b46a3d1c115601103e)]:
+  - @ovr/api@0.5.11
+  - @open-visual-regression/cli@0.15.0
+
+## 0.1.31
+
+### Patch Changes
+
+- Updated dependencies [[`3afcaea`](https://github.com/open-visual-regression/open-visual-regression/commit/3afcaeaad55b57de120525e896376edf6fdba27a)]:
+  - @ovr/api@0.5.10
+  - @open-visual-regression/cli@0.15.0
+
 ## 0.1.30
 
 ### Patch Changes

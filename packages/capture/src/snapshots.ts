@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { chromium, firefox, webkit, type Page } from "playwright";
 
 import { publishStatus } from "@ovr/builds/builds";
+import { getDiffSettings } from "@ovr/builds/diffSettings";
 import { isFlakyDetectionEnabled } from "@ovr/builds/flakiness";
 import { buildCaptureWait, toBuildSize } from "@ovr/builds/lib/metrics";
 import { withBundleDir } from "@ovr/builds/storybookBundleCache";
@@ -12,6 +13,7 @@ import {
   type CaptureStrategy,
   type RenderFailure,
 } from "@ovr/capture-browser/captureStrategies";
+import { collectLayout } from "@ovr/capture-browser/layout";
 import {
   blockExternalRequests,
   bootTargetPage,
@@ -33,19 +35,23 @@ import { db } from "@ovr/db/db";
 import type { BuildDbSchema } from "@ovr/db/repository/builds";
 import type { SnapshotDbSchema } from "@ovr/db/repository/snapshots";
 import type { BuildProcessingStatus } from "@ovr/db/schema";
+import { encodeLayout, layoutPathFor, type Layout } from "@ovr/diff-analysis/layout";
 import { createLogger } from "@ovr/logger";
 import { enqueueDiff, enqueueFinalize } from "@ovr/queue/producer";
 import {
   findComparisonBase,
   findComparisonBaseline,
+  findRecapturedSnapshot,
   promoteBaseline,
 } from "@ovr/reviews/baselines";
 import { storage } from "@ovr/storage";
 
 import {
   CAPTURE_JOB_TIMEOUT_MS,
+  LAYOUT_TIMEOUT_MS,
   requestTimeoutMs,
   SNAPSHOT_CAPTURE_TIMEOUT_MS,
+  TimeoutError,
   withTimeout,
 } from "./lib/captureTimeouts";
 import { cacheImage } from "./lib/imageCache";
@@ -263,6 +269,7 @@ type CapturedSnapshot = {
   browser: string;
   imagePath: string;
   screenshot: Buffer;
+  layout: Layout | null;
   logs: CaptureLog[];
   renderError: RenderFailure | null;
   hasUncaughtPageError: boolean;
@@ -373,6 +380,15 @@ const captureSnapshotOnPage = async (
       takeStableScreenshot(page, fullPage, snapshot.screenshotStability),
     );
 
+    const layout = await withDeadline(
+      collectLayout(page, { fullPage }),
+      LAYOUT_TIMEOUT_MS,
+      () => new TimeoutError(`recording the page layout took over ${LAYOUT_TIMEOUT_MS}ms`),
+    ).catch((err: unknown) => {
+      logger.warn({ ...context, err }, "failed to record the page layout");
+      return null;
+    });
+
     if (!stable) {
       pageLogState.logs.push({
         level: "warning",
@@ -403,6 +419,7 @@ const captureSnapshotOnPage = async (
       browser: snapshot.browser,
       imagePath,
       screenshot,
+      layout,
       logs: [...pageLogState.logs],
       renderError,
       hasUncaughtPageError: pageLogState.hasPageError,
@@ -453,10 +470,17 @@ const persistCapturedSnapshot = async (
   const { snapshotId, imagePath, renderError, hasUncaughtPageError, context, startedAt } = captured;
 
   try {
+    const layout = captured.layout ? encodeLayout(captured.layout) : null;
     const [, uploadMs] = await runPhase("upload", () =>
-      storage.uploadFile(imagePath, captured.screenshot, "image/png"),
+      Promise.all([
+        storage.uploadFile(imagePath, captured.screenshot, "image/png"),
+        layout && storage.uploadFile(layoutPathFor(imagePath), layout, "application/gzip"),
+      ]),
     );
     await cacheImage(imagePath, captured.screenshot);
+    if (layout) {
+      await cacheImage(layoutPathFor(imagePath), layout);
+    }
 
     const stored = await db.transaction(async (tx) => {
       if (captured.logs.length > 0) {
@@ -748,6 +772,19 @@ const diffResult = (
   return changed ? "changed" : "unchanged";
 };
 
+const findSnapshot = async (snapshotId: string | null | undefined) =>
+  snapshotId ? ((await dbClient.snapshots.findById(snapshotId)) ?? null) : null;
+
+const findBaselineSnapshot = async (
+  build: { id: string; commitSha: string },
+  latestSnapshotId: string | null,
+  isMainBranch: boolean,
+) => {
+  const recaptured = isMainBranch ? await findRecapturedSnapshot(build, latestSnapshotId) : null;
+
+  return recaptured ? findSnapshot(recaptured.baselineSnapshotId) : findSnapshot(latestSnapshotId);
+};
+
 export const diffSnapshot = async (snapshotId: string, diffId: string): Promise<void> => {
   const snapshot = await dbClient.snapshots.findById(snapshotId);
   if (!snapshot) {
@@ -807,21 +844,28 @@ export const diffSnapshot = async (snapshotId: string, diffId: string): Promise<
     throw new Error(`Snapshot has no captured image: ${snapshotId}`);
   }
 
-  const baselineSnapshot = baseline.snapshotId
-    ? await dbClient.snapshots.findById(baseline.snapshotId)
-    : null;
+  const baselineSnapshot = await findBaselineSnapshot(build, baseline.snapshotId, isMainBranch);
   await dbClient.snapshots.setBaseline(snapshotId, baselineSnapshot?.id ?? null);
   const diff = await diffAgainstBaselineSnapshot(
     snapshotId,
     snapshot.imagePath,
     snapshot.imageHash,
     baselineSnapshot,
+    build.projectId,
   );
 
-  const diffImagePath =
-    diff?.diffImage && diff.pixelDiffCount
-      ? await uploadDiffImage(build.projectId, build.id, diffId, diff.diffImage)
-      : undefined;
+  const [diffImagePath, baselineDiffImagePath] =
+    diff?.diffImage && diff.baselineDiffImage && diff.pixelDiffCount
+      ? await Promise.all([
+          uploadDiffImage(build.projectId, build.id, `${diffId}.png`, diff.diffImage),
+          uploadDiffImage(
+            build.projectId,
+            build.id,
+            `${diffId}-baseline.png`,
+            diff.baselineDiffImage,
+          ),
+        ])
+      : [undefined, undefined];
 
   if (isMainBranch) {
     // No baseline means the target is brand new, not unchanged.
@@ -832,6 +876,7 @@ export const diffSnapshot = async (snapshotId: string, diffId: string): Promise<
       reviewStatus: changed ? "auto_approved" : "unchanged",
       ...(diff && { pixelDiffCount: diff.pixelDiffCount, diffPercent: diff.diffPercent }),
       ...(diffImagePath && { diffImagePath }),
+      ...(baselineDiffImagePath && { baselineDiffImagePath }),
     });
     diffsCompared.add(1, { result: diffResult(diff, changed) });
     await promoteBaseline(diffId, build.createdBy);
@@ -865,6 +910,7 @@ export const diffSnapshot = async (snapshotId: string, diffId: string): Promise<
       pixelDiffCount,
       diffPercent,
       ...(diffImagePath && { diffImagePath }),
+      ...(baselineDiffImagePath && { baselineDiffImagePath }),
     });
     diffsCompared.add(1, { result: "unchanged" });
     await checkAllDoneAndFinalize(build.id);
@@ -875,6 +921,7 @@ export const diffSnapshot = async (snapshotId: string, diffId: string): Promise<
     processingStatus: "success",
     reviewStatus: "needs_review",
     ...(diffImagePath && { diffImagePath }),
+    ...(baselineDiffImagePath && { baselineDiffImagePath }),
     pixelDiffCount,
     diffPercent,
   });
@@ -884,6 +931,12 @@ export const diffSnapshot = async (snapshotId: string, diffId: string): Promise<
 };
 
 const MAX_VARIANT_CANDIDATES = 5;
+
+/**
+ * How many later captures that look exactly like a baseline to try for a
+ * layout, when the baseline was captured before OVR recorded layouts.
+ */
+const MAX_IDENTICAL_CAPTURES = 3;
 
 type VariantKey = Pick<
   SnapshotDbSchema,
@@ -975,10 +1028,10 @@ const assignSnapshotVariant = async (
 const uploadDiffImage = async (
   projectId: string,
   buildId: string,
-  diffId: string,
+  fileName: string,
   diffImage: Buffer,
 ): Promise<string> => {
-  const diffImagePath = `${projectId}/builds/${buildId}/diffs/${diffId}.png`;
+  const diffImagePath = `${projectId}/builds/${buildId}/diffs/${fileName}`;
   await storage.uploadFile(diffImagePath, diffImage, "image/png");
   return diffImagePath;
 };
@@ -988,25 +1041,51 @@ const diffAgainstBaselineSnapshot = async (
   capturePath: string,
   captureHash: string | null,
   baselineSnapshot: SnapshotDbSchema | null | undefined,
+  projectId: string,
 ) => {
   if (!baselineSnapshot?.imagePath) {
     return null;
   }
+  const { imagePath, imageHash } = baselineSnapshot;
 
   if (captureHash !== null && captureHash === baselineSnapshot.imageHash) {
-    return { pixelDiffCount: 0, diffPercent: 0, diffImage: null };
+    return { pixelDiffCount: 0, diffPercent: 0, diffImage: null, baselineDiffImage: null };
   }
 
-  const { pixelDiffCount, diffPercent, diffImage, cachedImages, timings } = await compareImages(
-    capturePath,
-    baselineSnapshot.imagePath,
-    { withDiffImage: true },
-  );
+  const { highlight } = await getDiffSettings();
+  const {
+    pixelDiffCount,
+    diffPercent,
+    diffImage,
+    baselineDiffImage,
+    cachedImages,
+    timings,
+    elementDiffError,
+  } = await compareImages(capturePath, imagePath, {
+    withDiffImage: true,
+    diffHighlight: highlight,
+    identicalToBaseline: async () =>
+      imageHash
+        ? (
+            await dbClient.snapshots.findIdenticalCaptures(
+              toVariantKey(baselineSnapshot, projectId),
+              { imageHash, imagePath },
+              MAX_IDENTICAL_CAPTURES,
+            )
+          ).flatMap((capture) => (capture.imagePath ? [capture.imagePath] : []))
+        : [],
+  });
+  if (elementDiffError) {
+    logger.warn(
+      { snapshotId, baselineSnapshotId: baselineSnapshot.id, err: elementDiffError },
+      "outlining changed elements failed, so the screenshots were compared alone",
+    );
+  }
   logger.info(
     { snapshotId, baselineSnapshotId: baselineSnapshot.id, pixelDiffCount, cachedImages, timings },
     "snapshot compared against baseline",
   );
-  return { pixelDiffCount, diffPercent, diffImage };
+  return { pixelDiffCount, diffPercent, diffImage, baselineDiffImage };
 };
 
 export const checkAllDoneAndFinalize = async (buildId: string): Promise<void> => {

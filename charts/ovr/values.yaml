@@ -11,6 +11,23 @@ image:
   pullPolicy: IfNotPresent
 imagePullSecrets: []
 
+# Labels added to the metadata of every resource the chart renders
+# (Deployments, Services, Jobs, ConfigMaps, HPAs, ...). They don't reach pods;
+# use podLabels for those.
+commonLabels: {}
+
+# Labels added to every pod the chart runs (web, worker, the migrate Job and the
+# test pod), e.g. for cost allocation or ownership. web.podLabels,
+# worker.podLabels and migrate.podLabels are merged over these, winning on a
+# shared key. Labels the chart uses to select pods can't be overridden:
+#   podLabels:
+#     team: platform
+#     cost-center: "1234"
+#   worker:
+#     podLabels:
+#       cost-center: "5678"
+podLabels: {}
+
 # Name of a Secret you manage yourself, used instead of the credentials set
 # below. Keys: DATABASE_URL, REDIS_URL, BETTER_AUTH_SECRET,
 # OVR_GIT_TOKEN_ENCRYPTION_KEY, STORAGE_ACCESS_KEY, STORAGE_SECRET_KEY, and
@@ -125,6 +142,7 @@ web:
   priorityClassName: ""
   topologySpreadConstraints: []
   podAnnotations: {}
+  podLabels: {}  # merged over the top-level podLabels
   podDisruptionBudget:
     enabled: false
     maxUnavailable: ""
@@ -156,6 +174,10 @@ worker:
   storybookCacheBytes: ""
   # Local disk for caching screenshots. Empty uses the app default (512 MB).
   imageCacheBytes: ""
+  # How smart diffs find what changed: "elements", from the layout recorded
+  # with each snapshot, or "image", from the screenshots alone. Empty uses
+  # elements.
+  diffEngine: ""
   # Order capture groups run in across builds: "deadline", "round-robin" or
   # "fifo". Empty uses deadline, or fifo with worker.keda's generated trigger,
   # which can't see prioritized jobs. Also read by the web app.
@@ -201,6 +223,7 @@ worker:
   priorityClassName: ""
   topologySpreadConstraints: []
   podAnnotations: {}
+  podLabels: {}  # merged over the top-level podLabels
   podDisruptionBudget:
     enabled: false
     maxUnavailable: ""
@@ -228,6 +251,7 @@ worker:
 
 migrate:
   enabled: true
+  podLabels: {}  # merged over the top-level podLabels
 
 tests:
   enabled: true

@@ -44,7 +44,8 @@ npx @open-visual-regression/cli upload storybook \
   --dir storybook-static \
   --server-url http://localhost:3000 \
   --branch main \
-  --commit "$(git rev-parse HEAD)"
+  --commit "$(git rev-parse HEAD)" \
+  --name "$(git log -1 --pretty=%s)"
 ```
 
 The CLI prints the build's URL. Open it to watch OVR capture each story. This first build on the main branch is approved automatically, and its snapshots become the baselines.
@@ -65,7 +66,8 @@ npx @open-visual-regression/cli upload storybook \
   --dir storybook-static \
   --server-url http://localhost:3000 \
   --branch try-ovr \
-  --commit "$(git rev-parse HEAD)"
+  --commit "$(git rev-parse HEAD)" \
+  --name "$(git log -1 --pretty=%s)"
 ```
 
 </Step>
