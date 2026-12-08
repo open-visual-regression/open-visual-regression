@@ -1,6 +1,7 @@
 suite: web readiness
 templates:
   - templates/deployment-web.yaml
+  - templates/configmap.yaml
 release:
   name: ovr-app
 set:
@@ -12,6 +13,7 @@ tests:
           path: spec.template.spec.containers[0].env
           content: { name: OVR_READINESS_REQUIRE_DEPENDENCIES }
           any: true
+        template: templates/deployment-web.yaml
 
   - it: makes readiness fail on any outage when web.readiness.requireDependencies is set
     set:
@@ -20,3 +22,4 @@ tests:
       - contains:
           path: spec.template.spec.containers[0].env
           content: { name: OVR_READINESS_REQUIRE_DEPENDENCIES, value: "true" }
+        template: templates/deployment-web.yaml
