@@ -18,7 +18,7 @@ export const projectSchema = z.object({
   requiredReviewerCount: z.number().int().min(1),
   reloadBetweenSnapshots: z.boolean(),
   totalBuildsCount: z.number().int().nonnegative(),
-  creator: projectCreatorSchema,
+  creator: projectCreatorSchema.nullable(),
   createdAt: z.string().nonempty(),
 });
 

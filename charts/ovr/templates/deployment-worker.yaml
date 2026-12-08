@@ -26,7 +26,7 @@ spec:
         {{- toYaml . | nindent 8 }}
         {{- end }}
       labels:
-        {{- include "ovr.selectorLabels" (dict "Release" .Release "Chart" .Chart "Values" .Values "component" "worker") | nindent 8 }}
+        {{- include "ovr.podLabels" (dict "root" . "component" "worker") | nindent 8 }}
     spec:
       {{- with .Values.imagePullSecrets }}
       imagePullSecrets:
@@ -87,6 +87,10 @@ spec:
             {{- end }}
             {{- with .Values.worker.imageCacheBytes }}
             - name: OVR_IMAGE_CACHE_BYTES
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.worker.diffEngine }}
+            - name: OVR_DIFF_ENGINE
               value: {{ . | quote }}
             {{- end }}
             {{- with .Values.worker.reaperStaleMinutes }}

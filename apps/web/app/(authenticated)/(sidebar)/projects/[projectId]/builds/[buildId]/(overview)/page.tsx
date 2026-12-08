@@ -1,5 +1,6 @@
 import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 
 import { canReview } from "@/lib/auth/roles";
 import { getCachedSession } from "@/lib/auth/session";
@@ -25,6 +26,8 @@ export default async function BuildPage({ params, searchParams }: BuildPageProps
   const rawSearchParams = await searchParams;
   const filters = parseSnapshotFilters(rawSearchParams);
   const { search, statuses, browsers, viewports, flags } = filters;
+
+  await connection();
 
   const queryClient = getQueryClient();
 

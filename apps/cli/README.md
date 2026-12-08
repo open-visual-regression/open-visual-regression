@@ -102,7 +102,7 @@ ovr upload storybook \
 | `--branch <name>` | yes | | Branch name |
 | `--commit <sha>` | yes | | Commit SHA |
 | `--pull-request <number>` | no | | Pull request number |
-| `--name <name>` | no | | Build name, e.g. the commit message |
+| `--name <name>` | yes | | Build name, e.g. the commit message |
 | `--author <author>` | no | | Commit author |
 | `--wait` | no | `false` | Wait for the build to finish processing before exiting |
 | `--timeout <seconds>` | no | `600` | Maximum seconds to wait for the build result (with `--wait`) |

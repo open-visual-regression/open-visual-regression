@@ -1,4 +1,7 @@
+import { ORPCError } from "@orpc/client";
+
 import type { OvrClient } from "../../client";
+import { CliStepError } from "../../errors";
 import { isShallowRepository, listAncestorCommits } from "../../git";
 
 const MAX_ANCESTORS = 1000;
@@ -12,8 +15,13 @@ export type BaseBuildLookup =
 type FindBaseBuildInput = {
   client: Pick<OvrClient, "builds">;
   cwd: string;
+  projectId?: string;
   log?: (message: string) => void;
 };
+
+// The server refusing the request itself, such as an organization API key with no project or a
+// revoked key. Creating the build would fail the same way, so there's no point carrying on.
+const REFUSED_STATUSES = new Set([400, 401, 403, 404]);
 
 const describeError = (error: unknown): string =>
   error instanceof Error ? error.message.split("\n")[0]! : String(error);
@@ -23,6 +31,7 @@ const describeError = (error: unknown): string =>
 export const findBaseBuild = async ({
   client,
   cwd,
+  projectId,
   log = console.log,
 }: FindBaseBuildInput): Promise<BaseBuildLookup> => {
   let commits: string[];
@@ -42,8 +51,15 @@ export const findBaseBuild = async ({
 
   let build: BaseBuild | null;
   try {
-    ({ build } = await client.builds.findAncestorBuild({ commitShas: commits }));
+    ({ build } = await client.builds.findAncestorBuild({
+      ...(projectId && { projectId }),
+      commitShas: commits,
+    }));
   } catch (error) {
+    if (error instanceof ORPCError && REFUSED_STATUSES.has(error.status)) {
+      throw new CliStepError("finding the build to compare against", error);
+    }
+
     return {
       status: "missing",
       reason: `the server could not find a build to compare against (${describeError(error)})`,

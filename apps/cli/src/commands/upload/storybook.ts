@@ -9,6 +9,7 @@ import {
   getApiKey,
   getServerUrl,
   loadOvrConfig,
+  resolveProject,
   resolveBlockExternalRequests,
   resolveScreenshotStability,
   resolveDiffThreshold,
@@ -32,12 +33,13 @@ type StorybookCommandOptions = {
   branch: string;
   commit: string;
   pullRequest?: string;
-  name?: string;
+  name: string;
   author?: string;
   wait?: boolean;
   onlyAffected?: boolean;
   timeout: string;
   config?: string;
+  project?: string;
 };
 
 // CI providers leave their pull request variable empty outside pull requests.
@@ -63,7 +65,7 @@ export const createStorybookCommand = (): Command =>
     .requiredOption("--branch <name>", "branch name")
     .requiredOption("--commit <sha>", "commit SHA")
     .option("--pull-request <number>", "pull request number")
-    .option("--name <name>", "build name (e.g. commit message)")
+    .requiredOption("--name <name>", "build name (e.g. commit message)")
     .option("--author <author>", "commit author")
     .option("--wait", "wait for the build to finish processing before exiting")
     .option(
@@ -72,6 +74,10 @@ export const createStorybookCommand = (): Command =>
     )
     .option("--timeout <seconds>", "maximum seconds to wait for build result (with --wait)", "600")
     .option("-c, --config <path>", "path to ovr.config file")
+    .option(
+      "--project <id>",
+      "ID of the project to upload to (defaults to ovr.config's project). Needed with an organization API key",
+    )
     .action(async (options: StorybookCommandOptions) => {
       const apiKey = getApiKey();
       const serverUrl = await getServerUrl(process.cwd(), options.serverUrl, options.config);
@@ -89,7 +95,8 @@ export const createStorybookCommand = (): Command =>
 
         const client = createClient(serverUrl, apiKey);
 
-        const base = await findBaseBuild({ client, cwd: process.cwd() });
+        const projectId = resolveProject(config, options.project);
+        const base = await findBaseBuild({ client, cwd: process.cwd(), projectId });
         if (base.status === "missing") {
           console.log(
             `Comparing against the latest baselines instead of the merge base: ${base.reason}.`,
@@ -109,6 +116,7 @@ export const createStorybookCommand = (): Command =>
         console.log(`Creating build for ${branch}@${commitSha} (${targets.length} stories)...`);
         const { buildId, uploadUrl, buildUrl } = await runStep("creating the build", () =>
           client.builds.createBuild({
+            ...(projectId && { projectId }),
             buildId: uuidv7(),
             branch,
             commitSha,

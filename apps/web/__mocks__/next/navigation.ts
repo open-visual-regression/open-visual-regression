@@ -9,3 +9,4 @@ export const useRouter = vi
   .mockReturnValue({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() });
 export const usePathname = vi.fn().mockReturnValue("/");
 export const useSearchParams = vi.fn().mockReturnValue(new ReadonlyURLSearchParams());
+export const useParams = vi.fn().mockReturnValue({});

@@ -1,8 +1,11 @@
 "use client";
 
-import { useQueries } from "@tanstack/react-query";
+import { useQueries, useQueryClient } from "@tanstack/react-query";
+import { useCallback } from "react";
 
 import type { SnapshotSize } from "./types";
+
+const imageSizeKey = (imagePath: string) => ["image-size", imagePath] as const;
 
 const loadImageSize = (imagePath: string) =>
   new Promise<SnapshotSize>((resolve, reject) => {
@@ -14,16 +17,19 @@ const loadImageSize = (imagePath: string) =>
     image.src = imagePath;
   });
 
+const imageSizeQueries = (imagePaths: (string | null)[]) =>
+  imagePaths
+    .filter((imagePath) => imagePath !== null)
+    .map((imagePath) => ({
+      queryKey: imageSizeKey(imagePath),
+      queryFn: () => loadImageSize(imagePath),
+      staleTime: Infinity,
+      retry: false,
+    }));
+
 export const useCanvasSize = (imagePaths: (string | null)[]) =>
   useQueries({
-    queries: imagePaths
-      .filter((imagePath) => imagePath !== null)
-      .map((imagePath) => ({
-        queryKey: ["image-size", imagePath],
-        queryFn: () => loadImageSize(imagePath),
-        staleTime: Infinity,
-        retry: false,
-      })),
+    queries: imageSizeQueries(imagePaths),
     combine: (results): SnapshotSize | null => {
       const sizes = results.flatMap(({ data }) => (data ? [data] : []));
 
@@ -36,4 +42,40 @@ export const useCanvasSize = (imagePaths: (string | null)[]) =>
         height: Math.max(...sizes.map(({ height }) => height)),
       };
     },
+  });
+
+/** Caches an image's size as read from the element showing it, replacing the off-screen measurement. */
+export const useRecordImageSize = () => {
+  const queryClient = useQueryClient();
+
+  return useCallback(
+    async (imagePath: string, image: HTMLImageElement) => {
+      if (image.naturalWidth === 0 || image.naturalHeight === 0) {
+        return;
+      }
+
+      const queryKey = imageSizeKey(imagePath);
+      const size = { width: image.naturalWidth, height: image.naturalHeight };
+      const cached = queryClient.getQueryData<SnapshotSize>(queryKey);
+
+      if (cached?.width === size.width && cached?.height === size.height) {
+        return;
+      }
+
+      // An off-screen load still in flight would overwrite this size when it settles.
+      await queryClient.cancelQueries({ queryKey, exact: true });
+      queryClient.setQueryData(queryKey, size);
+    },
+    [queryClient],
+  );
+};
+
+/**
+ * Whether any of the images is still loading, so the canvas size isn't known yet.
+ * False once every image has loaded or failed, and when there are no images at all.
+ */
+export const useIsCanvasSizePending = (imagePaths: (string | null)[]) =>
+  useQueries({
+    queries: imageSizeQueries(imagePaths),
+    combine: (results) => results.some(({ isPending }) => isPending),
   });

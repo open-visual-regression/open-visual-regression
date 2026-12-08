@@ -16,6 +16,8 @@ export const serverClient = {
   apiKeys: {
     create: vi.fn(),
     list: vi.fn(),
+    createOrganizationKey: vi.fn(),
+    listOrganizationKeys: vi.fn(),
     revoke: vi.fn(),
   },
   account: {

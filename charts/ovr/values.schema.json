@@ -89,6 +89,8 @@
         "pullPolicy": { "enum": ["Always", "IfNotPresent", "Never"] }
       }
     },
+    "commonLabels": { "$ref": "#/definitions/stringMap" },
+    "podLabels": { "$ref": "#/definitions/stringMap" },
     "imagePullSecrets": {
       "type": "array",
       "items": {
@@ -221,6 +223,7 @@
         "priorityClassName": { "type": "string" },
         "topologySpreadConstraints": { "$ref": "#/definitions/objectList" },
         "podAnnotations": { "$ref": "#/definitions/stringMap" },
+        "podLabels": { "$ref": "#/definitions/stringMap" },
         "podDisruptionBudget": { "$ref": "#/definitions/podDisruptionBudget" },
         "autoscaling": { "$ref": "#/definitions/autoscaling" },
         "containerSecurityContext": { "type": "object" },
@@ -292,6 +295,11 @@
           "type": ["string", "integer"],
           "description": "Local disk for caching screenshots. Empty string uses the app default."
         },
+        "diffEngine": {
+          "type": "string",
+          "enum": ["", "elements", "image"],
+          "description": "How smart diffs find what changed. Empty uses the app default, elements."
+        },
         "captureQueuePolicy": {
           "type": "string",
           "enum": ["", "deadline", "round-robin", "fifo"],
@@ -338,6 +346,7 @@
         "priorityClassName": { "type": "string" },
         "topologySpreadConstraints": { "$ref": "#/definitions/objectList" },
         "podAnnotations": { "$ref": "#/definitions/stringMap" },
+        "podLabels": { "$ref": "#/definitions/stringMap" },
         "podDisruptionBudget": { "$ref": "#/definitions/podDisruptionBudget" },
         "autoscaling": { "$ref": "#/definitions/autoscaling" },
         "containerSecurityContext": { "type": "object" },
@@ -419,7 +428,10 @@
     "migrate": {
       "type": "object",
       "additionalProperties": false,
-      "properties": { "enabled": { "type": "boolean" } }
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "podLabels": { "$ref": "#/definitions/stringMap" }
+      }
     },
     "tests": {
       "type": "object",

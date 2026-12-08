@@ -6,7 +6,8 @@
 {{- default .Release.Name .Values.fullnameOverride | trunc 63 | trimSuffix "-" -}}
 {{- end -}}
 
-{{- define "ovr.labels" -}}
+{{/* Labels the chart owns on every resource. User-supplied labels never override these. */}}
+{{- define "ovr.chartLabels" -}}
 app.kubernetes.io/name: {{ include "ovr.name" . }}
 app.kubernetes.io/instance: {{ .Release.Name }}
 app.kubernetes.io/managed-by: {{ .Release.Service }}
@@ -17,10 +18,59 @@ app.kubernetes.io/version: {{ . | quote }}
 helm.sh/chart: {{ .Chart.Name }}-{{ .Chart.Version | replace "+" "_" }}
 {{- end -}}
 
+{{/*
+Labels a user supplied, as YAML. .maps is a list of label maps merged in order,
+later ones winning a shared key. Keys in .reserved are dropped, so chart-owned
+labels (and above all selector labels) always win. Renders nothing when empty.
+*/}}
+{{- define "ovr.userLabels" -}}
+{{- $merged := dict -}}
+{{- range .maps -}}
+{{- $merged = mergeOverwrite $merged (. | default dict) -}}
+{{- end -}}
+{{- range .reserved -}}
+{{- $_ := unset $merged . -}}
+{{- end -}}
+{{- with $merged -}}
+{{- toYaml . -}}
+{{- end -}}
+{{- end -}}
+
+{{/*
+Metadata labels for a resource the chart renders: the chart's own labels, then
+commonLabels, then .labels (labels specific to this resource) over those.
+Callers append app.kubernetes.io/component, so users can't set that key either.
+*/}}
+{{- define "ovr.resourceLabels" -}}
+{{- $chart := include "ovr.chartLabels" .root -}}
+{{ $chart }}
+{{- with include "ovr.userLabels" (dict "maps" (list .root.Values.commonLabels .labels) "reserved" (append (keys (fromYaml $chart)) "app.kubernetes.io/component")) }}
+{{ . }}
+{{- end -}}
+{{- end -}}
+
+{{- define "ovr.labels" -}}
+{{- include "ovr.resourceLabels" (dict "root" .) -}}
+{{- end -}}
+
 {{- define "ovr.selectorLabels" -}}
 app.kubernetes.io/name: {{ include "ovr.name" . }}
 app.kubernetes.io/instance: {{ .Release.Name }}
 app.kubernetes.io/component: {{ .component }}
+{{- end -}}
+
+{{/*
+Labels for a workload's pod template: its selector labels, then the top-level
+podLabels, then <component>.podLabels over those. Selector labels always win, so
+user labels can never change which pods a Deployment or Service selects.
+*/}}
+{{- define "ovr.podLabels" -}}
+{{- $root := .root -}}
+{{- $selector := include "ovr.selectorLabels" (dict "Release" $root.Release "Chart" $root.Chart "Values" $root.Values "component" .component) -}}
+{{ $selector }}
+{{- with include "ovr.userLabels" (dict "maps" (list $root.Values.podLabels (index $root.Values .component).podLabels) "reserved" (keys (fromYaml $selector))) }}
+{{ . }}
+{{- end -}}
 {{- end -}}
 
 {{- define "ovr.secretName" -}}
