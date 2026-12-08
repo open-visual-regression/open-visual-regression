@@ -50,6 +50,8 @@ With a [git integration](/manage/git-status-checks), each build posts a commit s
 
 To block merging until visual changes are approved, make the status required in your branch protection rules.
 
+A [combined status check](/manage/git-status-checks#combine-status-checks) takes the worst of these among a commit's builds, in this order: error, failure, pending, success. Until CI finalizes the commit, a status that would pass is pending with the description `waiting for every build to upload`.
+
 ## Flags
 
 A snapshot can also carry flags, shown as badges and filterable with **flags** on the build page or `--flag` in the CLI:
