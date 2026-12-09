@@ -1,0 +1,19 @@
+{
+  "name": "@ovr/storybook-fixture-vite-v11",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build-storybook": "storybook build --quiet --disable-telemetry"
+  },
+  "dependencies": {
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@storybook/addon-docs": "^11.0.0",
+    "@storybook/react-vite": "^11.0.0",
+    "storybook": "^11.0.0",
+    "typescript": "^6.0.0",
+    "vite": "^8.0.0"
+  }
+}

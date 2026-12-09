@@ -22,7 +22,7 @@ const createFixture = (builder: StorybookBuilder, major: number): StorybookFixtu
 
 export const STORYBOOK_FIXTURES: StorybookFixture[] = (
   ["vite", "webpack", "rsbuild"] as const
-).flatMap((builder) => [8, 9, 10].map((major) => createFixture(builder, major)));
+).flatMap((builder) => [8, 9, 10, 11].map((major) => createFixture(builder, major)));
 
 export const isFixtureBuilt = (fixture: StorybookFixture): boolean =>
   ["index.json", "preview-stats.json"].every((file) =>
