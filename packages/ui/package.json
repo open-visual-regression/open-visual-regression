@@ -39,7 +39,6 @@
     "@storybook/addon-mcp": "^0.6.0",
     "@storybook/addon-vitest": "^10.6.7",
     "@storybook/react-vite": "^10.6.7",
-    "@storybook/test": "^8.6.15",
     "@tailwindcss/vite": "^4.3.3",
     "@tanstack/table-core": "^9.1.2",
     "@types/node": "^22.20.1",
