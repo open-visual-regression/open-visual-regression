@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { userEvent, within } from "@storybook/test";
 import { SlidersHorizontalIcon } from "lucide-react";
-import { userEvent, within } from "storybook/test";
 
 import { Button } from "../button";
 import { Field, FieldGroup, FieldLabel } from "../field";

@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { userEvent, within } from "@storybook/test";
 import {
   DownloadIcon,
   EllipsisIcon,
@@ -7,7 +8,6 @@ import {
   RefreshCwIcon,
   Trash2Icon,
 } from "lucide-react";
-import { userEvent, within } from "storybook/test";
 
 import { Button } from "../button";
 import {
