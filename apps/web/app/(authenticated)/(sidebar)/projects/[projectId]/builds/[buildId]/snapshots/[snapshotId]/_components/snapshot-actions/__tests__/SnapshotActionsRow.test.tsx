@@ -7,7 +7,6 @@ import type { SnapshotSchema } from "@ovr/api/contracts/snapshots";
 import { Toaster } from "@ovr/ui/components/sonner";
 
 import { serverClient } from "@/lib/router";
-import { mockHandlers } from "@/lib/testing/mockHandlers";
 import { createORPCError } from "@/lib/testing/orpc";
 import { type SnapshotFilters } from "@/lib/utils/snapshotFilters";
 import { describe, expect, it, render, screen, waitFor } from "@/test-utils";
@@ -18,6 +17,7 @@ vi.mock("@/lib/router");
 vi.mock("next/navigation");
 
 const mockRebuild = vi.mocked(serverClient.snapshots.rebuild);
+const mockCastVote = vi.mocked(serverClient.diffs.castVote);
 const mockRefresh = vi.mocked(useRouter)().refresh;
 const mockPush = vi.mocked(useRouter)().push;
 
@@ -106,7 +106,7 @@ describe("SnapshotActionsRow", () => {
   it("should approve the diff and navigate to the next snapshot immediately, without waiting for the request", async ({
     user,
   }) => {
-    const mockCastVote = mockHandlers.mockCastVote();
+    mockCastVote.mockResolvedValue([null, undefined]);
     renderComponent();
 
     await user.click(screen.getByRole("button", { name: /^approve$/i }));
@@ -120,7 +120,7 @@ describe("SnapshotActionsRow", () => {
   it("should reject the diff and navigate to the next snapshot immediately, without waiting for the request", async ({
     user,
   }) => {
-    const mockCastVote = mockHandlers.mockCastVote();
+    mockCastVote.mockResolvedValue([null, undefined]);
     renderComponent();
 
     await user.click(screen.getByRole("button", { name: /^reject$/i }));
@@ -132,17 +132,20 @@ describe("SnapshotActionsRow", () => {
   });
 
   it("should navigate to the next snapshot while the vote is still in flight", async ({ user }) => {
-    mockHandlers.mockCastVote({ pending: true });
+    const castVote = Promise.withResolvers<[null, undefined]>();
+    mockCastVote.mockReturnValue(castVote.promise);
     renderComponent();
 
     await user.click(screen.getByRole("button", { name: /^approve$/i }));
 
     expect(mockPush).toHaveBeenCalledWith(nextSnapshotHref);
     expect(mockRefresh).not.toHaveBeenCalled();
+
+    castVote.resolve([null, undefined]);
   });
 
   it("should refresh the build page behind it after approving and moving on", async ({ user }) => {
-    mockHandlers.mockCastVote();
+    mockCastVote.mockResolvedValue([null, undefined]);
     renderComponent();
 
     await user.click(screen.getByRole("button", { name: /^approve$/i }));
@@ -154,7 +157,7 @@ describe("SnapshotActionsRow", () => {
   it("should refresh without navigating when approving the last snapshot in the queue", async ({
     user,
   }) => {
-    mockHandlers.mockCastVote();
+    mockCastVote.mockResolvedValue([null, undefined]);
     renderComponent({ nextSnapshotId: null });
 
     await user.click(screen.getByRole("button", { name: /^approve$/i }));
@@ -166,7 +169,7 @@ describe("SnapshotActionsRow", () => {
   it("should refresh without navigating when rejecting the last snapshot in the queue", async ({
     user,
   }) => {
-    mockHandlers.mockCastVote();
+    mockCastVote.mockResolvedValue([null, undefined]);
     renderComponent({ nextSnapshotId: null });
 
     await user.click(screen.getByRole("button", { name: /^reject$/i }));
@@ -176,7 +179,7 @@ describe("SnapshotActionsRow", () => {
   });
 
   it("should stay on the snapshot when changing an existing vote to approve", async ({ user }) => {
-    const mockCastVote = mockHandlers.mockCastVote();
+    mockCastVote.mockResolvedValue([null, undefined]);
     renderComponent({ snapshot: { ...snapshot, status: "rejected" }, hasVoted: true });
 
     await user.click(screen.getByRole("button", { name: /^approve$/i }));
@@ -189,7 +192,7 @@ describe("SnapshotActionsRow", () => {
   });
 
   it("should stay on the snapshot when changing an existing vote to reject", async ({ user }) => {
-    const mockCastVote = mockHandlers.mockCastVote();
+    mockCastVote.mockResolvedValue([null, undefined]);
     renderComponent({ snapshot: { ...snapshot, status: "approved" }, hasVoted: true });
 
     await user.click(screen.getByRole("button", { name: /^reject$/i }));
@@ -204,7 +207,8 @@ describe("SnapshotActionsRow", () => {
   it("should show a changed vote straight away, while the request is still in flight", async ({
     user,
   }) => {
-    mockHandlers.mockCastVote({ pending: true });
+    const castVote = Promise.withResolvers<[null, undefined]>();
+    mockCastVote.mockReturnValue(castVote.promise);
     renderComponent({ snapshot: { ...snapshot, status: "rejected" }, hasVoted: true });
 
     await user.click(screen.getByRole("button", { name: /^approve$/i }));
@@ -212,10 +216,12 @@ describe("SnapshotActionsRow", () => {
     expect(screen.getByRole("button", { name: /^approved$/i })).toBeDisabled();
     expect(screen.getByRole("button", { name: /^reject$/i })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^rejected$/i })).not.toBeInTheDocument();
+
+    castVote.resolve([null, undefined]);
   });
 
   it("should put the previous vote back if changing it fails", async ({ user }) => {
-    mockHandlers.mockCastVote({ error: createORPCError("CONFLICT", 409) });
+    mockCastVote.mockResolvedValue([createORPCError("CONFLICT", 409), undefined]);
     renderComponent({ snapshot: { ...snapshot, status: "rejected" }, hasVoted: true });
 
     await user.click(screen.getByRole("button", { name: /^approve$/i }));
@@ -228,7 +234,7 @@ describe("SnapshotActionsRow", () => {
   it("should still navigate to the next snapshot optimistically, then show an error toast if approving fails", async ({
     user,
   }) => {
-    mockHandlers.mockCastVote({ error: createORPCError("CONFLICT", 409) });
+    mockCastVote.mockResolvedValue([createORPCError("CONFLICT", 409), undefined]);
     renderComponent();
 
     await user.click(screen.getByRole("button", { name: /^approve$/i }));
@@ -241,7 +247,7 @@ describe("SnapshotActionsRow", () => {
   it("should still navigate to the next snapshot optimistically, then show an error toast if rejecting fails", async ({
     user,
   }) => {
-    mockHandlers.mockCastVote({ error: createORPCError("CONFLICT", 409) });
+    mockCastVote.mockResolvedValue([createORPCError("CONFLICT", 409), undefined]);
     renderComponent();
 
     await user.click(screen.getByRole("button", { name: /^reject$/i }));
@@ -348,7 +354,7 @@ describe("SnapshotActionsRow", () => {
   });
 
   it("should keep the build's filters when moving on after a review", async ({ user }) => {
-    mockHandlers.mockCastVote();
+    mockCastVote.mockResolvedValue([null, undefined]);
     renderComponent({
       filters: { statuses: ["needs_review"], browsers: [], viewports: [], flags: [] },
     });

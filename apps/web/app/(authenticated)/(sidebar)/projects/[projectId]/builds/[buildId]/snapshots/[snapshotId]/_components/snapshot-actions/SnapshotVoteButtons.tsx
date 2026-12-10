@@ -1,6 +1,7 @@
 "use client";
 
-import { useMutation } from "@tanstack/react-query";
+import { onError, onSuccess } from "@orpc/client";
+import { useServerAction } from "@orpc/react/hooks";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
@@ -10,8 +11,8 @@ import { CheckIcon, XIcon } from "@ovr/ui/components/icon";
 import { toast } from "@ovr/ui/components/toast";
 
 import { ResponsiveActionButton } from "@/lib/components/responsive-action-button/ResponsiveActionButton";
-import { orpc } from "@/lib/orpc/client";
 import { useReviewRefresh } from "@/lib/orpc/useReviewRefresh";
+import { serverClient } from "@/lib/router";
 
 export type SnapshotVoteButtonsProps = {
   diffId: string;
@@ -30,31 +31,31 @@ export const SnapshotVoteButtons = ({ diffId, status, nextHref }: SnapshotVoteBu
   const [isRefreshing, startTransition] = useTransition();
   const [castingVote, setCastingVote] = useState<DiffReviewVote | null>(null);
 
-  const { mutate, isPending } = useMutation(
-    orpc.diffs.castVote.mutationOptions({
-      onSuccess: () => {
+  const { execute, status: voteStatus } = useServerAction(serverClient.diffs.castVote, {
+    interceptors: [
+      onSuccess(() => {
         startTransition(() => {
           setCastingVote(null);
           refreshReview();
         });
-      },
-      onError: (err) => {
+      }),
+      onError((err) => {
         setCastingVote(null);
         toast.error(err.message);
-      },
-    }),
-  );
+      }),
+    ],
+  });
 
   const castVote = (vote: DiffReviewVote) => {
     setCastingVote(vote);
-    mutate({ diffId, vote });
+    execute({ diffId, vote });
     if (nextHref) {
       router.push(nextHref);
     }
   };
 
   const shownStatus = castingVote ? votedStatus[castingVote] : status;
-  const busy = isPending || isRefreshing;
+  const busy = voteStatus === "pending" || isRefreshing;
 
   const approved = shownStatus === "approved";
   const rejected = shownStatus === "rejected";
