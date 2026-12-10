@@ -561,6 +561,20 @@
       "when": 1796695452401,
       "tag": "0079_combined_status_check",
       "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "7",
+      "when": 1796903822810,
+      "tag": "0080_add_flaky_snapshot_latest_change",
+      "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1796903834443,
+      "tag": "0081_add_flaky_snapshot_latest_change_index",
+      "breakpoints": true
     }
   ]
 }

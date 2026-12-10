@@ -302,6 +302,9 @@ export const flakySnapshots = pgTable(
     changeCount: integer("change_count").notNull(),
     revertCount: integer("revert_count").notNull(),
     sameCommitMismatchCount: integer("same_commit_mismatch_count").notNull(),
+    latestChangeSnapshotId: uuid("latest_change_snapshot_id").references(() => snapshots.id, {
+      onDelete: "set null",
+    }),
     evaluatedAt: utcTimestamp("evaluated_at")
       .default(sql`now()`)
       .notNull(),
@@ -314,6 +317,9 @@ export const flakySnapshots = pgTable(
       table.viewportHeight,
       table.targetId,
     ),
+    index("flaky_snapshots_latestChangeSnapshotId_idx")
+      .on(table.latestChangeSnapshotId)
+      .concurrently(),
   ],
 );
 

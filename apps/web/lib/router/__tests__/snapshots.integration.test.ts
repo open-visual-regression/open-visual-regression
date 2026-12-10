@@ -1155,7 +1155,9 @@ describe("snapshots", () => {
   });
 
   describe("listFlaky", () => {
-    const createMainBuild = async (projectId: string, admin: User, branch = "main") =>
+    const DETECTION = { windowBuilds: 30, minReverts: 2, minSamples: 2, minChangeRate: 0.5 };
+
+    const createBuild = async (projectId: string, admin: User, branch = "main") =>
       (await dbClient.builds.create({
         projectId,
         branch,
@@ -1164,7 +1166,7 @@ describe("snapshots", () => {
         createdBy: admin.id,
       }))!;
 
-    const captureVariant = async (
+    const capture = async (
       projectId: string,
       buildId: string,
       targetId: string,
@@ -1191,18 +1193,19 @@ describe("snapshots", () => {
     test("lists each flaky snapshot's most recent change on the main branch", async ({ admin }) => {
       const [, addResult] = await serverClient.projects.add(TEST_PROJECT);
       const projectId = addResult!.projectId;
-      const first = await createMainBuild(projectId, admin);
-      const second = await createMainBuild(projectId, admin);
-      const third = await createMainBuild(projectId, admin);
-      const feature = await createMainBuild(projectId, admin, "feature/other");
+      const first = await createBuild(projectId, admin);
+      const second = await createBuild(projectId, admin);
+      const third = await createBuild(projectId, admin);
+      const feature = await createBuild(projectId, admin, "feature/other");
 
-      const original = await captureVariant(projectId, first.id, "flaky");
-      const changed = await captureVariant(projectId, second.id, "flaky");
-      await captureVariant(projectId, third.id, "flaky", changed.variantId);
-      await captureVariant(projectId, feature.id, "flaky", original.variantId);
-      await captureVariant(projectId, first.id, "stable");
-      await captureVariant(projectId, second.id, "stable");
-      await flagStory(projectId, "flaky");
+      const original = await capture(projectId, first.id, "flaky");
+      const changed = await capture(projectId, second.id, "flaky");
+      await capture(projectId, third.id, "flaky", changed.variantId);
+      await capture(projectId, feature.id, "flaky", original.variantId);
+      const stable = await capture(projectId, first.id, "stable");
+      await capture(projectId, second.id, "stable", stable.variantId);
+      await capture(projectId, third.id, "stable", stable.variantId);
+      await dbClient.flakySnapshots.recomputeForProject(projectId, DETECTION);
 
       const [error, result] = await serverClient.snapshots.listFlaky({ limit: 30 });
 
@@ -1216,20 +1219,20 @@ describe("snapshots", () => {
     test("pages through flaky snapshots by name", async ({ admin }) => {
       const [, addResult] = await serverClient.projects.add(TEST_PROJECT);
       const projectId = addResult!.projectId;
-      const first = await createMainBuild(projectId, admin);
-      const second = await createMainBuild(projectId, admin);
+      const first = await createBuild(projectId, admin);
+      const second = await createBuild(projectId, admin);
 
       const changes = await ["b", "a"].reduce<Promise<Record<string, string>>>(
         async (previous, targetId) => {
           const ids = await previous;
-          await captureVariant(projectId, first.id, targetId);
-          const { snapshot } = await captureVariant(projectId, second.id, targetId);
-          await flagStory(projectId, targetId);
+          await capture(projectId, first.id, targetId);
+          const { snapshot } = await capture(projectId, second.id, targetId);
 
           return { ...ids, [targetId]: snapshot.id };
         },
         Promise.resolve({}),
       );
+      await dbClient.flakySnapshots.recomputeForProject(projectId, DETECTION);
 
       const [, firstPage] = await serverClient.snapshots.listFlaky({ limit: 1 });
       const [, secondPage] = await serverClient.snapshots.listFlaky({

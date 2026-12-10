@@ -348,53 +348,10 @@ const baselineSnapshotIds = ({ organizationId, projectIds }: BaselineScope) =>
 
 const isBaseline = (scope: BaselineScope) => inArray(snapshots.id, baselineSnapshotIds(scope));
 
-const changeSnapshots = alias(snapshots, "change_snapshots");
-const changeBuilds = alias(builds, "change_builds");
-const changeProjects = alias(projects, "change_projects");
-
-const flakyMainBranchSamples = db
-  .select({
-    id: changeSnapshots.id,
-    flakySnapshotId: sql<string>`${flakySnapshots.id}`.as("flaky_snapshot_id"),
-    buildCreatedAt: sql<string>`${changeBuilds.createdAt}`.as("build_created_at"),
-    buildId: sql<string>`${changeBuilds.id}`.as("build_id"),
-    variantId: changeSnapshots.variantId,
-    previousVariantId: sql<string | null>`lag(${changeSnapshots.variantId}) over (
-      partition by ${flakySnapshots.id}
-      order by ${changeBuilds.createdAt}, ${changeBuilds.id}
-    )`.as("previous_variant_id"),
-  })
-  .from(flakySnapshots)
-  .innerJoin(changeProjects, eq(changeProjects.id, flakySnapshots.projectId))
-  .innerJoin(
-    changeBuilds,
-    and(
-      eq(changeBuilds.projectId, flakySnapshots.projectId),
-      eq(changeBuilds.branch, changeProjects.gitMainBranch),
-    ),
-  )
-  .innerJoin(
-    changeSnapshots,
-    and(
-      eq(changeSnapshots.buildId, changeBuilds.id),
-      eq(changeSnapshots.browser, flakySnapshots.browser),
-      eq(changeSnapshots.viewportWidth, flakySnapshots.viewportWidth),
-      eq(changeSnapshots.viewportHeight, flakySnapshots.viewportHeight),
-      eq(changeSnapshots.targetId, flakySnapshots.targetId),
-    ),
-  )
-  .where(isNotNull(changeSnapshots.variantId))
-  .as("flaky_main_branch_samples");
-
 const latestFlakyChangeIds = db
-  .selectDistinctOn([flakyMainBranchSamples.flakySnapshotId], { id: flakyMainBranchSamples.id })
-  .from(flakyMainBranchSamples)
-  .where(ne(flakyMainBranchSamples.variantId, flakyMainBranchSamples.previousVariantId))
-  .orderBy(
-    flakyMainBranchSamples.flakySnapshotId,
-    desc(flakyMainBranchSamples.buildCreatedAt),
-    desc(flakyMainBranchSamples.buildId),
-  );
+  .select({ id: flakySnapshots.latestChangeSnapshotId })
+  .from(flakySnapshots)
+  .where(isNotNull(flakySnapshots.latestChangeSnapshotId));
 
 const listWhere = ({
   organizationId,

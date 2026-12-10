@@ -24,6 +24,9 @@ const findStoryStats = (projectId: string, windowBuilds: number) => {
   const samples = db.$with("samples").as(
     db
       .select({
+        snapshotId: sql<string>`${snapshots.id}`.as("snapshot_id"),
+        buildCreatedAt: sql<string>`${recentBuilds.createdAt}`.as("build_created_at"),
+        buildId: sql<string>`${recentBuilds.id}`.as("build_id"),
         browser: snapshots.browser,
         viewportWidth: snapshots.viewportWidth,
         viewportHeight: snapshots.viewportHeight,
@@ -90,6 +93,9 @@ const findStoryStats = (projectId: string, windowBuilds: number) => {
         sql`case when ${ne(samples.variantId, samples.previousVariantId)} then 1 end`,
       ),
       variantCount: countDistinct(samples.variantId),
+      latestChangeSnapshotId: sql<string | null>`(array_agg(${samples.snapshotId}
+        order by ${samples.buildCreatedAt} desc, ${samples.buildId} desc)
+        filter (where ${ne(samples.variantId, samples.previousVariantId)}))[1]`,
       sameCommitMismatchCount:
         sql<number>`coalesce(max(${sameCommitMismatches.mismatchCount}), 0)`.mapWith(Number),
     })

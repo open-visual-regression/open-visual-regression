@@ -12,8 +12,9 @@ const seedCaptures = async (
   captureConfiguration: Viewport,
   targetId: string,
   captures: Capture[],
-): Promise<void> => {
+): Promise<string[]> => {
   const variantIds = new Map<string, string>();
+  const snapshotIds: string[] = [];
 
   for (const { look, commitSha, branch = "main", minutesAgo } of captures) {
     const build = await dbClient.builds.create({
@@ -44,7 +45,10 @@ const seedCaptures = async (
       variantIds.set(look, variantId);
     }
     await dbClient.snapshots.setVariant(snapshot!.id, variantId);
+    snapshotIds.push(snapshot!.id);
   }
+
+  return snapshotIds;
 };
 
 const inOrder = (looks: string[]): Capture[] =>
@@ -74,6 +78,26 @@ describe("flakySnapshots", () => {
           changeCount: 5,
           revertCount: 4,
         }),
+      ]);
+    });
+
+    test("records the most recent capture whose look changed from the build before", async ({
+      project,
+      user,
+      captureConfiguration,
+    }) => {
+      const snapshotIds = await seedCaptures(
+        project,
+        user,
+        captureConfiguration,
+        "button--primary",
+        inOrder(["a", "b", "a", "b", "a", "b", "b"]),
+      );
+
+      await dbClient.flakySnapshots.recomputeForProject(project.id, OPTIONS);
+
+      expect(await dbClient.flakySnapshots.findByProject(project.id)).toEqual([
+        expect.objectContaining({ latestChangeSnapshotId: snapshotIds[5] }),
       ]);
     });
 

@@ -1,0 +1,2 @@
+ALTER TABLE "flaky_snapshots" ADD COLUMN "latest_change_snapshot_id" uuid;--> statement-breakpoint
+ALTER TABLE "flaky_snapshots" ADD CONSTRAINT "flaky_snapshots_latest_change_snapshot_id_snapshots_id_fk" FOREIGN KEY ("latest_change_snapshot_id") REFERENCES "public"."snapshots"("id") ON DELETE set null ON UPDATE no action NOT VALID;
