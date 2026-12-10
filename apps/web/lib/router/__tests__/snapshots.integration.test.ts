@@ -1154,6 +1154,96 @@ describe("snapshots", () => {
     });
   });
 
+  describe("listFlaky", () => {
+    const createMainBuild = async (projectId: string, admin: User, branch = "main") =>
+      (await dbClient.builds.create({
+        projectId,
+        branch,
+        commitSha: uuidv7().replaceAll("-", "").padEnd(40, "0"),
+        artifactPath: "builds/seed/artifact",
+        createdBy: admin.id,
+      }))!;
+
+    const captureVariant = async (
+      projectId: string,
+      buildId: string,
+      targetId: string,
+      variantId?: string,
+    ) => {
+      const [snapshot] = await dbClient.snapshots.createMany({
+        values: [{ buildId, ...VIEWPORT, targetId, targetTitle: targetId, targetName: "Default" }],
+      });
+      const id =
+        variantId ??
+        (await dbClient.snapshotVariants.create({
+          projectId,
+          browser: VIEWPORT.browser,
+          viewportWidth: VIEWPORT.viewportWidth,
+          viewportHeight: VIEWPORT.viewportHeight,
+          targetId,
+          snapshotId: snapshot!.id,
+        }))!.id;
+      await dbClient.snapshots.setVariant(snapshot!.id, id);
+
+      return { snapshot: snapshot!, variantId: id };
+    };
+
+    test("lists each flaky snapshot's most recent change on the main branch", async ({ admin }) => {
+      const [, addResult] = await serverClient.projects.add(TEST_PROJECT);
+      const projectId = addResult!.projectId;
+      const first = await createMainBuild(projectId, admin);
+      const second = await createMainBuild(projectId, admin);
+      const third = await createMainBuild(projectId, admin);
+      const feature = await createMainBuild(projectId, admin, "feature/other");
+
+      const original = await captureVariant(projectId, first.id, "flaky");
+      const changed = await captureVariant(projectId, second.id, "flaky");
+      await captureVariant(projectId, third.id, "flaky", changed.variantId);
+      await captureVariant(projectId, feature.id, "flaky", original.variantId);
+      await captureVariant(projectId, first.id, "stable");
+      await captureVariant(projectId, second.id, "stable");
+      await flagStory(projectId, "flaky");
+
+      const [error, result] = await serverClient.snapshots.listFlaky({ limit: 30 });
+
+      expect(error).toBeNull();
+      expect(result?.total).toBe(1);
+      expect(result?.snapshots.map(({ id, buildId, flags }) => ({ id, buildId, flags }))).toEqual([
+        { id: changed.snapshot.id, buildId: second.id, flags: ["flaky"] },
+      ]);
+    });
+
+    test("pages through flaky snapshots by name", async ({ admin }) => {
+      const [, addResult] = await serverClient.projects.add(TEST_PROJECT);
+      const projectId = addResult!.projectId;
+      const first = await createMainBuild(projectId, admin);
+      const second = await createMainBuild(projectId, admin);
+
+      const changes = await ["b", "a"].reduce<Promise<Record<string, string>>>(
+        async (previous, targetId) => {
+          const ids = await previous;
+          await captureVariant(projectId, first.id, targetId);
+          const { snapshot } = await captureVariant(projectId, second.id, targetId);
+          await flagStory(projectId, targetId);
+
+          return { ...ids, [targetId]: snapshot.id };
+        },
+        Promise.resolve({}),
+      );
+
+      const [, firstPage] = await serverClient.snapshots.listFlaky({ limit: 1 });
+      const [, secondPage] = await serverClient.snapshots.listFlaky({
+        limit: 1,
+        cursor: firstPage!.nextCursor!,
+      });
+
+      expect(firstPage?.total).toBe(2);
+      expect(firstPage?.snapshots.map(({ id }) => id)).toEqual([changes.a]);
+      expect(secondPage?.snapshots.map(({ id }) => id)).toEqual([changes.b]);
+      expect(secondPage?.nextCursor).toBeNull();
+    });
+  });
+
   describe("getHistory", () => {
     const createBuildWithStory = async (
       projectId: string,

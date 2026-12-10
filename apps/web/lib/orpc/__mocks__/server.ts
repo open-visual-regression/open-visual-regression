@@ -21,6 +21,7 @@ export const orpcServerClient = {
   snapshots: {
     getOne: vi.fn(),
     list: vi.fn(),
+    listFlaky: vi.fn(),
     listStatuses: vi.fn(),
     listBrowsers: vi.fn(),
     listViewports: vi.fn(),
