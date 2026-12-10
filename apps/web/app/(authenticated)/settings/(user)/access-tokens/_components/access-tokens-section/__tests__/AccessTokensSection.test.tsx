@@ -29,9 +29,6 @@ describe("AccessTokensSection", () => {
     expect(screen.getByText(ACCESS_TOKEN)).toBeVisible();
   });
 
-  // Creating a token can re-render the page (a server action that writes a cookie, such as a
-  // refreshed session cookie, makes Next.js refresh the route). For the first token that swaps
-  // the empty state for the table, and the token must stay on screen through it.
   it("should keep the access token on screen when the first token replaces the empty state", async ({
     user,
   }) => {
