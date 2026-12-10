@@ -1,4 +1,5 @@
 import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
+import { connection } from "next/server";
 
 import { Typography } from "@ovr/ui/components/typography";
 
@@ -11,6 +12,8 @@ import { OverviewButtonLinksList } from "../_components/OverviewButtonLinksList"
 import { OverviewPageShell } from "../_components/OverviewPageShell";
 
 export default async function OverviewPage() {
+  await connection();
+
   const queryClient = getQueryClient();
 
   await queryClient.prefetchInfiniteQuery(

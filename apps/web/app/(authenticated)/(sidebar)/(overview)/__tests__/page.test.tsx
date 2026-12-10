@@ -8,6 +8,8 @@ import { describe, expect, it, render, screen } from "@/test-utils";
 
 import OverviewPage from "../page";
 
+vi.mock("next/server");
+
 vi.mock("@/lib/orpc/server");
 
 const listSnapshots = vi.mocked(orpcServerClient.snapshots.list);
