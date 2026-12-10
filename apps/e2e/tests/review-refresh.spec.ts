@@ -36,8 +36,6 @@ test.describe("Review refresh", () => {
     const reviewable = await seedReviewableSnapshot(seedClient, smallStorybookDir);
 
     await snapshotReviewPage.goto(reviewable.projectId, reviewable.buildId, reviewable.snapshotId);
-    // Holding the vote back lets the move to the next snapshot finish first, which hides
-    // this page while the vote is still in flight.
     await page.route("**/*", async (route) => {
       if (route.request().headers()["next-action"]) {
         await new Promise((resolve) => setTimeout(resolve, 2_000));
