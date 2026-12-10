@@ -5,20 +5,29 @@ import { Typography } from "@ovr/ui/components/typography";
 
 import { getQueryClient } from "@/lib/orpc/query-client";
 import { orpcServer } from "@/lib/orpc/server";
-import { flakySnapshotsListInfiniteOptions } from "@/lib/orpc/snapshots-query";
+import {
+  flakySnapshotsListInfiniteOptions,
+  warningSnapshotsListInfiniteOptions,
+} from "@/lib/orpc/snapshots-query";
 
 import { FlakySnapshotsSection } from "../_components/FlakySnapshotsSection";
 import { OverviewButtonLinksList } from "../_components/OverviewButtonLinksList";
 import { OverviewPageShell } from "../_components/OverviewPageShell";
+import { WarningSnapshotsSection } from "../_components/WarningSnapshotsSection";
 
 export default async function OverviewPage() {
   await connection();
 
   const queryClient = getQueryClient();
 
-  await queryClient.prefetchInfiniteQuery(
-    orpcServer.snapshots.listFlaky.infiniteOptions(flakySnapshotsListInfiniteOptions()),
-  );
+  await Promise.all([
+    queryClient.prefetchInfiniteQuery(
+      orpcServer.snapshots.listFlaky.infiniteOptions(flakySnapshotsListInfiniteOptions()),
+    ),
+    queryClient.prefetchInfiniteQuery(
+      orpcServer.snapshots.list.infiniteOptions(warningSnapshotsListInfiniteOptions()),
+    ),
+  ]);
 
   return (
     <OverviewPageShell
@@ -31,6 +40,7 @@ export default async function OverviewPage() {
       carousels={
         <HydrationBoundary state={dehydrate(queryClient)}>
           <FlakySnapshotsSection />
+          <WarningSnapshotsSection />
         </HydrationBoundary>
       }
     />

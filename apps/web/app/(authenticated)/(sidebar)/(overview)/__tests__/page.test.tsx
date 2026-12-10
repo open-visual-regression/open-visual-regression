@@ -12,7 +12,8 @@ vi.mock("next/server");
 
 vi.mock("@/lib/orpc/server");
 
-const listSnapshots = vi.mocked(orpcServerClient.snapshots.listFlaky);
+const listFlakySnapshots = vi.mocked(orpcServerClient.snapshots.listFlaky);
+const listSnapshots = vi.mocked(orpcServerClient.snapshots.list);
 
 const renderPage = async () =>
   render(await OverviewPage(), {
@@ -23,6 +24,7 @@ const renderPage = async () =>
 
 describe("OverviewPage", () => {
   beforeEach(() => {
+    listFlakySnapshots.mockResolvedValue({ snapshots: [], total: 0, nextCursor: null });
     listSnapshots.mockResolvedValue({ snapshots: [], total: 0, nextCursor: null });
   });
 
@@ -37,16 +39,30 @@ describe("OverviewPage", () => {
     expect(screen.getByRole("link", { name })).toHaveAttribute("href", href);
   });
 
-  it("should show the flaky snapshots", async () => {
-    listSnapshots.mockResolvedValue({
+  it("should show the flaky snapshots and the snapshots with warnings", async () => {
+    listFlakySnapshots.mockResolvedValue({
       snapshots: [mocks.build.generateBuildSnapshot({ targetName: "home-page", isFlaky: true })],
+      total: 1,
+      nextCursor: null,
+    });
+    listSnapshots.mockResolvedValue({
+      snapshots: [
+        mocks.build.generateBuildSnapshot({
+          targetName: "checkout-page",
+          hasUncaughtPageError: true,
+        }),
+      ],
       total: 1,
       nextCursor: null,
     });
 
     await renderPage();
 
-    expect(screen.getByRole("region", { name: "flaky snapshots" })).toBeVisible();
-    expect(screen.getByRole("link", { name: /home-page/ })).toBeVisible();
+    expect(screen.getByRole("region", { name: "flaky snapshots" })).toContainElement(
+      screen.getByRole("link", { name: /home-page/ }),
+    );
+    expect(screen.getByRole("region", { name: "snapshots with warnings" })).toContainElement(
+      screen.getByRole("link", { name: /checkout-page/ }),
+    );
   });
 });

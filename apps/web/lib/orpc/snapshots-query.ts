@@ -78,6 +78,12 @@ export const flakySnapshotsListInfiniteOptions = (): FlakySnapshotsListInfiniteO
   getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
 });
 
+export const warningSnapshotsListInfiniteOptions = () =>
+  snapshotsListInfiniteOptions(
+    { sort: "name", limit: SNAPSHOT_CAROUSEL_PAGE_SIZE },
+    { flags: ["warning"] },
+  );
+
 type SnapshotHistoryInput = {
   snapshotId: string;
   limit: number;
