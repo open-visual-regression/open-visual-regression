@@ -106,17 +106,6 @@ export const Default: Story = {
   render: () => <FlakySnapshotCarousel snapshots={generateSnapshots(0, PAGE_SIZE)} />,
 };
 
-export const LoadingNextPage: Story = {
-  render: () => (
-    <FlakySnapshotCarousel
-      snapshots={generateSnapshots(0, 4)}
-      hasNextPage
-      isFetchingNextPage
-      onLoadMore={() => {}}
-    />
-  ),
-};
-
 export const PagesThroughEverySnapshot: Story = {
   render: () => <ServerPagedCarousel />,
   parameters: {

@@ -5,7 +5,7 @@ import { Typography } from "@ovr/ui/components/typography";
 
 import { getQueryClient } from "@/lib/orpc/query-client";
 import { orpcServer } from "@/lib/orpc/server";
-import { flaggedSnapshotsListInfiniteOptions } from "@/lib/orpc/snapshots-query";
+import { flakySnapshotsListInfiniteOptions } from "@/lib/orpc/snapshots-query";
 
 import { FlakySnapshotsSection } from "../_components/FlakySnapshotsSection";
 import { OverviewButtonLinksList } from "../_components/OverviewButtonLinksList";
@@ -17,7 +17,7 @@ export default async function OverviewPage() {
   const queryClient = getQueryClient();
 
   await queryClient.prefetchInfiniteQuery(
-    orpcServer.snapshots.list.infiniteOptions(flaggedSnapshotsListInfiniteOptions("flaky")),
+    orpcServer.snapshots.listFlaky.infiniteOptions(flakySnapshotsListInfiniteOptions()),
   );
 
   return (

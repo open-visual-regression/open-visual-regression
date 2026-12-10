@@ -5,7 +5,7 @@ import { type BuildSnapshotSchema } from "@ovr/api/contracts/snapshots";
 import { mocks } from "@ovr/mocks";
 
 import { orpc } from "@/lib/orpc/client";
-import { flaggedSnapshotsListInfiniteOptions } from "@/lib/orpc/snapshots-query";
+import { flakySnapshotsListInfiniteOptions } from "@/lib/orpc/snapshots-query";
 
 import { FlakySnapshotsSection } from "../FlakySnapshotsSection";
 
@@ -30,7 +30,7 @@ const seedFlakySnapshots = (snapshots: BuildSnapshotSchema[]) => {
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   });
   queryClient.setQueryData(
-    orpc.snapshots.list.infiniteKey(flaggedSnapshotsListInfiniteOptions("flaky")),
+    orpc.snapshots.listFlaky.infiniteKey(flakySnapshotsListInfiniteOptions()),
     {
       pages: [{ snapshots, total: snapshots.length, nextCursor: null }],
       pageParams: [undefined],

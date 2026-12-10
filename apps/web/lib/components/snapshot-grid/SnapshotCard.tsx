@@ -42,11 +42,17 @@ type SnapshotCardProps = {
   snapshot: BuildSnapshotSchema;
   filters?: SnapshotFilters;
   showProject?: boolean;
+  showStatus?: boolean;
 };
 
-export const SnapshotCard = ({ snapshot, filters, showProject = false }: SnapshotCardProps) => {
+export const SnapshotCard = ({
+  snapshot,
+  filters,
+  showProject = false,
+  showStatus = true,
+}: SnapshotCardProps) => {
   const imagePath = getStoragePath(snapshot.imagePath ?? snapshot.baselineImagePath);
-  const label = `snapshot of ${snapshot.targetTitle} ${snapshot.targetName}, ${showProject ? `${snapshot.project.name}, ` : ""}${snapshot.browser} ${snapshot.viewportName}, ${getSnapshotStatusLabel(snapshot.status)}${snapshot.hasUncaughtPageError ? ", has warnings" : ""}${snapshot.isFlaky ? ", flaky" : ""}`;
+  const label = `snapshot of ${snapshot.targetTitle} ${snapshot.targetName}, ${showProject ? `${snapshot.project.name}, ` : ""}${snapshot.browser} ${snapshot.viewportName}${showStatus ? `, ${getSnapshotStatusLabel(snapshot.status)}` : ""}${snapshot.hasUncaughtPageError ? ", has warnings" : ""}${snapshot.isFlaky ? ", flaky" : ""}`;
 
   return (
     <CardLink
@@ -78,7 +84,7 @@ export const SnapshotCard = ({ snapshot, filters, showProject = false }: Snapsho
           <SnapshotBadges>
             {snapshot.hasUncaughtPageError ? <WarningBadge /> : null}
             {snapshot.isFlaky ? <FlakyBadge filled /> : null}
-            <SnapshotStatusBadge status={snapshot.status} filled />
+            {showStatus ? <SnapshotStatusBadge status={snapshot.status} filled /> : null}
           </SnapshotBadges>
         </div>
       </SnapshotCardPreview>

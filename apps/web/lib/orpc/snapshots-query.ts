@@ -61,11 +61,22 @@ export const snapshotsListInfiniteOptions = (
   getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
 });
 
-export const flaggedSnapshotsListInfiniteOptions = (flag: SnapshotFlag) =>
-  snapshotsListInfiniteOptions(
-    { sort: "name", limit: SNAPSHOT_CAROUSEL_PAGE_SIZE },
-    { flags: [flag] },
-  );
+type FlakySnapshotsListInfiniteOptions = {
+  input: (cursor: SnapshotsCursor | undefined) => {
+    limit: number;
+    cursor: SnapshotsCursor | undefined;
+  };
+  initialPageParam: SnapshotsCursor | undefined;
+  getNextPageParam: (lastPage: {
+    nextCursor: SnapshotsCursor | null;
+  }) => SnapshotsCursor | undefined;
+};
+
+export const flakySnapshotsListInfiniteOptions = (): FlakySnapshotsListInfiniteOptions => ({
+  input: (cursor) => ({ limit: SNAPSHOT_CAROUSEL_PAGE_SIZE, cursor }),
+  initialPageParam: undefined,
+  getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+});
 
 type SnapshotHistoryInput = {
   snapshotId: string;

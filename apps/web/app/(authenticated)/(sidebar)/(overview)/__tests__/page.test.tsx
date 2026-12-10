@@ -12,7 +12,7 @@ vi.mock("next/server");
 
 vi.mock("@/lib/orpc/server");
 
-const listSnapshots = vi.mocked(orpcServerClient.snapshots.list);
+const listSnapshots = vi.mocked(orpcServerClient.snapshots.listFlaky);
 
 const renderPage = async () =>
   render(await OverviewPage(), {
