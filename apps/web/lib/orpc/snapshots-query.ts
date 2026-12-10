@@ -12,6 +12,8 @@ export const SNAPSHOTS_PAGE_SIZE = 60;
 
 export const SNAPSHOT_HISTORY_PAGE_SIZE = 30;
 
+export const SNAPSHOT_CAROUSEL_PAGE_SIZE = 30;
+
 type SnapshotsListInput = {
   buildId: string | undefined;
   sort: SnapshotSort | undefined;
@@ -36,10 +38,11 @@ type SnapshotsListInfiniteOptions = {
 export type SnapshotsListScope = {
   buildId?: string;
   sort?: SnapshotSort;
+  limit?: number;
 };
 
 export const snapshotsListInfiniteOptions = (
-  { buildId, sort }: SnapshotsListScope,
+  { buildId, sort, limit = SNAPSHOTS_PAGE_SIZE }: SnapshotsListScope,
   { search, statuses, browsers, viewports, flags, projectIds }: Partial<SnapshotFilters> = {},
 ): SnapshotsListInfiniteOptions => ({
   input: (cursor) => ({
@@ -51,12 +54,18 @@ export const snapshotsListInfiniteOptions = (
     viewports,
     flags,
     projectIds,
-    limit: SNAPSHOTS_PAGE_SIZE,
+    limit,
     cursor,
   }),
   initialPageParam: undefined,
   getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
 });
+
+export const flaggedSnapshotsListInfiniteOptions = (flag: SnapshotFlag) =>
+  snapshotsListInfiniteOptions(
+    { sort: "name", limit: SNAPSHOT_CAROUSEL_PAGE_SIZE },
+    { flags: [flag] },
+  );
 
 type SnapshotHistoryInput = {
   snapshotId: string;

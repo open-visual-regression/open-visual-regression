@@ -1,5 +1,8 @@
 import { TypographySkeleton } from "@ovr/ui/components/typography";
 
+import { SnapshotCarouselSkeleton } from "@/lib/components/snapshot-carousel/SnapshotCarousel";
+import { SnapshotCardSkeleton } from "@/lib/components/snapshot-grid/SnapshotCard";
+
 import { OverviewLinkCardSkeleton } from "../_components/OverviewLinkCard";
 import { OverviewPageShell } from "../_components/OverviewPageShell";
 
@@ -14,6 +17,7 @@ export default function Loading() {
           <OverviewLinkCardSkeleton />
         </>
       }
+      carousels={<SnapshotCarouselSkeleton skeleton={<SnapshotCardSkeleton showProject />} />}
     />
   );
 }

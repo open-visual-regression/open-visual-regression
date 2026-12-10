@@ -14,6 +14,23 @@ import { server } from "@/lib/testing/server";
 // global is present. See https://github.com/testing-library/dom-testing-library/issues/987
 globalThis.jest ??= { advanceTimersByTime: vi.advanceTimersByTime };
 
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
+
+window.matchMedia ??= (query: string): MediaQueryList => ({
+  matches: false,
+  media: query,
+  onchange: null,
+  addListener: () => {},
+  removeListener: () => {},
+  addEventListener: () => {},
+  removeEventListener: () => {},
+  dispatchEvent: () => false,
+});
+
 server.listen({ onUnhandledRequest: "error" });
 
 beforeEach(() => {
