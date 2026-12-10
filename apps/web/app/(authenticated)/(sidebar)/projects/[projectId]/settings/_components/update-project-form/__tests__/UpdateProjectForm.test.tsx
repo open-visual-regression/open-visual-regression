@@ -18,6 +18,8 @@ const PROJECT = {
   gitMainBranch: "main",
   retentionDays: 90,
   requiredReviewerCount: 1,
+  reloadBetweenSnapshots: true,
+  combinedStatusCheck: false,
 };
 
 const renderComponent = () =>
@@ -34,6 +36,15 @@ describe("UpdateProjectForm", () => {
 
     expect(screen.getByLabelText(/^name$/i)).toHaveValue(PROJECT.name);
     expect(screen.getByLabelText(/required reviewers/i)).toHaveValue(PROJECT.requiredReviewerCount);
+    expect(screen.getByRole("switch", { name: /reload page between screenshots/i })).toBeChecked();
+  });
+
+  it("should describe the reload between screenshots", () => {
+    renderComponent();
+
+    expect(
+      screen.getByRole("switch", { name: /reload page between screenshots/i }),
+    ).toHaveAccessibleDescription("isolates one snapshot's state from others");
   });
 
   it("should show a validation error when required reviewers is less than 1", async ({ user }) => {
@@ -62,5 +73,46 @@ describe("UpdateProjectForm", () => {
       }),
     );
     expect(await screen.findByText("settings saved")).toBeVisible();
+  });
+
+  it("should submit turning off the reload between screenshots", async ({ user }) => {
+    mockUpdate.mockResolvedValue([null, undefined]);
+    renderComponent();
+
+    await user.click(screen.getByRole("switch", { name: /reload page between screenshots/i }));
+    await user.click(screen.getByRole("button", { name: /save changes/i }));
+
+    await waitFor(() =>
+      expect(mockUpdate).toHaveBeenCalledWith({
+        id: PROJECT.id,
+        patch: expect.objectContaining({ reloadBetweenSnapshots: false }),
+      }),
+    );
+  });
+
+  it("should name the combined status check", () => {
+    renderComponent();
+
+    expect(screen.getByRole("switch", { name: "combined status check" })).not.toBeChecked();
+    expect(
+      screen.getByRole("switch", { name: "combined status check" }),
+    ).toHaveAccessibleDescription(
+      "reports to “Open Visual Regression” instead of this project's own check",
+    );
+  });
+
+  it("should save the project onto the combined status check", async ({ user }) => {
+    mockUpdate.mockResolvedValue([null, undefined]);
+    renderComponent();
+
+    await user.click(screen.getByRole("switch", { name: "combined status check" }));
+    await user.click(screen.getByRole("button", { name: /save changes/i }));
+
+    await waitFor(() =>
+      expect(mockUpdate).toHaveBeenCalledWith({
+        id: PROJECT.id,
+        patch: expect.objectContaining({ combinedStatusCheck: true }),
+      }),
+    );
   });
 });

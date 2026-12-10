@@ -581,6 +581,200 @@ describe("snapshots", () => {
       }
     });
 
+    test("should render each story in a group the same as it would alone, whatever an earlier story left behind", async ({
+      mainBuild,
+      captureConfiguration,
+    }) => {
+      // "story-leaves-state" leaves a global, like a mock or a module-level cache, and stored
+      // state behind. A later story fails if it sees any of it.
+      const iframeHtml = IFRAME_HTML.replace(
+        "_render(payload) {",
+        `_render(payload) {
+          if (payload.storyId === "story-leaves-state") {
+            window.__LEFTOVER__ = true;
+            localStorage.setItem("leftover", "1");
+            sessionStorage.setItem("leftover", "1");
+            document.cookie = "leftover=1";
+          } else if (
+            window.__LEFTOVER__ ||
+            localStorage.getItem("leftover") ||
+            sessionStorage.getItem("leftover") ||
+            document.cookie.includes("leftover")
+          ) {
+            for (const listener of this._l["storyErrored"] || []) {
+              listener({ description: "rendered with state left by an earlier story" });
+            }
+          }`,
+      );
+      await uploadArtifactWithIframe(mainBuild.artifactPath, iframeHtml);
+      const snapshots = await dbClient.snapshots.createMany({
+        values: [
+          { buildId: mainBuild.id, ...captureConfiguration, targetId: "story-leaves-state" },
+          { buildId: mainBuild.id, ...captureConfiguration, targetId: "story-a" },
+          { buildId: mainBuild.id, ...captureConfiguration, targetId: "story-b" },
+        ],
+      });
+
+      await captureBuildGroup(
+        mainBuild.id,
+        captureConfiguration.browser,
+        snapshots.map((snapshot) => snapshot!.id),
+      );
+
+      for (const snapshot of snapshots) {
+        expect(await dbClient.snapshots.findById(snapshot!.id)).toMatchObject({
+          status: "success",
+          hasRenderError: false,
+        });
+      }
+    });
+
+    test("should keep one document across a group's stories when the project turns the reload off", async ({
+      mainBuild,
+      captureConfiguration,
+    }) => {
+      await dbClient.projects.updateProject(mainBuild.projectId, { reloadBetweenSnapshots: false });
+      // A later story fails if it still sees the global the first story left behind.
+      const iframeHtml = IFRAME_HTML.replace(
+        "_render(payload) {",
+        `_render(payload) {
+          if (payload.storyId === "story-leaves-state") {
+            window.__LEFTOVER__ = true;
+          } else if (window.__LEFTOVER__) {
+            for (const listener of this._l["storyErrored"] || []) {
+              listener({ description: "rendered with state left by an earlier story" });
+            }
+          }`,
+      );
+      await uploadArtifactWithIframe(mainBuild.artifactPath, iframeHtml);
+      const [leavesState, later] = await dbClient.snapshots.createMany({
+        values: [
+          { buildId: mainBuild.id, ...captureConfiguration, targetId: "story-leaves-state" },
+          { buildId: mainBuild.id, ...captureConfiguration, targetId: "story-a" },
+        ],
+      });
+
+      await captureBuildGroup(mainBuild.id, captureConfiguration.browser, [
+        leavesState!.id,
+        later!.id,
+      ]);
+
+      expect(await dbClient.snapshots.findById(leavesState!.id)).toMatchObject({
+        hasRenderError: false,
+      });
+      expect(await dbClient.snapshots.findById(later!.id)).toMatchObject({
+        hasRenderError: true,
+      });
+    });
+
+    test("should share one document across a target's own viewports", async ({
+      mainBuild,
+      captureConfiguration,
+    }) => {
+      const iframeHtml = IFRAME_HTML.replace(
+        "_render(payload) {",
+        `_render(payload) {
+          if (window.__RENDERED__) {
+            for (const listener of this._l["storyErrored"] || []) {
+              listener({ description: "rendered in the same document as an earlier viewport" });
+            }
+          }
+          window.__RENDERED__ = true;`,
+      );
+      await uploadArtifactWithIframe(mainBuild.artifactPath, iframeHtml);
+      const [narrow, medium, wide] = await dbClient.snapshots.createMany({
+        values: [
+          {
+            buildId: mainBuild.id,
+            ...captureConfiguration,
+            targetId: "story-a",
+            viewportWidth: 375,
+          },
+          {
+            buildId: mainBuild.id,
+            ...captureConfiguration,
+            targetId: "story-a",
+            viewportWidth: 768,
+          },
+          {
+            buildId: mainBuild.id,
+            ...captureConfiguration,
+            targetId: "story-a",
+            viewportWidth: 1280,
+          },
+        ],
+      });
+
+      await captureBuildGroup(mainBuild.id, captureConfiguration.browser, [
+        narrow!.id,
+        medium!.id,
+        wide!.id,
+      ]);
+
+      expect(await dbClient.snapshots.findByBuild(mainBuild.id)).toEqual([
+        expect.objectContaining({ viewportWidth: 375, status: "success", hasRenderError: false }),
+        expect.objectContaining({ viewportWidth: 768, status: "success", hasRenderError: true }),
+        expect.objectContaining({ viewportWidth: 1280, status: "success", hasRenderError: true }),
+      ]);
+    });
+
+    test("should clear a target's cookies and web storage between its viewports", async ({
+      mainBuild,
+      captureConfiguration,
+    }) => {
+      const iframeHtml = IFRAME_HTML.replace(
+        "_render(payload) {",
+        `_render(payload) {
+          if (
+            localStorage.getItem("leftover") ||
+            sessionStorage.getItem("leftover") ||
+            document.cookie.includes("leftover")
+          ) {
+            for (const listener of this._l["storyErrored"] || []) {
+              listener({ description: "rendered with state left by an earlier viewport" });
+            }
+          }
+          localStorage.setItem("leftover", "1");
+          sessionStorage.setItem("leftover", "1");
+          document.cookie = "leftover=1";`,
+      );
+      await uploadArtifactWithIframe(mainBuild.artifactPath, iframeHtml);
+      const [narrow, medium, wide] = await dbClient.snapshots.createMany({
+        values: [
+          {
+            buildId: mainBuild.id,
+            ...captureConfiguration,
+            targetId: "story-a",
+            viewportWidth: 375,
+          },
+          {
+            buildId: mainBuild.id,
+            ...captureConfiguration,
+            targetId: "story-a",
+            viewportWidth: 768,
+          },
+          {
+            buildId: mainBuild.id,
+            ...captureConfiguration,
+            targetId: "story-a",
+            viewportWidth: 1280,
+          },
+        ],
+      });
+
+      await captureBuildGroup(mainBuild.id, captureConfiguration.browser, [
+        narrow!.id,
+        medium!.id,
+        wide!.id,
+      ]);
+
+      expect(await dbClient.snapshots.findByBuild(mainBuild.id)).toEqual([
+        expect.objectContaining({ viewportWidth: 375, status: "success", hasRenderError: false }),
+        expect.objectContaining({ viewportWidth: 768, status: "success", hasRenderError: false }),
+        expect.objectContaining({ viewportWidth: 1280, status: "success", hasRenderError: false }),
+      ]);
+    });
+
     test("downloads the storybook bundle once for a build split across capture groups", async ({
       mainBuild,
       captureConfiguration,
@@ -700,6 +894,9 @@ describe("snapshots", () => {
 
       const body = await metrics.scrape();
       expect(body).toContain(
+        'ovr_snapshot_capture_phase_duration_seconds_count{browser="chromium",phase="boot"} 1',
+      );
+      expect(body).toContain(
         'ovr_snapshot_capture_phase_duration_seconds_count{browser="chromium",phase="render"} 1',
       );
       expect(body).toContain(
@@ -715,7 +912,8 @@ describe("snapshots", () => {
         'ovr_snapshot_capture_phase_duration_seconds_count{browser="chromium",phase="upload"} 1',
       );
       expect(body).toContain('ovr_snapshots_settled_total{outcome="quiet"} 1');
-      expect(body).toContain('ovr_capture_page_boot_duration_seconds_count{browser="chromium"} 1');
+      // Once when the browser launches, and again at the snapshot's viewport.
+      expect(body).toContain('ovr_capture_page_boot_duration_seconds_count{browser="chromium"} 2');
     });
 
     test("records how long a build waited for its first capture once when its groups start together", async ({

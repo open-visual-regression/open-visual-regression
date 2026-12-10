@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-import { chromium, firefox, webkit, type Page } from "playwright";
+import { chromium, firefox, webkit, type Page, type ViewportSize } from "playwright";
 
 import { publishStatus } from "@ovr/builds/builds";
 import { getDiffSettings } from "@ovr/builds/diffSettings";
@@ -172,6 +172,10 @@ type PageLogState = { logs: CaptureLog[]; hasPageError: boolean };
 
 type CapturePage = {
   page: Page;
+  origin: string;
+  // The viewport Storybook loaded at, while no story has rendered on the page yet.
+  freshViewport: ViewportSize | null;
+  renderedTargetId: string | null;
   pageLogState: PageLogState;
   networkActivity: NetworkActivity;
   blockedHosts: BlockedHosts;
@@ -253,6 +257,9 @@ const launchCapturePage = async (
 
   return {
     page,
+    origin: proxy.origin,
+    freshViewport: page.viewportSize(),
+    renderedTargetId: null,
     pageLogState,
     networkActivity,
     blockedHosts,
@@ -264,6 +271,27 @@ const launchCapturePage = async (
   };
 };
 
+const clearStoredState = async (page: Page): Promise<void> => {
+  await page.context().clearCookies();
+  await page
+    .evaluate(() => {
+      localStorage.clear();
+      sessionStorage.clear();
+    })
+    // A page that never loaded Storybook has no storage to clear.
+    .catch(() => undefined);
+};
+
+// A reload keeps cookies and web storage, so they're cleared first.
+const reloadTargetPage = async (
+  page: Page,
+  origin: string,
+  strategy: CaptureStrategy,
+): Promise<void> => {
+  await clearStoredState(page);
+  await bootTargetPage(page, origin, strategy);
+};
+
 type CapturedSnapshot = {
   snapshotId: string;
   browser: string;
@@ -273,6 +301,7 @@ type CapturedSnapshot = {
   logs: CaptureLog[];
   renderError: RenderFailure | null;
   hasUncaughtPageError: boolean;
+  bootMs: number;
   renderMs: number;
   settleMs: number;
   waitMs: number;
@@ -282,11 +311,12 @@ type CapturedSnapshot = {
 };
 
 const captureSnapshotOnPage = async (
-  { page, pageLogState, networkActivity, blockedHosts }: CapturePage,
+  capturePage: CapturePage,
   strategy: CaptureStrategy,
   build: NonNullable<BuildDbSchema>,
   snapshotId: string,
   queuedAt: number | undefined,
+  reloadBetweenSnapshots: boolean,
 ): Promise<CapturedSnapshot | undefined> => {
   const snapshot = await dbClient.snapshots.findById(snapshotId);
   if (!snapshot) {
@@ -319,6 +349,7 @@ const captureSnapshotOnPage = async (
     await publishStatus(build.id);
   }
 
+  const { page, pageLogState, networkActivity, blockedHosts } = capturePage;
   const { fullPage, width, height } = getCaptureViewport(
     snapshot.viewportWidth,
     snapshot.viewportHeight,
@@ -342,7 +373,23 @@ const captureSnapshotOnPage = async (
   };
 
   const capture = async (): Promise<CapturedSnapshot> => {
+    // Reload so no target sees state an earlier one left behind, unless the project turned it off.
     await page.setViewportSize({ width, height });
+    const fresh = capturePage.freshViewport;
+    const bootedAtViewport = fresh?.width === width && fresh.height === height;
+    const sameTarget = capturePage.renderedTargetId === snapshot.targetId;
+    const reload = reloadBetweenSnapshots && !bootedAtViewport && !sameTarget;
+    capturePage.freshViewport = null;
+    capturePage.renderedTargetId = snapshot.targetId;
+    if (reloadBetweenSnapshots && sameTarget) {
+      await clearStoredState(page);
+    }
+    const [, bootMs] = reload
+      ? await runPagePhase("boot", () => reloadTargetPage(page, capturePage.origin, strategy))
+      : ([undefined, 0] as const);
+    if (reload) {
+      capturePageBootDuration.record(bootMs / 1000, { browser: snapshot.browser });
+    }
 
     const [renderResult, renderMs] = await runPagePhase("render", () =>
       page.evaluate(strategy.waitForTargetPlayed, {
@@ -421,6 +468,7 @@ const captureSnapshotOnPage = async (
       screenshot,
       layout,
       logs: [...pageLogState.logs],
+      bootMs,
       renderError,
       hasUncaughtPageError: pageLogState.hasPageError,
       renderMs,
@@ -506,6 +554,7 @@ const persistCapturedSnapshot = async (
     });
 
     const timings: CaptureTimings = {
+      boot: captured.bootMs,
       render: captured.renderMs,
       settle: captured.settleMs,
       wait: captured.waitMs,
@@ -608,6 +657,9 @@ export const captureBuildGroup = async (
     return;
   }
 
+  const project = await dbClient.projects.findById(build.projectId);
+  const reloadBetweenSnapshots = project?.reloadBetweenSnapshots ?? true;
+
   await withTimeout(
     (signal) =>
       withBundleDir(build.id, build.artifactPath, async (bundleDir) => {
@@ -661,6 +713,7 @@ export const captureBuildGroup = async (
                 build,
                 snapshotId,
                 queuedAt,
+                reloadBetweenSnapshots,
               );
 
               if (captured) {

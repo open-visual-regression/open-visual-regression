@@ -34,6 +34,7 @@ import {
   findBaselineBuild,
   finalizeBuild,
   getArtifactPath,
+  publishStatus,
   rebuildBuild,
   rebuildSnapshots,
   updateBuildReviewStatus,
@@ -90,6 +91,20 @@ const findPublishStatusJob = async (connection: RedisConnection, buildId: string
   const queue = new Queue(QueueName.GIT_STATUS_PUBLISH, { connection });
   try {
     const jobId = await queue.getDeduplicationJobId(buildId);
+    return jobId ? await queue.getJob(jobId) : undefined;
+  } finally {
+    await queue.close();
+  }
+};
+
+const findPublishCommitStatusJob = async (
+  connection: RedisConnection,
+  organizationId: string,
+  commitSha: string,
+) => {
+  const queue = new Queue(QueueName.GIT_COMMIT_STATUS_PUBLISH, { connection });
+  try {
+    const jobId = await queue.getDeduplicationJobId(`${organizationId}:${commitSha}`);
     return jobId ? await queue.getJob(jobId) : undefined;
   } finally {
     await queue.close();
@@ -159,6 +174,23 @@ describe("builds", () => {
       });
 
       expect(await findExtractJob(connection, buildId)).toBeUndefined();
+    });
+
+    test("reports to the combined status check when its project does", async ({
+      project,
+      user,
+    }) => {
+      await dbClient.projects.updateProject(project.id, { combinedStatusCheck: true });
+
+      const result = await createBuild(
+        { projectId: project.id, branch: "main", commitSha: "a".repeat(40) },
+        user.id,
+      );
+
+      assert(result.status === "ok");
+      expect(await dbClient.builds.findById(result.data)).toMatchObject({
+        combinedStatusCheck: true,
+      });
     });
 
     test("records the main-branch build at a branch build's merge base", async ({
@@ -1078,6 +1110,21 @@ describe("builds", () => {
       },
     );
 
+    test("keeps reporting where the source build did after its project changes", async ({
+      project,
+      user,
+    }) => {
+      const buildId = await seedSettledBuild({ projectId: project.id, userId: user.id });
+      await dbClient.projects.updateProject(project.id, { combinedStatusCheck: true });
+
+      const result = await rebuildBuild(buildId, user.id);
+
+      assert(result.status === "ok");
+      expect(await dbClient.builds.findById(result.data)).toMatchObject({
+        combinedStatusCheck: false,
+      });
+    });
+
     test("carries the source's pull request number", async ({ project, user }) => {
       const created = await createBuild(
         {
@@ -1372,6 +1419,7 @@ describe("builds", () => {
       errorMessage?: string;
       withArtifact?: boolean;
       browsers?: string[];
+      targets?: { browser: string; targetId: string; viewportWidth: number }[];
       snapshotStatus?: "success" | "skipped";
     };
 
@@ -1384,6 +1432,11 @@ describe("builds", () => {
       errorMessage,
       withArtifact = true,
       browsers = ["chromium"],
+      targets = browsers.map((browser, index) => ({
+        browser,
+        targetId: `story-${index}`,
+        viewportWidth: viewport.viewportWidth,
+      })),
       snapshotStatus = "success",
     }: SeedRebuildOptions) => {
       const created = await createBuild({ projectId, branch, commitSha: "b".repeat(40) }, userId);
@@ -1395,13 +1448,14 @@ describe("builds", () => {
       }
 
       const snapshots = await dbClient.snapshots.createMany({
-        values: browsers.map((browser, index) => ({
+        values: targets.map(({ browser, targetId, viewportWidth }) => ({
           buildId,
           ...viewport,
           browser,
-          targetId: `story-${index}`,
+          targetId,
+          viewportWidth,
           status: snapshotStatus,
-          imagePath: `${projectId}/builds/${buildId}/snapshots/story-${index}-1.png`,
+          imagePath: `${projectId}/builds/${buildId}/snapshots/${targetId}-${viewportWidth}-1.png`,
         })),
       });
 
@@ -1771,6 +1825,43 @@ describe("builds", () => {
             deadline: expect.any(Number),
           },
         ]),
+      );
+    });
+
+    test("should start a new capture group rather than split a target's viewports across two", async ({
+      project,
+      user,
+      captureConfiguration,
+      connection,
+    }) => {
+      const { buildId, snapshots } = await seedFinalizedBuild({
+        projectId: project.id,
+        userId: user.id,
+        viewport: captureConfiguration,
+        targets: [
+          { browser: "chromium", targetId: "target-a", viewportWidth: 375 },
+          { browser: "chromium", targetId: "target-a", viewportWidth: 768 },
+          { browser: "chromium", targetId: "target-a", viewportWidth: 1280 },
+          { browser: "chromium", targetId: "target-b", viewportWidth: 375 },
+          { browser: "chromium", targetId: "target-b", viewportWidth: 768 },
+          { browser: "chromium", targetId: "target-b", viewportWidth: 1280 },
+          { browser: "chromium", targetId: "target-c", viewportWidth: 375 },
+          { browser: "chromium", targetId: "target-c", viewportWidth: 768 },
+          { browser: "chromium", targetId: "target-c", viewportWidth: 1280 },
+          { browser: "chromium", targetId: "target-d", viewportWidth: 375 },
+          { browser: "chromium", targetId: "target-d", viewportWidth: 768 },
+          { browser: "chromium", targetId: "target-d", viewportWidth: 1280 },
+        ],
+      });
+      const ids = snapshots.map((snapshot) => snapshot.id);
+
+      const result = await rebuildSnapshots(buildId, ids, user.id);
+
+      assert(result.status === "ok");
+      const groups = await findCaptureGroups(connection, buildId);
+      expect(groups.map((group) => group.snapshotIds)).toHaveLength(2);
+      expect(groups.map((group) => group.snapshotIds)).toEqual(
+        expect.arrayContaining([ids.slice(0, 9), ids.slice(9)]),
       );
     });
 
@@ -2171,6 +2262,49 @@ describe("builds", () => {
       await updateBuildReviewStatus(mainBuild.id);
 
       expect(await findPublishStatusJob(connection, mainBuild.id)).toBeUndefined();
+    });
+  });
+
+  describe("publishStatus", () => {
+    test("queues a publish for the build when each project posts its own status", async ({
+      featureBuild,
+      connection,
+    }) => {
+      await publishStatus(featureBuild.id);
+
+      expect(await findPublishStatusJob(connection, featureBuild.id)).toBeDefined();
+    });
+
+    test("keeps queuing a publish for the build after its project moves to the combined check", async ({
+      featureBuild,
+      connection,
+    }) => {
+      await dbClient.projects.updateProject(featureBuild.projectId, { combinedStatusCheck: true });
+
+      await publishStatus(featureBuild.id);
+
+      expect(await findPublishStatusJob(connection, featureBuild.id)).toBeDefined();
+    });
+
+    test("queues one publish for the build's commit when it reports to the combined check", async ({
+      project,
+      user,
+      organization,
+      connection,
+    }) => {
+      await dbClient.projects.updateProject(project.id, { combinedStatusCheck: true });
+      const created = await createBuild(
+        { projectId: project.id, branch: "feature/x", commitSha: "e".repeat(40) },
+        user.id,
+      );
+      assert(created.status === "ok");
+
+      await publishStatus(created.data);
+
+      expect(await findPublishStatusJob(connection, created.data)).toBeUndefined();
+      expect(
+        (await findPublishCommitStatusJob(connection, organization.id, "e".repeat(40)))?.data,
+      ).toEqual({ organizationId: organization.id, commitSha: "e".repeat(40) });
     });
   });
 });

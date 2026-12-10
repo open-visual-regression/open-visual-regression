@@ -1,5 +1,11 @@
 # @ovr/capture-browser
 
+## 0.0.11
+
+### Patch Changes
+
+- [#605](https://github.com/open-visual-regression/open-visual-regression/pull/605) [`9dbf4c8`](https://github.com/open-visual-regression/open-visual-regression/commit/9dbf4c8712b36b15d2f6f3a20161c5c78473a8a4) Thanks [@tgfischer](https://github.com/tgfischer)! - Reloading Storybook during a capture reuses the bundle the browser already loaded, so `ovr capture storybook --repeat` and browser relaunches no longer download and parse the whole bundle again.
+
 ## 0.0.10
 
 ### Patch Changes

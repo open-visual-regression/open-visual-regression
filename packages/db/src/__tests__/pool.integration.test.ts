@@ -1,0 +1,78 @@
+import { drizzle } from "drizzle-orm/node-postgres";
+import { vi } from "vitest";
+
+import { db, sql } from "../db";
+import { buildPoolConfig } from "../pool";
+import { describe, expect, test } from "./fixtures";
+
+describe("createPool", () => {
+  test("should reject a transaction whose connection the database closed, and keep serving others", async ({
+    openPool,
+  }) => {
+    const pool = openPool();
+
+    const transaction = drizzle({ client: pool }).transaction(async (tx) => {
+      const { rows } = await tx.execute<{ pid: number }>(sql`SELECT pg_backend_pid() AS pid`);
+      await db.execute(sql`SELECT pg_terminate_backend(${rows[0]!.pid}, 5000)`);
+      await tx.execute(sql`SELECT 1`);
+    });
+
+    await expect(transaction).rejects.toThrow();
+    await expect(pool.query("SELECT 1 AS one")).resolves.toMatchObject({ rows: [{ one: 1 }] });
+  });
+});
+
+describe("buildPoolConfig", () => {
+  test("should not open more connections than DATABASE_POOL_MAX", async ({ openPool }) => {
+    const pool = openPool(
+      buildPoolConfig({
+        DATABASE_URL: process.env.DATABASE_URL,
+        DATABASE_POOL_MAX: "2",
+        DATABASE_POOL_CONNECTION_TIMEOUT_MS: "500",
+      }).config,
+    );
+
+    const clients = await Promise.all([pool.connect(), pool.connect()]);
+
+    await expect(pool.connect()).rejects.toThrow(/timeout/);
+    clients.forEach((client) => client.release());
+  });
+
+  test("should have Postgres cancel a statement that runs past DATABASE_STATEMENT_TIMEOUT_MS", async ({
+    openPool,
+  }) => {
+    const pool = openPool(
+      buildPoolConfig({
+        DATABASE_URL: process.env.DATABASE_URL,
+        DATABASE_STATEMENT_TIMEOUT_MS: "300",
+      }).config,
+    );
+
+    await expect(pool.query("SELECT pg_sleep(5)")).rejects.toThrow(/statement timeout/);
+  });
+
+  test("should fail a query the database doesn't answer within DATABASE_QUERY_TIMEOUT_MS", async ({
+    openPool,
+  }) => {
+    const pool = openPool(
+      buildPoolConfig({
+        DATABASE_URL: process.env.DATABASE_URL,
+        DATABASE_STATEMENT_TIMEOUT_MS: "0",
+        DATABASE_QUERY_TIMEOUT_MS: "300",
+      }).config,
+    );
+
+    await expect(pool.query("SELECT pg_sleep(5)")).rejects.toThrow(/timeout/);
+  });
+});
+
+describe("pool", () => {
+  test("should be shared by every copy of the db module", async () => {
+    vi.resetModules();
+    const first = await import("../db");
+    vi.resetModules();
+    const second = await import("../db");
+
+    expect(second.pool).toBe(first.pool);
+  });
+});

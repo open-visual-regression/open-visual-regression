@@ -5,7 +5,6 @@ import { ReactCompareSlider } from "react-compare-slider";
 import { Typography } from "@ovr/ui/components/typography";
 
 import { BaselineCommitLink } from "../../snapshot-pane/BaselineCommitLink";
-import { DiffOverlay } from "../../snapshot-pane/DiffOverlay";
 import { SnapshotFrameImage } from "../../snapshot-pane/SnapshotFrameImage";
 import { SnapshotPane } from "../../snapshot-pane/SnapshotPane";
 import { SnapshotPaneCanvas } from "../../snapshot-pane/SnapshotPaneCanvas";
@@ -41,15 +40,12 @@ type SliderItemProps = SnapshotPaneData & {
 /** One side of the slider: a snapshot with its diff overlay over it. */
 const SliderItem = ({ imagePath, alt, diffImagePath, showDiff, canvasSize }: SliderItemProps) => (
   <div className="relative h-full w-full">
-    <SnapshotFrameImage imagePath={imagePath} alt={alt} canvasSize={canvasSize} />
-    {diffImagePath ? (
-      <DiffOverlay
-        imagePath={diffImagePath}
-        alt={`diff overlay of ${alt}`}
-        canvasSize={canvasSize}
-        visible={showDiff}
-      />
-    ) : null}
+    <SnapshotFrameImage
+      imagePath={imagePath}
+      alt={alt}
+      canvasSize={canvasSize}
+      overlay={diffImagePath ? { imagePath: diffImagePath, visible: showDiff } : null}
+    />
   </div>
 );
 

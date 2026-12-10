@@ -29,7 +29,7 @@ export const DeleteProjectSectionSkeleton = () => (
   <div aria-hidden className="flex flex-col gap-4">
     <TypographySkeleton variant="label" className="w-24" />
     <div className="flex flex-col items-start gap-4 rounded-lg border border-ovr-remove p-4 lg:flex-row lg:items-center lg:justify-between">
-      <div className="flex flex-col gap-1">
+      <div className="flex max-w-full flex-col gap-1">
         <TypographySkeleton className="w-28" />
         <TypographySkeleton variant="body-muted" className="w-80 max-w-full" />
       </div>

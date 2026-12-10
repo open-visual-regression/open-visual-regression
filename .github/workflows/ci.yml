@@ -112,8 +112,8 @@ jobs:
       fail-fast: false
       matrix:
         package:
-          - { name: ui, filter: "@ovr/ui" }
-          - { name: web, filter: "@ovr/web" }
+          - { name: ui, filter: "@ovr/ui", project: 019fa33f-96b5-708d-87e3-50db6ccff052 }
+          - { name: web, filter: "@ovr/web", project: 019fa33f-5b13-72aa-9542-3c32b4dd4038 }
     steps:
       - uses: actions/checkout@v7
         with:
@@ -133,11 +133,12 @@ jobs:
           matrix.package.name == 'ui' && hashFiles('packages/ui/storybook-static/**') != '' &&
           (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
         env:
-          OVR_API_KEY: ${{ secrets.OVR_API_KEY_UI }}
+          OVR_API_KEY: ${{ secrets.OVR_API_KEY }}
         run: >
           pnpm --filter ${{ matrix.package.filter }} exec ovr upload storybook
           --dir storybook-static
           --server-url https://openvisualregression.com
+          --project ${{ matrix.package.project }}
           --branch "${{ github.head_ref || github.ref_name }}"
           --commit "${{ github.event.pull_request.head.sha || github.sha }}"
           --pull-request "${{ github.event.pull_request.number }}"
@@ -149,17 +150,43 @@ jobs:
           matrix.package.name == 'web' && hashFiles('apps/web/storybook-static/**') != '' &&
           (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
         env:
-          OVR_API_KEY: ${{ secrets.OVR_API_KEY_WEB }}
+          OVR_API_KEY: ${{ secrets.OVR_API_KEY }}
         run: >
           pnpm --filter ${{ matrix.package.filter }} exec ovr upload storybook
           --dir storybook-static
           --server-url https://openvisualregression.com
+          --project ${{ matrix.package.project }}
           --branch "${{ github.head_ref || github.ref_name }}"
           --commit "${{ github.event.pull_request.head.sha || github.sha }}"
           --pull-request "${{ github.event.pull_request.number }}"
           --name "$(git log -1 --pretty=%s)"
           --author "$(git log -1 --pretty=%an)"
           ${{ github.event_name == 'pull_request' && '--only-affected' || '' }}
+
+  finalize-commit:
+    name: Finalize commit in Open Visual Regression
+    needs: [build-storybook]
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm turbo run build --filter=@open-visual-regression/cli
+      - run: >
+          pnpm --filter @ovr/ui exec ovr commits finalize
+          --server-url https://openvisualregression.com
+          --commit "${{ github.event.pull_request.head.sha || github.sha }}"
+        env:
+          OVR_API_KEY: ${{ secrets.OVR_API_KEY }}
 
   test:
     name: Test

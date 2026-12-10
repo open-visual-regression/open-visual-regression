@@ -1,5 +1,31 @@
 # @ovr/db
 
+## 0.4.20
+
+### Patch Changes
+
+- [#649](https://github.com/open-visual-regression/open-visual-regression/pull/649) [`33ba91d`](https://github.com/open-visual-regression/open-visual-regression/commit/33ba91d443e421b162cf935ca13b0581b6a27282) Thanks [@tgfischer](https://github.com/tgfischer)! - Upgrading adds a table, a column on projects and builds, and an index on each build's commit, in preparation for one combined status check per commit. The index builds without blocking uploads.
+
+## 0.4.19
+
+### Patch Changes
+
+- [#671](https://github.com/open-visual-regression/open-visual-regression/pull/671) [`2bc1a67`](https://github.com/open-visual-regression/open-visual-regression/commit/2bc1a6736b7c5f527504b63bbaaa5a042ab04331) Thanks [@tgfischer](https://github.com/tgfischer)! - Web and worker no longer crash when the database closes a connection that is in use. The request or job fails, and the next one gets a working connection.
+
+- [#673](https://github.com/open-visual-regression/open-visual-regression/pull/673) [`d408f09`](https://github.com/open-visual-regression/open-visual-regression/commit/d408f09f15e0bc37f2a8e75a9c26ebd4b3601647) Thanks [@tgfischer](https://github.com/tgfischer)! - Database queries time out after 60 seconds by default, so web and worker recover from a database outage. `DATABASE_*` variables change the timeouts and pool size; `0` turns a timeout off.
+
+- [#672](https://github.com/open-visual-regression/open-visual-regression/pull/672) [`37bcf39`](https://github.com/open-visual-regression/open-visual-regression/commit/37bcf39fc265fe860ae89899551668277226ba5c) Thanks [@tgfischer](https://github.com/tgfischer)! - Migrations no longer fail when `DATABASE_URL` sets `statement_timeout`, `query_timeout` or `options=-c statement_timeout=…`, so a long migration such as building an index can finish.
+
+- [#676](https://github.com/open-visual-regression/open-visual-regression/pull/676) [`161e8f4`](https://github.com/open-visual-regression/open-visual-regression/commit/161e8f42450600a6069b4f887a812f84987b0657) Thanks [@tgfischer](https://github.com/tgfischer)! - Projects can turn off **reload page between screenshots** in their settings to capture about a third faster, at the risk of one story's state changing the next story's snapshot.
+
+- [#680](https://github.com/open-visual-regression/open-visual-regression/pull/680) [`d54cd62`](https://github.com/open-visual-regression/open-visual-regression/commit/d54cd62dd192f0c8584770c6a5cf2ba1d90232f5) Thanks [@tgfischer](https://github.com/tgfischer)! - The web app opens one database connection pool per process instead of three, so `DATABASE_POOL_MAX` caps the whole process and the `ovr_db_pool_*` metrics show the pool that serves requests.
+
+## 0.4.18
+
+### Patch Changes
+
+- [#661](https://github.com/open-visual-regression/open-visual-regression/pull/661) [`dd4a79e`](https://github.com/open-visual-regression/open-visual-regression/commit/dd4a79e4eb84ee145f5bd9dfd5d0d09f997ad895) Thanks [@tgfischer](https://github.com/tgfischer)! - Admins can create organization API keys under **Settings → Organization**. One key uploads to any project, so CI needs one secret. Name the project with `project` in `ovr.config` or `--project`.
+
 ## 0.4.17
 
 ### Patch Changes

@@ -1,6 +1,6 @@
 {
   "name": "@ovr/db",
-  "version": "0.4.17",
+  "version": "0.4.20",
   "private": true,
   "type": "module",
   "exports": {
@@ -20,9 +20,11 @@
   },
   "dependencies": {
     "@ovr/logger": "workspace:*",
+    "@ovr/metrics": "workspace:*",
     "drizzle-orm": "^0.45.2",
     "pg": "^8.22.0",
-    "uuid": "^14.0.1"
+    "uuid": "^14.0.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@ovr/typescript-config": "workspace:*",

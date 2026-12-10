@@ -23,6 +23,7 @@ import {
   baselines,
   builds,
   diffs,
+  gitIntegrations,
   projects,
   snapshots,
   type BuildProcessingStatus,
@@ -220,6 +221,38 @@ export const findMany = async (
 
   return limit === undefined ? query : query.limit(limit);
 };
+
+type FindLatestForCommitInput = {
+  organizationId: string;
+  commitSha: string;
+};
+
+export const findLatestForCommit = ({ organizationId, commitSha }: FindLatestForCommitInput) =>
+  db
+    .selectDistinctOn([builds.projectId], {
+      id: builds.id,
+      projectId: builds.projectId,
+      combinedStatusCheck: builds.combinedStatusCheck,
+      branch: builds.branch,
+      commitSha: builds.commitSha,
+      processingStatus: builds.processingStatus,
+      reviewStatus: builds.reviewStatus,
+      createdAt: builds.createdAt,
+      integration: {
+        provider: gitIntegrations.provider,
+        repoIdentifier: gitIntegrations.repoIdentifier,
+        authType: gitIntegrations.authType,
+        encryptedToken: gitIntegrations.encryptedToken,
+        statusChecksEnabled: gitIntegrations.statusChecksEnabled,
+      },
+    })
+    .from(builds)
+    .innerJoin(projects, eq(builds.projectId, projects.id))
+    .leftJoin(gitIntegrations, eq(gitIntegrations.projectId, builds.projectId))
+    .where(and(eq(builds.commitSha, commitSha), eq(projects.organizationId, organizationId)))
+    .orderBy(asc(builds.projectId), desc(builds.createdAt), desc(builds.id));
+
+export type CommitBuildDbSchema = Awaited<ReturnType<typeof findLatestForCommit>>[number];
 
 const countMatching = async (filters: BuildFilters): Promise<number> => {
   const [result] = await db

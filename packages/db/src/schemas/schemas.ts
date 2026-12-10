@@ -1,4 +1,4 @@
-import { index, pgTable, text, uuid, varchar, integer, jsonb } from "drizzle-orm/pg-core";
+import { index, pgTable, text, uuid, varchar, integer, jsonb, boolean } from "drizzle-orm/pg-core";
 import { customType } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm/relations";
 import { sql } from "drizzle-orm/sql";
@@ -27,6 +27,8 @@ export const projects = pgTable(
       .notNull(),
     creatorId: text("creator_id").references(() => user.id, { onDelete: "set null" }),
     retentionDays: integer("retention_days").notNull().default(90),
+    reloadBetweenSnapshots: boolean("reload_between_snapshots").notNull().default(true),
+    combinedStatusCheck: boolean("combined_status_check").notNull().default(false),
     totalBuildsCount: integer("total_builds_count").notNull().default(0),
     flakyScannedAt: utcTimestamp("flaky_scanned_at"),
     createdAt: utcTimestamp("created_at")

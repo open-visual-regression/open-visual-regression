@@ -1,5 +1,7 @@
 import { TypographySkeleton } from "@ovr/ui/components/typography";
 
+import { ApiKeysSectionSkeleton } from "@/lib/components/api-keys/api-keys-section/ApiKeysSection";
+
 import { AnnouncementBannerSectionSkeleton } from "./_components/announcement-banner-section/AnnouncementBannerSection";
 import { UpdateOrganizationFormSkeleton } from "./_components/update-organization-form/UpdateOrganizationForm";
 
@@ -9,6 +11,7 @@ export default function Loading() {
       <TypographySkeleton variant="h1" className="w-40" />
       <UpdateOrganizationFormSkeleton />
       <AnnouncementBannerSectionSkeleton />
+      <ApiKeysSectionSkeleton />
     </div>
   );
 }

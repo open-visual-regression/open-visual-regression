@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-// Max snapshots sharing one warm browser per capture-group job.
+// Max snapshots sharing one browser per capture-group job.
 const CAPTURE_GROUP_SIZE = z.coerce
   .number()
   .int()
@@ -10,6 +10,7 @@ const CAPTURE_GROUP_SIZE = z.coerce
 
 type GroupableSnapshot = {
   id: string;
+  targetId: string;
   browser: string;
   externalRequestAllowlist: string[] | null;
 };
@@ -20,20 +21,35 @@ export type CaptureGroup = {
   snapshotIds: string[];
 };
 
-const chunk = <T>(items: T[], size: number): T[][] =>
-  Array.from({ length: Math.ceil(items.length / size) }, (_, index) =>
-    items.slice(index * size, index * size + size),
-  );
+const toTargets = (snapshots: GroupableSnapshot[]): GroupableSnapshot[][] =>
+  snapshots.reduce<GroupableSnapshot[][]>((targets, snapshot) => {
+    const last = targets.at(-1);
+    return last?.[0]?.targetId === snapshot.targetId
+      ? [...targets.slice(0, -1), [...last, snapshot]]
+      : [...targets, [snapshot]];
+  }, []);
+
+const chunkByTarget = (targets: GroupableSnapshot[][], size: number): GroupableSnapshot[][] =>
+  targets.reduce<GroupableSnapshot[][]>((chunks, target) => {
+    const last = chunks.at(-1);
+    return last && last.length + target.length <= size
+      ? [...chunks.slice(0, -1), [...last, ...target]]
+      : [...chunks, target];
+  }, []);
 
 export const toCaptureGroups = (snapshots: GroupableSnapshot[]): CaptureGroup[] => {
-  const byPage = snapshots.reduce((groups, { id, browser, externalRequestAllowlist }) => {
+  const byPage = snapshots.reduce((groups, snapshot) => {
+    const { browser, externalRequestAllowlist } = snapshot;
     const key = JSON.stringify([browser, externalRequestAllowlist]);
-    const group = groups.get(key) ?? { browser, externalRequestAllowlist, snapshotIds: [] };
-    groups.set(key, { ...group, snapshotIds: [...group.snapshotIds, id] });
+    const group = groups.get(key) ?? { browser, externalRequestAllowlist, snapshots: [] };
+    groups.set(key, { ...group, snapshots: [...group.snapshots, snapshot] });
     return groups;
-  }, new Map<string, CaptureGroup>());
+  }, new Map<string, Omit<CaptureGroup, "snapshotIds"> & { snapshots: GroupableSnapshot[] }>());
 
-  return Array.from(byPage.values()).flatMap(({ snapshotIds, ...page }) =>
-    chunk(snapshotIds, CAPTURE_GROUP_SIZE).map((group) => ({ ...page, snapshotIds: group })),
+  return Array.from(byPage.values()).flatMap(({ snapshots: pageSnapshots, ...page }) =>
+    chunkByTarget(toTargets(pageSnapshots), CAPTURE_GROUP_SIZE).map((group) => ({
+      ...page,
+      snapshotIds: group.map(({ id }) => id),
+    })),
   );
 };

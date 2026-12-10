@@ -3,11 +3,22 @@
 import { ORPCError } from "@orpc/client";
 
 import { dbClient } from "@ovr/db/client";
+import type { ApiKeyDbSchema } from "@ovr/db/repository/apiKeys";
 
 import { auth } from "../auth/auth";
 import { API_KEY_PREFIX } from "../auth/tokens";
 import { authenticatedMiddleware, adminMiddleware } from "./middleware";
 import { os } from "./os";
+
+const toApiKeyOutput = (k: ApiKeyDbSchema) => ({
+  id: k.id,
+  // `name` is required by the create input schemas, so every key created through this app has
+  // one — better-auth's column type is nullable, but ours never is.
+  name: k.name!,
+  ownerName: k.ownerName,
+  createdAt: k.createdAt,
+  lastRequest: k.lastRequest,
+});
 
 export const create = os.apiKeys.create
   .use(authenticatedMiddleware)
@@ -53,18 +64,37 @@ export const list = os.apiKeys.list
       offset: input.offset,
     });
 
-    return {
-      apiKeys: apiKeys.map((k) => ({
-        id: k.id,
-        // `name` is required by createApiKeyInputSchema, so every key created through
-        // this app has one — better-auth's column type is nullable, but ours never is.
-        name: k.name!,
-        ownerName: k.ownerName,
-        createdAt: k.createdAt,
-        lastRequest: k.lastRequest,
-      })),
-      total,
-    };
+    return { apiKeys: apiKeys.map(toApiKeyOutput), total };
+  })
+  .actionable();
+
+export const createOrganizationKey = os.apiKeys.createOrganizationKey
+  .use(authenticatedMiddleware)
+  .use(adminMiddleware)
+  .handler(async ({ input, context }) => {
+    const result = await auth.api.createApiKey({
+      body: {
+        name: input.name,
+        prefix: API_KEY_PREFIX,
+        userId: context.user.id,
+        metadata: { organizationId: context.organizationId },
+      },
+    });
+    return { key: result.key };
+  })
+  .actionable();
+
+export const listOrganizationKeys = os.apiKeys.listOrganizationKeys
+  .use(authenticatedMiddleware)
+  .use(adminMiddleware)
+  .handler(async ({ input, context }) => {
+    const { apiKeys, total } = await dbClient.apiKeys.findByOrganization({
+      organizationId: context.organizationId,
+      limit: input.limit,
+      offset: input.offset,
+    });
+
+    return { apiKeys: apiKeys.map(toApiKeyOutput), total };
   })
   .actionable();
 

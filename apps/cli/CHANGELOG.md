@@ -1,5 +1,29 @@
 # @open-visual-regression/cli
 
+## 0.18.0
+
+### Minor Changes
+
+- [#655](https://github.com/open-visual-regression/open-visual-regression/pull/655) [`f603814`](https://github.com/open-visual-regression/open-visual-regression/commit/f60381443210b09c406f9a1a8e9ad0f38a2f337f) Thanks [@tgfischer](https://github.com/tgfischer)! - Projects can report to one combined status check per commit, instead of posting their own. Add `ovr commits finalize --commit <sha>` after CI's uploads first, then switch on **combined status check** in each project's settings and require the new `Open Visual Regression` check in branch protection.
+
+  A build with no changes and one with changes within its threshold now both post "no visible changes".
+
+## 0.17.1
+
+### Patch Changes
+
+- [#605](https://github.com/open-visual-regression/open-visual-regression/pull/605) [`9dbf4c8`](https://github.com/open-visual-regression/open-visual-regression/commit/9dbf4c8712b36b15d2f6f3a20161c5c78473a8a4) Thanks [@tgfischer](https://github.com/tgfischer)! - Reloading Storybook during a capture reuses the bundle the browser already loaded, so `ovr capture storybook --repeat` and browser relaunches no longer download and parse the whole bundle again.
+
+## 0.17.0
+
+### Minor Changes
+
+- [#660](https://github.com/open-visual-regression/open-visual-regression/pull/660) [`7bc652a`](https://github.com/open-visual-regression/open-visual-regression/commit/7bc652af199ed74df76b7ce97a7a85f5edf3ac45) Thanks [@tgfischer](https://github.com/tgfischer)! - `upload storybook` takes `--project`, or `project` in `ovr.config`, to name the project an organization API key uploads to.
+
+- [#664](https://github.com/open-visual-regression/open-visual-regression/pull/664) [`138e3e6`](https://github.com/open-visual-regression/open-visual-regression/commit/138e3e63294ba3ae9b2138bc340ac3690bd5bede) Thanks [@tgfischer](https://github.com/tgfischer)! - **Breaking:** CI jobs can no longer upload with their OIDC token, and `OVR_TRUSTED_ISSUERS` (Helm: `auth.trustedIssuers`) is removed. Upload with an organization API key instead.
+
+- [#667](https://github.com/open-visual-regression/open-visual-regression/pull/667) [`a49da6c`](https://github.com/open-visual-regression/open-visual-regression/commit/a49da6c29319a616ac92b00f6118f33bbea9882b) Thanks [@tgfischer](https://github.com/tgfischer)! - **Breaking:** `ovr upload storybook` requires `--name`, so every build has a title. Pass the commit message, as in `--name "$(git log -1 --pretty=%s)"`.
+
 ## 0.16.0
 
 ### Minor Changes

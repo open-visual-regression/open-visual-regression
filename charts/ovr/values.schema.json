@@ -5,6 +5,12 @@
   "type": "object",
   "additionalProperties": false,
   "definitions": {
+    "optionalNonNegativeInteger": {
+      "oneOf": [
+        { "type": "string", "pattern": "^[0-9]*$" },
+        { "type": "integer", "minimum": 0 }
+      ]
+    },
     "quantityMap": {
       "type": "object",
       "additionalProperties": { "type": ["string", "integer", "number"] }
@@ -184,7 +190,25 @@
     "database": {
       "type": "object",
       "additionalProperties": false,
-      "properties": { "url": { "type": "string" } }
+      "properties": {
+        "url": { "type": "string" },
+        "statementTimeoutMs": {
+          "$ref": "#/definitions/optionalNonNegativeInteger",
+          "description": "Milliseconds before Postgres cancels a statement from web or worker. 0 turns it off. Empty string uses the app default."
+        },
+        "queryTimeoutMs": {
+          "$ref": "#/definitions/optionalNonNegativeInteger",
+          "description": "Milliseconds before a web or worker query fails when the database doesn't answer. 0 turns it off. Empty string uses the app default."
+        },
+        "keepAlive": {
+          "enum": ["", "true", "false", true, false],
+          "description": "TCP keepalive on web and worker database connections. Empty string uses the app default."
+        },
+        "keepAliveInitialDelayMs": {
+          "$ref": "#/definitions/optionalNonNegativeInteger",
+          "description": "Milliseconds of idle time before the first keepalive probe. Empty string uses the app default."
+        }
+      }
     },
     "redis": {
       "type": "object",
@@ -215,6 +239,34 @@
         "enabled": { "type": "boolean" },
         "replicas": { "type": "integer", "minimum": 0 },
         "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
+        "database": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "pool": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "Database connections per pod. Empty strings use the app defaults.",
+              "properties": {
+                "max": {
+                  "oneOf": [
+                    { "type": "string", "pattern": "^([1-9][0-9]*)?$" },
+                    { "type": "integer", "minimum": 1 }
+                  ],
+                  "description": "Most connections each pod opens."
+                },
+                "connectionTimeoutMs": {
+                  "$ref": "#/definitions/optionalNonNegativeInteger",
+                  "description": "Milliseconds to wait for a free or new connection. 0 waits forever."
+                },
+                "idleTimeoutMs": {
+                  "$ref": "#/definitions/optionalNonNegativeInteger",
+                  "description": "Milliseconds an unused connection stays open. 0 keeps it open."
+                }
+              }
+            }
+          }
+        },
         "resources": { "$ref": "#/definitions/resources" },
         "updateStrategy": { "$ref": "#/definitions/updateStrategy" },
         "nodeSelector": { "$ref": "#/definitions/stringMap" },
@@ -312,6 +364,34 @@
         "reaperStaleMinutes": {
           "type": ["string", "integer"],
           "description": "Minutes without snapshot or diff activity, and with no jobs left to run, before an unfinished build is errored. Empty string uses the app default."
+        },
+        "database": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "pool": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "Database connections per pod. Empty strings use the app defaults.",
+              "properties": {
+                "max": {
+                  "oneOf": [
+                    { "type": "string", "pattern": "^([1-9][0-9]*)?$" },
+                    { "type": "integer", "minimum": 1 }
+                  ],
+                  "description": "Most connections each pod opens."
+                },
+                "connectionTimeoutMs": {
+                  "$ref": "#/definitions/optionalNonNegativeInteger",
+                  "description": "Milliseconds to wait for a free or new connection. 0 waits forever."
+                },
+                "idleTimeoutMs": {
+                  "$ref": "#/definitions/optionalNonNegativeInteger",
+                  "description": "Milliseconds an unused connection stays open. 0 keeps it open."
+                }
+              }
+            }
+          }
         },
         "purge": {
           "type": "object",

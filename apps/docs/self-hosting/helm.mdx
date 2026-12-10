@@ -85,6 +85,31 @@ CPU and memory grow with how many captures run at once. Each worker runs `worker
 
 The worker's other settings, like the capture queue and retention, are in [Environment variables](/reference/environment-variables) with their Helm values. The worker's caches count against the pod's ephemeral storage.
 
+## Database connections
+
+Each web and worker pod opens up to 10 database connections by default. At most, the deployment opens:
+
+```
+web replicas × web.database.pool.max
+  + worker max replicas × worker.database.pool.max
+  + 1 for the migrate job
+```
+
+Count the most replicas your autoscaler can reach. Keep the total well below what the database has memory for, not only below its `max_connections`: every connection uses memory on the database server, and a small instance runs out of memory long before it reaches `max_connections`. Lower `worker.database.pool.max` before you raise `worker.keda.maxReplicaCount`. If you need more connections than the database can hold, put a pooler such as PgBouncer in front of it.
+
+```yaml
+web:
+  database:
+    pool:
+      max: 10
+worker:
+  database:
+    pool:
+      max: 5
+```
+
+Watch `ovr_db_pool_waiting` and `ovr_db_pool_connections` in [metrics](/reference/metrics#workers-and-web-app). The timeouts and the rest of the pool settings are in [Environment variables](/reference/environment-variables#database).
+
 ## Expose it
 
 Set `web.ingress.enabled: true` and `web.ingress.host`, plus `web.ingress.className` and `web.ingress.annotations` for your controller and TLS setup. Or use `kubectl port-forward`, see the `helm install` output for the command.

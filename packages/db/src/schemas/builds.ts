@@ -110,6 +110,7 @@ export const builds = pgTable(
     errorMessage: text("error_message"),
     captureMode: captureModeEnum("capture_mode").notNull().default("worker"),
     buildType: buildTypeEnum("build_type").notNull().default("storybook"),
+    combinedStatusCheck: boolean("combined_status_check").notNull().default(false),
     artifactPath: text("artifact_path").notNull(),
     createdAt: utcTimestamp("created_at")
       .default(sql`now()`)
@@ -138,6 +139,7 @@ export const builds = pgTable(
     index("builds_createdBy_idx").on(table.createdBy).concurrently(),
     index("builds_canceledBy_idx").on(table.canceledBy).concurrently(),
     index("builds_baseBuildId_idx").on(table.baseBuildId).concurrently(),
+    index("builds_commitSha_idx").on(table.commitSha).concurrently(),
     // Stays small as finished builds accumulate.
     index("builds_inProgress_createdAt_idx")
       .on(table.createdAt)

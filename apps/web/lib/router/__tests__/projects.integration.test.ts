@@ -260,6 +260,20 @@ describe("projects", () => {
       expect(error?.code).toBe("BAD_REQUEST");
     });
 
+    test("should let a project report to the combined status check", async ({ admin: _ }) => {
+      const [, addResult] = await serverClient.projects.add(TEST_PROJECT);
+      const projectId = addResult!.projectId;
+
+      const [error] = await serverClient.projects.update({
+        id: projectId,
+        patch: { combinedStatusCheck: true },
+      });
+      const [, result] = await serverClient.projects.getOne({ projectId });
+
+      expect(error).toBeNull();
+      expect(result?.project.combinedStatusCheck).toBe(true);
+    });
+
     test("should update the project with a valid patch", async ({ admin: _ }) => {
       const [, addResult] = await serverClient.projects.add(TEST_PROJECT);
       const projectId = addResult!.projectId;
@@ -273,6 +287,24 @@ describe("projects", () => {
 
       const [, getResult] = await serverClient.projects.getOne({ projectId });
       expect(getResult?.project).toMatchObject({ name: "Updated Name", retentionDays: 30 });
+    });
+
+    test("should reload the page between screenshots until a project turns it off", async ({
+      admin: _,
+    }) => {
+      const [, addResult] = await serverClient.projects.add(TEST_PROJECT);
+      const projectId = addResult!.projectId;
+
+      const [, before] = await serverClient.projects.getOne({ projectId });
+      expect(before?.project.reloadBetweenSnapshots).toBe(true);
+
+      await serverClient.projects.update({
+        id: projectId,
+        patch: { reloadBetweenSnapshots: false },
+      });
+
+      const [, after] = await serverClient.projects.getOne({ projectId });
+      expect(after?.project.reloadBetweenSnapshots).toBe(false);
     });
 
     test("should revalidate the layout after updating", async ({ admin: _ }) => {

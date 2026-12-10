@@ -1,6 +1,5 @@
 "use client";
 
-import { DiffOverlay } from "./DiffOverlay";
 import { SnapshotFrameImage } from "./SnapshotFrameImage";
 import { SnapshotPaneCanvas } from "./SnapshotPaneCanvas";
 import { SnapshotPaneFrame } from "./SnapshotPaneFrame";
@@ -28,15 +27,12 @@ export const SnapshotPaneImage = ({
   return (
     <SnapshotPaneCanvas pending={pending}>
       <SnapshotPaneFrame canvasSize={canvasSize}>
-        <SnapshotFrameImage imagePath={imagePath} alt={alt} canvasSize={canvasSize} />
-        {overlay ? (
-          <DiffOverlay
-            imagePath={overlay.imagePath}
-            alt={`diff overlay of ${alt}`}
-            canvasSize={canvasSize}
-            visible={overlay.visible}
-          />
-        ) : null}
+        <SnapshotFrameImage
+          imagePath={imagePath}
+          alt={alt}
+          canvasSize={canvasSize}
+          overlay={overlay}
+        />
       </SnapshotPaneFrame>
       {trigger}
     </SnapshotPaneCanvas>

@@ -16,6 +16,8 @@ export const projectSchema = z.object({
   gitMainBranch: z.string().min(1).max(255),
   retentionDays: z.number().int().min(1),
   requiredReviewerCount: z.number().int().min(1),
+  reloadBetweenSnapshots: z.boolean(),
+  combinedStatusCheck: z.boolean(),
   totalBuildsCount: z.number().int().nonnegative(),
   creator: projectCreatorSchema.nullable(),
   createdAt: z.string().nonempty(),
@@ -105,6 +107,8 @@ export const updateProjectInputSchema = z.object({
     gitMainBranch: z.string().min(1).max(255).optional(),
     retentionDays: z.number().int().min(1).optional(),
     requiredReviewerCount: z.number().int().min(1).optional(),
+    reloadBetweenSnapshots: z.boolean().optional(),
+    combinedStatusCheck: z.boolean().optional(),
   }),
 });
 

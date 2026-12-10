@@ -1,5 +1,81 @@
 # @ovr/web
 
+## 0.32.0
+
+### Minor Changes
+
+- [#655](https://github.com/open-visual-regression/open-visual-regression/pull/655) [`f603814`](https://github.com/open-visual-regression/open-visual-regression/commit/f60381443210b09c406f9a1a8e9ad0f38a2f337f) Thanks [@tgfischer](https://github.com/tgfischer)! - Projects can report to one combined status check per commit, instead of posting their own. Add `ovr commits finalize --commit <sha>` after CI's uploads first, then switch on **combined status check** in each project's settings and require the new `Open Visual Regression` check in branch protection.
+
+  A build with no changes and one with changes within its threshold now both post "no visible changes".
+
+### Patch Changes
+
+- [#649](https://github.com/open-visual-regression/open-visual-regression/pull/649) [`33ba91d`](https://github.com/open-visual-regression/open-visual-regression/commit/33ba91d443e421b162cf935ca13b0581b6a27282) Thanks [@tgfischer](https://github.com/tgfischer)! - Upgrading adds a table, a column on projects and builds, and an index on each build's commit, in preparation for one combined status check per commit. The index builds without blocking uploads.
+
+- [#682](https://github.com/open-visual-regression/open-visual-regression/pull/682) [`922055b`](https://github.com/open-visual-regression/open-visual-regression/commit/922055b404590ec04762b8af5993f0ee42082c75) Thanks [@tgfischer](https://github.com/tgfischer)! - **Reload page between screenshots** no longer reloads when only the viewport changes, and clears cookies and storage instead, so captures take about as long as they did before reloading was added.
+- Updated dependencies [[`f603814`](https://github.com/open-visual-regression/open-visual-regression/commit/f60381443210b09c406f9a1a8e9ad0f38a2f337f), [`33ba91d`](https://github.com/open-visual-regression/open-visual-regression/commit/33ba91d443e421b162cf935ca13b0581b6a27282), [`922055b`](https://github.com/open-visual-regression/open-visual-regression/commit/922055b404590ec04762b8af5993f0ee42082c75)]:
+  - @ovr/git-status@0.1.33
+  - @ovr/builds@0.2.25
+  - @ovr/queue@0.4.10
+  - @ovr/api@0.5.16
+  - @ovr/db@0.4.20
+  - @ovr/ui@0.1.6
+  - @ovr/reviews@0.1.40
+
+## 0.31.0
+
+### Minor Changes
+
+- [#673](https://github.com/open-visual-regression/open-visual-regression/pull/673) [`d408f09`](https://github.com/open-visual-regression/open-visual-regression/commit/d408f09f15e0bc37f2a8e75a9c26ebd4b3601647) Thanks [@tgfischer](https://github.com/tgfischer)! - Database queries time out after 60 seconds by default, so web and worker recover from a database outage. `DATABASE_*` variables change the timeouts and pool size; `0` turns a timeout off.
+
+- [#676](https://github.com/open-visual-regression/open-visual-regression/pull/676) [`161e8f4`](https://github.com/open-visual-regression/open-visual-regression/commit/161e8f42450600a6069b4f887a812f84987b0657) Thanks [@tgfischer](https://github.com/tgfischer)! - Projects can turn off **reload page between screenshots** in their settings to capture about a third faster, at the risk of one story's state changing the next story's snapshot.
+
+### Patch Changes
+
+- [#671](https://github.com/open-visual-regression/open-visual-regression/pull/671) [`2bc1a67`](https://github.com/open-visual-regression/open-visual-regression/commit/2bc1a6736b7c5f527504b63bbaaa5a042ab04331) Thanks [@tgfischer](https://github.com/tgfischer)! - Web and worker no longer crash when the database closes a connection that is in use. The request or job fails, and the next one gets a working connection.
+
+- [#670](https://github.com/open-visual-regression/open-visual-regression/pull/670) [`59fbd02`](https://github.com/open-visual-regression/open-visual-regression/commit/59fbd02ed31bf2ec8c48d50896278da7a5026f1f) Thanks [@tgfischer](https://github.com/tgfischer)! - The diff highlight stays on the change when a snapshot's size is misread, such as after approving and moving to the next snapshot on a phone, instead of covering the wrong area until a reload.
+
+- [#672](https://github.com/open-visual-regression/open-visual-regression/pull/672) [`37bcf39`](https://github.com/open-visual-regression/open-visual-regression/commit/37bcf39fc265fe860ae89899551668277226ba5c) Thanks [@tgfischer](https://github.com/tgfischer)! - Migrations no longer fail when `DATABASE_URL` sets `statement_timeout`, `query_timeout` or `options=-c statement_timeout=…`, so a long migration such as building an index can finish.
+
+- [#606](https://github.com/open-visual-regression/open-visual-regression/pull/606) [`b07b1d3`](https://github.com/open-visual-regression/open-visual-regression/commit/b07b1d32db093c350d89ee80d50e2d0889da8351) Thanks [@tgfischer](https://github.com/tgfischer)! - Storybook reloads before each snapshot, at the snapshot's viewport and with cookies and storage cleared, so a story no longer picks up mocks or state from the story captured before it. Captures take longer, and affected snapshots may change once.
+
+- [#680](https://github.com/open-visual-regression/open-visual-regression/pull/680) [`d54cd62`](https://github.com/open-visual-regression/open-visual-regression/commit/d54cd62dd192f0c8584770c6a5cf2ba1d90232f5) Thanks [@tgfischer](https://github.com/tgfischer)! - The web app opens one database connection pool per process instead of three, so `DATABASE_POOL_MAX` caps the whole process and the `ovr_db_pool_*` metrics show the pool that serves requests.
+- Updated dependencies [[`2bc1a67`](https://github.com/open-visual-regression/open-visual-regression/commit/2bc1a6736b7c5f527504b63bbaaa5a042ab04331), [`d408f09`](https://github.com/open-visual-regression/open-visual-regression/commit/d408f09f15e0bc37f2a8e75a9c26ebd4b3601647), [`37bcf39`](https://github.com/open-visual-regression/open-visual-regression/commit/37bcf39fc265fe860ae89899551668277226ba5c), [`161e8f4`](https://github.com/open-visual-regression/open-visual-regression/commit/161e8f42450600a6069b4f887a812f84987b0657), [`d54cd62`](https://github.com/open-visual-regression/open-visual-regression/commit/d54cd62dd192f0c8584770c6a5cf2ba1d90232f5)]:
+  - @ovr/db@0.4.19
+  - @ovr/api@0.5.15
+  - @ovr/ui@0.1.6
+  - @ovr/builds@0.2.24
+  - @ovr/git-status@0.1.32
+  - @ovr/queue@0.4.9
+  - @ovr/reviews@0.1.39
+
+## 0.30.0
+
+### Minor Changes
+
+- [#661](https://github.com/open-visual-regression/open-visual-regression/pull/661) [`dd4a79e`](https://github.com/open-visual-regression/open-visual-regression/commit/dd4a79e4eb84ee145f5bd9dfd5d0d09f997ad895) Thanks [@tgfischer](https://github.com/tgfischer)! - Admins can create organization API keys under **Settings → Organization**. One key uploads to any project, so CI needs one secret. Name the project with `project` in `ovr.config` or `--project`.
+
+- [#664](https://github.com/open-visual-regression/open-visual-regression/pull/664) [`138e3e6`](https://github.com/open-visual-regression/open-visual-regression/commit/138e3e63294ba3ae9b2138bc340ac3690bd5bede) Thanks [@tgfischer](https://github.com/tgfischer)! - **Breaking:** CI jobs can no longer upload with their OIDC token, and `OVR_TRUSTED_ISSUERS` (Helm: `auth.trustedIssuers`) is removed. Upload with an organization API key instead.
+
+### Patch Changes
+
+- [#658](https://github.com/open-visual-regression/open-visual-regression/pull/658) [`c4f80c5`](https://github.com/open-visual-regression/open-visual-regression/commit/c4f80c5772275f448a8f25b350d29114d3fa440c) Thanks [@tgfischer](https://github.com/tgfischer)! - The build and snapshot not-found pages link to the builds list instead of the project page.
+
+- [#620](https://github.com/open-visual-regression/open-visual-regression/pull/620) [`bcda299`](https://github.com/open-visual-regression/open-visual-regression/commit/bcda299d2ae214c9c46976aa8507491ac254bcb4) Thanks [@tgfischer](https://github.com/tgfischer)! - Rebuilding a main-branch build no longer marks every snapshot unchanged. Snapshots the original build auto-approved are auto-approved again.
+
+- [#665](https://github.com/open-visual-regression/open-visual-regression/pull/665) [`fab865a`](https://github.com/open-visual-regression/open-visual-regression/commit/fab865a05afbc5fc22ada4c3580c92f6ae76928e) Thanks [@tgfischer](https://github.com/tgfischer)! - The web app runs on Next.js 16.5.0.
+
+- [#668](https://github.com/open-visual-regression/open-visual-regression/pull/668) [`4f4b826`](https://github.com/open-visual-regression/open-visual-regression/commit/4f4b826c1f0d5463758567b27cfc1e1467debd94) Thanks [@tgfischer](https://github.com/tgfischer)! - Going back to a list you scrolled right after the page loaded returns you to where you left off instead of losing your place.
+- Updated dependencies [[`bcda299`](https://github.com/open-visual-regression/open-visual-regression/commit/bcda299d2ae214c9c46976aa8507491ac254bcb4), [`dd4a79e`](https://github.com/open-visual-regression/open-visual-regression/commit/dd4a79e4eb84ee145f5bd9dfd5d0d09f997ad895), [`138e3e6`](https://github.com/open-visual-regression/open-visual-regression/commit/138e3e63294ba3ae9b2138bc340ac3690bd5bede)]:
+  - @ovr/reviews@0.1.38
+  - @ovr/api@0.5.14
+  - @ovr/db@0.4.18
+  - @ovr/builds@0.2.23
+  - @ovr/ui@0.1.6
+  - @ovr/git-status@0.1.31
+  - @ovr/queue@0.4.8
+
 ## 0.29.0
 
 ### Minor Changes

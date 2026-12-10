@@ -533,6 +533,34 @@
       "when": 1796298951321,
       "tag": "0075_build_uploader_fingerprint",
       "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1796690882693,
+      "tag": "0076_add_project_reload_between_snapshots",
+      "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1796695441171,
+      "tag": "0077_commit_finalizations",
+      "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1796695445571,
+      "tag": "0078_add_build_commit_sha_index",
+      "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1796695452401,
+      "tag": "0079_combined_status_check",
+      "breakpoints": true
     }
   ]
 }
