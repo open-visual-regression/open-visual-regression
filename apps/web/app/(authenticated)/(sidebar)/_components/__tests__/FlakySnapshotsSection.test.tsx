@@ -49,9 +49,9 @@ describe("FlakySnapshotsSection", () => {
     );
   });
 
-  it("should say so when no snapshots are flaky", () => {
-    renderSection([]);
+  it("should hide the carousel when no snapshots are flaky", () => {
+    const { container } = renderSection([]);
 
-    expect(screen.getByText("no flaky snapshots")).toBeVisible();
+    expect(container).toBeEmptyDOMElement();
   });
 });

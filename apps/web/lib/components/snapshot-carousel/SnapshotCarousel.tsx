@@ -2,7 +2,6 @@
 
 import { useEffect, useId, useState } from "react";
 
-import { ButtonSkeleton } from "@ovr/ui/components/button";
 import {
   Carousel,
   type CarouselApi,
@@ -11,7 +10,7 @@ import {
   CarouselNext,
   CarouselPrevious,
 } from "@ovr/ui/components/carousel";
-import { Typography, TypographySkeleton } from "@ovr/ui/components/typography";
+import { Typography } from "@ovr/ui/components/typography";
 
 import { SnapshotCardSkeleton } from "@/lib/components/snapshot-grid/SnapshotCard";
 
@@ -23,7 +22,7 @@ const DEFAULT_SKELETON = <SnapshotCardSkeleton />;
 
 type SnapshotCarouselHeaderProps = {
   heading: React.ReactNode;
-  controls?: React.ReactNode;
+  controls: React.ReactNode;
 };
 
 const SnapshotCarouselHeader = ({ heading, controls }: SnapshotCarouselHeaderProps) => (
@@ -50,7 +49,6 @@ type SnapshotCarouselProps<T> = {
   getKey: (item: T) => string;
   renderItem: (item: T) => React.ReactNode;
   skeleton?: React.ReactNode;
-  emptyMessage: string;
   hasNextPage?: boolean;
   isFetchingNextPage?: boolean;
   onLoadMore?: () => void;
@@ -62,7 +60,6 @@ export const SnapshotCarousel = <T,>({
   getKey,
   renderItem,
   skeleton = DEFAULT_SKELETON,
-  emptyMessage,
   hasNextPage = false,
   isFetchingNextPage = false,
   onLoadMore,
@@ -93,21 +90,8 @@ export const SnapshotCarousel = <T,>({
     };
   }, [api, hasNextPage, isFetchingNextPage, onLoadMore]);
 
-  const headingElement = (
-    <Typography variant="h3" as="h2" id={headingId}>
-      {heading}
-    </Typography>
-  );
-
-  if (items.length === 0 && !hasNextPage) {
-    return (
-      <section aria-labelledby={headingId}>
-        <SnapshotCarouselHeader heading={headingElement} />
-        <Typography variant="caption" as="p">
-          {emptyMessage}
-        </Typography>
-      </section>
-    );
+  if (items.length === 0) {
+    return null;
   }
 
   return (
@@ -117,7 +101,11 @@ export const SnapshotCarousel = <T,>({
       aria-labelledby={headingId}
     >
       <SnapshotCarouselHeader
-        heading={headingElement}
+        heading={
+          <Typography variant="h3" as="h2" id={headingId}>
+            {heading}
+          </Typography>
+        }
         controls={
           <>
             <CarouselPrevious aria-label={`previous ${heading}`} />
@@ -136,26 +124,3 @@ export const SnapshotCarousel = <T,>({
     </Carousel>
   );
 };
-
-type SnapshotCarouselSkeletonProps = {
-  skeleton?: React.ReactNode;
-};
-
-export const SnapshotCarouselSkeleton = ({
-  skeleton = DEFAULT_SKELETON,
-}: SnapshotCarouselSkeletonProps) => (
-  <Carousel aria-hidden>
-    <SnapshotCarouselHeader
-      heading={<TypographySkeleton variant="h3" className="w-40" />}
-      controls={
-        <>
-          <ButtonSkeleton size="icon-sm" />
-          <ButtonSkeleton size="icon-sm" />
-        </>
-      }
-    />
-    <CarouselContent>
-      <SnapshotCarouselSkeletonItems skeleton={skeleton} />
-    </CarouselContent>
-  </Carousel>
-);

@@ -7,7 +7,7 @@ import { mocks } from "@ovr/mocks";
 
 import { SnapshotCard, SnapshotCardSkeleton } from "@/lib/components/snapshot-grid/SnapshotCard";
 
-import { SnapshotCarousel, SnapshotCarouselSkeleton } from "../SnapshotCarousel";
+import { SnapshotCarousel } from "../SnapshotCarousel";
 
 const PAGE_SIZE = 12;
 const PAGE_COUNT = 3;
@@ -48,7 +48,6 @@ const FlakySnapshotCarousel = ({
     getKey={(snapshot) => snapshot.id}
     renderItem={(snapshot) => <SnapshotCard snapshot={snapshot} showProject />}
     skeleton={<SnapshotCardSkeleton showProject />}
-    emptyMessage="no flaky snapshots"
     hasNextPage={hasNextPage}
     isFetchingNextPage={isFetchingNextPage}
     onLoadMore={onLoadMore}
@@ -146,12 +145,4 @@ export const PagesThroughEverySnapshot: Story = {
 
     await expect(previous).toBeEnabled();
   },
-};
-
-export const Empty: Story = {
-  render: () => <FlakySnapshotCarousel snapshots={[]} />,
-};
-
-export const Skeleton: Story = {
-  render: () => <SnapshotCarouselSkeleton skeleton={<SnapshotCardSkeleton showProject />} />,
 };

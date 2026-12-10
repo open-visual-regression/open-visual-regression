@@ -1,7 +1,7 @@
 type OverviewPageShellProps = {
   heading: React.ReactNode;
   links: React.ReactNode;
-  carousels: React.ReactNode;
+  carousels?: React.ReactNode;
 };
 
 export const OverviewPageShell = ({ heading, links, carousels }: OverviewPageShellProps) => (

@@ -3,4 +3,4 @@
 "@ovr/ui": patch
 ---
 
-The overview page lists flaky snapshots in a carousel you can page through with the arrow buttons, the arrow keys, or by swiping.
+When any snapshots are flaky, the overview page lists them in a carousel you can page through with the arrow buttons, the arrow keys, or by swiping.

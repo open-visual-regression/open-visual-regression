@@ -30,7 +30,6 @@ const renderCarousel = ({
       items={items}
       getKey={(item) => item.id}
       renderItem={(item) => <a href={`/items/${item.id}`}>{item.name}</a>}
-      emptyMessage="no flaky snapshots"
       hasNextPage={hasNextPage}
       isFetchingNextPage={isFetchingNextPage}
       onLoadMore={onLoadMore}
@@ -53,12 +52,10 @@ describe("SnapshotCarousel", () => {
     expect(screen.getByRole("button", { name: "next flaky snapshots" })).toBeVisible();
   });
 
-  it("should show the empty message when there are no items", () => {
-    renderCarousel({ items: [] });
+  it("should render nothing when there are no items", () => {
+    const { container } = renderCarousel({ items: [] });
 
-    expect(screen.getByRole("heading", { name: "flaky snapshots" })).toBeVisible();
-    expect(screen.getByText("no flaky snapshots")).toBeVisible();
-    expect(screen.queryByRole("button", { name: "next flaky snapshots" })).not.toBeInTheDocument();
+    expect(container).toBeEmptyDOMElement();
   });
 
   it("should load the next page when the last loaded page comes into view", async () => {
