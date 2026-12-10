@@ -1,9 +1,10 @@
 import "@testing-library/jest-dom/vitest";
+import { configMocks, mockResizeObserver, mockViewportForTestGroup } from "jsdom-testing-mocks";
 import {
   resetIntersectionMocking,
   setupIntersectionMocking,
 } from "react-intersection-observer/test-utils";
-import { afterAll, afterEach, beforeEach, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, vi } from "vitest";
 
 import { toast } from "@ovr/ui/components/toast";
 
@@ -14,22 +15,11 @@ import { server } from "@/lib/testing/server";
 // global is present. See https://github.com/testing-library/dom-testing-library/issues/987
 globalThis.jest ??= { advanceTimersByTime: vi.advanceTimersByTime };
 
-globalThis.ResizeObserver ??= class {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-};
+configMocks({ beforeAll, afterAll, beforeEach, afterEach });
 
-window.matchMedia ??= (query: string): MediaQueryList => ({
-  matches: false,
-  media: query,
-  onchange: null,
-  addListener: () => {},
-  removeListener: () => {},
-  addEventListener: () => {},
-  removeEventListener: () => {},
-  dispatchEvent: () => false,
-});
+mockResizeObserver();
+
+mockViewportForTestGroup({ width: "1280px", height: "800px" });
 
 server.listen({ onUnhandledRequest: "error" });
 
