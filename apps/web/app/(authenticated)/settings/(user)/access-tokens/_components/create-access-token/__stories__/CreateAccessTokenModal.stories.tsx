@@ -16,7 +16,7 @@ const meta: Meta<typeof CreateAccessTokenModal> = {
     },
   },
   args: {
-    trigger: (
+    children: (
       <CreateAccessTokenModalButton>
         <Icon icon={PlusIcon} />
         new access token

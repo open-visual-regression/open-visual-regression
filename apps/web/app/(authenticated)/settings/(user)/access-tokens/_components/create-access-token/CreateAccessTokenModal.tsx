@@ -7,10 +7,13 @@ import { Dialog, DialogContent } from "@ovr/ui/components/dialog";
 import { CreateAccessTokenModalForm } from "./CreateAccessTokenModalForm";
 
 type CreateAccessTokenModalProps = {
-  trigger: React.ReactNode;
+  // Everything the dialog should outlive. Put the whole access tokens section here, not just a
+  // trigger: creating a token can re-render the page, and the dialog must stay mounted when the
+  // empty state that held one of its triggers is swapped for the table.
+  children: React.ReactNode;
 };
 
-export const CreateAccessTokenModal = ({ trigger }: CreateAccessTokenModalProps) => {
+export const CreateAccessTokenModal = ({ children }: CreateAccessTokenModalProps) => {
   const router = useRouter();
 
   const handleOpenChange = (open: boolean) => {
@@ -21,7 +24,7 @@ export const CreateAccessTokenModal = ({ trigger }: CreateAccessTokenModalProps)
 
   return (
     <Dialog onOpenChange={handleOpenChange}>
-      {trigger}
+      {children}
       <DialogContent>
         <CreateAccessTokenModalForm />
       </DialogContent>
