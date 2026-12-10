@@ -18,9 +18,9 @@ const ACCESS_TOKEN = "ovr_pat_3f9a8c2b1d0e4f5a6b7c8d9e0f1a2b3c";
 
 const renderComponent = () =>
   render(
-    <CreateAccessTokenModal
-      trigger={<CreateAccessTokenModalButton>new access token</CreateAccessTokenModalButton>}
-    />,
+    <CreateAccessTokenModal>
+      <CreateAccessTokenModalButton>new access token</CreateAccessTokenModalButton>
+    </CreateAccessTokenModal>,
   );
 
 describe("CreateAccessTokenModal", () => {

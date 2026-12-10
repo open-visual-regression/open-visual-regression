@@ -2,7 +2,6 @@ import { Card, CardContent, CardHeader } from "@ovr/ui/components/card";
 import { Icon, PlusIcon } from "@ovr/ui/components/icon";
 import { Typography } from "@ovr/ui/components/typography";
 
-import { CreateAccessTokenModal } from "../create-access-token/CreateAccessTokenModal";
 import { CreateAccessTokenModalButton } from "../create-access-token/CreateAccessTokenModalButton";
 
 export const NoAccessTokensSection = () => (
@@ -16,14 +15,10 @@ export const NoAccessTokensSection = () => (
       <Typography variant="caption" className="text-sm">
         access tokens let ai agents and other tools read build results on your behalf.
       </Typography>
-      <CreateAccessTokenModal
-        trigger={
-          <CreateAccessTokenModalButton variant="solid" color="accent" size="lg">
-            <Icon icon={PlusIcon} />
-            create first access token
-          </CreateAccessTokenModalButton>
-        }
-      />
+      <CreateAccessTokenModalButton variant="solid" color="accent" size="lg">
+        <Icon icon={PlusIcon} />
+        create first access token
+      </CreateAccessTokenModalButton>
     </CardContent>
   </Card>
 );

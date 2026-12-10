@@ -7,10 +7,10 @@ import { Dialog, DialogContent } from "@ovr/ui/components/dialog";
 import { CreateAccessTokenModalForm } from "./CreateAccessTokenModalForm";
 
 type CreateAccessTokenModalProps = {
-  trigger: React.ReactNode;
+  children: React.ReactNode;
 };
 
-export const CreateAccessTokenModal = ({ trigger }: CreateAccessTokenModalProps) => {
+export const CreateAccessTokenModal = ({ children }: CreateAccessTokenModalProps) => {
   const router = useRouter();
 
   const handleOpenChange = (open: boolean) => {
@@ -21,7 +21,7 @@ export const CreateAccessTokenModal = ({ trigger }: CreateAccessTokenModalProps)
 
   return (
     <Dialog onOpenChange={handleOpenChange}>
-      {trigger}
+      {children}
       <DialogContent>
         <CreateAccessTokenModalForm />
       </DialogContent>
