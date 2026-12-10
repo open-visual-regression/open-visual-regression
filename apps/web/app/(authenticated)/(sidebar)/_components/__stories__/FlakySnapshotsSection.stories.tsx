@@ -3,17 +3,13 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 import { type BuildSnapshotSchema } from "@ovr/api/contracts/snapshots";
 import { mocks } from "@ovr/mocks";
-import { BoxIcon, CameraIcon, FolderIcon } from "@ovr/ui/components/icon";
-import { Typography } from "@ovr/ui/components/typography";
 
 import { orpc } from "@/lib/orpc/client";
 import { flaggedSnapshotsListInfiniteOptions } from "@/lib/orpc/snapshots-query";
 
-import { FlakySnapshotsSection } from "../../_components/FlakySnapshotsSection";
-import { OverviewLinkCard } from "../../_components/OverviewLinkCard";
-import { OverviewPageShell } from "../../_components/OverviewPageShell";
+import { FlakySnapshotsSection } from "../FlakySnapshotsSection";
 
-const FLAKY_SNAPSHOTS: BuildSnapshotSchema[] = Array.from({ length: 8 }, (_, index) =>
+const FLAKY_SNAPSHOTS: BuildSnapshotSchema[] = Array.from({ length: 14 }, (_, index) =>
   mocks.build.generateBuildSnapshot({
     id: `snapshot-${index + 1}`,
     buildId: "build-1",
@@ -43,27 +39,10 @@ const seedFlakySnapshots = (snapshots: BuildSnapshotSchema[]) => {
   return queryClient;
 };
 
-const OverviewPage = () => (
-  <OverviewPageShell
-    heading={
-      <Typography variant="h1" as="h1">
-        overview
-      </Typography>
-    }
-    links={
-      <>
-        <OverviewLinkCard href="/projects" icon={FolderIcon} label="projects" />
-        <OverviewLinkCard href="/builds" icon={BoxIcon} label="builds" />
-        <OverviewLinkCard href="/snapshots" icon={CameraIcon} label="snapshots" />
-      </>
-    }
-    carousels={<FlakySnapshotsSection />}
-  />
-);
-
-const meta: Meta<typeof OverviewPage> = {
-  title: "Web/OverviewPage",
-  component: OverviewPage,
+const meta: Meta<typeof FlakySnapshotsSection> = {
+  title: "Web/FlakySnapshotsSection",
+  component: FlakySnapshotsSection,
+  tags: ["autodocs"],
   parameters: {
     layout: "fullscreen",
     nextjs: {
@@ -76,32 +55,16 @@ const meta: Meta<typeof OverviewPage> = {
   },
   decorators: [
     (Story) => (
-      <main className="px-5 py-3 md:px-6 md:py-4 lg:px-10 lg:py-6">
-        <Story />
-      </main>
+      <QueryClientProvider client={seedFlakySnapshots(FLAKY_SNAPSHOTS)}>
+        <main className="px-5 py-3 md:px-6 md:py-4 lg:px-10 lg:py-6">
+          <Story />
+        </main>
+      </QueryClientProvider>
     ),
   ],
 };
 
 export default meta;
-type Story = StoryObj<typeof OverviewPage>;
+type Story = StoryObj<typeof FlakySnapshotsSection>;
 
-export const Default: Story = {
-  decorators: [
-    (Story) => (
-      <QueryClientProvider client={seedFlakySnapshots(FLAKY_SNAPSHOTS)}>
-        <Story />
-      </QueryClientProvider>
-    ),
-  ],
-};
-
-export const NoFlakySnapshots: Story = {
-  decorators: [
-    (Story) => (
-      <QueryClientProvider client={seedFlakySnapshots([])}>
-        <Story />
-      </QueryClientProvider>
-    ),
-  ],
-};
+export const Default: Story = {};
