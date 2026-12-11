@@ -5,10 +5,9 @@ import { ORPCError } from "@orpc/client";
 import { findBaselineBuild } from "@ovr/builds/builds";
 import { dbClient } from "@ovr/db/client";
 
-import { getStorybookPath } from "@/lib/utils/storage";
-
 import { authenticatedMiddleware } from "./middleware";
 import { os } from "./os";
+import { readStorybookFile } from "./utils/storybookFile";
 
 const getBaselineBuildId = async (projectId: string, organizationId: string) => {
   const project = await dbClient.projects.getProject({ projectId, organizationId });
@@ -40,12 +39,28 @@ export const getBuild = os.baseline.getBuild
   })
   .actionable();
 
-export const getStorybook = os.baseline.getStorybook
+export const getStorybookFile = os.baseline.getStorybookFile
   .use(authenticatedMiddleware)
   .handler(async ({ input, context }) => {
     const buildId = await getBaselineBuildId(input.projectId, context.organizationId);
-    const search = input.path ? `?${new URLSearchParams({ path: input.path })}` : "";
+    const build = await dbClient.builds.findById(buildId);
 
-    return redirectTo(`${getStorybookPath(buildId)}${search}`);
+    if (!build) {
+      throw new ORPCError("NOT_FOUND", { message: "Baseline build not found" });
+    }
+
+    const { contentType, body } = await readStorybookFile(build, input.path);
+
+    return {
+      status: 200 as const,
+      headers: {
+        "content-type": contentType,
+        // The file behind this URL changes whenever the baseline moves, so browsers revalidate
+        // it on every load. The build ID in the ETag lets them reuse their copy until then.
+        "cache-control": "private, no-cache",
+        etag: `"${buildId}"`,
+      },
+      body,
+    };
   })
   .actionable();

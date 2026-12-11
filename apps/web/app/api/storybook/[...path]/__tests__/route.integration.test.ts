@@ -1,19 +1,14 @@
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import path from "node:path";
-
 import { headers } from "next/headers";
-import * as tar from "tar";
 import { vi } from "vitest";
 
 import type { AddProjectInputSchema } from "@ovr/api/contracts/projects";
 import { dbClient } from "@ovr/db/client";
 import { db } from "@ovr/db/db";
 import { organization, projects } from "@ovr/db/schema";
-import { storage } from "@ovr/storage";
 
 import { serverClient } from "@/lib/router";
 import { describe, expect, test } from "@/lib/testing/fixtures";
+import { uploadStorybookArtifact } from "@/lib/testing/storybookArtifact";
 
 import { GET } from "../route";
 
@@ -33,21 +28,6 @@ const buildRequest = async (buildId: string, filePath: string) =>
       headers: await headers(),
     }),
   );
-
-const uploadArtifact = async (artifactPath: string, files: Record<string, string>) => {
-  const dir = await mkdtemp(path.join(tmpdir(), "ovr-artifact-"));
-  try {
-    for (const [relativePath, contents] of Object.entries(files)) {
-      const fullPath = path.join(dir, relativePath);
-      await writeFile(fullPath, contents);
-    }
-    const tarballPath = path.join(dir, "artifact.tar.gz");
-    await tar.c({ gzip: true, file: tarballPath, cwd: dir }, Object.keys(files));
-    await storage.uploadFile(artifactPath, await readFile(tarballPath), "application/gzip");
-  } finally {
-    await rm(dir, { recursive: true, force: true });
-  }
-};
 
 const createStorybookBuild = async (projectId: string, createdBy: string) => {
   const build = await dbClient.builds.create({
@@ -96,7 +76,7 @@ describe("GET /api/storybook/[...path]", () => {
       .returning();
 
     const build = await createStorybookBuild(otherProject!.id, admin.id);
-    await uploadArtifact(build.artifactPath, { "index.html": "<html>secret</html>" });
+    await uploadStorybookArtifact(build.artifactPath, { "index.html": "<html>secret</html>" });
 
     const response = await buildRequest(build.id, "index.html");
 
@@ -106,7 +86,7 @@ describe("GET /api/storybook/[...path]", () => {
   test("should return 404 when the requested file is not in the bundle", async ({ admin }) => {
     const [, addResult] = await serverClient.projects.add(TEST_PROJECT);
     const build = await createStorybookBuild(addResult!.projectId, admin.id);
-    await uploadArtifact(build.artifactPath, { "index.html": "<html>hi</html>" });
+    await uploadStorybookArtifact(build.artifactPath, { "index.html": "<html>hi</html>" });
 
     const response = await buildRequest(build.id, "does-not-exist.html");
 
@@ -117,7 +97,7 @@ describe("GET /api/storybook/[...path]", () => {
     const [, addResult] = await serverClient.projects.add(TEST_PROJECT);
     const build = await createStorybookBuild(addResult!.projectId, admin.id);
     const html = "<html><body>storybook</body></html>";
-    await uploadArtifact(build.artifactPath, { "index.html": html });
+    await uploadStorybookArtifact(build.artifactPath, { "index.html": html });
 
     const response = await buildRequest(build.id, "index.html");
 
@@ -133,7 +113,7 @@ describe("GET /api/storybook/[...path]", () => {
     const [, addResult] = await serverClient.projects.add(TEST_PROJECT);
     const build = await createStorybookBuild(addResult!.projectId, admin.id);
     const html = "<html><body>storybook</body></html>";
-    await uploadArtifact(build.artifactPath, { "index.html": html });
+    await uploadStorybookArtifact(build.artifactPath, { "index.html": html });
 
     const response = await buildRequest(build.id, "index.html?path=/story/ui-alert--kitchen-sink");
 
@@ -146,7 +126,7 @@ describe("GET /api/storybook/[...path]", () => {
     const [, addResult] = await serverClient.projects.add(TEST_PROJECT);
     const build = await createStorybookBuild(addResult!.projectId, admin.id);
     const js = "console.log('hi')";
-    await uploadArtifact(build.artifactPath, {
+    await uploadStorybookArtifact(build.artifactPath, {
       "index.html": "<html></html>",
       "runtime.js": js,
     });
@@ -161,7 +141,7 @@ describe("GET /api/storybook/[...path]", () => {
   test("should not escape the bundle via encoded traversal segments", async ({ admin }) => {
     const [, addResult] = await serverClient.projects.add(TEST_PROJECT);
     const build = await createStorybookBuild(addResult!.projectId, admin.id);
-    await uploadArtifact(build.artifactPath, { "index.html": "<html></html>" });
+    await uploadStorybookArtifact(build.artifactPath, { "index.html": "<html></html>" });
 
     const response = await buildRequest(build.id, "%2e%2e/%2e%2e/etc/passwd");
 
@@ -173,7 +153,7 @@ describe("GET /api/storybook/[...path]", () => {
   }) => {
     const [, addResult] = await serverClient.projects.add(TEST_PROJECT);
     const build = await createStorybookBuild(addResult!.projectId, admin.id);
-    await uploadArtifact(build.artifactPath, { "index.html": "<html></html>" });
+    await uploadStorybookArtifact(build.artifactPath, { "index.html": "<html></html>" });
 
     const response = await buildRequest(build.id, "foo/%2e%2e/%2e%2e");
 

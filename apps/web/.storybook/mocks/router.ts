@@ -72,8 +72,12 @@ export const serverClient: typeof RealServerClient = {
     getBuild: os.baseline.getBuild
       .handler(() => ({ status: 302 as const, headers: { location: "", "cache-control": "" } }))
       .actionable(),
-    getStorybook: os.baseline.getStorybook
-      .handler(() => ({ status: 302 as const, headers: { location: "", "cache-control": "" } }))
+    getStorybookFile: os.baseline.getStorybookFile
+      .handler(() => ({
+        status: 200 as const,
+        headers: { "content-type": "", "cache-control": "", etag: "" },
+        body: new ReadableStream(),
+      }))
       .actionable(),
   },
   builds: {
