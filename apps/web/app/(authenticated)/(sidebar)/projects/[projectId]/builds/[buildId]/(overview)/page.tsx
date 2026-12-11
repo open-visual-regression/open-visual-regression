@@ -39,6 +39,7 @@ export default async function BuildPage({ params, searchParams }: BuildPageProps
     [browsersError, browsersResult],
     [viewportsError, viewportsResult],
     [flagsError, flagsResult],
+    [, baselineBuildResult],
   ] = await Promise.all([
     getCachedSession(),
     serverClient.builds.getOne({ buildId }),
@@ -47,6 +48,7 @@ export default async function BuildPage({ params, searchParams }: BuildPageProps
     serverClient.snapshots.listBrowsers({ buildId }),
     serverClient.snapshots.listViewports({ buildId }),
     serverClient.snapshots.listFlags({ buildId }),
+    serverClient.projects.getBaselineBuild({ projectId }),
     queryClient.prefetchInfiniteQuery(
       orpcServer.snapshots.list.infiniteOptions(snapshotsListInfiniteOptions({ buildId }, filters)),
     ),
@@ -85,7 +87,9 @@ export default async function BuildPage({ params, searchParams }: BuildPageProps
   const flagOptions = flagsResult.flags.map((flag) => ({ value: flag, label: flag }));
 
   const { build } = buildResult;
-  const storybookHref = hasHostedStorybook(build) ? getStorybookPath(build.id) : null;
+  // A failed baseline lookup only means the link falls back to this build's own Storybook.
+  const baselineBuildId = baselineBuildResult?.build?.id ?? null;
+  const storybookHref = hasHostedStorybook(build) ? getStorybookPath(build, baselineBuildId) : null;
 
   return (
     <BuildPageShell
