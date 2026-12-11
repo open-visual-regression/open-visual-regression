@@ -1,5 +1,11 @@
 # @ovr/ui
 
+## 0.1.7
+
+### Patch Changes
+
+- [#690](https://github.com/open-visual-regression/open-visual-regression/pull/690) [`4e4f175`](https://github.com/open-visual-regression/open-visual-regression/commit/4e4f175036e239ca6a64c7438db0580481432f76) Thanks [@tgfischer](https://github.com/tgfischer)! - When any snapshots are flaky, the overview page lists them in a carousel you can page through with the arrow buttons, the arrow keys, or by swiping.
+
 ## 0.1.6
 
 ### Patch Changes

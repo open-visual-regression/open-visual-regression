@@ -1,5 +1,30 @@
 # @ovr/web
 
+## 0.33.0
+
+### Minor Changes
+
+- [#690](https://github.com/open-visual-regression/open-visual-regression/pull/690) [`4e4f175`](https://github.com/open-visual-regression/open-visual-regression/commit/4e4f175036e239ca6a64c7438db0580481432f76) Thanks [@tgfischer](https://github.com/tgfischer)! - When any snapshots are flaky, the overview page lists them in a carousel you can page through with the arrow buttons, the arrow keys, or by swiping.
+
+- [#691](https://github.com/open-visual-regression/open-visual-regression/pull/691) [`0565822`](https://github.com/open-visual-regression/open-visual-regression/commit/056582236a36e9e1ed674d4bfaf502d30259c56e) Thanks [@tgfischer](https://github.com/tgfischer)! - When any snapshots have warnings, the overview page lists them in a carousel too.
+
+### Patch Changes
+
+- [#683](https://github.com/open-visual-regression/open-visual-regression/pull/683) [`5fab531`](https://github.com/open-visual-regression/open-visual-regression/commit/5fab531775e1c82453910c5a136d90ba9b2c6041) Thanks [@tgfischer](https://github.com/tgfischer)! - The danger zone placeholder on the project settings page no longer spills past its card on narrow screens while the page loads.
+
+- [#693](https://github.com/open-visual-regression/open-visual-regression/pull/693) [`17f0aef`](https://github.com/open-visual-regression/open-visual-regression/commit/17f0aefcf5ea5f2c8293e0e8624b81b8ec7adfe2) Thanks [@tgfischer](https://github.com/tgfischer)! - Flaky detection remembers each flaky screenshot's most recent change. This adds a migration, and screenshots that are already flagged pick it up on the next detection run.
+
+- [#696](https://github.com/open-visual-regression/open-visual-regression/pull/696) [`509a80b`](https://github.com/open-visual-regression/open-visual-regression/commit/509a80bb388ce8305e80b351cf15cd4dea72932a) Thanks [@tgfischer](https://github.com/tgfischer)! - Creating your first access token no longer closes the dialog a moment after it opens, so the token, shown only once, stays on screen until you dismiss it.
+
+- [#695](https://github.com/open-visual-regression/open-visual-regression/pull/695) [`2ad38c5`](https://github.com/open-visual-regression/open-visual-regression/commit/2ad38c5ac2944b8665d0aad414812a177cd3a323) Thanks [@tgfischer](https://github.com/tgfischer)! - Going back to a snapshot you just approved or rejected lets you change your vote again, instead of leaving the other button disabled until you reload the page.
+- Updated dependencies [[`17f0aef`](https://github.com/open-visual-regression/open-visual-regression/commit/17f0aefcf5ea5f2c8293e0e8624b81b8ec7adfe2), [`4e4f175`](https://github.com/open-visual-regression/open-visual-regression/commit/4e4f175036e239ca6a64c7438db0580481432f76)]:
+  - @ovr/db@0.4.21
+  - @ovr/ui@0.1.7
+  - @ovr/builds@0.2.26
+  - @ovr/git-status@0.1.34
+  - @ovr/queue@0.4.11
+  - @ovr/reviews@0.1.41
+
 ## 0.32.0
 
 ### Minor Changes
