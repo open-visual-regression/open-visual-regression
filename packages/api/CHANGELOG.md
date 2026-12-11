@@ -1,5 +1,11 @@
 # @ovr/api
 
+## 0.5.17
+
+### Patch Changes
+
+- [#697](https://github.com/open-visual-regression/open-visual-regression/pull/697) [`54e9ad9`](https://github.com/open-visual-regression/open-visual-regression/commit/54e9ad92f92e4da8c19ad8f54315f3a66f476ab8) Thanks [@tgfischer](https://github.com/tgfischer)! - The baseline Storybook link serves the baseline's Storybook at its own address instead of redirecting to the build, so story links copied from it keep following the baseline.
+
 ## 0.5.16
 
 ### Patch Changes
