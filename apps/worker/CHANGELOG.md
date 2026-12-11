@@ -1,5 +1,14 @@
 # @ovr/worker
 
+## 0.34.0
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @ovr/builds@0.2.27
+  - @ovr/capture@0.3.36
+  - @ovr/git-status@0.1.34
+
 ## 0.33.0
 
 ### Patch Changes

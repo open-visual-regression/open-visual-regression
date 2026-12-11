@@ -1,5 +1,21 @@
 # @ovr/web
 
+## 0.34.0
+
+### Minor Changes
+
+- [#698](https://github.com/open-visual-regression/open-visual-regression/pull/698) [`6e66cf1`](https://github.com/open-visual-regression/open-visual-regression/commit/6e66cf19b1f037ae0d0310d29329e76cbe6a934e) Thanks [@tgfischer](https://github.com/tgfischer)! - On the current baseline build, **view storybook** and **view story** open the stable baseline Storybook link, so story links copied from there keep following the baseline.
+
+- [#697](https://github.com/open-visual-regression/open-visual-regression/pull/697) [`54e9ad9`](https://github.com/open-visual-regression/open-visual-regression/commit/54e9ad92f92e4da8c19ad8f54315f3a66f476ab8) Thanks [@tgfischer](https://github.com/tgfischer)! - The baseline Storybook link serves the baseline's Storybook at its own address instead of redirecting to the build, so story links copied from it keep following the baseline.
+
+### Patch Changes
+
+- Updated dependencies [[`54e9ad9`](https://github.com/open-visual-regression/open-visual-regression/commit/54e9ad92f92e4da8c19ad8f54315f3a66f476ab8)]:
+  - @ovr/api@0.5.17
+  - @ovr/builds@0.2.27
+  - @ovr/reviews@0.1.42
+  - @ovr/git-status@0.1.34
+
 ## 0.33.0
 
 ### Minor Changes
