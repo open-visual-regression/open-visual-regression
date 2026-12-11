@@ -18,17 +18,27 @@ export const getBaselineBuildRedirectContract = oc
   .input(getBaselineBuildRedirectInputSchema)
   .output(redirectOutputSchema);
 
-export const getBaselineStorybookRedirectInputSchema = z.object({
+export const getBaselineStorybookFileInputSchema = z.object({
   projectId: z.uuidv7(),
-  path: z.string().min(1).optional(),
+  path: z.string().min(1),
 });
 
-export const getBaselineStorybookRedirectContract = oc
-  .route({ method: "GET", path: "/{projectId}/storybook", outputStructure: "detailed" })
-  .input(getBaselineStorybookRedirectInputSchema)
-  .output(redirectOutputSchema);
+export const getBaselineStorybookFileOutputSchema = z.object({
+  status: z.literal(200),
+  headers: z.object({
+    "content-type": z.string(),
+    "cache-control": z.string(),
+    etag: z.string(),
+  }),
+  body: z.custom<ReadableStream>(),
+});
+
+export const getBaselineStorybookFileContract = oc
+  .route({ method: "GET", path: "/{projectId}/storybook/{+path}", outputStructure: "detailed" })
+  .input(getBaselineStorybookFileInputSchema)
+  .output(getBaselineStorybookFileOutputSchema);
 
 export const contract = {
   getBuild: getBaselineBuildRedirectContract,
-  getStorybook: getBaselineStorybookRedirectContract,
+  getStorybookFile: getBaselineStorybookFileContract,
 } as const;

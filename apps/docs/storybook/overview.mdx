@@ -28,10 +28,12 @@ Every build page links to the Storybook it captured, with **view storybook**. To
 https://ovr.example.com/api/baseline/<project-id>/storybook
 ```
 
-The link always opens the latest baseline build's Storybook. Add Storybook's `path` parameter to open a single story:
+The link always opens the latest baseline build's Storybook, and stays on this address while you browse it. When a new baseline build lands, the same link shows its Storybook.
+
+To link to a single story, open it in the baseline Storybook and copy the address. It looks like this, and keeps pointing at the story in the current baseline:
 
 ```text
-https://ovr.example.com/api/baseline/<project-id>/storybook?path=/story/ui-button--primary
+https://ovr.example.com/api/baseline/<project-id>/storybook/index.html?path=/story/ui-button--primary
 ```
 
 Opening the link requires signing in to OVR.
