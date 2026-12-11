@@ -124,4 +124,24 @@ describe("SnapshotCard", () => {
 
     expect(screen.queryByText("Storefront")).not.toBeInTheDocument();
   });
+
+  it("should show the snapshot's status", () => {
+    render(
+      <SnapshotCard snapshot={mocks.build.generateBuildSnapshot({ status: "needs_review" })} />,
+    );
+
+    expect(screen.getByText("needs review")).toBeVisible();
+  });
+
+  it("should leave out the status when the card hides it", () => {
+    render(
+      <SnapshotCard
+        snapshot={mocks.build.generateBuildSnapshot({ status: "needs_review" })}
+        showStatus={false}
+      />,
+    );
+
+    expect(screen.queryByText("needs review")).not.toBeInTheDocument();
+    expect(screen.getByRole("link")).not.toHaveAccessibleName(/needs review/);
+  });
 });

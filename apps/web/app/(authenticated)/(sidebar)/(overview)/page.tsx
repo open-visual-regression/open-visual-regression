@@ -1,10 +1,25 @@
-import { BoxIcon, CameraIcon, FolderIcon } from "@ovr/ui/components/icon";
+import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
+import { connection } from "next/server";
+
 import { Typography } from "@ovr/ui/components/typography";
 
-import { OverviewLinkCard } from "../_components/OverviewLinkCard";
+import { getQueryClient } from "@/lib/orpc/query-client";
+import { orpcServer } from "@/lib/orpc/server";
+import { flakySnapshotsListInfiniteOptions } from "@/lib/orpc/snapshots-query";
+
+import { FlakySnapshotsSection } from "../_components/FlakySnapshotsSection";
+import { OverviewButtonLinksList } from "../_components/OverviewButtonLinksList";
 import { OverviewPageShell } from "../_components/OverviewPageShell";
 
-export default function OverviewPage() {
+export default async function OverviewPage() {
+  await connection();
+
+  const queryClient = getQueryClient();
+
+  await queryClient.prefetchInfiniteQuery(
+    orpcServer.snapshots.listFlaky.infiniteOptions(flakySnapshotsListInfiniteOptions()),
+  );
+
   return (
     <OverviewPageShell
       heading={
@@ -12,12 +27,11 @@ export default function OverviewPage() {
           overview
         </Typography>
       }
-      links={
-        <>
-          <OverviewLinkCard href="/projects" icon={FolderIcon} label="projects" />
-          <OverviewLinkCard href="/builds" icon={BoxIcon} label="builds" />
-          <OverviewLinkCard href="/snapshots" icon={CameraIcon} label="snapshots" />
-        </>
+      links={<OverviewButtonLinksList />}
+      carousels={
+        <HydrationBoundary state={dehydrate(queryClient)}>
+          <FlakySnapshotsSection />
+        </HydrationBoundary>
       }
     />
   );

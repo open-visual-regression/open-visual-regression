@@ -1,10 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
-import OverviewPage from "../page";
+import { OverviewButtonLinksList } from "../OverviewButtonLinksList";
 
-const meta: Meta<typeof OverviewPage> = {
-  title: "Web/OverviewPage",
-  component: OverviewPage,
+const meta: Meta<typeof OverviewButtonLinksList> = {
+  title: "Web/OverviewButtonLinksList",
+  component: OverviewButtonLinksList,
+  tags: ["autodocs"],
   parameters: {
     layout: "fullscreen",
     nextjs: {
@@ -25,6 +26,6 @@ const meta: Meta<typeof OverviewPage> = {
 };
 
 export default meta;
-type Story = StoryObj<typeof OverviewPage>;
+type Story = StoryObj<typeof OverviewButtonLinksList>;
 
 export const Default: Story = {};
