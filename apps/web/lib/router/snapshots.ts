@@ -89,6 +89,32 @@ export const getBaseline = os.snapshots.getBaseline
   }))
   .actionable();
 
+type ListedSnapshotRow = Awaited<ReturnType<typeof dbClient.snapshots.list>>["snapshots"][number];
+
+const toListedSnapshot = (row: ListedSnapshotRow) => ({
+  id: row.id,
+  buildId: row.buildId,
+  project: { id: row.projectId, name: row.projectName },
+  targetId: row.targetId,
+  targetTitle: row.targetTitle,
+  targetName: row.targetName,
+  status: row.status,
+  imagePath: row.imagePath,
+  baselineImagePath: row.baselineImagePath,
+  diffId: row.diffId,
+  diffImagePath: row.diffImagePath,
+  baselineDiffImagePath: row.baselineDiffImagePath,
+  diffPercent: row.diffPercent,
+  browser: row.browser,
+  viewportWidth: row.viewportWidth,
+  viewportHeight: row.viewportHeight === 0 ? null : row.viewportHeight,
+  viewportName: row.viewportName,
+  hasUncaughtPageError: row.hasUncaughtPageError,
+  isFlaky: row.isFlaky,
+  flags: getSnapshotFlags(row),
+  processingMs: getSnapshotTimings(row).processingMs,
+});
+
 export const list = os.snapshots.list
   .use(callerMiddleware("builds", "read"))
   .use(optionalOrganizationBuildMiddleware)
@@ -106,32 +132,24 @@ export const list = os.snapshots.list
     ]);
 
     return {
-      snapshots: rows.map((row) => ({
-        id: row.id,
-        buildId: row.buildId,
-        project: { id: row.projectId, name: row.projectName },
-        targetId: row.targetId,
-        targetTitle: row.targetTitle,
-        targetName: row.targetName,
-        status: row.status,
-        imagePath: row.imagePath,
-        baselineImagePath: row.baselineImagePath,
-        diffId: row.diffId,
-        diffImagePath: row.diffImagePath,
-        baselineDiffImagePath: row.baselineDiffImagePath,
-        diffPercent: row.diffPercent,
-        browser: row.browser,
-        viewportWidth: row.viewportWidth,
-        viewportHeight: row.viewportHeight === 0 ? null : row.viewportHeight,
-        viewportName: row.viewportName,
-        hasUncaughtPageError: row.hasUncaughtPageError,
-        isFlaky: row.isFlaky,
-        flags: getSnapshotFlags(row),
-        processingMs: getSnapshotTimings(row).processingMs,
-      })),
+      snapshots: rows.map(toListedSnapshot),
       total,
       nextCursor,
     };
+  })
+  .actionable();
+
+export const listFlaky = os.snapshots.listFlaky
+  .use(callerMiddleware("builds", "read"))
+  .handler(async ({ input, context }) => {
+    const filters = { organizationId: context.organizationId, latestFlakyChange: true };
+
+    const [{ snapshots: rows, nextCursor }, total] = await Promise.all([
+      dbClient.snapshots.list({ ...filters, sort: "name", ...input }),
+      dbClient.snapshots.count(filters),
+    ]);
+
+    return { snapshots: rows.map(toListedSnapshot), total, nextCursor };
   })
   .actionable();
 

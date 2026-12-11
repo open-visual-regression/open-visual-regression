@@ -190,6 +190,15 @@ export type ListOutputSchema = z.infer<typeof listOutputSchema>;
 
 export const listContract = oc.input(listInputSchema).output(listOutputSchema);
 
+export const listFlakyInputSchema = z.object({
+  limit: z.number().int().min(1).max(100).default(24),
+  cursor: snapshotsCursorSchema.optional(),
+});
+
+export type ListFlakyInputSchema = z.infer<typeof listFlakyInputSchema>;
+
+export const listFlakyContract = oc.input(listFlakyInputSchema).output(listOutputSchema);
+
 export const snapshotCountsSchema = z.object({
   unchanged: z.number().int().nonnegative(),
   auto_approved: z.number().int().nonnegative(),
@@ -334,6 +343,7 @@ export const contract = {
   getOne: getOneContract,
   getBaseline: getBaselineContract,
   list: listContract,
+  listFlaky: listFlakyContract,
   getCounts: getCountsContract,
   getAdjacent: getAdjacentContract,
   getHistory: getHistoryContract,

@@ -7,6 +7,7 @@ import {
   exists,
   ilike,
   inArray,
+  isNotNull,
   ne,
   notInArray,
   or,
@@ -321,6 +322,7 @@ export type ListFilters = {
   buildId?: string;
   projectIds?: string[];
   baseline?: boolean;
+  latestFlakyChange?: boolean;
   statuses?: SnapshotDisplayStatus[];
   browsers?: string[];
   viewports?: string[];
@@ -346,11 +348,17 @@ const baselineSnapshotIds = ({ organizationId, projectIds }: BaselineScope) =>
 
 const isBaseline = (scope: BaselineScope) => inArray(snapshots.id, baselineSnapshotIds(scope));
 
+const latestFlakyChangeIds = db
+  .select({ id: flakySnapshots.latestChangeSnapshotId })
+  .from(flakySnapshots)
+  .where(isNotNull(flakySnapshots.latestChangeSnapshotId));
+
 const listWhere = ({
   organizationId,
   buildId,
   projectIds,
   baseline,
+  latestFlakyChange,
   statuses,
   browsers,
   viewports,
@@ -362,6 +370,7 @@ const listWhere = ({
     buildId ? eq(snapshots.buildId, buildId) : undefined,
     projectIds?.length ? inArray(builds.projectId, projectIds) : undefined,
     baseline ? isBaseline({ organizationId, projectIds }) : undefined,
+    latestFlakyChange ? inArray(snapshots.id, latestFlakyChangeIds) : undefined,
     statuses?.length ? inArray(displayStatusExpr, statuses) : undefined,
     browsers?.length ? inArray(snapshots.browser, browsers) : undefined,
     viewports?.length ? inArray(snapshots.viewportName, viewports) : undefined,

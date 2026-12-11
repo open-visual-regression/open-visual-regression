@@ -1154,6 +1154,99 @@ describe("snapshots", () => {
     });
   });
 
+  describe("listFlaky", () => {
+    const DETECTION = { windowBuilds: 30, minReverts: 2, minSamples: 2, minChangeRate: 0.5 };
+
+    const createBuild = async (projectId: string, admin: User, branch = "main") =>
+      (await dbClient.builds.create({
+        projectId,
+        branch,
+        commitSha: uuidv7().replaceAll("-", "").padEnd(40, "0"),
+        artifactPath: "builds/seed/artifact",
+        createdBy: admin.id,
+      }))!;
+
+    const capture = async (
+      projectId: string,
+      buildId: string,
+      targetId: string,
+      variantId?: string,
+    ) => {
+      const [snapshot] = await dbClient.snapshots.createMany({
+        values: [{ buildId, ...VIEWPORT, targetId, targetTitle: targetId, targetName: "Default" }],
+      });
+      const id =
+        variantId ??
+        (await dbClient.snapshotVariants.create({
+          projectId,
+          browser: VIEWPORT.browser,
+          viewportWidth: VIEWPORT.viewportWidth,
+          viewportHeight: VIEWPORT.viewportHeight,
+          targetId,
+          snapshotId: snapshot!.id,
+        }))!.id;
+      await dbClient.snapshots.setVariant(snapshot!.id, id);
+
+      return { snapshot: snapshot!, variantId: id };
+    };
+
+    test("lists each flaky snapshot's most recent change on the main branch", async ({ admin }) => {
+      const [, addResult] = await serverClient.projects.add(TEST_PROJECT);
+      const projectId = addResult!.projectId;
+      const first = await createBuild(projectId, admin);
+      const second = await createBuild(projectId, admin);
+      const third = await createBuild(projectId, admin);
+      const feature = await createBuild(projectId, admin, "feature/other");
+
+      const original = await capture(projectId, first.id, "flaky");
+      const changed = await capture(projectId, second.id, "flaky");
+      await capture(projectId, third.id, "flaky", changed.variantId);
+      await capture(projectId, feature.id, "flaky", original.variantId);
+      const stable = await capture(projectId, first.id, "stable");
+      await capture(projectId, second.id, "stable", stable.variantId);
+      await capture(projectId, third.id, "stable", stable.variantId);
+      await dbClient.flakySnapshots.recomputeForProject(projectId, DETECTION);
+
+      const [error, result] = await serverClient.snapshots.listFlaky({ limit: 30 });
+
+      expect(error).toBeNull();
+      expect(result?.total).toBe(1);
+      expect(result?.snapshots.map(({ id, buildId, flags }) => ({ id, buildId, flags }))).toEqual([
+        { id: changed.snapshot.id, buildId: second.id, flags: ["flaky"] },
+      ]);
+    });
+
+    test("pages through flaky snapshots by name", async ({ admin }) => {
+      const [, addResult] = await serverClient.projects.add(TEST_PROJECT);
+      const projectId = addResult!.projectId;
+      const first = await createBuild(projectId, admin);
+      const second = await createBuild(projectId, admin);
+
+      const changes = await ["b", "a"].reduce<Promise<Record<string, string>>>(
+        async (previous, targetId) => {
+          const ids = await previous;
+          await capture(projectId, first.id, targetId);
+          const { snapshot } = await capture(projectId, second.id, targetId);
+
+          return { ...ids, [targetId]: snapshot.id };
+        },
+        Promise.resolve({}),
+      );
+      await dbClient.flakySnapshots.recomputeForProject(projectId, DETECTION);
+
+      const [, firstPage] = await serverClient.snapshots.listFlaky({ limit: 1 });
+      const [, secondPage] = await serverClient.snapshots.listFlaky({
+        limit: 1,
+        cursor: firstPage!.nextCursor!,
+      });
+
+      expect(firstPage?.total).toBe(2);
+      expect(firstPage?.snapshots.map(({ id }) => id)).toEqual([changes.a]);
+      expect(secondPage?.snapshots.map(({ id }) => id)).toEqual([changes.b]);
+      expect(secondPage?.nextCursor).toBeNull();
+    });
+  });
+
   describe("getHistory", () => {
     const createBuildWithStory = async (
       projectId: string,

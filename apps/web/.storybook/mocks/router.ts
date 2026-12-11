@@ -191,6 +191,9 @@ export const serverClient: typeof RealServerClient = {
     list: os.snapshots.list
       .handler(() => ({ snapshots: [], total: 0, nextCursor: null }))
       .actionable(),
+    listFlaky: os.snapshots.listFlaky
+      .handler(() => ({ snapshots: [], total: 0, nextCursor: null }))
+      .actionable(),
     getCounts: os.snapshots.getCounts
       .handler(() => ({
         unchanged: 0,
