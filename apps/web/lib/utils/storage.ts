@@ -2,10 +2,20 @@ import type { BuildStatus, BuildType } from "@ovr/api/contracts/builds";
 
 export const getStoragePath = (path: string | null) => (path ? `/api/storage/${path}` : null);
 
-export const getStorybookPath = (buildId: string) => `/api/storybook/${buildId}/index.html`;
+type StorybookBuild = { id: string; project: { id: string } };
 
-export const getStorybookStoryPath = (buildId: string, storyId: string) =>
-  `${getStorybookPath(buildId)}?path=/story/${encodeURIComponent(storyId)}`;
+// The project's current baseline build links to the stable baseline Storybook, so links copied
+// from it keep following the baseline. Every other build links to its own Storybook.
+export const getStorybookPath = (build: StorybookBuild, baselineBuildId: string | null) =>
+  build.id === baselineBuildId
+    ? `/api/baseline/${build.project.id}/storybook/index.html`
+    : `/api/storybook/${build.id}/index.html`;
+
+export const getStorybookStoryPath = (
+  build: StorybookBuild,
+  baselineBuildId: string | null,
+  storyId: string,
+) => `${getStorybookPath(build, baselineBuildId)}?path=/story/${encodeURIComponent(storyId)}`;
 
 export const hasHostedStorybook = (build: { buildType: BuildType; status: BuildStatus }) =>
   build.buildType === "storybook" &&

@@ -29,6 +29,7 @@ export default async function SnapshotPage(props: SnapshotPageProps) {
     [baselineError, baselineResult],
     [adjacentError, adjacentResult],
     [reviewsError, reviewsResult],
+    [, baselineBuildResult],
   ] = await Promise.all([
     getCachedSession(),
     serverClient.builds.getOne({ buildId }),
@@ -44,6 +45,7 @@ export default async function SnapshotPage(props: SnapshotPageProps) {
       search,
     }),
     serverClient.diffs.listReviews({ snapshotId }),
+    serverClient.projects.getBaselineBuild({ projectId }),
   ]);
 
   if (
@@ -72,7 +74,7 @@ export default async function SnapshotPage(props: SnapshotPageProps) {
   const hasVoted = reviewsResult.reviews.some((review) => review.reviewerId === session?.user.id);
 
   const storybookHref = hasHostedStorybook(build)
-    ? getStorybookStoryPath(build.id, snapshot.targetId)
+    ? getStorybookStoryPath(build, baselineBuildResult?.build?.id ?? null, snapshot.targetId)
     : null;
 
   return (
