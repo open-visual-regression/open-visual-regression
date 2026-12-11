@@ -1,5 +1,11 @@
 # @ovr/db
 
+## 0.4.21
+
+### Patch Changes
+
+- [#693](https://github.com/open-visual-regression/open-visual-regression/pull/693) [`17f0aef`](https://github.com/open-visual-regression/open-visual-regression/commit/17f0aefcf5ea5f2c8293e0e8624b81b8ec7adfe2) Thanks [@tgfischer](https://github.com/tgfischer)! - Flaky detection remembers each flaky screenshot's most recent change. This adds a migration, and screenshots that are already flagged pick it up on the next detection run.
+
 ## 0.4.20
 
 ### Patch Changes
