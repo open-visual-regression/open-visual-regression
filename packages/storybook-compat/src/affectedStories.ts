@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
+import { canCompareOutput, compilesToSameOutput } from "./compiledOutput";
 import { diffLockfile, isSupportedLockfile } from "./lockfile";
 import { readModuleGraph, STATS_FILENAME } from "./moduleGraph";
 import { addStyleImports, STYLE_FILE } from "./styleImports";
@@ -30,10 +31,14 @@ export type AffectedStoryFile = {
   via: string[];
 };
 
+/** Changed modules left untraced because they compile to the same code as before. */
+export type UnchangedOutput = { files: string[]; durationMs: number };
+
 export type AffectedStories =
-  | { mode: "all"; reason: string }
+  | { mode: "all"; reason: string; unchangedOutput?: UnchangedOutput }
   | {
       mode: "some";
+      unchangedOutput?: UnchangedOutput;
       storyIds: string[];
       storyFiles: AffectedStoryFile[];
       ignoredFiles: string[];
@@ -67,7 +72,12 @@ export const findAffectedStories = async ({
   untraced = [],
   readBaseFile,
 }: AffectedStoriesInput): Promise<AffectedStories> => {
-  const all = (reason: string): AffectedStories => ({ mode: "all", reason });
+  let unchangedOutput: UnchangedOutput | undefined;
+  const all = (reason: string): AffectedStories => ({
+    mode: "all",
+    reason,
+    ...(unchangedOutput && { unchangedOutput }),
+  });
 
   const index = await readJson<{ entries?: Record<string, IndexEntry> }>(
     path.join(storybookDir, "index.json"),
@@ -165,6 +175,35 @@ export const findAffectedStories = async ({
     }
   }
 
+  if (readBaseFile) {
+    const started = performance.now();
+    const unchanged = new Set<string>();
+    await Promise.all(
+      seeds.filter(canCompareOutput).map(async (seed) => {
+        const current = path.join(repoRoot, seed);
+        const [before, after] = await Promise.all([
+          readBaseFile(seed).catch(() => undefined),
+          readFile(current, "utf-8").catch(() => undefined),
+        ]);
+        if (
+          before !== undefined &&
+          after !== undefined &&
+          (await compilesToSameOutput(seed, before, after))
+        ) {
+          unchanged.add(seed);
+        }
+      }),
+    );
+    if (unchanged.size > 0) {
+      unchangedOutput = {
+        files: seeds.filter((seed) => unchanged.has(seed)),
+        durationMs: Math.round(performance.now() - started),
+      };
+      seeds.splice(0, seeds.length, ...seeds.filter((seed) => !unchanged.has(seed)));
+      ignoredFiles.push(...unchangedOutput.files);
+    }
+  }
+
   const unbundledDependencies: UnbundledDependencies[] = [];
   for (const lockfile of lockfiles) {
     const changed = `dependencies changed (${lockfile})`;
@@ -251,5 +290,6 @@ export const findAffectedStories = async ({
     storyFiles: affectedStoryFiles,
     ignoredFiles,
     unbundledDependencies,
+    ...(unchangedOutput && { unchangedOutput }),
   };
 };

@@ -72,6 +72,13 @@ export const findUnaffectedTargets = async ({
     readBaseFile: (file) => readFileAtCommit(cwd, baseCommit, file),
   });
 
+  if (result.unchangedOutput) {
+    const { files, durationMs } = result.unchangedOutput;
+    log(
+      `Left out ${files.length} changed file(s) that compile to the same code as before (${durationMs}ms).`,
+    );
+  }
+
   if (result.mode === "all") {
     return captureAll(result.reason);
   }

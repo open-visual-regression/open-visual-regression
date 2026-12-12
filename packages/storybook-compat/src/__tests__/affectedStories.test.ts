@@ -735,4 +735,96 @@ describe("findAffectedStories", () => {
 
     expect(result).toMatchObject({ mode: "some", storyIds: [], storyFiles: [] });
   });
+
+  describe("changes that compile to the same code", () => {
+    const FORM =
+      "interface Props { title: string }\nexport const Form = ({ title }: Props) => <form>{title}</form>;\n";
+
+    const traceSources = async (
+      sources: Record<string, { before?: string; after?: string }>,
+      graph: Graph = viteGraph,
+    ) => {
+      await createRepo(viteRepoFiles);
+      for (const [file, { after }] of Object.entries(sources)) {
+        if (after === undefined) {
+          await rm(path.join(repoRoot, file), { force: true });
+        } else {
+          await writeFile(path.join(repoRoot, file), after);
+        }
+      }
+      const storybookDir = await writeBuild(graph, viteEntries);
+      return findAffectedStories({
+        storybookDir,
+        projectDir: webDir(),
+        repoRoot,
+        changedFiles: Object.keys(sources),
+        readBaseFile: async (file) => sources[file]?.before,
+      });
+    };
+
+    it("leaves out a module whose change only touches types, comments or formatting", async () => {
+      const result = await traceSources({
+        "apps/web/src/Form.tsx": {
+          before: FORM,
+          after: `// The sign-up form.\n${FORM.replace("title: string", "title: string; id?: string")}`,
+        },
+      });
+
+      expect(result).toEqual({
+        mode: "some",
+        storyIds: [],
+        storyFiles: [],
+        ignoredFiles: ["apps/web/src/Form.tsx"],
+        unbundledDependencies: [],
+        unchangedOutput: { files: ["apps/web/src/Form.tsx"], durationMs: expect.any(Number) },
+      });
+    });
+
+    it("no longer captures everything for a type-only change in a module the preview loads", async () => {
+      const result = await traceSources(
+        {
+          "apps/web/src/globals.css": { before: ".a{}", after: ".a{}" },
+          "apps/web/src/theme.ts": {
+            before: "export const theme: Record<string, string> = { color: 'red' };",
+            after: "export const theme: { color: string } = { color: 'red' };",
+          },
+        },
+        { ...viteGraph, "./src/theme.ts": ["./.storybook/preview.tsx"] },
+      );
+
+      // The stylesheet can't be compared, so it is still traced up to the preview.
+      expect(result).toMatchObject({
+        mode: "all",
+        reason: "apps/web/src/globals.css is loaded by apps/web/.storybook/preview.tsx",
+        unchangedOutput: { files: ["apps/web/src/theme.ts"] },
+      });
+    });
+
+    it.each([
+      ["a changed literal", FORM, FORM.replace("<form>", '<form className="wide">')],
+      ["a new file", undefined, FORM],
+      ["a deleted file", FORM, undefined],
+      ["a file that fails to compile", FORM, `${FORM}export const = ;`],
+    ])("still traces %s", async (_, before, after) => {
+      const result = await traceSources({ "apps/web/src/Form.tsx": { before, after } });
+
+      expect(result).toMatchObject({ mode: "some", storyIds: ["form--default"] });
+      expect(result).not.toHaveProperty("unchangedOutput");
+    });
+
+    it("traces every change when the old version can't be read", async () => {
+      await createRepo(viteRepoFiles);
+      await writeFile(path.join(repoRoot, "apps/web/src/Form.tsx"), FORM);
+      const storybookDir = await writeBuild(viteGraph, viteEntries);
+
+      const result = await findAffectedStories({
+        storybookDir,
+        projectDir: webDir(),
+        repoRoot,
+        changedFiles: ["apps/web/src/Form.tsx"],
+      });
+
+      expect(result).toMatchObject({ mode: "some", storyIds: ["form--default"] });
+    });
+  });
 });

@@ -256,6 +256,23 @@ describe("findUnaffectedTargets", () => {
     expect(unaffected).toEqual(["button--default", "form--default"]);
   });
 
+  it("leaves out changes that compile to the same code", async () => {
+    await write("apps/web/src/Form.tsx", "export const Form = (props: { a: string }) => null;\n");
+    const base = commitAll();
+    await write(
+      "apps/web/src/Form.tsx",
+      "// Renders nothing yet.\nexport const Form = (props: { a: string; b?: number }) => null;\n",
+    );
+    commitAll();
+
+    const { unaffected, output } = await run(clientFor({ id: "build-1", commitSha: base }));
+
+    expect(unaffected).toEqual(["button--default", "form--default"]);
+    expect(output).toMatch(
+      /Left out 1 changed file\(s\) that compile to the same code as before \(\d+ms\)\./,
+    );
+  });
+
   it("captures everything outside a git repository", async () => {
     await rm(path.join(repo, ".git"), { recursive: true, force: true });
 

@@ -109,6 +109,9 @@ importers:
       commander:
         specifier: ^15.0.0
         version: 15.0.0
+      esbuild:
+        specifier: '>=0.28.1'
+        version: 0.28.1
       jiti:
         specifier: ^2.7.0
         version: 2.7.0
@@ -1119,6 +1122,9 @@ importers:
       '@streamparser/json-node':
         specifier: ^0.0.26
         version: 0.0.26
+      esbuild:
+        specifier: '>=0.28.1'
+        version: 0.28.1
       yaml:
         specifier: ^2.9.0
         version: 2.9.0
@@ -9500,6 +9506,7 @@ snapshots:
   '@ovr/storybook-compat@file:packages/storybook-compat':
     dependencies:
       '@streamparser/json-node': 0.0.26
+      esbuild: 0.28.1
       yaml: 2.9.0
       zod: 4.6.7
 

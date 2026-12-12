@@ -16,6 +16,10 @@ When any of these is missing, or the change can affect every story, OVR captures
 
 Use it for pull requests, and capture every story on the main branch.
 
+## Changes that don't change the code
+
+A changed JavaScript or TypeScript module that compiles to the same code as before is ignored, such as an edit to types, comments, or formatting. The CLI says how many files it left out this way. A changed import always counts, even one used only as a type, unless it's an `import type`. Files with decorators and files over 512 KB are always traced.
+
 ## Lockfiles
 
 When a lockfile changes, OVR checks which packages changed. It captures every story only if one of them is bundled into the Storybook or is a build tool.
