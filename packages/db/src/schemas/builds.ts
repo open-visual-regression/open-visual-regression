@@ -88,6 +88,11 @@ export const screenshotStabilityEnum = pgEnum("screenshot_stability", ["auto", "
 
 export type ScreenshotStability = (typeof screenshotStabilityEnum.enumValues)[number];
 
+// Whether `--only-affected` captured every story, some of them, or wasn't used.
+export const affectedModeEnum = pgEnum("affected_mode", ["all", "subset", "disabled"]);
+
+export type AffectedMode = (typeof affectedModeEnum.enumValues)[number];
+
 export const builds = pgTable(
   "builds",
   {
@@ -127,6 +132,11 @@ export const builds = pgTable(
     // still write it, and dropping it would break them while a deploy rolls out.
     uploaderFingerprint: text("uploader_fingerprint"),
     canceledBy: text("canceled_by").references(() => user.id, { onDelete: "set null" }),
+    // From the CLI at upload. Null for builds from CLIs that don't send it.
+    affectedMode: affectedModeEnum("affected_mode"),
+    // Why every story was captured, and the file that caused it, if one did.
+    affectedReason: text("affected_reason"),
+    affectedTrigger: text("affected_trigger"),
   },
   (table) => [
     index("builds_projectId_createdAt_id_idx").on(table.projectId, table.createdAt, table.id),

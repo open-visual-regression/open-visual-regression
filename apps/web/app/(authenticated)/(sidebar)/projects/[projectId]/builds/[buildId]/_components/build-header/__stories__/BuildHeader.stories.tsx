@@ -121,6 +121,21 @@ export const Rejected: Story = {
   },
 };
 
+export const CapturedAllStories: Story = {
+  args: {
+    build: mocks.build.generateBuild({
+      ...buildOverrides,
+      status: "needs_review",
+      affected: {
+        mode: "all",
+        reason: "dependencies changed",
+        trigger: "pnpm-lock.yaml",
+      },
+    }),
+    snapshotCounts,
+  },
+};
+
 export const Errored: Story = {
   args: {
     build: mocks.build.generateBuild({

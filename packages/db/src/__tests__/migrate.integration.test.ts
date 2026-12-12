@@ -334,6 +334,24 @@ CREATE INDEX CONCURRENTLY IF NOT EXISTS "slow_id_idx" ON "slow" USING btree ("id
       expect(await findAppliedMigrations(databaseUrl)).toHaveLength(2);
     },
   );
+
+  test("should add the --only-affected columns as nullable so builds from older CLIs keep working", async ({
+    databaseUrl,
+  }) => {
+    await runMigrations(databaseUrl, migrationsFolder);
+
+    const columns = await query<{ column_name: string; is_nullable: string; column_default: null }>(
+      databaseUrl,
+      `SELECT column_name, is_nullable, column_default FROM information_schema.columns
+       WHERE table_name = 'builds' AND column_name LIKE 'affected_%' ORDER BY column_name`,
+    );
+
+    expect(columns).toEqual([
+      { column_name: "affected_mode", is_nullable: "YES", column_default: null },
+      { column_name: "affected_reason", is_nullable: "YES", column_default: null },
+      { column_name: "affected_trigger", is_nullable: "YES", column_default: null },
+    ]);
+  });
 });
 
 describe("withoutQueryTimeout", () => {

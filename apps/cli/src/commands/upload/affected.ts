@@ -27,6 +27,15 @@ const toRepoGlobs = (globs: string[] | undefined, repoRoot: string, cwd: string)
   return (globs ?? []).map((glob) => (prefix ? path.posix.join(prefix, glob) : glob));
 };
 
+export type AffectedSelection = {
+  unaffectedTargetIds: string[];
+  mode: "all" | "subset";
+  /** Why every story is captured, when it is. */
+  reason?: string;
+  /** The changed file that made every story count, when one did. */
+  trigger?: string;
+};
+
 export const findUnaffectedTargets = async ({
   base,
   storybookDir,
@@ -34,10 +43,15 @@ export const findUnaffectedTargets = async ({
   targets,
   config,
   log = console.log,
-}: FindUnaffectedTargetsInput): Promise<string[]> => {
-  const captureAll = (reason: string): string[] => {
+}: FindUnaffectedTargetsInput): Promise<AffectedSelection> => {
+  const captureAll = (reason: string, trigger?: string): AffectedSelection => {
     log(`Capturing every story: ${reason}.`);
-    return [];
+    return {
+      unaffectedTargetIds: [],
+      mode: "all",
+      reason,
+      ...(trigger !== undefined && { trigger }),
+    };
   };
 
   if (base.status === "missing") {
@@ -73,7 +87,7 @@ export const findUnaffectedTargets = async ({
   });
 
   if (result.mode === "all") {
-    return captureAll(result.reason);
+    return captureAll(result.reason, result.trigger);
   }
 
   const affected = new Set(result.storyIds);
@@ -100,5 +114,5 @@ export const findUnaffectedTargets = async ({
     log(`  …and ${result.storyFiles.length - MAX_LISTED_STORY_FILES} more story files`);
   }
 
-  return unaffected;
+  return { unaffectedTargetIds: unaffected, mode: "subset" };
 };
