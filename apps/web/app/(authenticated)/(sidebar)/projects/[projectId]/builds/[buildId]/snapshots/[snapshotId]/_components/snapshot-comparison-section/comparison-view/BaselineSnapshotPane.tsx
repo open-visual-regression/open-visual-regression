@@ -4,14 +4,16 @@ import { BaselineCommitLink } from "../../snapshot-pane/BaselineCommitLink";
 import { SnapshotPane } from "../../snapshot-pane/SnapshotPane";
 import { SnapshotPaneHeader } from "../../snapshot-pane/SnapshotPaneHeader";
 import { SnapshotPaneImage } from "../../snapshot-pane/SnapshotPaneImage";
+import type { CanvasImage } from "../../snapshot-pane/types";
 import { SnapshotZoomTrigger } from "../../snapshot-zoom/SnapshotZoomTrigger";
 
 export type BaselineSnapshotPaneProps = {
   imagePath: string | null;
   alt: string;
+  deviceScaleFactor: number;
   commitSha: string | null;
   commitUrl: string | null;
-  canvasImagePaths: (string | null)[];
+  canvasImages: CanvasImage[];
   diffImagePath?: string | null;
   showDiff?: boolean;
 };
@@ -19,9 +21,10 @@ export type BaselineSnapshotPaneProps = {
 export const BaselineSnapshotPane = ({
   imagePath,
   alt,
+  deviceScaleFactor,
   commitSha,
   commitUrl,
-  canvasImagePaths,
+  canvasImages,
   diffImagePath = null,
   showDiff = false,
 }: BaselineSnapshotPaneProps) => (
@@ -33,7 +36,8 @@ export const BaselineSnapshotPane = ({
     <SnapshotPaneImage
       imagePath={imagePath}
       alt={alt}
-      canvasImagePaths={canvasImagePaths}
+      deviceScaleFactor={deviceScaleFactor}
+      canvasImages={canvasImages}
       overlay={diffImagePath ? { imagePath: diffImagePath, visible: showDiff } : undefined}
       trigger={<SnapshotZoomTrigger view="baseline" disabled={!imagePath} />}
     />

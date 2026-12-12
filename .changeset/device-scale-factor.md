@@ -10,4 +10,4 @@
 "@ovr/storybook-compat": patch
 ---
 
-Set `deviceScaleFactor` in `ovr.config.ts` (1 to 3) to capture sharper, higher-resolution snapshots. Changing it changes every snapshot once.
+Set `deviceScaleFactor` in `ovr.config.ts` (1 to 3) for sharper snapshots, shown at the same size in the snapshot viewer. Changing it changes every snapshot once.

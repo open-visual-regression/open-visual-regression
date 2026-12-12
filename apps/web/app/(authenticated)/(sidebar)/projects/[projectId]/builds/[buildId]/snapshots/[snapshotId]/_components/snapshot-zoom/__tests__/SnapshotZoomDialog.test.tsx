@@ -10,11 +10,12 @@ import { SnapshotZoomTrigger } from "../SnapshotZoomTrigger";
 const props: Omit<SnapshotZoomDialogProps, "children"> = {
   baseline: {
     imagePath: "baseline.png",
+    deviceScaleFactor: 1,
     alt: "baseline snapshot",
     commitSha: "abc1234567890",
     commitUrl: null,
   },
-  newSnapshot: { imagePath: "new.png", alt: "new snapshot" },
+  newSnapshot: { imagePath: "new.png", alt: "new snapshot", deviceScaleFactor: 1 },
   diffImages: { baseline: "diff-baseline.png", newSnapshot: "diff.png" },
 };
 

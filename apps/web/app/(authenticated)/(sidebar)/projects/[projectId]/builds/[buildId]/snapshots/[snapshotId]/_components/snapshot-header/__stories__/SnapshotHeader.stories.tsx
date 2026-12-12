@@ -30,6 +30,7 @@ const snapshot: SnapshotSchema = {
   viewportWidth: 1280,
   viewportHeight: 800,
   viewportName: "desktop",
+  deviceScaleFactor: 1,
   targetId: "web-skeletons-projectheaderskeleton--default",
   targetName: "Default",
   targetTitle: "Web/Skeletons/ProjectHeaderSkeleton",

@@ -3,7 +3,7 @@
 import { useQueries, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 
-import type { SnapshotSize } from "./types";
+import type { CanvasImage, SnapshotSize } from "./types";
 
 const imageSizeKey = (imagePath: string) => ["image-size", imagePath] as const;
 
@@ -17,21 +17,36 @@ const loadImageSize = (imagePath: string) =>
     image.src = imagePath;
   });
 
-const imageSizeQueries = (imagePaths: (string | null)[]) =>
-  imagePaths
-    .filter((imagePath) => imagePath !== null)
-    .map((imagePath) => ({
-      queryKey: imageSizeKey(imagePath),
-      queryFn: () => loadImageSize(imagePath),
-      staleTime: Infinity,
-      retry: false,
-    }));
+const loadedImages = (images: CanvasImage[]) =>
+  images.filter((image): image is CanvasImage & { imagePath: string } => image.imagePath !== null);
 
-export const useCanvasSize = (imagePaths: (string | null)[]) =>
+const imageSizeQueries = (images: CanvasImage[]) =>
+  loadedImages(images).map(({ imagePath }) => ({
+    queryKey: imageSizeKey(imagePath),
+    queryFn: () => loadImageSize(imagePath),
+    staleTime: Infinity,
+    retry: false,
+  }));
+
+/**
+ * The size of a canvas that fits every image, in CSS pixels: an image captured at a device scale
+ * factor of 2 takes up half its pixel size, so it shows sharper rather than larger.
+ */
+export const useCanvasSize = (images: CanvasImage[]) =>
   useQueries({
-    queries: imageSizeQueries(imagePaths),
+    queries: imageSizeQueries(images),
     combine: (results): SnapshotSize | null => {
-      const sizes = results.flatMap(({ data }) => (data ? [data] : []));
+      const loaded = loadedImages(images);
+      const sizes = results.flatMap(({ data }, index) =>
+        data
+          ? [
+              {
+                width: data.width / loaded[index]!.deviceScaleFactor,
+                height: data.height / loaded[index]!.deviceScaleFactor,
+              },
+            ]
+          : [],
+      );
 
       if (sizes.length === 0 || results.some(({ isPending }) => isPending)) {
         return null;
@@ -74,8 +89,8 @@ export const useRecordImageSize = () => {
  * Whether any of the images is still loading, so the canvas size isn't known yet.
  * False once every image has loaded or failed, and when there are no images at all.
  */
-export const useIsCanvasSizePending = (imagePaths: (string | null)[]) =>
+export const useIsCanvasSizePending = (images: CanvasImage[]) =>
   useQueries({
-    queries: imageSizeQueries(imagePaths),
+    queries: imageSizeQueries(images),
     combine: (results) => results.some(({ isPending }) => isPending),
   });

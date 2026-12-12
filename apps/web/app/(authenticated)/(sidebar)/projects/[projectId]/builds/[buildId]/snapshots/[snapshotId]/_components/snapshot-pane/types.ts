@@ -1,7 +1,12 @@
 export type SnapshotPaneData = {
   imagePath: string | null;
   alt: string;
+  /** Image pixels per CSS pixel the image was captured at. */
+  deviceScaleFactor: number;
 };
+
+/** An image laid out on a canvas at its size in CSS pixels. */
+export type CanvasImage = Pick<SnapshotPaneData, "imagePath" | "deviceScaleFactor">;
 
 export type BaselineSnapshotPaneData = SnapshotPaneData & {
   commitSha: string | null;

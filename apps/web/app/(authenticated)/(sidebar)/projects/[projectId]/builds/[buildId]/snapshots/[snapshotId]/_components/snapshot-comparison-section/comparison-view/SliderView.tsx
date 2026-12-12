@@ -38,11 +38,19 @@ type SliderItemProps = SnapshotPaneData & {
 };
 
 /** One side of the slider: a snapshot with its diff overlay over it. */
-const SliderItem = ({ imagePath, alt, diffImagePath, showDiff, canvasSize }: SliderItemProps) => (
+const SliderItem = ({
+  imagePath,
+  alt,
+  deviceScaleFactor,
+  diffImagePath,
+  showDiff,
+  canvasSize,
+}: SliderItemProps) => (
   <div className="relative h-full w-full">
     <SnapshotFrameImage
       imagePath={imagePath}
       alt={alt}
+      deviceScaleFactor={deviceScaleFactor}
       canvasSize={canvasSize}
       overlay={diffImagePath ? { imagePath: diffImagePath, visible: showDiff } : null}
     />
@@ -57,9 +65,9 @@ export type SliderViewProps = {
 };
 
 export const SliderView = ({ baseline, newSnapshot, diffImages, showDiff }: SliderViewProps) => {
-  const imagePaths = [baseline.imagePath, newSnapshot.imagePath];
-  const canvasSize = useCanvasSize(imagePaths);
-  const pending = useIsCanvasSizePending(imagePaths);
+  const images = [baseline, newSnapshot];
+  const canvasSize = useCanvasSize(images);
+  const pending = useIsCanvasSizePending(images);
 
   return (
     <SnapshotPane>
@@ -79,6 +87,7 @@ export const SliderView = ({ baseline, newSnapshot, diffImages, showDiff }: Slid
               <SliderItem
                 imagePath={baseline.imagePath}
                 alt={baseline.alt}
+                deviceScaleFactor={baseline.deviceScaleFactor}
                 diffImagePath={diffImages.baseline}
                 showDiff={showDiff}
                 canvasSize={canvasSize}
@@ -88,6 +97,7 @@ export const SliderView = ({ baseline, newSnapshot, diffImages, showDiff }: Slid
               <SliderItem
                 imagePath={newSnapshot.imagePath}
                 alt={newSnapshot.alt}
+                deviceScaleFactor={newSnapshot.deviceScaleFactor}
                 diffImagePath={diffImages.newSnapshot}
                 showDiff={showDiff}
                 canvasSize={canvasSize}

@@ -20,7 +20,11 @@ export const SnapshotComparisonSection = ({
   baseline,
 }: SnapshotComparisonSectionProps) => {
   const alt = `snapshot of ${snapshot.targetTitle} ${snapshot.targetName}`;
-  const newSnapshot = { imagePath: getStoragePath(snapshot.imagePath), alt };
+  const newSnapshot = {
+    imagePath: getStoragePath(snapshot.imagePath),
+    alt,
+    deviceScaleFactor: snapshot.deviceScaleFactor,
+  };
 
   if (!baseline) {
     return (
@@ -39,6 +43,7 @@ export const SnapshotComparisonSection = ({
       baseline={{
         imagePath: getStoragePath(baseline.imagePath),
         alt: `baseline ${alt}`,
+        deviceScaleFactor: baseline.deviceScaleFactor,
         commitSha: baseline.commitSha,
         commitUrl: baseline.commitUrl,
       }}

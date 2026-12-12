@@ -3,12 +3,14 @@ import { Typography } from "@ovr/ui/components/typography";
 import { SnapshotPane } from "../../snapshot-pane/SnapshotPane";
 import { SnapshotPaneHeader } from "../../snapshot-pane/SnapshotPaneHeader";
 import { SnapshotPaneImage } from "../../snapshot-pane/SnapshotPaneImage";
+import type { CanvasImage } from "../../snapshot-pane/types";
 import { SnapshotZoomTrigger } from "../../snapshot-zoom/SnapshotZoomTrigger";
 
 export type NewSnapshotPaneProps = {
   imagePath: string | null;
   alt: string;
-  canvasImagePaths?: (string | null)[];
+  deviceScaleFactor: number;
+  canvasImages?: CanvasImage[];
   diffImagePath?: string | null;
   showDiff?: boolean;
 };
@@ -16,7 +18,8 @@ export type NewSnapshotPaneProps = {
 export const NewSnapshotPane = ({
   imagePath,
   alt,
-  canvasImagePaths,
+  deviceScaleFactor,
+  canvasImages,
   diffImagePath = null,
   showDiff = false,
 }: NewSnapshotPaneProps) => (
@@ -27,7 +30,8 @@ export const NewSnapshotPane = ({
     <SnapshotPaneImage
       imagePath={imagePath}
       alt={alt}
-      canvasImagePaths={canvasImagePaths}
+      deviceScaleFactor={deviceScaleFactor}
+      canvasImages={canvasImages}
       overlay={diffImagePath ? { imagePath: diffImagePath, visible: showDiff } : undefined}
       trigger={<SnapshotZoomTrigger view="new" disabled={!imagePath} />}
     />
