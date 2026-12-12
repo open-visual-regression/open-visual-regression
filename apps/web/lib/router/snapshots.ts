@@ -59,6 +59,7 @@ export const getOne = os.snapshots.getOne
         viewportWidth: snapshot.viewportWidth,
         viewportHeight: snapshot.viewportHeight === 0 ? null : snapshot.viewportHeight,
         viewportName: snapshot.viewportName,
+        deviceScaleFactor: snapshot.deviceScaleFactor,
         status: getSnapshotDisplayStatus(snapshot, diff),
         hasUncaughtPageError: snapshot.hasUncaughtPageError,
         isFlaky: flakySnapshot !== undefined,

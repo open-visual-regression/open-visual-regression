@@ -31,6 +31,7 @@ const snapshot: SnapshotSchema = {
   viewportWidth: 1280,
   viewportHeight: 800,
   viewportName: "desktop",
+  deviceScaleFactor: 1,
   targetId: "ui-button--primary",
   targetName: "Kitchen Sink",
   targetTitle: "UI/Button",
@@ -57,6 +58,7 @@ const diff: DiffSchema = {
   diffPercent: 1,
   baselineSnapshot: {
     imagePath: "baseline.png",
+    deviceScaleFactor: 1,
     commitSha: "abc1234567890",
     commitUrl: "https://github.com/acme/web/commit/abc1234567890",
   },

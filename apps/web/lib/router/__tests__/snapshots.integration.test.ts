@@ -146,6 +146,18 @@ describe("snapshots", () => {
       expect(result?.snapshot.id).toBe(snapshot!.id);
     });
 
+    test("returns the device scale factor the snapshot was captured at", async ({ admin }) => {
+      const { build } = await createProjectAndBuild(admin);
+      const [snapshot] = await dbClient.snapshots.createMany({
+        values: [{ buildId: build.id, ...VIEWPORT, targetId: "story-a", deviceScaleFactor: 2 }],
+      });
+
+      const [error, result] = await serverClient.snapshots.getOne({ snapshotId: snapshot!.id });
+
+      expect(error).toBeNull();
+      expect(result?.snapshot.deviceScaleFactor).toBe(2);
+    });
+
     test("returns NOT_FOUND for a snapshot belonging to a different organization", async ({
       admin,
     }) => {
@@ -556,6 +568,7 @@ describe("snapshots", () => {
       expect(error).toBeNull();
       expect(result?.baseline).toEqual({
         imagePath: "projects/p/builds/b/snapshots/baseline.png",
+        deviceScaleFactor: 1,
         commitSha: "a".repeat(40),
         commitUrl: null,
       });
@@ -622,6 +635,7 @@ describe("snapshots", () => {
       expect(error).toBeNull();
       expect(result?.baseline).toEqual({
         imagePath: "projects/p/builds/b/snapshots/baseline.png",
+        deviceScaleFactor: 1,
         commitSha: "a".repeat(40),
         commitUrl: null,
       });

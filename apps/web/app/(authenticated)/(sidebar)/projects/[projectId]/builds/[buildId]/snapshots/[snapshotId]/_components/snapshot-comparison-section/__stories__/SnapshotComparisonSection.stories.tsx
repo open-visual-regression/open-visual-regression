@@ -42,6 +42,7 @@ const newSnapshot = {
   viewportWidth: 1280,
   viewportHeight: 720,
   viewportName: "desktop",
+  deviceScaleFactor: 1,
   targetId: "button--primary",
   targetName: "Primary",
   targetTitle: "Button",
@@ -63,11 +64,13 @@ const mobileSnapshot = {
   viewportWidth: 375,
   viewportHeight: 812,
   viewportName: "mobile",
+  deviceScaleFactor: 1,
   imagePath: "new-mobile.png",
 };
 
 const desktopBaseline = {
   imagePath: "baseline-desktop.png",
+  deviceScaleFactor: 1,
   commitSha: "abc1234567890",
   commitUrl: "https://github.com/acme/web/commit/abc1234567890",
 };

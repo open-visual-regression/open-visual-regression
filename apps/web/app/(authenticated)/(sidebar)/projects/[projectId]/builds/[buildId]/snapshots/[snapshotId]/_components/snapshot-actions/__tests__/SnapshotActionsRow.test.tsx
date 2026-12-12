@@ -27,6 +27,7 @@ const snapshot: SnapshotSchema = {
   viewportWidth: 1280,
   viewportHeight: 800,
   viewportName: "desktop",
+  deviceScaleFactor: 1,
   targetId: "ui-button--primary",
   targetName: "Kitchen Sink",
   targetTitle: "UI/Button",
@@ -51,7 +52,12 @@ const diff: DiffSchema = {
   baselineDiffImagePath: "diff-baseline.png",
   pixelDiffCount: 10,
   diffPercent: 1,
-  baselineSnapshot: { imagePath: "baseline.png", commitSha: null, commitUrl: null },
+  baselineSnapshot: {
+    imagePath: "baseline.png",
+    deviceScaleFactor: 1,
+    commitSha: null,
+    commitUrl: null,
+  },
 };
 
 const projectId = "019edfc7-e040-7492-86b2-ccfdc00cf6e1";
