@@ -9,7 +9,7 @@ const MAX_ANCESTORS = 1000;
 export type BaseBuild = { id: string; commitSha: string };
 
 export type BaseBuildLookup =
-  | { status: "found"; build: BaseBuild }
+  | { status: "found"; build: BaseBuild; mainBranch?: string }
   | { status: "missing"; reason: string };
 
 type FindBaseBuildInput = {
@@ -50,8 +50,9 @@ export const findBaseBuild = async ({
   }
 
   let build: BaseBuild | null;
+  let mainBranch: string | undefined;
   try {
-    ({ build } = await client.builds.findAncestorBuild({
+    ({ build, mainBranch } = await client.builds.findAncestorBuild({
       ...(projectId && { projectId }),
       commitShas: commits,
     }));
@@ -80,5 +81,5 @@ export const findBaseBuild = async ({
     };
   }
 
-  return { status: "found", build };
+  return { status: "found", build, ...(mainBranch && { mainBranch }) };
 };

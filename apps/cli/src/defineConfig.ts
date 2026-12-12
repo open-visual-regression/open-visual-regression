@@ -63,6 +63,18 @@ export type OnlyAffectedConfig = {
   externals?: string[];
   /** Globs of files that never affect a story. */
   untraced?: string[];
+  /**
+   * What to list changed files from. `"mergeBase"` leaves out commits merged to the main
+   * branch after the last main-branch build, which their own main-branch builds capture.
+   * `"baseBuild"` lists every change since the last main-branch build.
+   * @default "mergeBase"
+   */
+  diffFrom?: "mergeBase" | "baseBuild";
+  /**
+   * The git ref of the main branch to find the merge base with.
+   * @default "origin/<the project's main branch>"
+   */
+  mainRef?: string;
 };
 
 /** Per-story override, set via Storybook `parameters.ovr` on a story or its `meta`. */

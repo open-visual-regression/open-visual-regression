@@ -373,7 +373,12 @@ export const confirmBuildUpload = async (
 export const findAncestorBuild = async (
   projectId: string,
   commitShas: string[],
-): Promise<Result<{ id: string; commitSha: string } | null, "PROJECT_NOT_FOUND">> => {
+): Promise<
+  Result<
+    { build: { id: string; commitSha: string } | null; mainBranch: string },
+    "PROJECT_NOT_FOUND"
+  >
+> => {
   const project = await dbClient.projects.findById(projectId);
 
   if (!project) {
@@ -393,7 +398,10 @@ export const findAncestorBuild = async (
 
   return {
     status: "ok",
-    data: nearest ? { id: nearest.id, commitSha: nearest.commitSha } : null,
+    data: {
+      build: nearest ? { id: nearest.id, commitSha: nearest.commitSha } : null,
+      mainBranch: project.gitMainBranch,
+    },
   };
 };
 

@@ -4,11 +4,23 @@ import { findAffectedStories } from "@ovr/storybook-compat/affectedStories";
 import type { StoryTarget } from "@ovr/storybook-compat/manifest";
 
 import type { OnlyAffectedConfig } from "../../defineConfig";
-import { getRepoRoot, listChangedFiles, readFileAtCommit } from "../../git";
+import {
+  countCommits,
+  deepenHistory,
+  findMergeBase,
+  getRepoRoot,
+  isAncestor,
+  isShallowRepository,
+  listChangedFiles,
+  readFileAtCommit,
+  resolveCommit,
+} from "../../git";
 import type { BaseBuildLookup } from "./baseBuild";
 
 const MAX_LISTED_STORY_FILES = 20;
 const MAX_LISTED_PACKAGES = 10;
+// How much more history to fetch, in turn, when a shallow clone doesn't reach the merge base.
+const DEEPEN_STEPS = [100, 1000];
 
 type FindUnaffectedTargetsInput = {
   base: BaseBuildLookup;
@@ -25,6 +37,93 @@ const describeError = (error: unknown): string =>
 const toRepoGlobs = (globs: string[] | undefined, repoRoot: string, cwd: string): string[] => {
   const prefix = path.relative(repoRoot, cwd).split(path.sep).join("/");
   return (globs ?? []).map((glob) => (prefix ? path.posix.join(prefix, glob) : glob));
+};
+
+const short = (commit: string): string => commit.slice(0, 7);
+
+const splitRemoteRef = (ref: string): { remote: string; branch: string } | undefined => {
+  const match = /^(?:refs\/remotes\/)?([^/]+)\/(.+)$/.exec(ref);
+  return match ? { remote: match[1]!, branch: match[2]! } : undefined;
+};
+
+type ResolveDiffBaseInput = {
+  cwd: string;
+  base: Extract<BaseBuildLookup, { status: "found" }>;
+  config?: OnlyAffectedConfig;
+  log: (message: string) => void;
+};
+
+/**
+ * The commit to list changes from: where this branch left the main branch, when the last
+ * main-branch build is in its history, so commits merged to the main branch since that build
+ * don't count as this branch's changes. Otherwise the last main-branch build's commit.
+ */
+const resolveDiffBase = async ({
+  cwd,
+  base,
+  config,
+  log,
+}: ResolveDiffBaseInput): Promise<string> => {
+  const baseCommit = base.build.commitSha;
+  if (config?.diffFrom === "baseBuild") {
+    return baseCommit;
+  }
+  const fallBack = (reason: string): string => {
+    log(`Listing changes since the last main-branch build (${short(baseCommit)}): ${reason}.`);
+    return baseCommit;
+  };
+
+  const mainRef = config?.mainRef ?? (base.mainBranch && `origin/${base.mainBranch}`);
+  if (!mainRef) {
+    return fallBack(
+      'the server did not say which branch is the main branch; set "mainRef" in "onlyAffected"',
+    );
+  }
+
+  const findMainMergeBase = async (): Promise<string | undefined> => {
+    const main = await resolveCommit(cwd, mainRef);
+    return main && (await findMergeBase(cwd, "HEAD", main));
+  };
+
+  let mergeBase = await findMainMergeBase();
+  const remoteRef = splitRemoteRef(mainRef);
+  if (!mergeBase && remoteRef && (await isShallowRepository(cwd).catch(() => false))) {
+    for (const depth of DEEPEN_STEPS) {
+      try {
+        await deepenHistory(cwd, remoteRef.remote, remoteRef.branch, depth);
+      } catch (error) {
+        return fallBack(
+          `this is a shallow clone, and fetching more history to find the merge base with ${mainRef} failed (${describeError(error)})`,
+        );
+      }
+      mergeBase = await findMainMergeBase();
+      if (mergeBase) {
+        break;
+      }
+    }
+  }
+
+  if (!mergeBase) {
+    return fallBack(
+      (await resolveCommit(cwd, mainRef))
+        ? `${mainRef} shares no history with this commit here`
+        : `${mainRef} was not found; fetch it, or set "mainRef" in "onlyAffected"`,
+    );
+  }
+  if (mergeBase === baseCommit) {
+    return baseCommit;
+  }
+  if (!(await isAncestor(cwd, baseCommit, mergeBase))) {
+    return fallBack(
+      `it is not in the history of the merge base with ${mainRef} (${short(mergeBase)})`,
+    );
+  }
+
+  const behind = await countCommits(cwd, baseCommit, mergeBase);
+  log(
+    `Listing changes since the merge base with ${mainRef} (${short(mergeBase)}). The last main-branch build (${short(baseCommit)}) is ${behind} commit(s) behind it, so this build may show changes merged to the main branch since then.`,
+  );
+  return mergeBase;
 };
 
 export const findUnaffectedTargets = async ({
@@ -44,8 +143,6 @@ export const findUnaffectedTargets = async ({
     return captureAll(base.reason);
   }
 
-  const baseCommit = base.build.commitSha;
-
   let repoRoot: string;
   try {
     repoRoot = await getRepoRoot(cwd);
@@ -53,12 +150,14 @@ export const findUnaffectedTargets = async ({
     return captureAll(`could not read the git history (${describeError(error)})`);
   }
 
+  const diffBase = await resolveDiffBase({ cwd, base, config, log });
+
   let changedFiles: string[];
   try {
-    changedFiles = await listChangedFiles(cwd, baseCommit);
+    changedFiles = await listChangedFiles(cwd, diffBase);
   } catch (error) {
     return captureAll(
-      `could not list the files changed since ${baseCommit} (${describeError(error)})`,
+      `could not list the files changed since ${diffBase} (${describeError(error)})`,
     );
   }
 
@@ -69,7 +168,7 @@ export const findUnaffectedTargets = async ({
     changedFiles,
     externals: toRepoGlobs(config?.externals, repoRoot, cwd),
     untraced: toRepoGlobs(config?.untraced, repoRoot, cwd),
-    readBaseFile: (file) => readFileAtCommit(cwd, baseCommit, file),
+    readBaseFile: (file) => readFileAtCommit(cwd, diffBase, file),
   });
 
   if (result.mode === "all") {
@@ -82,7 +181,7 @@ export const findUnaffectedTargets = async ({
     .map((target) => target.id);
 
   log(
-    `${targets.length - unaffected.length} of ${targets.length} stories are affected by ${changedFiles.length} changed file(s) since ${baseCommit.slice(0, 7)}.`,
+    `${targets.length - unaffected.length} of ${targets.length} stories are affected by ${changedFiles.length} changed file(s) since ${short(diffBase)}.`,
   );
   for (const { lockfile, packages } of result.unbundledDependencies) {
     const listed = packages.slice(0, MAX_LISTED_PACKAGES).join(", ");

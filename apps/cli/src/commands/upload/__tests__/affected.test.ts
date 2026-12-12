@@ -76,15 +76,15 @@ const writeStorybookBuild = async (): Promise<string> => {
 
 type AncestorBuild = { id: string; commitSha: string } | null;
 
-const clientFor = (build: AncestorBuild | Error) => ({
+const clientFor = (build: AncestorBuild | Error, mainBranch?: string) => ({
   builds: {
     findAncestorBuild: vi.fn<
-      (input: { commitShas: string[] }) => Promise<{ build: AncestorBuild }>
+      (input: { commitShas: string[] }) => Promise<{ build: AncestorBuild; mainBranch?: string }>
     >(async () => {
       if (build instanceof Error) {
         throw build;
       }
-      return { build };
+      return { build, ...(mainBranch && { mainBranch }) };
     }),
   },
 });
@@ -254,6 +254,180 @@ describe("findUnaffectedTargets", () => {
     });
 
     expect(unaffected).toEqual(["button--default", "form--default"]);
+  });
+
+  describe("listing changes from the merge base", () => {
+    // The last main-branch build is at `base`; main then gets `mainChange`, and this branch
+    // starts from there with `branchChange`.
+    const setUp = async (
+      mainChange: () => Promise<void>,
+      branchChange: () => Promise<void>,
+    ): Promise<{ base: string; main: string }> => {
+      const base = commitAll();
+      await mainChange();
+      const main = commitAll();
+      git("update-ref", "refs/remotes/origin/main", main);
+      git("checkout", "-q", "-b", "feature");
+      await branchChange();
+      commitAll();
+      return { base, main };
+    };
+
+    const changeButton = () => write("apps/web/src/Button.stories.tsx", "main change");
+    const changeForm = () => write("apps/web/src/Form.tsx", "branch change");
+
+    it("leaves out commits merged to the main branch after the last main-branch build", async () => {
+      const { base, main } = await setUp(changeButton, changeForm);
+
+      const { unaffected, output } = await run(
+        clientFor({ id: "build-1", commitSha: base }, "main"),
+      );
+
+      expect(unaffected).toEqual(["button--default"]);
+      expect(output).toContain(
+        `Listing changes since the merge base with origin/main (${main.slice(0, 7)}). The last main-branch build (${base.slice(0, 7)}) is 1 commit(s) behind it`,
+      );
+      expect(output).toContain(
+        `1 of 2 stories are affected by 1 changed file(s) since ${main.slice(0, 7)}.`,
+      );
+    });
+
+    it("lists every change since the last main-branch build with diffFrom baseBuild", async () => {
+      const { base } = await setUp(changeButton, changeForm);
+
+      const { unaffected } = await run(clientFor({ id: "build-1", commitSha: base }, "main"), {
+        diffFrom: "baseBuild",
+      });
+
+      expect(unaffected).toEqual([]);
+    });
+
+    it("compares lockfiles with the merge base", async () => {
+      const yarnLock = (packages: Record<string, string>): string =>
+        [
+          "# yarn lockfile v1",
+          ...Object.entries(packages).map(
+            ([name, version]) => `\n${name}@^${version}:\n  version "${version}"`,
+          ),
+        ].join("\n");
+      await write("yarn.lock", yarnLock({ react: "18.3.1", electron: "30.0.1" }));
+      const { base } = await setUp(
+        () => write("yarn.lock", yarnLock({ react: "18.3.2", electron: "30.0.1" })),
+        () => write("yarn.lock", yarnLock({ react: "18.3.2", electron: "30.0.2" })),
+      );
+
+      const { unaffected, output } = await run(
+        clientFor({ id: "build-1", commitSha: base }, "main"),
+      );
+
+      expect(unaffected).toEqual(["button--default", "form--default"]);
+      expect(output).toContain(
+        "yarn.lock changed only packages the Storybook does not bundle: electron.",
+      );
+    });
+
+    it("uses the configured mainRef", async () => {
+      const { base } = await setUp(changeButton, changeForm);
+      git("update-ref", "refs/remotes/upstream/trunk", git("rev-parse", "origin/main"));
+      git("update-ref", "-d", "refs/remotes/origin/main");
+
+      const { unaffected } = await run(clientFor({ id: "build-1", commitSha: base }), {
+        mainRef: "upstream/trunk",
+      });
+
+      expect(unaffected).toEqual(["button--default"]);
+    });
+
+    it("lists every change since the last main-branch build when the main branch is unknown", async () => {
+      const { base } = await setUp(changeButton, changeForm);
+
+      const { unaffected, output } = await run(clientFor({ id: "build-1", commitSha: base }));
+
+      expect(unaffected).toEqual([]);
+      expect(output).toContain(
+        'the server did not say which branch is the main branch; set "mainRef" in "onlyAffected"',
+      );
+    });
+
+    it("lists every change since the last main-branch build when the main branch isn't fetched", async () => {
+      const { base } = await setUp(changeButton, changeForm);
+      git("update-ref", "-d", "refs/remotes/origin/main");
+
+      const { unaffected, output } = await run(
+        clientFor({ id: "build-1", commitSha: base }, "main"),
+      );
+
+      expect(unaffected).toEqual([]);
+      expect(output).toContain("origin/main was not found");
+    });
+
+    it("lists every change since the last main-branch build when it is not behind the merge base", async () => {
+      // The main branch ref is older than the last main-branch build.
+      const old = commitAll();
+      await write("apps/web/src/Button.stories.tsx", "after the old main");
+      const base = commitAll();
+      git("update-ref", "refs/remotes/origin/main", old);
+      await changeForm();
+      commitAll();
+
+      const { unaffected, output } = await run(
+        clientFor({ id: "build-1", commitSha: base }, "main"),
+      );
+
+      expect(unaffected).toEqual(["button--default"]);
+      expect(output).toContain(
+        `Listing changes since the last main-branch build (${base.slice(0, 7)}): it is not in the history of the merge base with origin/main`,
+      );
+    });
+
+    it("lists every change since the last main-branch build when the main branch has unrelated history", async () => {
+      const { base } = await setUp(changeButton, changeForm);
+      git("checkout", "-q", "--orphan", "unrelated");
+      git("commit", "-q", "--allow-empty", "-m", "unrelated");
+      git("update-ref", "refs/remotes/origin/main", git("rev-parse", "HEAD"));
+      git("checkout", "-q", "feature");
+
+      const { unaffected, output } = await run(
+        clientFor({ id: "build-1", commitSha: base }, "main"),
+      );
+
+      expect(unaffected).toEqual([]);
+      expect(output).toContain("origin/main shares no history with this commit here");
+    });
+
+    it("fetches more history in a shallow clone to find the merge base", async () => {
+      const { base, main } = await setUp(changeButton, changeForm);
+      const origin = repo;
+      const clone = await realpath(await mkdtemp(path.join(tmpdir(), "ovr-cli-shallow-")));
+      try {
+        execFileSync("git", [
+          "clone",
+          "-q",
+          "--single-branch",
+          "--branch",
+          "feature",
+          "--depth",
+          "3",
+          `file://${origin}`,
+          clone,
+        ]);
+        repo = clone;
+        projectDir = path.join(clone, "apps/web");
+        expect(() => git("rev-parse", "--verify", "--quiet", "origin/main")).toThrow(
+          "Command failed",
+        );
+
+        const { unaffected, output } = await run(
+          clientFor({ id: "build-1", commitSha: base }, "main"),
+        );
+
+        expect(unaffected).toEqual(["button--default"]);
+        expect(output).toContain(`merge base with origin/main (${main.slice(0, 7)})`);
+      } finally {
+        repo = origin;
+        await rm(clone, { recursive: true, force: true });
+      }
+    });
   });
 
   it("captures everything outside a git repository", async () => {

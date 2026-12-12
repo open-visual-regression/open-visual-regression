@@ -88,3 +88,5 @@ Firefox ignores ports, so `example.com:8443` allows every port there.
 |-------|------|---------|-------------|
 | `externals` | `string[]` | `[]` | Files that affect every story when they change, such as a static folder |
 | `untraced` | `string[]` | `[]` | Files that never affect a story |
+| `diffFrom` | `"mergeBase"` \| `"baseBuild"` | `"mergeBase"` | Where to list changes from. `"baseBuild"` also counts commits merged to the main branch since its last build |
+| `mainRef` | `string` | `origin/<main branch>` | The git ref of the project's main branch, used to find the merge base |
