@@ -53,6 +53,18 @@ describe("useCanvasSize", () => {
     expect(result.current).toEqual({ width: 1280, height: 850 });
   });
 
+  it("should read each image at its own scale when two share a file", () => {
+    const { result } = renderCanvasSize(
+      [
+        { imagePath: "a.png", deviceScaleFactor: 2 },
+        { imagePath: "a.png", deviceScaleFactor: 1 },
+      ],
+      { "a.png": { width: 2560, height: 1600 } },
+    );
+
+    expect(result.current).toEqual({ width: 2560, height: 1600 });
+  });
+
   it("should leave out an image that has no path", () => {
     const { result } = renderCanvasSize(
       [

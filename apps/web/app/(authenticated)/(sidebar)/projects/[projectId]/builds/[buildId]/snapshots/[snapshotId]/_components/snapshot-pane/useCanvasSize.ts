@@ -17,16 +17,24 @@ const loadImageSize = (imagePath: string) =>
     image.src = imagePath;
   });
 
-const loadedImages = (images: CanvasImage[]) =>
-  images.filter((image): image is CanvasImage & { imagePath: string } => image.imagePath !== null);
-
 const imageSizeQueries = (images: CanvasImage[]) =>
-  loadedImages(images).map(({ imagePath }) => ({
-    queryKey: imageSizeKey(imagePath),
-    queryFn: () => loadImageSize(imagePath),
-    staleTime: Infinity,
-    retry: false,
-  }));
+  images.flatMap(({ imagePath, deviceScaleFactor }) =>
+    imagePath === null
+      ? []
+      : [
+          {
+            queryKey: imageSizeKey(imagePath),
+            queryFn: () => loadImageSize(imagePath),
+            // The cache holds the image's pixel size; each image reads it back in CSS pixels.
+            select: (size: SnapshotSize): SnapshotSize => ({
+              width: size.width / deviceScaleFactor,
+              height: size.height / deviceScaleFactor,
+            }),
+            staleTime: Infinity,
+            retry: false,
+          },
+        ],
+  );
 
 /**
  * The size of a canvas that fits every image, in CSS pixels: an image captured at a device scale
@@ -36,17 +44,7 @@ export const useCanvasSize = (images: CanvasImage[]) =>
   useQueries({
     queries: imageSizeQueries(images),
     combine: (results): SnapshotSize | null => {
-      const loaded = loadedImages(images);
-      const sizes = results.flatMap(({ data }, index) =>
-        data
-          ? [
-              {
-                width: data.width / loaded[index]!.deviceScaleFactor,
-                height: data.height / loaded[index]!.deviceScaleFactor,
-              },
-            ]
-          : [],
-      );
+      const sizes = results.flatMap(({ data }) => (data ? [data] : []));
 
       if (sizes.length === 0 || results.some(({ isPending }) => isPending)) {
         return null;
