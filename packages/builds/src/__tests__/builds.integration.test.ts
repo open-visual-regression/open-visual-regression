@@ -918,7 +918,10 @@ describe("builds", () => {
 
       const result = await findAncestorBuild(project.id, ["c3", "c2", "c1"]);
 
-      expect(result).toEqual({ status: "ok", data: { id: nearest, commitSha: "c2" } });
+      expect(result).toEqual({
+        status: "ok",
+        data: { build: { id: nearest, commitSha: "c2" }, mainBranch: "main" },
+      });
     });
 
     test("skips builds that did not finish successfully", async ({ project, user }) => {
@@ -929,13 +932,19 @@ describe("builds", () => {
 
       const result = await findAncestorBuild(project.id, ["c4", "c3", "c2", "c1"]);
 
-      expect(result).toEqual({ status: "ok", data: { id: older, commitSha: "c1" } });
+      expect(result).toEqual({
+        status: "ok",
+        data: { build: { id: older, commitSha: "c1" }, mainBranch: "main" },
+      });
     });
 
     test("only considers the project's main branch", async ({ project, user }) => {
       await seed(project.id, user.id, "c1", { branch: "feature" });
 
-      expect(await findAncestorBuild(project.id, ["c1"])).toEqual({ status: "ok", data: null });
+      expect(await findAncestorBuild(project.id, ["c1"])).toEqual({
+        status: "ok",
+        data: { build: null, mainBranch: "main" },
+      });
     });
 
     test("picks the latest build when a commit was built more than once", async ({
@@ -947,7 +956,10 @@ describe("builds", () => {
 
       const result = await findAncestorBuild(project.id, ["c1"]);
 
-      expect(result).toEqual({ status: "ok", data: { id: latest, commitSha: "c1" } });
+      expect(result).toEqual({
+        status: "ok",
+        data: { build: { id: latest, commitSha: "c1" }, mainBranch: "main" },
+      });
     });
 
     test("returns PROJECT_NOT_FOUND when the project does not exist", async () => {

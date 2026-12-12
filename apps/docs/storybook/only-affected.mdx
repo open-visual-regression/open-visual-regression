@@ -27,6 +27,13 @@ A changed file that no story and no part of the preview imports is ignored, such
 OVR reads the static folders from `staticDirs` in `.storybook/main.*`. With the Vite builder, Storybook also serves Vite's public folder, so OVR adds it too: `publicDir` from the Vite config next to `.storybook`, or `public` when it isn't set. If OVR can't read these as plain paths, for example because `staticDirs` is built with `path.join`, set [`onlyAffected.staticDirs`](/reference/ovr-config#only-affected) to every folder Storybook serves. It replaces what OVR would read. Until you do, any changed file in a package the Storybook bundles captures every story. Angular Storybooks also serve the assets in `angular.json`, so they need `onlyAffected.staticDirs` too.
 
 With the Vite builder, OVR also follows images and fonts that stylesheets load with `url()` and that code loads with `new URL("./file", import.meta.url)`. If one of those paths isn't a plain relative path, such as `url($icon)`, any changed file outside the module graph in a package the Storybook bundles captures every story.
+## Which changes count
+
+OVR lists the files changed since your branch left the main branch, plus uncommitted and untracked files. It finds that point with `git merge-base` against `origin/<main branch>`, using the main branch set in the project's settings. If your remote isn't `origin`, set [`onlyAffected.mainRef`](/reference/ovr-config#only-affected). In a shallow clone, OVR fetches more history to find it.
+
+Commits merged to the main branch since its last successful build don't count, because the main branch's own builds capture them. Snapshots are still compared with that build, so when it's behind your branch's merge base, the build can show diffs that came from the main branch. The CLI says how many commits behind it is.
+
+OVR lists every change since the main branch's last build instead when that build isn't in the history of the merge base, or when it can't find `origin/<main branch>`. Set `diffFrom: "baseBuild"` to always do that.
 
 ## Lockfiles
 
