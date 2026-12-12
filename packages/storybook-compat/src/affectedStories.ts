@@ -145,7 +145,7 @@ export const findAffectedStories = async ({
 
   const staticDirs =
     configuredStaticDirs === undefined
-      ? await readStaticDirs(path.join(repoRoot, storybookConfigDir), repoRoot)
+      ? await readStaticDirs(path.join(repoRoot, storybookConfigDir), repoRoot, graph.bundler)
       : { dirs: configuredStaticDirs.map((dir) => path.posix.normalize(dir).replace(/\/$/, "")) };
   const staticDirOf = (file: string): string | undefined =>
     "dirs" in staticDirs

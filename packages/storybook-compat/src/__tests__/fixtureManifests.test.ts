@@ -176,6 +176,22 @@ describe.skipIf(fixtures.length === 0)("built Storybook fixtures", () => {
     expect(result).toMatchObject({ mode: "some", storyIds: [], ignoredFiles: [file] });
   });
 
+  it.each(fixtures)(
+    "Storybook $name treats Vite's public folder as static only on Vite",
+    async (fixture) => {
+      const file = path.relative(repoRoot, path.join(fixture.dir, "public/logo.png"));
+
+      const result = await findAffectedStories({
+        storybookDir: fixture.buildDir,
+        projectDir: fixture.dir,
+        repoRoot,
+        changedFiles: [file],
+      });
+
+      expect(result.mode).toBe(fixture.name.startsWith("vite-") ? "all" : "some");
+    },
+  );
+
   it.each(fixtures)("Storybook $name captures everything when preview changes", async (fixture) => {
     const preview = path.relative(repoRoot, path.join(fixture.dir, ".storybook/preview.js"));
 

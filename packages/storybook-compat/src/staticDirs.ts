@@ -1,20 +1,20 @@
-import { readFile } from "node:fs/promises";
 import path from "node:path";
 
-const MAIN_CONFIG_FILES = ["ts", "js", "mjs", "cjs", "mts", "cts"].map((ext) => `main.${ext}`);
+import { readMainConfig, readViteConfig, type ConfigSource } from "./mainConfig";
 
 const STRING = String.raw`(?:"[^"\\\n]*"|'[^'\\\n]*'|\`[^\`\\$\n]*\`)`;
 const ENTRY = new RegExp(
   String.raw`^(?:${STRING}|\{\s*(?:from|to)\s*:\s*${STRING}\s*,\s*(?:from|to)\s*:\s*${STRING}\s*,?\s*\})$`,
 );
 const FROM = new RegExp(String.raw`\bfrom\s*:\s*(${STRING})`);
+const PUBLIC_DIR = new RegExp(String.raw`\bpublicDir\s*:\s*(${STRING}|false)\s*[,}\n]`);
 
 export type StaticDirs = { dirs: string[] } | { reason: string };
 
-const stripComments = (source: string): string =>
-  source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
-
 const unquote = (literal: string): string => literal.slice(1, -1);
+
+const toRepoPath = (file: string, repoRoot: string): string =>
+  path.relative(repoRoot, file).split(path.sep).join("/") || ".";
 
 /** Splits the inside of an array literal at its top-level commas. */
 const splitEntries = (source: string): string[] => {
@@ -36,37 +36,22 @@ const splitEntries = (source: string): string[] => {
   return entries.map((entry) => entry.trim()).filter(Boolean);
 };
 
-/**
- * Reads `staticDirs` from the Storybook main config without running it, as directories
- * relative to the repository. Returns a reason when the config is missing or sets
- * `staticDirs` in a way that cannot be read as plain literals.
- */
-export const readStaticDirs = async (configDir: string, repoRoot: string): Promise<StaticDirs> => {
-  let source: string | undefined;
-  let mainFile = "";
-  for (const name of MAIN_CONFIG_FILES) {
-    try {
-      source = await readFile(path.join(configDir, name), "utf-8");
-      mainFile = name;
-      break;
-    } catch {
-      // Try the next extension.
-    }
-  }
-  const configPath = path.relative(repoRoot, configDir).split(path.sep).join("/") || ".";
-  if (source === undefined) {
-    return { reason: `no Storybook main config was found in ${configPath}` };
-  }
+const countMentions = (code: string, name: string): number =>
+  code.match(new RegExp(String.raw`\b${name}\b`, "g"))?.length ?? 0;
 
-  const code = stripComments(source);
+const readMainStaticDirs = (
+  main: ConfigSource,
+  configDir: string,
+  repoRoot: string,
+): StaticDirs => {
   const unreadable = {
-    reason: `"staticDirs" in ${configPath}/${mainFile} is not a list of plain strings`,
+    reason: `"staticDirs" in ${toRepoPath(main.file, repoRoot)} is not a list of plain strings`,
   };
-  const mentions = code.match(/\bstaticDirs\b/g)?.length ?? 0;
+  const mentions = countMentions(main.code, "staticDirs");
   if (mentions === 0) {
     return { dirs: [] };
   }
-  const match = /\bstaticDirs\s*:\s*\[([^\]]*)\]/.exec(code);
+  const match = /\bstaticDirs\s*:\s*\[([^\]]*)\]/.exec(main.code);
   if (mentions > 1 || !match) {
     return unreadable;
   }
@@ -80,9 +65,68 @@ export const readStaticDirs = async (configDir: string, repoRoot: string): Promi
     if (from === undefined) {
       return unreadable;
     }
-    const dir = path.relative(repoRoot, path.resolve(configDir, unquote(from)));
-    dirs.push(dir.split(path.sep).join("/"));
+    dirs.push(toRepoPath(path.resolve(configDir, unquote(from)), repoRoot));
+  }
+  return { dirs };
+};
+
+/**
+ * Storybook's Vite builder also serves Vite's public folder in production builds: the
+ * `publicDir` of the Vite config in the folder above the config dir, or else `public`.
+ */
+const readVitePublicDir = async (
+  main: ConfigSource,
+  configDir: string,
+  repoRoot: string,
+): Promise<StaticDirs> => {
+  if (countMentions(main.code, "viteConfigPath") > 0) {
+    return {
+      reason: `${toRepoPath(main.file, repoRoot)} sets "viteConfigPath", so Vite's public folder is unknown`,
+    };
+  }
+  const root = path.dirname(configDir);
+  const vite = await readViteConfig(root);
+  const mentions = vite ? countMentions(vite.code, "publicDir") : 0;
+  if (!vite || mentions === 0) {
+    return { dirs: [toRepoPath(path.join(root, "public"), repoRoot)] };
+  }
+  const match = PUBLIC_DIR.exec(vite.code);
+  if (mentions > 1 || !match) {
+    return {
+      reason: `"publicDir" in ${toRepoPath(vite.file, repoRoot)} is not a plain string or false`,
+    };
+  }
+  const value = match[1]!;
+  return value === "false" || value.length === 2
+    ? { dirs: [] }
+    : { dirs: [toRepoPath(path.resolve(root, unquote(value)), repoRoot)] };
+};
+
+/**
+ * Reads the folders Storybook serves as static files without running its config, relative
+ * to the repository: `staticDirs` from the main config, and on Vite, Vite's public folder.
+ * Returns a reason when one of them can't be read as plain literals.
+ */
+export const readStaticDirs = async (
+  configDir: string,
+  repoRoot: string,
+  bundler: "vite" | "webpack",
+): Promise<StaticDirs> => {
+  const main = await readMainConfig(configDir);
+  if (!main) {
+    return { reason: `no Storybook main config was found in ${toRepoPath(configDir, repoRoot)}` };
+  }
+  // The Angular builder also serves the assets listed in angular.json.
+  if (/@storybook\/angular\b|@analogjs\/storybook-angular\b/.test(main.code)) {
+    return {
+      reason: `${toRepoPath(main.file, repoRoot)} uses Angular, which also serves the assets in angular.json`,
+    };
   }
 
-  return { dirs };
+  const fromMain = readMainStaticDirs(main, configDir, repoRoot);
+  if ("reason" in fromMain || bundler !== "vite") {
+    return fromMain;
+  }
+  const publicDir = await readVitePublicDir(main, configDir, repoRoot);
+  return "reason" in publicDir ? publicDir : { dirs: [...fromMain.dirs, ...publicDir.dirs] };
 };

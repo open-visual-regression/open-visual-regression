@@ -5,6 +5,10 @@ export const BUNDLING_FIELDS = [
   "main",
   "module",
   "browser",
+  // Older entry fields Vite still resolves, and the stylesheet entry Sass and PostCSS read.
+  "jsnext:main",
+  "jsnext",
+  "style",
   "types",
   "sideEffects",
   "type",

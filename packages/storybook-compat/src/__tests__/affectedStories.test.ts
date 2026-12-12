@@ -867,6 +867,103 @@ describe("findAffectedStories", () => {
       );
     });
 
+    describe("Vite's public folder", () => {
+      const NO_STATIC_DIRS = `export default { stories: ["../src/**/*.stories.tsx"] };`;
+
+      it("captures everything when a file in the project's public folder changes", async () => {
+        const result = await traceFiles(["apps/web/public/logo.png"], {
+          files: { [MAIN]: NO_STATIC_DIRS },
+        });
+
+        expect(result).toEqual({
+          mode: "all",
+          reason: "apps/web/public/logo.png is in the Storybook static folder apps/web/public",
+        });
+      });
+
+      it("captures everything when a file in the public folder was deleted", async () => {
+        const result = await traceFiles(["apps/web/public/old.png"], {
+          files: { [MAIN]: NO_STATIC_DIRS },
+        });
+
+        expect(result).toMatchObject({ mode: "all" });
+      });
+
+      it.each([
+        [`export default defineConfig({ publicDir: "assets" });`, "apps/web/assets/logo.png"],
+        [
+          `export default defineConfig({\n  publicDir: '../../shared/public',\n});`,
+          "shared/public/a.svg",
+        ],
+      ])("reads the public folder from `%s`", async (viteConfig, file) => {
+        const result = await traceFiles([file, "apps/web/public/logo.png"], {
+          files: { [MAIN]: NO_STATIC_DIRS, "apps/web/vite.config.ts": viteConfig },
+        });
+
+        expect(result).toMatchObject({ mode: "all" });
+        expect(result.mode === "all" && result.reason).toContain(
+          `${file} is in the Storybook static folder`,
+        );
+      });
+
+      it.each([`export default { publicDir: false };`, `export default { publicDir: "" };`])(
+        "ignores the public folder when `%s` turns it off",
+        async (viteConfig) => {
+          const result = await traceFiles(["apps/web/public/logo.png"], {
+            files: { [MAIN]: NO_STATIC_DIRS, "apps/web/vite.config.ts": viteConfig },
+          });
+
+          expect(result).toMatchObject({
+            mode: "some",
+            ignoredFiles: ["apps/web/public/logo.png"],
+          });
+        },
+      );
+
+      it.each([
+        [
+          { "apps/web/vite.config.ts": `export default { publicDir: path.resolve("static") };` },
+          '"publicDir" in apps/web/vite.config.ts is not a plain string or false',
+        ],
+        [
+          {
+            [MAIN]: `export default { core: { builder: { options: { viteConfigPath: "../vite.sb.ts" } } } };`,
+          },
+          'apps/web/.storybook/main.ts sets "viteConfigPath", so Vite\'s public folder is unknown',
+        ],
+      ])(
+        "captures everything for files outside the graph when the public folder is unknown",
+        async (files, reason) => {
+          const result = await traceFiles(["packages/ui/src/tokens.json"], {
+            files: { [MAIN]: NO_STATIC_DIRS, ...files },
+          });
+
+          expect(result).toMatchObject({ mode: "all" });
+          expect(result.mode === "all" && result.reason).toContain(reason);
+        },
+      );
+
+      it("leaves the public folder alone for Webpack and Rspack builds", async () => {
+        const result = await traceFiles(["apps/web/public/logo.png"], {
+          files: { [MAIN]: NO_STATIC_DIRS },
+          version: "5.98.0",
+        });
+
+        expect(result).toMatchObject({ mode: "some", ignoredFiles: ["apps/web/public/logo.png"] });
+      });
+    });
+
+    it("captures everything for files outside the graph in an Angular Storybook", async () => {
+      const result = await traceFiles(["packages/ui/src/tokens.json"], {
+        files: { [MAIN]: `export default { framework: "@storybook/angular", staticDirs: [] };` },
+      });
+
+      expect(result).toMatchObject({ mode: "all" });
+      expect(result.mode === "all" && result.reason).toContain(
+        "uses Angular, which also serves the assets in angular.json",
+      );
+    });
+
     it("uses the configured static folders over the main config", async () => {
       const result = await traceFiles(["apps/web/public/logo.png"], {
         files: { [MAIN]: `export default { staticDirs: ["../public"] };` },
@@ -950,6 +1047,8 @@ describe("findAffectedStories", () => {
         ["dependencies", { dependencies: { clsx: "^2.1.0" } }],
         ["type", { type: "module" }],
         ["browserslist", { browserslist: ["defaults"] }],
+        ["jsnext:main", { "jsnext:main": "./src/index.js" }],
+        ["style", { style: "./dist/styles.css" }],
       ])("captures everything when %s changes", async (field, change) => {
         const result = await traceManifest(
           "packages/ui/package.json",

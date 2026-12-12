@@ -88,4 +88,4 @@ Firefox ignores ports, so `example.com:8443` allows every port there.
 |-------|------|---------|-------------|
 | `externals` | `string[]` | `[]` | Files that affect every story when they change |
 | `untraced` | `string[]` | `[]` | Files that never affect a story |
-| `staticDirs` | `string[]` | `staticDirs` from `.storybook/main.*` | Folders Storybook serves as static files. A change in one affects every story |
+| `staticDirs` | `string[]` | `staticDirs` from `.storybook/main.*`, plus Vite's public folder | Every folder Storybook serves as static files. A change in one affects every story |
