@@ -16,6 +16,10 @@ When any of these is missing, or the change can affect every story, OVR captures
 
 Use it for pull requests, and capture every story on the main branch.
 
+## Story files left out of the index
+
+With Webpack or Rspack, a story file that matches `stories` in `.storybook/main.*` but has no stories in the build, for example because of `excludeStories`, still captures nothing when a module it imports changes. If OVR can't read `stories` as plain globs or `{ directory, files }` entries, a change that reaches such a file captures every story.
+
 ## Lockfiles
 
 When a lockfile changes, OVR checks which packages changed. It captures every story only if one of them is bundled into the Storybook or is a build tool.

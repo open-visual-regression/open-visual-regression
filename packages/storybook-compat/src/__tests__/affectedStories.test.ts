@@ -735,4 +735,76 @@ describe("findAffectedStories", () => {
 
     expect(result).toMatchObject({ mode: "some", storyIds: [], storyFiles: [] });
   });
+
+  describe("story files the index leaves out", () => {
+    const MAIN = `export default { stories: ["../src/**/*.stories.@(ts|tsx)"] };`;
+
+    const traceHidden = async (
+      graph: Graph,
+      changedFiles: string[],
+      main: string | null = MAIN,
+    ) => {
+      await createRepo([
+        ...viteRepoFiles,
+        "apps/web/src/Hidden.stories.tsx",
+        "apps/web/src/Chart.tsx",
+      ]);
+      if (main !== null) {
+        await writeFile(path.join(repoRoot, "apps/web/.storybook/main.ts"), main);
+      }
+      const storybookDir = await writeBuild({ ...viteGraph, ...graph }, viteEntries);
+      return findAffectedStories({ storybookDir, projectDir: webDir(), repoRoot, changedFiles });
+    };
+
+    const hidden: Graph = {
+      "./src/Hidden.stories.tsx": [STORIES_INDEX],
+      "./src/Chart.tsx": ["./src/Hidden.stories.tsx"],
+    };
+
+    it("ends at a story file the index leaves out, without capturing anything", async () => {
+      const result = await traceHidden(hidden, ["apps/web/src/Chart.tsx"]);
+
+      expect(result).toEqual({
+        mode: "some",
+        storyIds: [],
+        storyFiles: [],
+        ignoredFiles: [],
+        unbundledDependencies: [],
+      });
+    });
+
+    it("picks only the indexed stories of a module both kinds of story file import", async () => {
+      const result = await traceHidden(
+        { ...hidden, "./src/Form.tsx": ["./src/Form.stories.tsx", "./src/Hidden.stories.tsx"] },
+        ["apps/web/src/Form.tsx"],
+      );
+
+      expect(result).toMatchObject({ mode: "some", storyIds: ["form--default"] });
+    });
+
+    it("follows an unindexed story file that an indexed one imports", async () => {
+      const result = await traceHidden(
+        { ...hidden, "./src/Hidden.stories.tsx": [STORIES_INDEX, "./src/Form.stories.tsx"] },
+        ["apps/web/src/Chart.tsx"],
+      );
+
+      expect(result).toMatchObject({ mode: "some", storyIds: ["form--default"] });
+    });
+
+    it.each([
+      ["there is no main config", null],
+      ["its stories can't be read", "export default { stories: getStories() };"],
+      [
+        "it doesn't match the stories globs",
+        'export default { stories: ["../src/**/*.story.tsx"] };',
+      ],
+    ])("captures everything when %s", async (_, main) => {
+      const result = await traceHidden(hidden, ["apps/web/src/Chart.tsx"], main);
+
+      expect(result).toMatchObject({ mode: "all" });
+      expect(result.mode === "all" && result.reason).toContain(
+        "apps/web/src/Chart.tsx <- apps/web/src/Hidden.stories.tsx <- ",
+      );
+    });
+  });
 });

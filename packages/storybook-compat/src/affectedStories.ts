@@ -4,6 +4,7 @@ import path from "node:path";
 
 import { diffLockfile, isSupportedLockfile } from "./lockfile";
 import { readModuleGraph, STATS_FILENAME } from "./moduleGraph";
+import { readStoryGlobs } from "./storyGlobs";
 import { addStyleImports, STYLE_FILE } from "./styleImports";
 
 type IndexEntry = { id: string; importPath: string; type?: string };
@@ -125,6 +126,20 @@ export const findAffectedStories = async ({
   const storybookConfigDir = path.relative(repoRoot, path.join(projectDir, ".storybook"));
   const matches = (file: string, globs: string[]) =>
     globs.some((glob) => path.matchesGlob(file, glob));
+
+  // A story file the index leaves out, such as one excluded by tags, still renders no
+  // story of its own, so the trace ends there like at any other story file.
+  const storyGlobs = await readStoryGlobs(path.join(repoRoot, storybookConfigDir), repoRoot);
+  for (const file of storyGlobs ? importers.keys() : []) {
+    if (
+      !storiesByFile.has(file) &&
+      !file.startsWith("/") &&
+      !file.includes("node_modules/") &&
+      matches(file, storyGlobs!)
+    ) {
+      storiesByFile.set(file, []);
+    }
+  }
 
   const seeds: string[] = [];
   const ignoredFiles: string[] = [];
