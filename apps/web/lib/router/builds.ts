@@ -180,7 +180,7 @@ export const findAncestorBuild = os.builds.findAncestorBuild
       throw new ORPCError("NOT_FOUND");
     }
 
-    return { build: result.data };
+    return result.data;
   })
   .actionable();
 

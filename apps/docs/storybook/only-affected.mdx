@@ -16,6 +16,14 @@ When any of these is missing, or the change can affect every story, OVR captures
 
 Use it for pull requests, and capture every story on the main branch.
 
+## Which changes count
+
+OVR lists the files changed since your branch left the main branch, plus uncommitted and untracked files. It finds that point with `git merge-base` against `origin/<main branch>`, using the main branch set in the project's settings. If your remote isn't `origin`, set [`onlyAffected.mainRef`](/reference/ovr-config#only-affected). In a shallow clone, OVR fetches more history to find it.
+
+Commits merged to the main branch since its last successful build don't count, because the main branch's own builds capture them. Snapshots are still compared with that build, so when it's behind your branch's merge base, the build can show diffs that came from the main branch. The CLI says how many commits behind it is.
+
+OVR lists every change since the main branch's last build instead when that build isn't in the history of the merge base, or when it can't find `origin/<main branch>`. Set `diffFrom: "baseBuild"` to always do that.
+
 ## Lockfiles
 
 When a lockfile changes, OVR checks which packages changed. It captures every story only if one of them is bundled into the Storybook or is a build tool.

@@ -25,6 +25,64 @@ export const listAncestorCommits = async (
     .split("\n")
     .filter(Boolean);
 
+/** The commit `ref` names, or undefined when it names none here. */
+export const resolveCommit = async (cwd: string, ref: string): Promise<string | undefined> => {
+  try {
+    return (
+      await git(cwd, ["rev-parse", "--verify", "--quiet", "--end-of-options", `${ref}^{commit}`])
+    ).trim();
+  } catch {
+    return undefined;
+  }
+};
+
+/** The best common ancestor of two commits, or undefined when they share no history here. */
+export const findMergeBase = async (
+  cwd: string,
+  a: string,
+  b: string,
+): Promise<string | undefined> => {
+  try {
+    return (await git(cwd, ["merge-base", "--end-of-options", a, b])).trim() || undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+export const isAncestor = async (
+  cwd: string,
+  ancestor: string,
+  commit: string,
+): Promise<boolean> => {
+  try {
+    await git(cwd, ["merge-base", "--is-ancestor", "--end-of-options", ancestor, commit]);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+export const countCommits = async (cwd: string, from: string, to: string): Promise<number> =>
+  Number((await git(cwd, ["rev-list", "--count", "--end-of-options", `${from}..${to}`])).trim());
+
+/** Fetches `depth` more commits of history for a shallow clone, and the branch's latest commit. */
+export const deepenHistory = async (
+  cwd: string,
+  remote: string,
+  branch: string,
+  depth: number,
+): Promise<void> => {
+  await git(cwd, [
+    "fetch",
+    "--quiet",
+    "--no-tags",
+    `--deepen=${depth}`,
+    "--end-of-options",
+    remote,
+    `+refs/heads/${branch}:refs/remotes/${remote}/${branch}`,
+  ]);
+};
+
 export const listChangedFiles = async (cwd: string, base: string): Promise<string[]> => {
   const root = await getRepoRoot(cwd);
   const [changed, untracked] = await Promise.all([
