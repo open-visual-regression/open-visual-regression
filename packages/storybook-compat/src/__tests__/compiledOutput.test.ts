@@ -67,6 +67,26 @@ describe("compilesToSameOutput", () => {
     expect(await compilesToSameOutput("src/Button.tsx", BUTTON, after)).toBe(false);
   });
 
+  it.each([
+    ["a JSX import source pragma", `/** @jsxImportSource @emotion/react */\n${BUTTON}`],
+    ["a JSX factory pragma", `/** @jsx h */\n${BUTTON}`],
+    ["a JSX runtime pragma", `// @jsxRuntime classic\n${BUTTON}`],
+    [
+      "a Webpack magic comment",
+      `${BUTTON}\nexport const load = () => import(/* webpackIgnore: true */ "./x");`,
+    ],
+    ["a purity annotation", BUTTON.replace('cn("btn")', '/* @__PURE__ */ cn("btn")')],
+  ])("treats adding %s as a change, since it changes how the code compiles", async (_, after) => {
+    expect(await compilesToSameOutput("src/Button.tsx", BUTTON, after)).toBe(false);
+  });
+
+  it("still ignores a pragma that only moved", async () => {
+    const before = `/** @jsxImportSource @emotion/react */\n${BUTTON}`;
+    const after = `// The button.\n/**\n * @jsxImportSource @emotion/react\n */\n${BUTTON}`;
+
+    expect(await compilesToSameOutput("src/Button.tsx", before, after)).toBe(true);
+  });
+
   it("treats a file that fails to compile as changed", async () => {
     expect(
       await compilesToSameOutput("src/Button.tsx", BUTTON, `${BUTTON}\nexport const = ;`),
