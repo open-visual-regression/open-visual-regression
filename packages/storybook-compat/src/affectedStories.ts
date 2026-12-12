@@ -8,6 +8,7 @@ import { readModuleGraph, STATS_FILENAME } from "./moduleGraph";
 import { diffBundlingFields } from "./packageManifest";
 import { readStaticDirs } from "./staticDirs";
 import { addStyleImports, STYLE_FILE } from "./styleImports";
+import { classifyTsconfigChange } from "./tsconfigPaths";
 import { addViteAssetReferences } from "./viteAssets";
 
 type IndexEntry = { id: string; importPath: string; type?: string };
@@ -57,6 +58,7 @@ const CODE_FILE = /\.[cm]?[jt]sx?$/;
 const LOCKFILE =
   /(^|\/)(package-lock\.json|npm-shrinkwrap\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lockb?)$/;
 const CONFIG_FILE = /(^|\/)([^/]+\.config\.[cm]?[jt]s|tsconfig[^/]*\.json)$/;
+const TSCONFIG = /(^|\/)tsconfig[^/]*\.json$/;
 const NON_RENDERING = /\.md$|(^|\/)\.(github|changeset)\//;
 // Files outside the module graph that still change what the bundler builds.
 const BUILD_INPUT =
@@ -177,6 +179,7 @@ export const findAffectedStories = async ({
   const seeds: string[] = [];
   const ignoredFiles: string[] = [];
   const lockfiles: string[] = [];
+  const tsconfigs: string[] = [];
   const manifests: string[] = [];
 
   for (const file of changedFiles) {
@@ -197,6 +200,8 @@ export const findAffectedStories = async ({
       ignoredFiles.push(file);
     } else if (LOCKFILE.test(file) && (isRootFile || inBundledPackage)) {
       lockfiles.push(file);
+    } else if (TSCONFIG.test(file) && (isRootFile || inBundledPackage)) {
+      tsconfigs.push(file);
     } else if (CONFIG_FILE.test(file) && (isRootFile || inBundledPackage)) {
       return all(`build configuration changed (${file})`);
     } else if (BUILD_INPUT.test(file) && (isRootFile || inBundledPackage)) {
@@ -272,6 +277,49 @@ export const findAffectedStories = async ({
       };
       seeds.splice(0, seeds.length, ...seeds.filter((seed) => !unchanged.has(seed)));
       ignoredFiles.push(...unchangedOutput.files);
+    }
+  }
+
+  if (tsconfigs.length > 0) {
+    const workspaceNames = await Promise.all(
+      [...bundledPackages].map(
+        async (dir) =>
+          (await readJson<{ name?: unknown }>(path.join(repoRoot, dir, "package.json")))?.name,
+      ),
+    );
+    const packageNames =
+      graph.packages &&
+      new Set([
+        ...graph.packages,
+        ...workspaceNames.filter((name): name is string => typeof name === "string"),
+      ]);
+    const modules = [...importers.keys()];
+
+    for (const tsconfig of tsconfigs) {
+      const changed = `build configuration changed (${tsconfig})`;
+      if (!readBaseFile) {
+        return all(changed);
+      }
+      const current = path.join(repoRoot, tsconfig);
+      const before = await readBaseFile(tsconfig);
+      const after = existsSync(current) ? await readFile(current, "utf-8") : undefined;
+      if (before === undefined || after === undefined) {
+        return all(
+          `${changed.slice(0, -1)} and was ${before === undefined ? "added" : "deleted"})`,
+        );
+      }
+      const result = await classifyTsconfigChange({
+        file: tsconfig,
+        repoRoot,
+        before,
+        after,
+        modules,
+        packageNames,
+      });
+      if (!result.ignored) {
+        return all(result.reason);
+      }
+      ignoredFiles.push(tsconfig);
     }
   }
 

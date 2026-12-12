@@ -115,6 +115,9 @@ importers:
       jiti:
         specifier: ^2.7.0
         version: 2.7.0
+      jsonc-parser:
+        specifier: ^3.3.1
+        version: 3.3.1
       ky:
         specifier: ^2.0.2
         version: 2.1.0
@@ -1125,6 +1128,9 @@ importers:
       esbuild:
         specifier: '>=0.28.1'
         version: 0.28.1
+      jsonc-parser:
+        specifier: ^3.3.1
+        version: 3.3.1
       yaml:
         specifier: ^2.9.0
         version: 2.9.0
@@ -9507,6 +9513,7 @@ snapshots:
     dependencies:
       '@streamparser/json-node': 0.0.26
       esbuild: 0.28.1
+      jsonc-parser: 3.3.1
       yaml: 2.9.0
       zod: 4.6.7
 
