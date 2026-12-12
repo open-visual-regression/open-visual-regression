@@ -20,7 +20,8 @@ const EXPECTED_STORY_IDS = [
   "components-lazy--default",
 ];
 
-const PROJECT_FILE = /^\.\/(src|\.storybook)\//;
+// Vite's stats leave out files a stylesheet loads with url(), like cursor.png.
+const PROJECT_FILE = /^\.\/(src|\.storybook)\/.*(?<!\.png)$/;
 
 const ENTRY_FILE = /^\.\/(src\/.*\.stories\.jsx|\.storybook\/.*)$/;
 
@@ -143,6 +144,37 @@ describe.skipIf(fixtures.length === 0)("built Storybook fixtures", () => {
       expect(result).toMatchObject({ mode: "some", storyIds: ["components-card--default"] });
     },
   );
+
+  it.each(fixtures)(
+    "Storybook $name traces an image a stylesheet loads to the stories that load the stylesheet",
+    async (fixture) => {
+      const image = path.relative(repoRoot, path.join(fixture.dir, "src/cursor.png"));
+
+      const result = await findAffectedStories({
+        storybookDir: fixture.buildDir,
+        projectDir: fixture.dir,
+        repoRoot,
+        changedFiles: [image],
+      });
+
+      expect(result.mode === "some" && result.storyIds.sort()).toEqual(
+        EXPECTED_STORY_IDS.filter((id) => id.startsWith("components-button--")),
+      );
+    },
+  );
+
+  it.each(fixtures)("Storybook $name ignores a file outside the module graph", async (fixture) => {
+    const file = path.relative(repoRoot, path.join(fixture.dir, "src/notes.json"));
+
+    const result = await findAffectedStories({
+      storybookDir: fixture.buildDir,
+      projectDir: fixture.dir,
+      repoRoot,
+      changedFiles: [file],
+    });
+
+    expect(result).toMatchObject({ mode: "some", storyIds: [], ignoredFiles: [file] });
+  });
 
   it.each(fixtures)("Storybook $name captures everything when preview changes", async (fixture) => {
     const preview = path.relative(repoRoot, path.join(fixture.dir, ".storybook/preview.js"));

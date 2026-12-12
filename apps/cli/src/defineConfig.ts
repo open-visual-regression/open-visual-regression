@@ -63,6 +63,11 @@ export type OnlyAffectedConfig = {
   externals?: string[];
   /** Globs of files that never affect a story. */
   untraced?: string[];
+  /**
+   * Folders Storybook serves as static files, relative to the directory the CLI runs in.
+   * A change in one affects every story. Omit to read `staticDirs` from the Storybook main config.
+   */
+  staticDirs?: string[];
 };
 
 /** Per-story override, set via Storybook `parameters.ovr` on a story or its `meta`. */
