@@ -131,6 +131,36 @@ describe("snapshots", () => {
       expect(job.snapshotId).toBe(snapshot!.id);
     });
 
+    test.for([1, 2])(
+      "should capture %sx as many image pixels as CSS pixels",
+      async (deviceScaleFactor, { mainBuild, captureConfiguration }) => {
+        await uploadArtifactWithIframe(mainBuild.artifactPath, IFRAME_HTML);
+        const [snapshot] = await dbClient.snapshots.createMany({
+          values: [
+            {
+              buildId: mainBuild.id,
+              ...captureConfiguration,
+              targetId: "story-a",
+              deviceScaleFactor,
+            },
+          ],
+        });
+
+        await captureBuildGroup(mainBuild.id, captureConfiguration.browser, [snapshot!.id], {
+          deviceScaleFactor,
+        });
+
+        const captured = await dbClient.snapshots.findById(snapshot!.id);
+        expect(captured).toMatchObject({ status: "success" });
+        const imageStream = await storage.getFileStream(captured!.imagePath!);
+        const png = PNG.sync.read(Buffer.concat(await imageStream.toArray()));
+        expect([png.width, png.height]).toEqual([
+          captureConfiguration.viewportWidth * deviceScaleFactor,
+          captureConfiguration.viewportHeight * deviceScaleFactor,
+        ]);
+      },
+    );
+
     test("should re-enqueue a pending diff that was never dispatched", async ({
       mainBuild,
       captureConfiguration,

@@ -72,6 +72,8 @@ export type CaptureRunOptions = {
   repeat: number;
   outDir?: string;
   cpuThrottle?: number;
+  /** Image pixels per CSS pixel. */
+  deviceScaleFactor: number;
   launchOptions: LaunchOptions;
 };
 
@@ -191,7 +193,7 @@ const captureWithBrowser = async (
 
   try {
     const context = await browser.newContext({
-      deviceScaleFactor: 1,
+      deviceScaleFactor: options.deviceScaleFactor,
       ...blockExternalRequests(browser, origin, externalRequestAllowlist),
     });
     const page = await newPage(context);

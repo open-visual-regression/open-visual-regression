@@ -10,6 +10,7 @@ export const createRun =
     await captureBuildGroup(job.data.buildId, job.data.browser, job.data.snapshotIds, {
       shutdownSignal,
       externalRequestAllowlist: job.data.externalRequestAllowlist,
+      deviceScaleFactor: job.data.deviceScaleFactor,
       queuedAt: job.timestamp,
     });
   };

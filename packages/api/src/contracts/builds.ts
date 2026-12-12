@@ -4,6 +4,7 @@ import { z } from "zod";
 import {
   blockExternalRequestsSchema,
   screenshotStabilitySchema,
+  deviceScaleFactorSchema,
 } from "@ovr/storybook-compat/parameters";
 
 export const buildProcessingStatusSchema = z.enum([
@@ -105,6 +106,7 @@ export const confirmUploadInputSchema = z.object({
   waitForTimeout: z.number().int().min(0).max(30_000).optional(),
   blockExternalRequests: blockExternalRequestsSchema.optional(),
   screenshotStability: screenshotStabilitySchema.optional(),
+  deviceScaleFactor: deviceScaleFactorSchema.optional(),
   unaffectedTargetIds: z.array(z.string().min(1)).optional(),
 });
 
