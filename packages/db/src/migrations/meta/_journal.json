@@ -575,6 +575,13 @@
       "when": 1796903834443,
       "tag": "0081_add_flaky_snapshot_latest_change_index",
       "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1797042011271,
+      "tag": "0082_add_device_scale_factor",
+      "breakpoints": true
     }
   ]
 }
