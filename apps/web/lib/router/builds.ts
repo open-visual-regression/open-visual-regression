@@ -140,6 +140,9 @@ export const confirmUpload = os.builds.confirmUpload
       blockExternalRequests: input.blockExternalRequests,
       screenshotStability: input.screenshotStability,
       unaffectedTargetIds: input.unaffectedTargetIds,
+      affectedMode: input.affectedMode,
+      affectedReason: input.affectedReason,
+      affectedTrigger: input.affectedTrigger,
     });
 
     if (result.status === "error") {
@@ -437,6 +440,13 @@ export const getOne = os.builds.getOne
         mainBranch: project.gitMainBranch,
         mainBranchUrl: links?.branchUrl(project.gitMainBranch) ?? null,
         baseBuild: baseBuild ? { id: baseBuild.id, commitSha: baseBuild.commitSha } : null,
+        affected: build.affectedMode
+          ? {
+              mode: build.affectedMode,
+              reason: build.affectedReason,
+              trigger: build.affectedTrigger,
+            }
+          : null,
       },
     };
   })

@@ -2,6 +2,7 @@ import { v7 as uuidv7 } from "uuid";
 
 import { dbClient } from "@ovr/db/client";
 import type {
+  AffectedMode,
   BuildProcessingStatus,
   BuildReviewStatus,
   BuildType,
@@ -65,6 +66,9 @@ type ConfirmBuildUploadInput = {
   blockExternalRequests?: BlockExternalRequests;
   screenshotStability?: ScreenshotStability;
   unaffectedTargetIds?: string[];
+  affectedMode?: AffectedMode;
+  affectedReason?: string;
+  affectedTrigger?: string;
 };
 
 export const DEFAULT_DIFF_THRESHOLD = 0.05;
@@ -335,6 +339,13 @@ export const confirmBuildUpload = async (
   const externalRequestAllowlist = toExternalRequestAllowlist(input.blockExternalRequests);
 
   try {
+    if (input.affectedMode) {
+      await dbClient.builds.setAffectedSelection(buildId, {
+        affectedMode: input.affectedMode,
+        affectedReason: input.affectedMode === "all" ? (input.affectedReason ?? null) : null,
+        affectedTrigger: input.affectedMode === "all" ? (input.affectedTrigger ?? null) : null,
+      });
+    }
     await dbClient.buildExtractDefaults.create({
       buildId,
       targets: input.targets,

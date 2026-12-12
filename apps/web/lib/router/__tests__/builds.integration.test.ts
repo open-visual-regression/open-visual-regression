@@ -321,6 +321,61 @@ describe("builds", () => {
       expect(result).toEqual({ ok: true });
     });
 
+    const confirmWith = async (affected: Record<string, string>) => {
+      const { apiKey } = await createProjectWithApiKey();
+      setApiKeyHeader(apiKey);
+      const [, createResult] = await serverClient.builds.createBuild({
+        branch: "feature/x",
+        commitSha: "a".repeat(40),
+      });
+      const buildId = createResult!.buildId;
+      const build = await dbClient.builds.findById(buildId);
+      await storage.uploadFile(build!.artifactPath, Buffer.from(""), "application/gzip");
+
+      const [error] = await serverClient.builds.confirmUpload({
+        buildId,
+        targets: [{ id: "story-a", title: "Story", name: "A" }],
+        viewports: VIEWPORTS,
+        ...affected,
+      });
+      expect(error).toBeNull();
+
+      const confirmed = await dbClient.builds.findById(buildId);
+      return {
+        mode: confirmed!.affectedMode,
+        reason: confirmed!.affectedReason,
+        trigger: confirmed!.affectedTrigger,
+      };
+    };
+
+    test("keeps why --only-affected captured every story", async ({ admin: _ }) => {
+      const affected = await confirmWith({
+        affectedMode: "all",
+        affectedReason: "dependencies changed (pnpm-lock.yaml)",
+        affectedTrigger: "pnpm-lock.yaml",
+      });
+
+      expect(affected).toEqual({
+        mode: "all",
+        reason: "dependencies changed (pnpm-lock.yaml)",
+        trigger: "pnpm-lock.yaml",
+      });
+    });
+
+    test("keeps only the mode when --only-affected picked a subset", async ({ admin: _ }) => {
+      const affected = await confirmWith({
+        affectedMode: "subset",
+        affectedReason: "ignored",
+        affectedTrigger: "ignored.ts",
+      });
+
+      expect(affected).toEqual({ mode: "subset", reason: null, trigger: null });
+    });
+
+    test("records nothing for a CLI that does not send the fields", async ({ admin: _ }) => {
+      expect(await confirmWith({})).toEqual({ mode: null, reason: null, trigger: null });
+    });
+
     test("should return SERVICE_UNAVAILABLE and then CONFLICT with the reason when the queue is down", async ({
       admin: _,
     }) => {
@@ -1729,6 +1784,45 @@ describe("builds", () => {
       expect(result?.build).toMatchObject({
         baseBuild: { id: mergeBaseBuild!.id, commitSha: "a".repeat(40) },
       });
+    });
+
+    test("says why --only-affected captured every story", async ({ admin }) => {
+      const [, project] = await serverClient.projects.add(TEST_PROJECT);
+      const build = await dbClient.builds.create({
+        projectId: project!.projectId,
+        branch: "feature/x",
+        commitSha: "a".repeat(40),
+        artifactPath: "builds/a/artifact",
+        createdBy: admin.id,
+      });
+      await dbClient.builds.setAffectedSelection(build!.id, {
+        affectedMode: "all",
+        affectedReason: "dependencies changed (pnpm-lock.yaml)",
+        affectedTrigger: "pnpm-lock.yaml",
+      });
+
+      const [, result] = await serverClient.builds.getOne({ buildId: build!.id });
+
+      expect(result?.build.affected).toEqual({
+        mode: "all",
+        reason: "dependencies changed (pnpm-lock.yaml)",
+        trigger: "pnpm-lock.yaml",
+      });
+    });
+
+    test("returns no selection for a build uploaded without the fields", async ({ admin }) => {
+      const [, project] = await serverClient.projects.add(TEST_PROJECT);
+      const build = await dbClient.builds.create({
+        projectId: project!.projectId,
+        branch: "feature/x",
+        commitSha: "a".repeat(40),
+        artifactPath: "builds/a/artifact",
+        createdBy: admin.id,
+      });
+
+      const [, result] = await serverClient.builds.getOne({ buildId: build!.id });
+
+      expect(result?.build.affected).toBeNull();
     });
 
     test("links the build's pull request on the project's git provider", async ({ admin }) => {

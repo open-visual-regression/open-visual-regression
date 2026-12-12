@@ -95,7 +95,7 @@ const run = async (
 ) => {
   const log = vi.fn<(message: string) => void>();
   const base = await findBaseBuild({ client: client as never, cwd: projectDir, log });
-  const unaffected = await findUnaffectedTargets({
+  const selection = await findUnaffectedTargets({
     base,
     storybookDir: await writeStorybookBuild(),
     cwd: projectDir,
@@ -103,7 +103,11 @@ const run = async (
     config,
     log,
   });
-  return { unaffected, output: log.mock.calls.map(([line]) => line).join("\n") };
+  return {
+    unaffected: selection.unaffectedTargetIds,
+    selection,
+    output: log.mock.calls.map(([line]) => line).join("\n"),
+  };
 };
 
 beforeEach(async () => {
@@ -183,9 +187,17 @@ describe("findUnaffectedTargets", () => {
     const base = commitAll();
     await write("bun.lock", "changed");
 
-    const { unaffected, output } = await run(clientFor({ id: "build-1", commitSha: base }));
+    const { unaffected, selection, output } = await run(
+      clientFor({ id: "build-1", commitSha: base }),
+    );
 
     expect(unaffected).toEqual([]);
+    expect(selection).toEqual({
+      unaffectedTargetIds: [],
+      mode: "all",
+      reason: "dependencies changed (bun.lock)",
+      trigger: "bun.lock",
+    });
     expect(output).toContain("Capturing every story: dependencies changed (bun.lock)");
   });
 

@@ -47,6 +47,50 @@ const renderComponent = ({
 };
 
 describe("BuildHeader", () => {
+  it("should say why a build captured every story", () => {
+    renderComponent({
+      build: mocks.build.generateBuild({
+        affected: {
+          mode: "all",
+          reason: "dependencies changed",
+          trigger: "pnpm-lock.yaml",
+        },
+      }),
+    });
+
+    expect(
+      screen.getByText("captured all stories: dependencies changed (pnpm-lock.yaml)"),
+    ).toBeVisible();
+  });
+
+  it("should not repeat the file when the reason already names it", () => {
+    renderComponent({
+      build: mocks.build.generateBuild({
+        affected: {
+          mode: "all",
+          reason: ".storybook/preview.tsx is in the Storybook config dir",
+          trigger: ".storybook/preview.tsx",
+        },
+      }),
+    });
+
+    expect(
+      screen.getByText(
+        "captured all stories: .storybook/preview.tsx is in the Storybook config dir",
+      ),
+    ).toBeVisible();
+  });
+
+  it.each([
+    ["a subset of stories", { mode: "subset", reason: null, trigger: null } as const],
+    ["--only-affected was off", { mode: "disabled", reason: null, trigger: null } as const],
+    ["the CLI did not say", null],
+  ])("should not mention captured stories when %s", (_, affected) => {
+    renderComponent({ build: mocks.build.generateBuild({ affected }) });
+
+    expect(screen.queryByText(/captured all stories/)).not.toBeInTheDocument();
+  });
+
   it("should render the SegmentedProgress segments with the correct counts", () => {
     renderComponent({ build: mocks.build.generateBuild({ status: "needs_review" }) });
 

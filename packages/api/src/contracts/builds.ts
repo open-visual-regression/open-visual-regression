@@ -91,6 +91,13 @@ export const createBuildOutputSchema = z.object({
 
 export const createBuildContract = oc.input(createBuildInputSchema).output(createBuildOutputSchema);
 
+export const affectedModeSchema = z.enum(["all", "subset", "disabled"]);
+
+export type AffectedMode = z.infer<typeof affectedModeSchema>;
+
+export const MAX_AFFECTED_REASON_LENGTH = 2000;
+export const MAX_AFFECTED_TRIGGER_LENGTH = 1024;
+
 export const confirmUploadInputSchema = z.object({
   buildId: z.string(),
   targets: z.array(targetSchema),
@@ -106,6 +113,11 @@ export const confirmUploadInputSchema = z.object({
   blockExternalRequests: blockExternalRequestsSchema.optional(),
   screenshotStability: screenshotStabilitySchema.optional(),
   unaffectedTargetIds: z.array(z.string().min(1)).optional(),
+  // How `--only-affected` chose the stories, and why it captured every story when it did.
+  // Older CLIs leave these out.
+  affectedMode: affectedModeSchema.optional(),
+  affectedReason: z.string().min(1).max(MAX_AFFECTED_REASON_LENGTH).optional(),
+  affectedTrigger: z.string().min(1).max(MAX_AFFECTED_TRIGGER_LENGTH).optional(),
 });
 
 export type ConfirmUploadInputSchema = z.infer<typeof confirmUploadInputSchema>;
@@ -186,6 +198,14 @@ export const buildDetailSchema = buildSchema.extend({
   // The main-branch build this branch build was compared against. Null for main-branch
   // builds, and for branch builds compared against the latest baselines.
   baseBuild: z.object({ id: z.uuidv7(), commitSha: z.string().min(1) }).nullable(),
+  // How `--only-affected` chose the stories. Null for builds from CLIs that don't say.
+  affected: z
+    .object({
+      mode: affectedModeSchema,
+      reason: z.string().nullable(),
+      trigger: z.string().nullable(),
+    })
+    .nullable(),
 });
 
 export type BuildDetailSchema = z.infer<typeof buildDetailSchema>;

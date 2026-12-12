@@ -31,7 +31,8 @@ export type AffectedStoryFile = {
 };
 
 export type AffectedStories =
-  | { mode: "all"; reason: string }
+  /** `trigger` is the changed file that made every story count, when one did. */
+  | { mode: "all"; reason: string; trigger?: string }
   | {
       mode: "some";
       storyIds: string[];
@@ -67,7 +68,11 @@ export const findAffectedStories = async ({
   untraced = [],
   readBaseFile,
 }: AffectedStoriesInput): Promise<AffectedStories> => {
-  const all = (reason: string): AffectedStories => ({ mode: "all", reason });
+  const all = (reason: string, trigger?: string): AffectedStories => ({
+    mode: "all",
+    reason,
+    ...(trigger !== undefined && { trigger }),
+  });
 
   const index = await readJson<{ entries?: Record<string, IndexEntry> }>(
     path.join(storybookDir, "index.json"),
@@ -137,29 +142,30 @@ export const findAffectedStories = async ({
     if (matches(file, untraced)) {
       ignoredFiles.push(file);
     } else if (matches(file, externals)) {
-      return all(`${file} matches "externals"`);
+      return all(`${file} matches "externals"`, file);
     } else if (importers.has(file)) {
       seeds.push(file);
     } else if (file.startsWith(`${storybookConfigDir}/`)) {
-      return all(`${file} is Storybook configuration`);
+      return all(`${file} is Storybook configuration`, file);
     } else if (NON_RENDERING.test(file)) {
       ignoredFiles.push(file);
     } else if (LOCKFILE.test(file) && (isRootFile || inBundledPackage)) {
       lockfiles.push(file);
     } else if (CONFIG_FILE.test(file) && (isRootFile || inBundledPackage)) {
-      return all(`build configuration changed (${file})`);
+      return all(`build configuration changed (${file})`, file);
     } else if (CODE_FILE.test(file)) {
       ignoredFiles.push(file);
     } else if (STYLE_FILE.test(file) && unresolvedStyleImport && inBundledPackage) {
       const { file: importer, specifier } = unresolvedStyleImport;
       return all(
         `${file} is not traceable, and ${importer} imports "${specifier}", which could not be resolved`,
+        file,
       );
     } else if (STYLE_FILE.test(file)) {
       // Stylesheets load through imports like code, so one outside the graph cannot render.
       ignoredFiles.push(file);
     } else if (inBundledPackage) {
-      return all(`${file} is not traceable but is in a package the Storybook bundles`);
+      return all(`${file} is not traceable but is in a package the Storybook bundles`, file);
     } else {
       ignoredFiles.push(file);
     }
@@ -169,10 +175,13 @@ export const findAffectedStories = async ({
   for (const lockfile of lockfiles) {
     const changed = `dependencies changed (${lockfile})`;
     if (!readBaseFile || !isSupportedLockfile(lockfile)) {
-      return all(changed);
+      return all(changed, lockfile);
     }
     if (!graph.packages) {
-      return all(`${changed} and ${STATS_FILENAME} does not show which packages are bundled`);
+      return all(
+        `${changed} and ${STATS_FILENAME} does not show which packages are bundled`,
+        lockfile,
+      );
     }
 
     let packages: string[];
@@ -186,6 +195,7 @@ export const findAffectedStories = async ({
     } catch (error) {
       return all(
         `${changed} and could not be compared (${error instanceof Error ? error.message : String(error)})`,
+        lockfile,
       );
     }
 
@@ -195,6 +205,7 @@ export const findAffectedStories = async ({
       const listed = rendering.slice(0, MAX_LISTED_PACKAGES).join(", ");
       return all(
         `dependencies changed (${lockfile}: ${listed}${more > 0 ? ` and ${more} more` : ""})`,
+        lockfile,
       );
     }
     ignoredFiles.push(lockfile);
@@ -221,7 +232,10 @@ export const findAffectedStories = async ({
     if (isStoryFile) {
       reachedStoryFiles.push(node);
     } else if (parents.length === 0) {
-      return all(`${chainTo(node).join(" <- ")} is an entry of the Storybook preview`);
+      return all(
+        `${chainTo(node).join(" <- ")} is an entry of the Storybook preview`,
+        chainTo(node)[0],
+      );
     }
 
     for (const parent of parents) {
@@ -231,7 +245,7 @@ export const findAffectedStories = async ({
       }
 
       if (!importers.has(parent)) {
-        return all(`${chainTo(node).join(" <- ")} is loaded by ${parent}`);
+        return all(`${chainTo(node).join(" <- ")} is loaded by ${parent}`, chainTo(node)[0]);
       }
 
       if (!reachedFrom.has(parent)) {
