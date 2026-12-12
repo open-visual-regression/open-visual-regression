@@ -167,6 +167,9 @@ export const buildExtractDefaults = pgTable("build_extract_defaults", {
   diffThreshold: numeric("diff_threshold", { mode: "number", precision: 3, scale: 2 }).notNull(),
   waitForTimeout: integer("wait_for_timeout").notNull().default(0),
   screenshotStability: screenshotStabilityEnum("screenshot_stability").notNull().default("auto"),
+  deviceScaleFactor: numeric("device_scale_factor", { mode: "number", precision: 3, scale: 2 })
+    .notNull()
+    .default(1),
   externalRequestAllowlist: jsonb("external_request_allowlist").$type<string[]>(),
   unaffectedTargetIds: jsonb("unaffected_target_ids").$type<string[]>().notNull().default([]),
   createdAt: utcTimestamp("created_at")
@@ -221,6 +224,9 @@ export const snapshots = pgTable(
       .default(0.05),
     waitForTimeout: integer("wait_for_timeout").notNull().default(0),
     screenshotStability: screenshotStabilityEnum("screenshot_stability").notNull().default("auto"),
+    deviceScaleFactor: numeric("device_scale_factor", { mode: "number", precision: 3, scale: 2 })
+      .notNull()
+      .default(1),
     // null means external requests aren't blocked.
     externalRequestAllowlist: jsonb("external_request_allowlist").$type<string[]>(),
     queuedAt: utcTimestamp("queued_at").default(sql`now()`),

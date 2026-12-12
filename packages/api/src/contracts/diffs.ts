@@ -44,6 +44,9 @@ export const isDiffReviewable = (reviewStatus: DiffReviewStatusSchema): boolean 
 
 export const baselineSnapshotSchema = z.object({
   imagePath: z.string().nullable(),
+  deviceScaleFactor: z.number().meta({
+    description: "Image pixels per CSS pixel the baseline was captured at",
+  }),
   commitSha: z.string().nullable(),
   commitUrl: z.string().nullable(),
 });

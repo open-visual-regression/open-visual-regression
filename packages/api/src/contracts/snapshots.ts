@@ -65,6 +65,9 @@ export const snapshotSchema = z.object({
   viewportWidth: z.number().int(),
   viewportHeight: z.number().int().nullable(),
   viewportName: z.string().min(1),
+  deviceScaleFactor: z.number().meta({
+    description: "Image pixels per CSS pixel the snapshot was captured at",
+  }),
   targetId: z.string().min(1),
   targetName: z.string(),
   targetTitle: z.string(),

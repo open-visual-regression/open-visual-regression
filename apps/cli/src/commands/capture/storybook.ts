@@ -6,6 +6,7 @@ import { toExternalRequestAllowlist } from "@ovr/storybook-compat/parameters";
 import {
   loadOvrConfig,
   resolveBlockExternalRequests,
+  resolveDeviceScaleFactor,
   resolveScreenshotStability,
   resolveDiffThreshold,
   resolveViewports,
@@ -71,6 +72,7 @@ const captureStorybook = async (
   const diffThreshold = resolveDiffThreshold(config);
   const externalRequestAllowlist = toExternalRequestAllowlist(resolveBlockExternalRequests(config));
   const screenshotStability = resolveScreenshotStability(config);
+  const deviceScaleFactor = resolveDeviceScaleFactor(config);
   const launchOptions = options.executablePath ? { executablePath: options.executablePath } : {};
 
   const stories = await readStoryTargets(options.dir);
@@ -145,6 +147,7 @@ const captureStorybook = async (
     repeat,
     outDir: options.out,
     cpuThrottle,
+    deviceScaleFactor,
     launchOptions,
   });
 

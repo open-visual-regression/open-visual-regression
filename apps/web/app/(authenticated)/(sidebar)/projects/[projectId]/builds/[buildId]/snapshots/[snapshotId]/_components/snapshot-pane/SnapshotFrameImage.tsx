@@ -12,6 +12,7 @@ import { useCanvasSize, useRecordImageSize } from "./useCanvasSize";
 export type SnapshotFrameImageProps = {
   imagePath: string | null;
   alt: string;
+  deviceScaleFactor: number;
   canvasSize: SnapshotSize | null;
   /** A diff overlay drawn over the image, the same size as it. */
   overlay?: { imagePath: string; visible: boolean } | null;
@@ -22,11 +23,12 @@ export type SnapshotFrameImageProps = {
 export const SnapshotFrameImage = ({
   imagePath,
   alt,
+  deviceScaleFactor,
   canvasSize,
   overlay = null,
   className,
 }: SnapshotFrameImageProps) => {
-  const imageSize = useCanvasSize([imagePath]);
+  const imageSize = useCanvasSize([{ imagePath, deviceScaleFactor }]);
   const recordImageSize = useRecordImageSize();
 
   if (!imagePath) {

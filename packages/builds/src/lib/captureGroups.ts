@@ -13,11 +13,13 @@ type GroupableSnapshot = {
   targetId: string;
   browser: string;
   externalRequestAllowlist: string[] | null;
+  deviceScaleFactor: number;
 };
 
 export type CaptureGroup = {
   browser: string;
   externalRequestAllowlist: string[] | null;
+  deviceScaleFactor: number;
   snapshotIds: string[];
 };
 
@@ -39,9 +41,14 @@ const chunkByTarget = (targets: GroupableSnapshot[][], size: number): GroupableS
 
 export const toCaptureGroups = (snapshots: GroupableSnapshot[]): CaptureGroup[] => {
   const byPage = snapshots.reduce((groups, snapshot) => {
-    const { browser, externalRequestAllowlist } = snapshot;
-    const key = JSON.stringify([browser, externalRequestAllowlist]);
-    const group = groups.get(key) ?? { browser, externalRequestAllowlist, snapshots: [] };
+    const { browser, externalRequestAllowlist, deviceScaleFactor } = snapshot;
+    const key = JSON.stringify([browser, externalRequestAllowlist, deviceScaleFactor]);
+    const group = groups.get(key) ?? {
+      browser,
+      externalRequestAllowlist,
+      deviceScaleFactor,
+      snapshots: [],
+    };
     groups.set(key, { ...group, snapshots: [...group.snapshots, snapshot] });
     return groups;
   }, new Map<string, Omit<CaptureGroup, "snapshotIds"> & { snapshots: GroupableSnapshot[] }>());

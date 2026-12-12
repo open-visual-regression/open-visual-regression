@@ -3,6 +3,7 @@ import { v7 as uuidv7 } from "uuid";
 
 import { readStoryTargets } from "@ovr/storybook-compat/manifest";
 import { STATS_FILENAME } from "@ovr/storybook-compat/moduleGraph";
+import { DEFAULT_DEVICE_SCALE_FACTOR } from "@ovr/storybook-compat/parameters";
 
 import { createClient } from "../../client";
 import {
@@ -11,6 +12,7 @@ import {
   loadOvrConfig,
   resolveProject,
   resolveBlockExternalRequests,
+  resolveDeviceScaleFactor,
   resolveScreenshotStability,
   resolveDiffThreshold,
   resolveViewports,
@@ -90,6 +92,7 @@ export const createStorybookCommand = (): Command =>
         const waitForTimeout = resolveWaitForTimeout(config);
         const blockExternalRequests = resolveBlockExternalRequests(config);
         const screenshotStability = resolveScreenshotStability(config);
+        const deviceScaleFactor = resolveDeviceScaleFactor(config);
         const { branch, commit: commitSha, name, author } = options;
         const pullRequestNumber = parsePullRequestNumber(options.pullRequest);
 
@@ -141,6 +144,7 @@ export const createStorybookCommand = (): Command =>
             ...(waitForTimeout > 0 && { waitForTimeout }),
             blockExternalRequests,
             screenshotStability,
+            ...(deviceScaleFactor !== DEFAULT_DEVICE_SCALE_FACTOR && { deviceScaleFactor }),
             ...(unaffectedTargetIds.length > 0 && { unaffectedTargetIds }),
           }),
         );
