@@ -117,6 +117,7 @@ describe("extractBuild", () => {
       buildId: mainBuild.id,
       browser: captureConfiguration.browser,
       externalRequestAllowlist: null,
+      deviceScaleFactor: 1,
       snapshotIds: expect.arrayContaining(snapshots.map((snapshot) => snapshot.id)),
       deadline: expect.any(Number),
     });
@@ -371,6 +372,32 @@ describe("extractBuild", () => {
 
     const [snapshot] = await dbClient.snapshots.findByBuild(mainBuild.id);
     expect(snapshot!.screenshotStability).toBe("off");
+  });
+
+  test("stores the build's device scale factor on its snapshots and capture-group jobs", async ({
+    mainBuild,
+    captureConfiguration,
+    connection,
+  }) => {
+    const tarball = await buildArtifactTarball();
+    await storage.uploadFile(mainBuild.artifactPath, tarball, "application/gzip");
+
+    await extractBuild(
+      mainBuild.id,
+      [{ id: "story-a", title: "Story", name: "A" }],
+      [captureConfiguration],
+      0.1,
+      [],
+      0,
+      null,
+      "auto",
+      2,
+    );
+
+    const [snapshot] = await dbClient.snapshots.findByBuild(mainBuild.id);
+    expect(snapshot!.deviceScaleFactor).toBe(2);
+    const [job] = await collectCaptureGroupJobs(connection, 1);
+    expect(job).toMatchObject({ deviceScaleFactor: 2, snapshotIds: [snapshot!.id] });
   });
 
   test("uses the build's external request allowlist when a story has no override", async ({

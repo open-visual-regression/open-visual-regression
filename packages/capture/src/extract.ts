@@ -14,6 +14,7 @@ import { dbClient } from "@ovr/db/client";
 import { enqueueCaptureGroups, enqueueFinalize } from "@ovr/queue/producer";
 import { findBuildComparisonBaselines, toBaselineKey } from "@ovr/reviews/baselines";
 import {
+  DEFAULT_DEVICE_SCALE_FACTOR,
   DEFAULT_SCREENSHOT_STABILITY,
   type ScreenshotStability,
 } from "@ovr/storybook-compat/parameters";
@@ -89,6 +90,7 @@ export const extractBuild = async (
   waitForTimeout = 0,
   externalRequestAllowlist: string[] | null = null,
   screenshotStability: ScreenshotStability = DEFAULT_SCREENSHOT_STABILITY,
+  deviceScaleFactor = DEFAULT_DEVICE_SCALE_FACTOR,
 ): Promise<void> => {
   const build = await dbClient.builds.findById(buildId);
 
@@ -145,6 +147,7 @@ export const extractBuild = async (
         diffThreshold: resolveTargetDiffThreshold(diffThreshold, override),
         waitForTimeout: resolveTargetWaitForTimeout(waitForTimeout, override),
         screenshotStability: resolveTargetScreenshotStability(screenshotStability, override),
+        deviceScaleFactor,
         externalRequestAllowlist: resolveTargetExternalRequestAllowlist(
           externalRequestAllowlist,
           override,

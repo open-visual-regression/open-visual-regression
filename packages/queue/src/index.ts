@@ -145,6 +145,8 @@ export type ExtractJobPayload = {
   waitForTimeout?: number;
   /** Absent on jobs queued before screenshots could be retaken until stable. */
   screenshotStability?: ScreenshotStability;
+  /** Absent on jobs queued before the device scale factor could be set. */
+  deviceScaleFactor?: number;
   /** Absent on jobs queued before external requests could be blocked. */
   externalRequestAllowlist?: string[] | null;
   /** Absent on jobs queued before targets could be marked unaffected. */
@@ -156,6 +158,8 @@ export type CaptureGroupJobPayload = {
   browser: string;
   /** Absent on jobs queued before external requests could be blocked. */
   externalRequestAllowlist?: string[] | null;
+  /** Absent on jobs queued before the device scale factor could be set. */
+  deviceScaleFactor?: number;
   snapshotIds: string[];
   /** Unix seconds the build's groups are due under the deadline policy; absent under the others. */
   deadline?: number;
