@@ -112,6 +112,9 @@ importers:
       jiti:
         specifier: ^2.7.0
         version: 2.7.0
+      jsonc-parser:
+        specifier: ^3.3.1
+        version: 3.3.1
       ky:
         specifier: ^2.0.2
         version: 2.1.0
@@ -1119,6 +1122,9 @@ importers:
       '@streamparser/json-node':
         specifier: ^0.0.26
         version: 0.0.26
+      jsonc-parser:
+        specifier: ^3.3.1
+        version: 3.3.1
       yaml:
         specifier: ^2.9.0
         version: 2.9.0
@@ -9500,6 +9506,7 @@ snapshots:
   '@ovr/storybook-compat@file:packages/storybook-compat':
     dependencies:
       '@streamparser/json-node': 0.0.26
+      jsonc-parser: 3.3.1
       yaml: 2.9.0
       zod: 4.6.7
 
