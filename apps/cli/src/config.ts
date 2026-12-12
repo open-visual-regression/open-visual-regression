@@ -6,9 +6,12 @@ import { createJiti } from "jiti";
 
 import { createBuildInputSchema } from "@ovr/api/contracts/builds";
 import {
+  DEFAULT_DEVICE_SCALE_FACTOR,
   DEFAULT_SCREENSHOT_STABILITY,
+  MAX_DEVICE_SCALE_FACTOR,
   MAX_WAIT_FOR_TIMEOUT_MS,
   blockExternalRequestsSchema,
+  deviceScaleFactorSchema,
   screenshotStabilitySchema,
   type BlockExternalRequests,
   type ScreenshotStability,
@@ -175,6 +178,20 @@ export const resolveScreenshotStability = (config: OvrConfig | undefined): Scree
 
   if (!result.success) {
     throw new Error(`ovr.config: "screenshotStability" must be "auto", "always" or "off"`);
+  }
+
+  return result.data;
+};
+
+export const resolveDeviceScaleFactor = (config: OvrConfig | undefined): number => {
+  const result = deviceScaleFactorSchema
+    .default(DEFAULT_DEVICE_SCALE_FACTOR)
+    .safeParse(config?.deviceScaleFactor);
+
+  if (!result.success) {
+    throw new Error(
+      `ovr.config: "deviceScaleFactor" must be a number from 1 to ${MAX_DEVICE_SCALE_FACTOR}, with at most two decimal places`,
+    );
   }
 
   return result.data;

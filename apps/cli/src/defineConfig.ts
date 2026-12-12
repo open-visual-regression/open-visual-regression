@@ -50,6 +50,12 @@ export type OvrConfig = {
    * @default "auto"
    */
   screenshotStability?: ScreenshotStability;
+  /**
+   * Image pixels per CSS pixel, from 1 to 3. Changing it changes every
+   * snapshot once.
+   * @default 1
+   */
+  deviceScaleFactor?: number;
   /** Options for `upload storybook --only-affected`. */
   onlyAffected?: OnlyAffectedConfig;
 };
@@ -128,6 +134,12 @@ export const defineConfig = <const V extends readonly Viewport[] = []>(config: {
    * @default "auto"
    */
   screenshotStability?: ScreenshotStability;
+  /**
+   * Image pixels per CSS pixel, from 1 to 3. Changing it changes every
+   * snapshot once.
+   * @default 1
+   */
+  deviceScaleFactor?: number;
   /** Options for `upload storybook --only-affected`. */
   onlyAffected?: OnlyAffectedConfig;
 }): OvrConfig => config;
