@@ -41,7 +41,7 @@ A changed JavaScript or TypeScript module that compiles to the same code as befo
 
 ## Path aliases
 
-A `tsconfig*.json` change in the repository root or a package the Storybook bundles captures every story, unless only `compilerOptions.paths` changed. Then OVR captures every story only if an added, removed, or changed alias points to a file the Storybook bundles, before or after the change, or could match the name of a package it bundles. Adding an alias for a new package captures nothing.
+A `tsconfig*.json` change in the repository root or a package the Storybook bundles captures every story, unless only `compilerOptions.paths` changed. Then OVR captures every story only if an added, removed, or changed alias points to a file the Storybook bundles, before or after the change, overlaps another alias (like `@/components/*` and `@/*`), or could match the name of a package it bundles. Adding an alias for a new package captures nothing.
 
 ## Lockfiles
 

@@ -1382,6 +1382,16 @@ describe("findAffectedStories", () => {
         'alias "@acme/web/*" points to apps/web/src/Button.stories.tsx, which the Storybook bundles',
       ],
       [
+        "adds an alias more specific than one the graph uses",
+        { ...BASE, "@acme/ui/components/*": ["packages/legacy/*"] },
+        'alias "@acme/ui/components/*" overlaps alias "@acme/ui/*"',
+      ],
+      [
+        "adds an exact alias that a wildcard alias also matches",
+        { ...BASE, "@acme/web/theme": ["packages/theme/index.ts"] },
+        'alias "@acme/web/theme" overlaps alias "@acme/web/*"',
+      ],
+      [
         "adds an alias that could replace a bundled package",
         { ...BASE, clsx: ["vendor/clsx.ts"] },
         'alias "clsx" could match the bundled package clsx',
@@ -1392,6 +1402,18 @@ describe("findAffectedStories", () => {
       expect(result).toEqual({
         mode: "all",
         reason: `build configuration changed (tsconfig.base.json: ${reason})`,
+      });
+    });
+
+    it("captures everything when an alias that overlapped another is removed", async () => {
+      const legacy = { ...BASE, "@acme/ui/components/*": ["packages/legacy/*"] };
+
+      const result = await traceTsconfig("tsconfig.base.json", tsconfig(legacy), tsconfig(BASE));
+
+      expect(result).toEqual({
+        mode: "all",
+        reason:
+          'build configuration changed (tsconfig.base.json: alias "@acme/ui/components/*" overlaps alias "@acme/ui/*")',
       });
     });
 
