@@ -154,6 +154,23 @@ const aliasCouldMatchPackage = (alias: string, name: string): boolean => {
   return name.startsWith(prefix) || prefix.startsWith(`${name}/`) || prefix === name;
 };
 
+// Whether one import could match both aliases. TypeScript then picks the more specific one,
+// so adding, removing or changing either changes where the other's imports resolve.
+const aliasesOverlap = (a: string, b: string): boolean => {
+  const [prefixA, suffixA] = a.split("*") as [string, string | undefined];
+  const [prefixB, suffixB] = b.split("*") as [string, string | undefined];
+  if (suffixA === undefined && suffixB === undefined) {
+    return a === b;
+  }
+  if (suffixA === undefined) {
+    return a.startsWith(prefixB) && a.endsWith(suffixB!);
+  }
+  if (suffixB === undefined) {
+    return b.startsWith(prefixA) && b.endsWith(suffixA);
+  }
+  return prefixA.startsWith(prefixB) || prefixB.startsWith(prefixA);
+};
+
 export type TsconfigPathsInput = {
   /** The changed tsconfig, relative to the repository. */
   file: string;
@@ -168,8 +185,9 @@ export type TsconfigPathsInput = {
 
 /**
  * A tsconfig change is ignored when only `compilerOptions.paths` changed, no changed alias
- * points to a module in the graph before or after, and no changed alias could match a
- * package the Storybook bundles, which the alias would then replace.
+ * points to a module in the graph before or after, no changed alias overlaps another alias,
+ * and no changed alias could match a package the Storybook bundles, which the alias would
+ * then replace.
  */
 export const classifyTsconfigChange = async ({
   file,
@@ -223,7 +241,14 @@ export const classifyTsconfigChange = async ({
     return changed(", and the stats do not show which packages are bundled");
   }
 
+  const allAliases = [...new Set([...Object.keys(basePaths), ...Object.keys(headPaths)])];
+
   for (const alias of aliases) {
+    const overlapping = allAliases.find((other) => other !== alias && aliasesOverlap(alias, other));
+    if (overlapping) {
+      return changed(`: alias "${alias}" overlaps alias "${overlapping}"`);
+    }
+
     const shadowed = [...packageNames].find((name) => aliasCouldMatchPackage(alias, name));
     if (shadowed) {
       return changed(`: alias "${alias}" could match the bundled package ${shadowed}`);
