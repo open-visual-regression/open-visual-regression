@@ -38,6 +38,10 @@ OVR finds where your branch left `origin/<main branch>`, using the main branch i
 
 A change to a JavaScript or TypeScript file that only edits types, comments, or formatting is ignored. A changed import always counts, even one used only as a type, unless you write it as `import type`.
 
+## Path aliases
+
+A `tsconfig*.json` change in the repository root or a package the Storybook bundles captures every story, unless only `compilerOptions.paths` changed. Then OVR captures every story only if an added, removed, or changed alias points to a file the Storybook bundles, before or after the change, or could match the name of a package it bundles. Adding an alias for a new package captures nothing.
+
 ## Lockfiles
 
 When a lockfile changes, OVR checks which packages changed. It captures every story only if one of them is bundled into the Storybook or is a build tool.

@@ -18,6 +18,7 @@
   "dependencies": {
     "@streamparser/json-node": "^0.0.26",
     "esbuild": "^0.28.1",
+    "jsonc-parser": "^3.3.1",
     "oxc-parser": "^0.155.0",
     "yaml": "^2.9.0",
     "zod": "^4.6.7"
