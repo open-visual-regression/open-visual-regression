@@ -170,6 +170,7 @@ describe("findAffectedStories", () => {
     expect(result).toEqual({
       mode: "all",
       reason: "apps/web/src/globals.css is loaded by apps/web/.storybook/preview.tsx",
+      trigger: "apps/web/src/globals.css",
     });
   });
 
@@ -184,7 +185,7 @@ describe("findAffectedStories", () => {
       changedFiles: ["apps/web/src/setup.ts"],
     });
 
-    expect(result).toMatchObject({ mode: "all" });
+    expect(result).toMatchObject({ mode: "all", trigger: "apps/web/src/setup.ts" });
   });
 
   it("captures everything when Storybook configuration outside the graph changes", async () => {
@@ -362,6 +363,7 @@ describe("findAffectedStories", () => {
       mode: "all",
       reason:
         'packages/ui/src/form.css is not traceable, and packages/ui/src/button.scss imports "design-tokens/colors", which could not be resolved',
+      trigger: "packages/ui/src/form.css",
     });
   });
 
@@ -389,6 +391,7 @@ describe("findAffectedStories", () => {
     expect(await trace(["apps/web/package.json"])).toEqual({
       mode: "all",
       reason: "package manifest changed (apps/web/package.json)",
+      trigger: "apps/web/package.json",
     });
   });
 
@@ -469,7 +472,11 @@ describe("findAffectedStories", () => {
         yarnLock({ ...base, react: "18.3.2", electron: "30.0.2" }),
       );
 
-      expect(result).toEqual({ mode: "all", reason: "dependencies changed (yarn.lock: react)" });
+      expect(result).toEqual({
+        mode: "all",
+        reason: "dependencies changed (yarn.lock: react)",
+        trigger: "yarn.lock",
+      });
     });
 
     it("captures everything when a package that builds the Storybook changes", async () => {
@@ -479,7 +486,11 @@ describe("findAffectedStories", () => {
         yarnLock({ ...base, vite: "6.0.1" }),
       );
 
-      expect(result).toEqual({ mode: "all", reason: "dependencies changed (yarn.lock: vite)" });
+      expect(result).toEqual({
+        mode: "all",
+        reason: "dependencies changed (yarn.lock: vite)",
+        trigger: "yarn.lock",
+      });
     });
 
     it("captures everything when the lockfile cannot be parsed", async () => {
@@ -494,7 +505,11 @@ describe("findAffectedStories", () => {
     it("captures everything when the lockfile format is not supported", async () => {
       const result = await traceLockfile("bun.lock", "{}", "{ }");
 
-      expect(result).toEqual({ mode: "all", reason: "dependencies changed (bun.lock)" });
+      expect(result).toEqual({
+        mode: "all",
+        reason: "dependencies changed (bun.lock)",
+        trigger: "bun.lock",
+      });
     });
 
     it("captures everything when the stats do not show which packages are bundled", async () => {
@@ -512,6 +527,7 @@ describe("findAffectedStories", () => {
         mode: "all",
         reason:
           "dependencies changed (yarn.lock) and preview-stats.json does not show which packages are bundled",
+        trigger: "yarn.lock",
       });
     });
   });
@@ -538,13 +554,31 @@ describe("findAffectedStories", () => {
   it("captures everything when a file matches externals", async () => {
     const result = await trace(["apps/web/public/logo.png"], { externals: ["apps/web/public/**"] });
 
-    expect(result).toEqual({ mode: "all", reason: 'apps/web/public/logo.png matches "externals"' });
+    expect(result).toEqual({
+      mode: "all",
+      reason: 'apps/web/public/logo.png matches "externals"',
+      trigger: "apps/web/public/logo.png",
+    });
   });
 
   it("ignores a file matching untraced, even one that would otherwise capture everything", async () => {
     const result = await trace(["pnpm-lock.yaml"], { untraced: ["pnpm-lock.yaml"] });
 
     expect(result).toMatchObject({ mode: "some", storyIds: [], ignoredFiles: ["pnpm-lock.yaml"] });
+  });
+
+  it("names no file when the build itself makes every story count", async () => {
+    await createRepo(viteRepoFiles);
+    const storybookDir = await writeBuild(viteGraph, viteEntries, { stats: false });
+
+    const result = await findAffectedStories({
+      storybookDir,
+      projectDir: webDir(),
+      repoRoot,
+      changedFiles: ["apps/web/src/Form.tsx"],
+    });
+
+    expect(result).not.toHaveProperty("trigger");
   });
 
   it("captures everything when the build has no stats file", async () => {
@@ -813,6 +847,7 @@ describe("findAffectedStories", () => {
       expect(result).toEqual({
         mode: "all",
         reason: "apps/web/public/logo.png is in the Storybook static folder apps/web/public",
+        trigger: "apps/web/public/logo.png",
       });
     });
 
@@ -878,6 +913,7 @@ describe("findAffectedStories", () => {
         expect(result).toEqual({
           mode: "all",
           reason: "apps/web/public/logo.png is in the Storybook static folder apps/web/public",
+          trigger: "apps/web/public/logo.png",
         });
       });
 
@@ -988,7 +1024,11 @@ describe("findAffectedStories", () => {
     ])("captures everything when the build input %s changes", async (file) => {
       const result = await traceFiles([file], { staticDirs: [] });
 
-      expect(result).toEqual({ mode: "all", reason: `build configuration changed (${file})` });
+      expect(result).toEqual({
+        mode: "all",
+        reason: `build configuration changed (${file})`,
+        trigger: file,
+      });
     });
 
     it("ignores build inputs of a package the bundle does not use", async () => {
@@ -1059,6 +1099,7 @@ describe("findAffectedStories", () => {
         expect(result).toEqual({
           mode: "all",
           reason: `package manifest changed (packages/ui/package.json: ${field})`,
+          trigger: "packages/ui/package.json",
         });
       });
 
@@ -1082,6 +1123,7 @@ describe("findAffectedStories", () => {
         expect(result).toEqual({
           mode: "all",
           reason: "package manifest changed (package.json: workspaces)",
+          trigger: "package.json",
         });
       });
 
@@ -1402,6 +1444,7 @@ describe("findAffectedStories", () => {
       expect(result).toEqual({
         mode: "all",
         reason: `build configuration changed (tsconfig.base.json: ${reason})`,
+        trigger: "tsconfig.base.json",
       });
     });
 
@@ -1414,6 +1457,7 @@ describe("findAffectedStories", () => {
         mode: "all",
         reason:
           'build configuration changed (tsconfig.base.json: alias "@acme/ui/components/*" overlaps alias "@acme/ui/*")',
+          trigger: "tsconfig.base.json",
       });
     });
 
@@ -1442,6 +1486,7 @@ describe("findAffectedStories", () => {
       expect(result).toEqual({
         mode: "all",
         reason: "build configuration changed (tsconfig.base.json)",
+        trigger: "tsconfig.base.json",
       });
     });
 
@@ -1470,6 +1515,7 @@ describe("findAffectedStories", () => {
       expect(result).toEqual({
         mode: "all",
         reason: `build configuration changed (apps/web/tsconfig.json and was ${change})`,
+        trigger: "apps/web/tsconfig.json",
       });
     });
 
@@ -1532,6 +1578,7 @@ describe("findAffectedStories", () => {
         mode: "all",
         reason:
           "build configuration changed (apps/web/tsconfig.json, and the directory its paths resolve from is unknown)",
+          trigger: "apps/web/tsconfig.json",
       });
     });
   });

@@ -29,6 +29,7 @@ const BUILD: BuildDetailSchema = {
   mainBranch: "main",
   mainBranchUrl: null,
   baseBuild: null,
+  affected: null,
 };
 
 describe("formatBuildOutput", () => {

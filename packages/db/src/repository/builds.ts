@@ -26,6 +26,7 @@ import {
   gitIntegrations,
   projects,
   snapshots,
+  type AffectedMode,
   type BuildProcessingStatus,
   type BuildReviewStatus,
 } from "../schema";
@@ -94,6 +95,17 @@ export const cancelIfInProgress = async (
     })
     .where(and(eq(builds.id, id), inArray(builds.processingStatus, ["queued", "processing"])))
     .returning();
+  return build;
+};
+
+export type AffectedSelection = {
+  affectedMode: AffectedMode | null;
+  affectedReason: string | null;
+  affectedTrigger: string | null;
+};
+
+export const setAffectedSelection = async (id: string, selection: AffectedSelection) => {
+  const [build] = await db.update(builds).set(selection).where(eq(builds.id, id)).returning();
   return build;
 };
 

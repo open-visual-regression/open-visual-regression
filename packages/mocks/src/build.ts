@@ -74,6 +74,7 @@ export const generateBuild = (overrides?: Partial<BuildDetailSchema>): BuildDeta
   mainBranch: "main",
   mainBranchUrl: null,
   baseBuild: null,
+  affected: null,
   buildType: "storybook",
   createdAt: faker.date.recent().toISOString(),
   queuedMs: 12_000,

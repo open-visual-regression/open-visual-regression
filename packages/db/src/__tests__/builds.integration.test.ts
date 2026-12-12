@@ -32,6 +32,30 @@ describe("builds", () => {
     });
   });
 
+  describe("setAffectedSelection", () => {
+    test("should leave a new build without an --only-affected selection", async ({ build }) => {
+      expect(await dbClient.builds.findById(build.id)).toMatchObject({
+        affectedMode: null,
+        affectedReason: null,
+        affectedTrigger: null,
+      });
+    });
+
+    test("should store why a build captured every story", async ({ build }) => {
+      await dbClient.builds.setAffectedSelection(build.id, {
+        affectedMode: "all",
+        affectedReason: "dependencies changed (pnpm-lock.yaml)",
+        affectedTrigger: "pnpm-lock.yaml",
+      });
+
+      expect(await dbClient.builds.findById(build.id)).toMatchObject({
+        affectedMode: "all",
+        affectedReason: "dependencies changed (pnpm-lock.yaml)",
+        affectedTrigger: "pnpm-lock.yaml",
+      });
+    });
+  });
+
   describe("removeMany", () => {
     test("should let a branch's merge-base build be purged, leaving the branch build without a base", async ({
       project,

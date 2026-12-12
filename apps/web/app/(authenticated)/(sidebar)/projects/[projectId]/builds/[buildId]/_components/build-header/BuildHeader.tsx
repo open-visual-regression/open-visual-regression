@@ -4,6 +4,7 @@ import { BadgeSkeleton } from "@ovr/ui/components/badge";
 import {
   Icon,
   FastForwardIcon,
+  CameraIcon,
   CircleSlash2Icon,
   TimerIcon,
   UserIcon,
@@ -34,6 +35,17 @@ export type BuildHeaderProps = {
   snapshotCounts: Record<SnapshotDisplayStatus, number>;
   storybookHref: string | null;
   canReview: boolean;
+};
+
+const formatCaptureAllReason = ({
+  reason,
+  trigger,
+}: NonNullable<BuildDetailSchema["affected"]>) => {
+  if (!reason) {
+    return trigger ? `(${trigger})` : "no reason recorded";
+  }
+
+  return trigger && !reason.includes(trigger) ? `${reason} (${trigger})` : reason;
 };
 
 export const BuildHeader = ({
@@ -114,6 +126,12 @@ export const BuildHeader = ({
             <Typography variant="caption" className="flex items-center gap-1">
               <Icon icon={TimerIcon} size={10} role="img" aria-label="build duration" />
               took {formatDuration(build.durationMs)} ({formatBuildTimingBreakdown(build)})
+            </Typography>
+          ) : null}
+          {build.affected?.mode === "all" ? (
+            <Typography variant="caption" className="flex items-start gap-1 wrap-anywhere">
+              <Icon icon={CameraIcon} size={10} className="mt-[0.3em] shrink-0" />
+              captured all stories: {formatCaptureAllReason(build.affected)}
             </Typography>
           ) : null}
           {isCanceled ? (

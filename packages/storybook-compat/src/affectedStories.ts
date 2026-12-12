@@ -45,7 +45,8 @@ export type AffectedStoryFile = {
 export type UnchangedOutput = { files: string[]; durationMs: number };
 
 export type AffectedStories =
-  | { mode: "all"; reason: string; unchangedOutput?: UnchangedOutput }
+  /** `trigger` is the changed file that made every story count, when one did. */
+  | { mode: "all"; reason: string; trigger?: string; unchangedOutput?: UnchangedOutput }
   | {
       mode: "some";
       unchangedOutput?: UnchangedOutput;
@@ -89,9 +90,10 @@ export const findAffectedStories = async ({
   readBaseFile,
 }: AffectedStoriesInput): Promise<AffectedStories> => {
   let unchangedOutput: UnchangedOutput | undefined;
-  const all = (reason: string): AffectedStories => ({
+  const all = (reason: string, trigger?: string): AffectedStories => ({
     mode: "all",
     reason,
+    ...(trigger !== undefined && { trigger }),
     ...(unchangedOutput && { unchangedOutput }),
   });
 
@@ -204,13 +206,13 @@ export const findAffectedStories = async ({
     if (matches(file, untraced)) {
       ignoredFiles.push(file);
     } else if (matches(file, externals)) {
-      return all(`${file} matches "externals"`);
+      return all(`${file} matches "externals"`, file);
     } else if (staticDirOf(file) !== undefined) {
-      return all(`${file} is in the Storybook static folder ${staticDirOf(file)}`);
+      return all(`${file} is in the Storybook static folder ${staticDirOf(file)}`, file);
     } else if (importers.has(file)) {
       seeds.push(file);
     } else if (file.startsWith(`${storybookConfigDir}/`)) {
-      return all(`${file} is Storybook configuration`);
+      return all(`${file} is Storybook configuration`, file);
     } else if (NON_RENDERING.test(file)) {
       ignoredFiles.push(file);
     } else if (LOCKFILE.test(file) && (isRootFile || inBundledPackage)) {
@@ -218,9 +220,9 @@ export const findAffectedStories = async ({
     } else if (TSCONFIG.test(file) && (isRootFile || inBundledPackage)) {
       tsconfigs.push(file);
     } else if (CONFIG_FILE.test(file) && (isRootFile || inBundledPackage)) {
-      return all(`build configuration changed (${file})`);
+      return all(`build configuration changed (${file})`, file);
     } else if (BUILD_INPUT.test(file) && (isRootFile || inBundledPackage)) {
-      return all(`build configuration changed (${file})`);
+      return all(`build configuration changed (${file})`, file);
     } else if (PACKAGE_MANIFEST.test(file) && (isRootFile || inBundledPackage)) {
       manifests.push(file);
     } else if (CODE_FILE.test(file)) {
@@ -229,12 +231,13 @@ export const findAffectedStories = async ({
       const { file: importer, specifier } = unresolvedStyleImport;
       return all(
         `${file} is not traceable, and ${importer} imports "${specifier}", which could not be resolved`,
+        file,
       );
     } else if (STYLE_FILE.test(file)) {
       // Stylesheets load through imports like code, so one outside the graph cannot render.
       ignoredFiles.push(file);
     } else if (inBundledPackage && untraceable(file)) {
-      return all(untraceable(file)!);
+      return all(untraceable(file)!, file);
     } else {
       ignoredFiles.push(file);
     }
@@ -243,13 +246,13 @@ export const findAffectedStories = async ({
   for (const manifest of manifests) {
     const changed = `package manifest changed (${manifest})`;
     if (!readBaseFile) {
-      return all(changed);
+      return all(changed, manifest);
     }
     const current = path.join(repoRoot, manifest);
     const before = await readBaseFile(manifest);
     const after = existsSync(current) ? await readFile(current, "utf-8") : undefined;
     if (before === undefined || after === undefined) {
-      return all(`${changed} and was ${before === undefined ? "added" : "deleted"}`);
+      return all(`${changed} and was ${before === undefined ? "added" : "deleted"}`, manifest);
     }
 
     let fields: string[];
@@ -258,10 +261,11 @@ export const findAffectedStories = async ({
     } catch (error) {
       return all(
         `${changed} and could not be compared (${error instanceof Error ? error.message : String(error)})`,
+        manifest,
       );
     }
     if (fields.length > 0) {
-      return all(`package manifest changed (${manifest}: ${fields.join(", ")})`);
+      return all(`package manifest changed (${manifest}: ${fields.join(", ")})`, manifest);
     }
     ignoredFiles.push(manifest);
   }
@@ -313,7 +317,7 @@ export const findAffectedStories = async ({
     for (const tsconfig of tsconfigs) {
       const changed = `build configuration changed (${tsconfig})`;
       if (!readBaseFile) {
-        return all(changed);
+        return all(changed, tsconfig);
       }
       const current = path.join(repoRoot, tsconfig);
       const before = await readBaseFile(tsconfig);
@@ -321,6 +325,7 @@ export const findAffectedStories = async ({
       if (before === undefined || after === undefined) {
         return all(
           `${changed.slice(0, -1)} and was ${before === undefined ? "added" : "deleted"})`,
+          tsconfig,
         );
       }
       const result = await classifyTsconfigChange({
@@ -332,7 +337,7 @@ export const findAffectedStories = async ({
         packageNames,
       });
       if (!result.ignored) {
-        return all(result.reason);
+        return all(result.reason, tsconfig);
       }
       ignoredFiles.push(tsconfig);
     }
@@ -342,10 +347,13 @@ export const findAffectedStories = async ({
   for (const lockfile of lockfiles) {
     const changed = `dependencies changed (${lockfile})`;
     if (!readBaseFile || !isSupportedLockfile(lockfile)) {
-      return all(changed);
+      return all(changed, lockfile);
     }
     if (!graph.packages) {
-      return all(`${changed} and ${STATS_FILENAME} does not show which packages are bundled`);
+      return all(
+        `${changed} and ${STATS_FILENAME} does not show which packages are bundled`,
+        lockfile,
+      );
     }
 
     let packages: string[];
@@ -359,6 +367,7 @@ export const findAffectedStories = async ({
     } catch (error) {
       return all(
         `${changed} and could not be compared (${error instanceof Error ? error.message : String(error)})`,
+        lockfile,
       );
     }
 
@@ -368,6 +377,7 @@ export const findAffectedStories = async ({
       const listed = rendering.slice(0, MAX_LISTED_PACKAGES).join(", ");
       return all(
         `dependencies changed (${lockfile}: ${listed}${more > 0 ? ` and ${more} more` : ""})`,
+        lockfile,
       );
     }
     ignoredFiles.push(lockfile);
@@ -394,7 +404,10 @@ export const findAffectedStories = async ({
     if (isStoryFile) {
       reachedStoryFiles.push(node);
     } else if (parents.length === 0) {
-      return all(`${chainTo(node).join(" <- ")} is an entry of the Storybook preview`);
+      return all(
+        `${chainTo(node).join(" <- ")} is an entry of the Storybook preview`,
+        chainTo(node)[0],
+      );
     }
 
     for (const parent of parents) {
@@ -404,7 +417,7 @@ export const findAffectedStories = async ({
       }
 
       if (!importers.has(parent)) {
-        return all(`${chainTo(node).join(" <- ")} is loaded by ${parent}`);
+        return all(`${chainTo(node).join(" <- ")} is loaded by ${parent}`, chainTo(node)[0]);
       }
 
       if (!reachedFrom.has(parent)) {

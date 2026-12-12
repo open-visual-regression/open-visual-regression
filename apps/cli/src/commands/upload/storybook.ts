@@ -1,6 +1,11 @@
 import { Command } from "commander";
 import { v7 as uuidv7 } from "uuid";
 
+import {
+  MAX_AFFECTED_REASON_LENGTH,
+  MAX_AFFECTED_TRIGGER_LENGTH,
+  type ConfirmUploadInputSchema,
+} from "@ovr/api/contracts/builds";
 import { readStoryTargets } from "@ovr/storybook-compat/manifest";
 import { STATS_FILENAME } from "@ovr/storybook-compat/moduleGraph";
 
@@ -17,7 +22,7 @@ import {
   resolveWaitForTimeout,
 } from "../../config";
 import { formatCliError, runStep } from "../../errors";
-import { findUnaffectedTargets } from "./affected";
+import { findUnaffectedTargets, type AffectedSelection } from "./affected";
 import { createArtifactTarball, uploadArtifact } from "./artifact";
 import { findBaseBuild } from "./baseBuild";
 import {
@@ -40,6 +45,27 @@ type StorybookCommandOptions = {
   timeout: string;
   config?: string;
   project?: string;
+};
+
+const truncate = (text: string, max: number): string =>
+  text.length > max ? `${text.slice(0, max - 1)}…` : text;
+
+// What the build page shows about how --only-affected chose the stories.
+export const toAffectedFields = (
+  selection: AffectedSelection | undefined,
+): Pick<ConfirmUploadInputSchema, "affectedMode" | "affectedReason" | "affectedTrigger"> => {
+  if (!selection) {
+    return { affectedMode: "disabled" };
+  }
+  return {
+    affectedMode: selection.mode,
+    ...(selection.reason && {
+      affectedReason: truncate(selection.reason, MAX_AFFECTED_REASON_LENGTH),
+    }),
+    ...(selection.trigger && {
+      affectedTrigger: truncate(selection.trigger, MAX_AFFECTED_TRIGGER_LENGTH),
+    }),
+  };
 };
 
 // CI providers leave their pull request variable empty outside pull requests.
@@ -103,7 +129,7 @@ export const createStorybookCommand = (): Command =>
           );
         }
 
-        const unaffectedTargetIds = options.onlyAffected
+        const selection = options.onlyAffected
           ? await findUnaffectedTargets({
               base,
               storybookDir: options.dir,
@@ -111,7 +137,8 @@ export const createStorybookCommand = (): Command =>
               targets,
               config: config?.onlyAffected,
             })
-          : [];
+          : undefined;
+        const unaffectedTargetIds = selection?.unaffectedTargetIds ?? [];
 
         console.log(`Creating build for ${branch}@${commitSha} (${targets.length} stories)...`);
         const { buildId, uploadUrl, buildUrl } = await runStep("creating the build", () =>
@@ -142,6 +169,7 @@ export const createStorybookCommand = (): Command =>
             blockExternalRequests,
             screenshotStability,
             ...(unaffectedTargetIds.length > 0 && { unaffectedTargetIds }),
+            ...toAffectedFields(selection),
           }),
         );
 
