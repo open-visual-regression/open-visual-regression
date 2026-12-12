@@ -7,6 +7,7 @@ import { diffLockfile, isSupportedLockfile } from "./lockfile";
 import { readModuleGraph, STATS_FILENAME } from "./moduleGraph";
 import { diffBundlingFields } from "./packageManifest";
 import { readStaticDirs } from "./staticDirs";
+import { readStoryGlobs } from "./storyGlobs";
 import { addStyleImports, STYLE_FILE } from "./styleImports";
 import { classifyTsconfigChange } from "./tsconfigPaths";
 import { addViteAssetReferences } from "./viteAssets";
@@ -175,6 +176,20 @@ export const findAffectedStories = async ({
     }
     return undefined;
   };
+
+  // A story file the index leaves out, such as one excluded by tags, still renders no
+  // story of its own, so the trace ends there like at any other story file.
+  const storyGlobs = await readStoryGlobs(path.join(repoRoot, storybookConfigDir), repoRoot);
+  for (const file of storyGlobs ? importers.keys() : []) {
+    if (
+      !storiesByFile.has(file) &&
+      !file.startsWith("/") &&
+      !file.includes("node_modules/") &&
+      matches(file, storyGlobs!)
+    ) {
+      storiesByFile.set(file, []);
+    }
+  }
 
   const seeds: string[] = [];
   const ignoredFiles: string[] = [];

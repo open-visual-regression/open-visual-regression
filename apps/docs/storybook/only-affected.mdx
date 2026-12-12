@@ -43,6 +43,10 @@ A changed JavaScript or TypeScript module that compiles to the same code as befo
 
 A `tsconfig*.json` change in the repository root or a package the Storybook bundles captures every story, unless only `compilerOptions.paths` changed. Then OVR captures every story only if an added, removed, or changed alias points to a file the Storybook bundles, before or after the change, overlaps another alias (like `@/components/*` and `@/*`), or could match the name of a package it bundles. Adding an alias for a new package captures nothing.
 
+## Story files left out of the index
+
+With Webpack or Rspack, a story file that matches `stories` in `.storybook/main.*` but has no stories in the build, for example because of `excludeStories`, still captures nothing when a module it imports changes. If OVR can't read `stories` as plain globs or `{ directory, files }` entries, a change that reaches such a file captures every story.
+
 ## Lockfiles
 
 When a lockfile changes, OVR checks which packages changed. It captures every story only if one of them is bundled into the Storybook or is a build tool.
