@@ -36,7 +36,7 @@ OVR finds where your branch left `origin/<main branch>`, using the main branch i
 
 ## Changes that don't change the code
 
-A changed JavaScript or TypeScript module that compiles to the same code as before is ignored, such as an edit to types, comments, or formatting. The CLI says how many files it left out this way. A changed import always counts, even one used only as a type, unless it's an `import type`. Files with decorators and files over 512 KB are always traced.
+A changed JavaScript or TypeScript module that compiles to the same code as before is ignored, such as an edit to types, comments, or formatting. The CLI says how many files it left out this way. A changed import always counts, even one used only as a type, unless it's an `import type`. So does a change to a comment that changes how code compiles, such as a `@jsxImportSource` pragma, a Webpack magic comment, or a `@__PURE__` annotation. Files with decorators and files over 512 KB are always traced.
 
 ## Lockfiles
 
