@@ -4,7 +4,10 @@ import path from "node:path";
 
 import { diffLockfile, isSupportedLockfile } from "./lockfile";
 import { readModuleGraph, STATS_FILENAME } from "./moduleGraph";
+import { diffBundlingFields } from "./packageManifest";
+import { readStaticDirs } from "./staticDirs";
 import { addStyleImports, STYLE_FILE } from "./styleImports";
+import { addViteAssetReferences } from "./viteAssets";
 
 type IndexEntry = { id: string; importPath: string; type?: string };
 
@@ -16,6 +19,11 @@ export type AffectedStoriesInput = {
   changedFiles: string[];
   externals?: string[];
   untraced?: string[];
+  /**
+   * Storybook's static folders, relative to the repository. Omit to read them from the
+   * Storybook main config.
+   */
+  staticDirs?: string[];
   readBaseFile?: (file: string) => Promise<string | undefined>;
 };
 
@@ -45,6 +53,10 @@ const LOCKFILE =
   /(^|\/)(package-lock\.json|npm-shrinkwrap\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lockb?)$/;
 const CONFIG_FILE = /(^|\/)([^/]+\.config\.[cm]?[jt]s|tsconfig[^/]*\.json)$/;
 const NON_RENDERING = /\.md$|(^|\/)\.(github|changeset)\//;
+// Files outside the module graph that still change what the bundler builds.
+const BUILD_INPUT =
+  /(^|\/)(\.env(\.[^/]*)?|\.babelrc[^/]*|babel\.config\.[^/]+|postcss\.config\.[^/]+|\.postcssrc[^/]*|\.browserslistrc|browserslist|tailwind\.config\.[^/]+|\.swcrc|jsconfig[^/]*\.json|\.npmrc|\.yarnrc(\.yml)?|\.pnpmfile\.cjs|pnpm-workspace\.yaml)$/;
+const PACKAGE_MANIFEST = /(^|\/)package\.json$/;
 // Packages that change the build's output without being in it.
 const BUILD_TOOL =
   /^(.*storybook.*|vite|@vitejs\/.+|vite-plugin-.+|rollup|@rollup\/.+|rolldown|@rolldown\/.+|webpack(-.+)?|.+-loader|@rspack\/.+|@rsbuild\/.+|@swc\/.+|esbuild|@esbuild\/.+|@babel\/.+|babel-.+|postcss(-.+)?|autoprefixer|tailwindcss|@tailwindcss\/.+|sass(-embedded)?|less|lightningcss(-.+)?)$/;
@@ -65,6 +77,7 @@ export const findAffectedStories = async ({
   changedFiles,
   externals = [],
   untraced = [],
+  staticDirs: configuredStaticDirs,
   readBaseFile,
 }: AffectedStoriesInput): Promise<AffectedStories> => {
   const all = (reason: string): AffectedStories => ({ mode: "all", reason });
@@ -116,6 +129,10 @@ export const findAffectedStories = async ({
   };
 
   const unresolvedStyleImport = await addStyleImports(importers, repoRoot);
+  const unresolvedAssetReference =
+    graph.bundler === "vite"
+      ? await addViteAssetReferences(importers, repoRoot, projectDir)
+      : undefined;
 
   const bundledPackages = new Set(
     [...importers.keys()]
@@ -126,9 +143,31 @@ export const findAffectedStories = async ({
   const matches = (file: string, globs: string[]) =>
     globs.some((glob) => path.matchesGlob(file, glob));
 
+  const staticDirs =
+    configuredStaticDirs === undefined
+      ? await readStaticDirs(path.join(repoRoot, storybookConfigDir), repoRoot)
+      : { dirs: configuredStaticDirs.map((dir) => path.posix.normalize(dir).replace(/\/$/, "")) };
+  const staticDirOf = (file: string): string | undefined =>
+    "dirs" in staticDirs
+      ? staticDirs.dirs.find((dir) => dir === "." || file.startsWith(`${dir}/`))
+      : undefined;
+  // Bundlers list every file they import, so a file outside the graph can only reach a
+  // story through a static folder, or a reference the graph could not show.
+  const untraceable = (file: string): string | undefined => {
+    if ("reason" in staticDirs) {
+      return `${file} is not traceable but is in a package the Storybook bundles, and the Storybook's static folders are unknown (${staticDirs.reason}); set "staticDirs" in "onlyAffected"`;
+    }
+    if (unresolvedAssetReference) {
+      const { file: referrer, reference } = unresolvedAssetReference;
+      return `${file} is not traceable, and ${referrer} references "${reference}", which could not be resolved`;
+    }
+    return undefined;
+  };
+
   const seeds: string[] = [];
   const ignoredFiles: string[] = [];
   const lockfiles: string[] = [];
+  const manifests: string[] = [];
 
   for (const file of changedFiles) {
     const isRootFile = !file.includes("/");
@@ -138,6 +177,8 @@ export const findAffectedStories = async ({
       ignoredFiles.push(file);
     } else if (matches(file, externals)) {
       return all(`${file} matches "externals"`);
+    } else if (staticDirOf(file) !== undefined) {
+      return all(`${file} is in the Storybook static folder ${staticDirOf(file)}`);
     } else if (importers.has(file)) {
       seeds.push(file);
     } else if (file.startsWith(`${storybookConfigDir}/`)) {
@@ -148,6 +189,10 @@ export const findAffectedStories = async ({
       lockfiles.push(file);
     } else if (CONFIG_FILE.test(file) && (isRootFile || inBundledPackage)) {
       return all(`build configuration changed (${file})`);
+    } else if (BUILD_INPUT.test(file) && (isRootFile || inBundledPackage)) {
+      return all(`build configuration changed (${file})`);
+    } else if (PACKAGE_MANIFEST.test(file) && (isRootFile || inBundledPackage)) {
+      manifests.push(file);
     } else if (CODE_FILE.test(file)) {
       ignoredFiles.push(file);
     } else if (STYLE_FILE.test(file) && unresolvedStyleImport && inBundledPackage) {
@@ -158,11 +203,37 @@ export const findAffectedStories = async ({
     } else if (STYLE_FILE.test(file)) {
       // Stylesheets load through imports like code, so one outside the graph cannot render.
       ignoredFiles.push(file);
-    } else if (inBundledPackage) {
-      return all(`${file} is not traceable but is in a package the Storybook bundles`);
+    } else if (inBundledPackage && untraceable(file)) {
+      return all(untraceable(file)!);
     } else {
       ignoredFiles.push(file);
     }
+  }
+
+  for (const manifest of manifests) {
+    const changed = `package manifest changed (${manifest})`;
+    if (!readBaseFile) {
+      return all(changed);
+    }
+    const current = path.join(repoRoot, manifest);
+    const before = await readBaseFile(manifest);
+    const after = existsSync(current) ? await readFile(current, "utf-8") : undefined;
+    if (before === undefined || after === undefined) {
+      return all(`${changed} and was ${before === undefined ? "added" : "deleted"}`);
+    }
+
+    let fields: string[];
+    try {
+      fields = diffBundlingFields(before, after);
+    } catch (error) {
+      return all(
+        `${changed} and could not be compared (${error instanceof Error ? error.message : String(error)})`,
+      );
+    }
+    if (fields.length > 0) {
+      return all(`package manifest changed (${manifest}: ${fields.join(", ")})`);
+    }
+    ignoredFiles.push(manifest);
   }
 
   const unbundledDependencies: UnbundledDependencies[] = [];

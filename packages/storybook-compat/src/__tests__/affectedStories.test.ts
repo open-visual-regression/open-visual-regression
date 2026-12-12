@@ -208,11 +208,14 @@ describe("findAffectedStories", () => {
     });
   });
 
-  it("captures everything when a non-code file changes in a package the bundle uses", async () => {
+  it("captures everything for a non-code file in a bundled package when the static folders are unknown", async () => {
     const result = await trace(["packages/ui/src/tokens.json"]);
 
     expect(result).toMatchObject({ mode: "all" });
     expect(result.mode === "all" && result.reason).toContain("packages/ui/src/tokens.json");
+    expect(result.mode === "all" && result.reason).toContain(
+      "no Storybook main config was found in apps/web/.storybook",
+    );
   });
 
   it.each([
@@ -382,8 +385,11 @@ describe("findAffectedStories", () => {
     expect(result).toMatchObject({ mode: "some", storyIds: ["form--default"] });
   });
 
-  it("captures everything when a bundled package's manifest changes", async () => {
-    expect(await trace(["apps/web/package.json"])).toMatchObject({ mode: "all" });
+  it("captures everything when a bundled package's manifest changes and its old version cannot be read", async () => {
+    expect(await trace(["apps/web/package.json"])).toEqual({
+      mode: "all",
+      reason: "package manifest changed (apps/web/package.json)",
+    });
   });
 
   it("ignores non-code files in packages the bundle does not use", async () => {
@@ -734,5 +740,369 @@ describe("findAffectedStories", () => {
     });
 
     expect(result).toMatchObject({ mode: "some", storyIds: [], storyFiles: [] });
+  });
+
+  describe("files outside the module graph", () => {
+    const traceFiles = async (
+      changedFiles: string[],
+      {
+        files = {},
+        remove = [],
+        graph = viteGraph,
+        version,
+        ...options
+      }: Partial<AffectedStoriesInput> & {
+        files?: Record<string, string>;
+        remove?: string[];
+        graph?: Graph;
+        version?: string;
+      } = {},
+    ) => {
+      await createRepo(viteRepoFiles);
+      for (const [file, source] of Object.entries(files)) {
+        await mkdir(path.join(repoRoot, path.dirname(file)), { recursive: true });
+        await writeFile(path.join(repoRoot, file), source);
+      }
+      for (const file of remove) {
+        await rm(path.join(repoRoot, file));
+      }
+      const storybookDir = await writeBuild(graph, viteEntries, { version });
+      return findAffectedStories({
+        storybookDir,
+        projectDir: webDir(),
+        repoRoot,
+        changedFiles,
+        ...options,
+      });
+    };
+
+    const MAIN = "apps/web/.storybook/main.ts";
+
+    it.each([
+      "packages/ui/project.json",
+      "packages/ui/src/tokens.json",
+      "apps/web/src/Guide.mdx",
+      "apps/web/Dockerfile",
+      "packages/ui/src/__fixtures__/user.json",
+    ])("ignores %s, which no story or the preview imports", async (file) => {
+      const result = await traceFiles([file], { staticDirs: [] });
+
+      expect(result).toEqual({
+        mode: "some",
+        storyIds: [],
+        storyFiles: [],
+        ignoredFiles: [file],
+        unbundledDependencies: [],
+      });
+    });
+
+    it("still follows a file in the graph, whatever its extension", async () => {
+      const result = await traceFiles(["packages/ui/src/tokens.json"], {
+        staticDirs: [],
+        graph: { ...viteGraph, "./../../packages/ui/src/tokens.json": ["./src/Form.tsx"] },
+      });
+
+      expect(result).toMatchObject({ mode: "some", storyIds: ["form--default"] });
+    });
+
+    it("captures everything when a file in a static folder changes", async () => {
+      const result = await traceFiles(["apps/web/public/logo.png"], {
+        staticDirs: ["apps/web/public/"],
+      });
+
+      expect(result).toEqual({
+        mode: "all",
+        reason: "apps/web/public/logo.png is in the Storybook static folder apps/web/public",
+      });
+    });
+
+    it("captures everything for a file in a static folder even when the graph imports it", async () => {
+      const result = await traceFiles(["apps/web/public/logo.svg"], {
+        staticDirs: ["apps/web/public"],
+        graph: { ...viteGraph, "./public/logo.svg": ["./src/Form.tsx"] },
+      });
+
+      expect(result).toMatchObject({ mode: "all" });
+    });
+
+    it.each([
+      [`export default { staticDirs: ["../public"] };`, "apps/web/public/logo.png"],
+      [`export default { staticDirs: ['../public', "../../../assets"] };`, "assets/font.woff2"],
+      [
+        `export default {\n  staticDirs: [\n    { from: "../static", to: "/assets" }, // images\n  ],\n};`,
+        "apps/web/static/hero.jpg",
+      ],
+      [
+        `export default { staticDirs: [{ to: "/a", from: \`../static\` }] };`,
+        "apps/web/static/a.png",
+      ],
+    ])("reads the static folders from `%s`", async (main, file) => {
+      const result = await traceFiles([file], { files: { [MAIN]: main } });
+
+      expect(result).toMatchObject({ mode: "all" });
+      expect(result.mode === "all" && result.reason).toContain(
+        `${file} is in the Storybook static folder`,
+      );
+    });
+
+    it("ignores files outside the graph when the main config sets no static folders", async () => {
+      const result = await traceFiles(["packages/ui/src/tokens.json"], {
+        files: { [MAIN]: `export default { stories: ["../src/**/*.stories.tsx"] };` },
+      });
+
+      expect(result).toMatchObject({ mode: "some", ignoredFiles: ["packages/ui/src/tokens.json"] });
+    });
+
+    it.each([
+      `export default { staticDirs: [path.join(__dirname, "../public")] };`,
+      `const dirs = ["../public"];\nexport default { staticDirs: dirs };`,
+      `export default { staticDirs: [...shared.staticDirs, "../public"] };`,
+      `export default { staticDirs: async (dirs) => [...dirs, "../public"] };`,
+    ])("captures everything for files outside the graph when `%s` cannot be read", async (main) => {
+      const result = await traceFiles(["packages/ui/src/tokens.json"], { files: { [MAIN]: main } });
+
+      expect(result).toMatchObject({ mode: "all" });
+      expect(result.mode === "all" && result.reason).toContain(
+        '"staticDirs" in apps/web/.storybook/main.ts is not a list of plain strings',
+      );
+    });
+
+    it("uses the configured static folders over the main config", async () => {
+      const result = await traceFiles(["apps/web/public/logo.png"], {
+        files: { [MAIN]: `export default { staticDirs: ["../public"] };` },
+        staticDirs: ["apps/web/static"],
+      });
+
+      expect(result).toMatchObject({ mode: "some", ignoredFiles: ["apps/web/public/logo.png"] });
+    });
+
+    it.each([
+      ".env",
+      "apps/web/.env.production",
+      "apps/web/.babelrc",
+      "apps/web/babel.config.json",
+      "apps/web/postcss.config.js",
+      "packages/ui/.postcssrc.json",
+      ".browserslistrc",
+      "packages/ui/tailwind.config.ts",
+      "apps/web/.swcrc",
+      ".npmrc",
+      "pnpm-workspace.yaml",
+    ])("captures everything when the build input %s changes", async (file) => {
+      const result = await traceFiles([file], { staticDirs: [] });
+
+      expect(result).toEqual({ mode: "all", reason: `build configuration changed (${file})` });
+    });
+
+    it("ignores build inputs of a package the bundle does not use", async () => {
+      const result = await traceFiles(["apps/worker/.env", "apps/worker/.babelrc"], {
+        staticDirs: [],
+      });
+
+      expect(result).toMatchObject({ mode: "some", storyIds: [] });
+    });
+
+    it("captures everything when a stylesheet outside the graph could load through an unresolved import", async () => {
+      const result = await traceFiles(["packages/ui/src/form.css"], {
+        staticDirs: [],
+        files: { "packages/ui/src/button.scss": '@use "design-tokens/colors";' },
+        graph: { ...viteGraph, "./../../packages/ui/src/button.scss": ["./src/Form.tsx"] },
+      });
+
+      expect(result).toMatchObject({ mode: "all" });
+    });
+
+    describe("package manifests", () => {
+      const manifest = (fields: Record<string, unknown>): string =>
+        JSON.stringify({ name: "@acme/ui", version: "1.0.0", ...fields }, null, 2);
+      const base = {
+        scripts: { build: "tsc" },
+        exports: { ".": "./src/index.ts" },
+        dependencies: { clsx: "^2.0.0" },
+      };
+
+      const traceManifest = (file: string, before: string | undefined, after: string | undefined) =>
+        traceFiles([file], {
+          staticDirs: [],
+          files: after === undefined ? {} : { [file]: after },
+          remove: after === undefined ? [file] : [],
+          readBaseFile: async (requested) => (requested === file ? before : undefined),
+        });
+
+      it.each([
+        ["scripts", { scripts: { build: "tsc -b", lint: "oxlint" } }],
+        ["version", { version: "1.1.0" }],
+        ["devDependencies", { devDependencies: { vitest: "^5.0.0" } }],
+        ["a tool's settings", { nx: { tags: ["scope:ui"] } }],
+      ])("ignores a change to %s", async (_, change) => {
+        const result = await traceManifest(
+          "packages/ui/package.json",
+          manifest(base),
+          manifest({ ...base, ...change }),
+        );
+
+        expect(result).toMatchObject({ mode: "some", ignoredFiles: ["packages/ui/package.json"] });
+      });
+
+      it.each([
+        ["exports", { exports: { ".": "./dist/index.js" } }],
+        ["sideEffects", { sideEffects: ["*.css"] }],
+        ["dependencies", { dependencies: { clsx: "^2.1.0" } }],
+        ["type", { type: "module" }],
+        ["browserslist", { browserslist: ["defaults"] }],
+      ])("captures everything when %s changes", async (field, change) => {
+        const result = await traceManifest(
+          "packages/ui/package.json",
+          manifest(base),
+          manifest({ ...base, ...change }),
+        );
+
+        expect(result).toEqual({
+          mode: "all",
+          reason: `package manifest changed (packages/ui/package.json: ${field})`,
+        });
+      });
+
+      it("captures everything when the order of export conditions changes", async () => {
+        const result = await traceManifest(
+          "package.json",
+          manifest({ exports: { import: "./a.mjs", default: "./a.js" } }),
+          manifest({ exports: { default: "./a.js", import: "./a.mjs" } }),
+        );
+
+        expect(result).toMatchObject({ mode: "all" });
+      });
+
+      it("captures everything when the root manifest's workspaces change", async () => {
+        const result = await traceManifest(
+          "package.json",
+          manifest({ workspaces: ["packages/*"] }),
+          manifest({ workspaces: ["packages/*", "apps/*"] }),
+        );
+
+        expect(result).toEqual({
+          mode: "all",
+          reason: "package manifest changed (package.json: workspaces)",
+        });
+      });
+
+      it.each([
+        ["it has no old version", undefined, manifest(base), "and was added"],
+        ["it was deleted", manifest(base), undefined, "and was deleted"],
+        ["it is not valid JSON", manifest(base), "{ <<<<<<< HEAD", "and could not be compared"],
+        ["it is not a JSON object", manifest(base), "[]", "and could not be compared"],
+      ])("captures everything when %s", async (_, before, after, reason) => {
+        const result = await traceManifest("apps/web/package.json", before, after);
+
+        expect(result).toMatchObject({ mode: "all" });
+        expect(result.mode === "all" && result.reason).toContain(
+          `package manifest changed (apps/web/package.json) ${reason}`,
+        );
+      });
+
+      it("ignores the manifest of a package the bundle does not use", async () => {
+        const result = await traceManifest("apps/worker/package.json", undefined, "{}");
+
+        expect(result).toMatchObject({ mode: "some", storyIds: [] });
+      });
+    });
+
+    describe("assets Vite leaves out of the stats", () => {
+      const withButtonCss: Graph = {
+        ...viteGraph,
+        "./src/button.css": ["./src/Form.tsx"],
+      };
+
+      it("follows a stylesheet's url() to the stories that load the stylesheet", async () => {
+        const result = await traceFiles(["apps/web/src/bg.png"], {
+          staticDirs: [],
+          graph: withButtonCss,
+          files: {
+            "apps/web/src/button.css": `.a { background: url("./bg.png"); }\n.b { background: url(data:image/png;base64,AA==), url(/static.png), url(https://example.com/x.png); }`,
+            "apps/web/src/bg.png": "",
+          },
+        });
+
+        expect(result).toMatchObject({
+          mode: "some",
+          storyIds: ["form--default"],
+          storyFiles: [
+            {
+              via: [
+                "apps/web/src/bg.png",
+                "apps/web/src/button.css",
+                "apps/web/src/Form.tsx",
+                "apps/web/src/Form.stories.tsx",
+              ],
+            },
+          ],
+        });
+      });
+
+      it("follows a url() with a path from the Vite root", async () => {
+        const result = await traceFiles(["apps/web/src/bg.png"], {
+          staticDirs: [],
+          graph: withButtonCss,
+          files: {
+            "apps/web/src/button.css": `.a { background: url(/src/bg.png?v=2); }`,
+            "apps/web/src/bg.png": "",
+          },
+        });
+
+        expect(result).toMatchObject({ mode: "some", storyIds: ["form--default"] });
+      });
+
+      it("follows new URL(…, import.meta.url) to the stories that load the module", async () => {
+        const result = await traceFiles(["apps/web/src/icon.png"], {
+          staticDirs: [],
+          files: {
+            "apps/web/src/Form.tsx": `const icon = new URL(\n  "./icon.png",\n  import.meta.url,\n).href;`,
+            "apps/web/src/icon.png": "",
+          },
+        });
+
+        expect(result).toMatchObject({ mode: "some", storyIds: ["form--default"] });
+      });
+
+      it.each([
+        ["apps/web/src/button.css", ".a { background: url($image); }", withButtonCss],
+        ["apps/web/src/button.css", ".a { background: url(@/assets/bg.png); }", withButtonCss],
+        ["apps/web/src/button.css", ".a { background: url(./deleted.png); }", withButtonCss],
+        [
+          "apps/web/src/Form.tsx",
+          "const icon = new URL(`./icons/${name}.png`, import.meta.url);",
+          viteGraph,
+        ],
+        ["apps/web/src/Form.tsx", "const icon = new URL(name, import.meta.url);", viteGraph],
+      ])(
+        "captures everything for an asset outside the graph when %s has `%s`",
+        async (file, source, graph) => {
+          const result = await traceFiles(["apps/web/src/icons/star.png"], {
+            staticDirs: [],
+            graph,
+            files: { [file]: source },
+          });
+
+          expect(result).toMatchObject({ mode: "all" });
+          expect(result.mode === "all" && result.reason).toContain(
+            `apps/web/src/icons/star.png is not traceable, and ${file} references`,
+          );
+        },
+      );
+
+      it("does not look for url() references in Webpack stats, which list them", async () => {
+        const result = await traceFiles(["apps/web/src/icons/star.png"], {
+          staticDirs: [],
+          version: "5.101.0",
+          graph: { ...withButtonCss, [STORIES_INDEX]: [null] },
+          files: { "apps/web/src/button.css": ".a { background: url($image); }" },
+        });
+
+        expect(result).toMatchObject({
+          mode: "some",
+          ignoredFiles: ["apps/web/src/icons/star.png"],
+        });
+      });
+    });
   });
 });

@@ -12,9 +12,21 @@ It needs:
 - The full git history. In GitHub Actions, check out with `fetch-depth: 0`.
 - A successful build on the project's main branch in the commit's history to compare against.
 
-When any of these is missing, or the change can affect every story, OVR captures every story and the CLI says why. Changes that affect every story include Storybook and build configuration, dependencies the Storybook uses, and global styles. To mark other files that affect stories without being imported, use [`onlyAffected`](/reference/ovr-config#only-affected) in `ovr.config`.
+When any of these is missing, or the change can affect every story, OVR captures every story and the CLI says why. Changes that affect every story include Storybook and build configuration, dependencies the Storybook uses, global styles, and files in Storybook's static folders. To mark other files that affect stories without being imported, use [`onlyAffected`](/reference/ovr-config#only-affected) in `ovr.config`.
 
 Use it for pull requests, and capture every story on the main branch.
+
+## Files no story imports
+
+A changed file that no story and no part of the preview imports is ignored, such as a test fixture, a `project.json`, or an MDX page that isn't in the Storybook. These still capture every story when they change in the repository root or in a package the Storybook bundles:
+
+- A file in one of Storybook's static folders.
+- Build configuration: `*.config.*`, `tsconfig*.json`, `jsconfig*.json`, `.env*`, `.babelrc*`, `.postcssrc*`, `.browserslistrc`, `.swcrc`, `.npmrc`, `.yarnrc*`, `.pnpmfile.cjs`, and `pnpm-workspace.yaml`.
+- A `package.json` whose `exports`, `imports`, `main`, `module`, `browser`, `types`, `sideEffects`, `type`, `dependencies`, `peerDependencies`, `optionalDependencies`, `workspaces`, `browserslist`, `babel`, or `postcss` changed. A change to anything else, such as `scripts` or `version`, is ignored.
+
+OVR reads the static folders from `staticDirs` in `.storybook/main.*`. If `staticDirs` there isn't a plain list of paths, for example because it's built with `path.join`, set [`onlyAffected.staticDirs`](/reference/ovr-config#only-affected), which takes precedence. Until you do, any changed file in a package the Storybook bundles captures every story.
+
+With the Vite builder, OVR also follows images and fonts that stylesheets load with `url()` and that code loads with `new URL("./file", import.meta.url)`. If one of those paths isn't a plain relative path, such as `url($icon)`, any changed file outside the module graph in a package the Storybook bundles captures every story.
 
 ## Lockfiles
 

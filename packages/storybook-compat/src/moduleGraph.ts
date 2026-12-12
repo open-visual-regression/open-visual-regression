@@ -13,6 +13,7 @@ export type ModuleGraph =
   | {
       importers: Map<string, string[]>;
       packages: Set<string> | undefined;
+      bundler: "vite" | "webpack";
     }
   | { reason: string };
 
@@ -94,8 +95,12 @@ export const readModuleGraph = async (
     flatten(stats.modules).flatMap(({ name }) => (name ? [name] : [])),
   );
   if (stats.version) {
-    return { importers: readWebpackImporters(stats as WebpackStats, storyFiles), packages };
+    return {
+      importers: readWebpackImporters(stats as WebpackStats, storyFiles),
+      packages,
+      bundler: "webpack",
+    };
   }
 
-  return { importers: readViteImporters(stats as ViteStats), packages };
+  return { importers: readViteImporters(stats as ViteStats), packages, bundler: "vite" };
 };

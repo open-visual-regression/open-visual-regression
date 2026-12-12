@@ -82,9 +82,10 @@ Firefox ignores ports, so `example.com:8443` allows every port there.
 
 ### Only affected
 
-`onlyAffected` sets options for [capturing only affected stories](/storybook/only-affected). Globs are relative to the directory you run the CLI from.
+`onlyAffected` sets options for [capturing only affected stories](/storybook/only-affected). Globs and folders are relative to the directory you run the CLI from.
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| `externals` | `string[]` | `[]` | Files that affect every story when they change, such as a static folder |
+| `externals` | `string[]` | `[]` | Files that affect every story when they change |
 | `untraced` | `string[]` | `[]` | Files that never affect a story |
+| `staticDirs` | `string[]` | `staticDirs` from `.storybook/main.*` | Folders Storybook serves as static files. A change in one affects every story |
