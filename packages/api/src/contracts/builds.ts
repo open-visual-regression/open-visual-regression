@@ -125,6 +125,8 @@ export const findAncestorBuildInputSchema = z.object({
 
 export const findAncestorBuildOutputSchema = z.object({
   build: z.object({ id: z.uuidv7(), commitSha: z.string().min(1) }).nullable(),
+  // The project's main branch. Older servers leave it out.
+  mainBranch: z.string().min(1).optional(),
 });
 
 export type FindAncestorBuildOutput = z.infer<typeof findAncestorBuildOutputSchema>;
