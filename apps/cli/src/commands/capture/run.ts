@@ -72,7 +72,6 @@ export type CaptureRunOptions = {
   repeat: number;
   outDir?: string;
   cpuThrottle?: number;
-  /** Image pixels per CSS pixel. */
   deviceScaleFactor: number;
   launchOptions: LaunchOptions;
 };

@@ -25,7 +25,7 @@ const imageSizeQueries = (images: CanvasImage[]) =>
           {
             queryKey: imageSizeKey(imagePath),
             queryFn: () => loadImageSize(imagePath),
-            // The cache holds the image's pixel size; each image reads it back in CSS pixels.
+            // The cache holds image pixels, which useRecordImageSize also writes.
             select: (size: SnapshotSize): SnapshotSize => ({
               width: size.width / deviceScaleFactor,
               height: size.height / deviceScaleFactor,
@@ -36,10 +36,7 @@ const imageSizeQueries = (images: CanvasImage[]) =>
         ],
   );
 
-/**
- * The size of a canvas that fits every image, in CSS pixels: an image captured at a device scale
- * factor of 2 takes up half its pixel size, so it shows sharper rather than larger.
- */
+/** The size of a canvas that fits every image, in CSS pixels. */
 export const useCanvasSize = (images: CanvasImage[]) =>
   useQueries({
     queries: imageSizeQueries(images),

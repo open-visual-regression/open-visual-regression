@@ -10,7 +10,6 @@ export type SnapshotPaneImageProps = {
   imagePath: string | null;
   alt: string;
   deviceScaleFactor: number;
-  /** Every image the canvas has to fit, so images side by side share a scale. */
   canvasImages?: CanvasImage[];
   /** A diff overlay drawn over the image, the same size as it. */
   overlay?: { imagePath: string; visible: boolean };

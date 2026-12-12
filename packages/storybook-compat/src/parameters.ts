@@ -49,7 +49,6 @@ export type ScreenshotStability = z.output<typeof screenshotStabilitySchema>;
 
 export const DEFAULT_SCREENSHOT_STABILITY: ScreenshotStability = "auto";
 
-/** Upper bound on `deviceScaleFactor`: each step up multiplies an image's pixels, and its size. */
 export const MAX_DEVICE_SCALE_FACTOR = 3;
 
 export const DEFAULT_DEVICE_SCALE_FACTOR = 1;

@@ -51,10 +51,8 @@ export type OvrConfig = {
    */
   screenshotStability?: ScreenshotStability;
   /**
-   * Image pixels per CSS pixel, from 1 to 3, e.g. `2` for sharper,
-   * retina-like snapshots. Applies to every snapshot in the project; a
-   * higher value makes each image larger, so changing it changes every
-   * snapshot.
+   * Image pixels per CSS pixel, from 1 to 3. Changing it changes every
+   * snapshot once.
    * @default 1
    */
   deviceScaleFactor?: number;
@@ -137,10 +135,8 @@ export const defineConfig = <const V extends readonly Viewport[] = []>(config: {
    */
   screenshotStability?: ScreenshotStability;
   /**
-   * Image pixels per CSS pixel, from 1 to 3, e.g. `2` for sharper,
-   * retina-like snapshots. Applies to every snapshot in the project; a
-   * higher value makes each image larger, so changing it changes every
-   * snapshot.
+   * Image pixels per CSS pixel, from 1 to 3. Changing it changes every
+   * snapshot once.
    * @default 1
    */
   deviceScaleFactor?: number;
