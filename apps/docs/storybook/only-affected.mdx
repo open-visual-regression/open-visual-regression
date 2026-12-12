@@ -16,6 +16,10 @@ When any of these is missing, or the change can affect every story, OVR captures
 
 Use it for pull requests, and capture every story on the main branch.
 
+## Path aliases
+
+A `tsconfig*.json` change in the repository root or a package the Storybook bundles captures every story, unless only `compilerOptions.paths` changed. Then OVR captures every story only if an added, removed, or changed alias points to a file the Storybook bundles, before or after the change, or could match the name of a package it bundles. Adding an alias for a new package captures nothing.
+
 ## Lockfiles
 
 When a lockfile changes, OVR checks which packages changed. It captures every story only if one of them is bundled into the Storybook or is a build tool.

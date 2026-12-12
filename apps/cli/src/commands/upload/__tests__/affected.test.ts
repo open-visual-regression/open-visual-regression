@@ -256,6 +256,38 @@ describe("findUnaffectedTargets", () => {
     expect(unaffected).toEqual(["button--default", "form--default"]);
   });
 
+  it("ignores a tsconfig change that only adds an alias no story uses", async () => {
+    const tsconfig = (paths: Record<string, string[]>) =>
+      `{\n  // Aliases for workspace packages.\n  "compilerOptions": { "baseUrl": ".", "paths": ${JSON.stringify(paths)} },\n}\n`;
+    await write("tsconfig.base.json", tsconfig({ "@web/*": ["apps/web/src/*"] }));
+    const base = commitAll();
+    await write(
+      "tsconfig.base.json",
+      tsconfig({ "@web/*": ["apps/web/src/*"], "@charts/*": ["packages/charts/src/*"] }),
+    );
+    commitAll();
+
+    const { unaffected } = await run(clientFor({ id: "build-1", commitSha: base }));
+
+    expect(unaffected).toEqual(["button--default", "form--default"]);
+  });
+
+  it("captures everything when a tsconfig alias a story uses changes", async () => {
+    const tsconfig = (paths: Record<string, string[]>) =>
+      JSON.stringify({ compilerOptions: { baseUrl: ".", paths } });
+    await write("tsconfig.base.json", tsconfig({ "@web/*": ["apps/web/src/*"] }));
+    const base = commitAll();
+    await write("tsconfig.base.json", tsconfig({ "@web/*": ["apps/web/lib/*"] }));
+    commitAll();
+
+    const { unaffected, output } = await run(clientFor({ id: "build-1", commitSha: base }));
+
+    expect(unaffected).toEqual([]);
+    expect(output).toContain(
+      'build configuration changed (tsconfig.base.json: alias "@web/*" points to apps/web/src/Button.stories.tsx',
+    );
+  });
+
   it("captures everything outside a git repository", async () => {
     await rm(path.join(repo, ".git"), { recursive: true, force: true });
 
