@@ -43,6 +43,7 @@
     "@orpc/contract": "^1.14.14",
     "@streamparser/json-node": "^0.0.26",
     "commander": "^15.0.0",
+    "esbuild": "^0.28.1",
     "jiti": "^2.7.0",
     "ky": "^2.0.2",
     "pixelmatch": "^7.2.0",
