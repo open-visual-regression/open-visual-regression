@@ -18,15 +18,13 @@ Use it for pull requests, and capture every story on the main branch.
 
 ## Files no story imports
 
-A changed file that no story and no part of the preview imports is ignored, such as a test fixture, a `project.json`, or an MDX page that isn't in the Storybook. These still capture every story when they change in the repository root or in a package the Storybook bundles:
+A changed file that no story and no part of the preview imports is ignored, such as a test fixture, a `project.json`, or an MDX page that isn't in the Storybook. In the repository root or a package the Storybook bundles, these still capture every story:
 
 - A file in one of Storybook's static folders.
-- Build configuration: `*.config.*`, `tsconfig*.json`, `jsconfig*.json`, `.env*`, `.babelrc*`, `.postcssrc*`, `.browserslistrc`, `.swcrc`, `.npmrc`, `.yarnrc*`, `.pnpmfile.cjs`, and `pnpm-workspace.yaml`.
-- A `package.json` whose `exports`, `imports`, `main`, `module`, `browser`, `jsnext:main`, `jsnext`, `style`, `types`, `sideEffects`, `type`, `dependencies`, `peerDependencies`, `optionalDependencies`, `workspaces`, `browserslist`, `babel`, or `postcss` changed. A change to anything else, such as `scripts` or `version`, is ignored.
+- Build configuration, such as `.env`, `.babelrc`, or `.browserslistrc`.
+- A `package.json` change to a field that affects the build, such as `exports` or `dependencies`. A change to `scripts` or `version` is ignored.
 
-OVR reads the static folders from `staticDirs` in `.storybook/main.*`. With the Vite builder, Storybook also serves Vite's public folder, so OVR adds it too: `publicDir` from the Vite config next to `.storybook`, or `public` when it isn't set. If OVR can't read these as plain paths, for example because `staticDirs` is built with `path.join`, set [`onlyAffected.staticDirs`](/reference/ovr-config#only-affected) to every folder Storybook serves. It replaces what OVR would read. Until you do, any changed file in a package the Storybook bundles captures every story. Angular Storybooks also serve the assets in `angular.json`, so they need `onlyAffected.staticDirs` too.
-
-With the Vite builder, OVR also follows images and fonts that stylesheets load with `url()` and that code loads with `new URL("./file", import.meta.url)`. If one of those paths isn't a plain relative path, such as `url($icon)`, any changed file outside the module graph in a package the Storybook bundles captures every story.
+OVR reads the static folders from `staticDirs` in `.storybook/main.*` and, with the Vite builder, from Vite's `publicDir`. If it can't read them, for example because `staticDirs` is built with `path.join` or comes from another file, the CLI says so, and any changed file no story imports captures every story. Set [`onlyAffected.staticDirs`](/reference/ovr-config#only-affected) to every folder Storybook serves to fix that. Angular Storybooks always need it, because they also serve the assets in `angular.json`.
 
 ## Lockfiles
 
