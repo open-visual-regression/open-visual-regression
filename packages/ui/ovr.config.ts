@@ -7,4 +7,5 @@ export default {
     { name: "mobile", width: 375 },
   ],
   defaultViewports: ["desktop"],
+  deviceScaleFactor: 2,
 } as const satisfies OvrConfig;
