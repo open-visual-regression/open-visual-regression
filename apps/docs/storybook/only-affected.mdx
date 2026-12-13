@@ -26,6 +26,14 @@ A changed file that no story and no part of the preview imports is ignored, such
 
 OVR reads the static folders from `staticDirs` in `.storybook/main.*` and, with the Vite builder, from Vite's `publicDir`. If it can't read them, for example because `staticDirs` is built with `path.join` or comes from another file, the CLI says so, and any changed file no story imports captures every story. Set [`onlyAffected.staticDirs`](/reference/ovr-config#only-affected) to every folder Storybook serves to fix that. Angular Storybooks always need it, because they also serve the assets in `angular.json`.
 
+## Which changes count
+
+OVR counts the changes on your branch since it left the main branch, plus uncommitted and untracked files. Changes merged to the main branch after its last successful build don't count, because the main branch's own builds capture them.
+
+Snapshots are still compared with that last build. If the main branch has moved on since, the build can show diffs that came from the main branch. The CLI says how many commits behind the last build is.
+
+OVR finds where your branch left `origin/<main branch>`, using the main branch in the project's settings. If your remote has another name, set [`onlyAffected.mainRef`](/reference/ovr-config#only-affected).
+
 ## Lockfiles
 
 When a lockfile changes, OVR checks which packages changed. It captures every story only if one of them is bundled into the Storybook or is a build tool.

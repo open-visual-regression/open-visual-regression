@@ -68,6 +68,11 @@ export type OnlyAffectedConfig = {
    * A change in one affects every story. Omit to read `staticDirs` from the Storybook main config.
    */
   staticDirs?: string[];
+  /**
+   * The git ref of the main branch to find the merge base with.
+   * @default "origin/<the project's main branch>"
+   */
+  mainRef?: string;
 };
 
 /** Per-story override, set via Storybook `parameters.ovr` on a story or its `meta`. */

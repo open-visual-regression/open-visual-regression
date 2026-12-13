@@ -570,13 +570,16 @@ describe("builds", () => {
         commitShas: ["d".repeat(40), "c".repeat(40)],
       });
       expect(error).toBeNull();
-      expect(result).toEqual({ build: { id: build!.id, commitSha: "c".repeat(40) } });
+      expect(result).toEqual({
+        build: { id: build!.id, commitSha: "c".repeat(40) },
+        mainBranch: "main",
+      });
 
       setApiKeyHeader(otherApiKey);
       const [, otherResult] = await serverClient.builds.findAncestorBuild({
         commitShas: ["c".repeat(40)],
       });
-      expect(otherResult).toEqual({ build: null });
+      expect(otherResult).toEqual({ build: null, mainBranch: "main" });
     });
   });
 
@@ -1994,8 +1997,11 @@ describe("builds", () => {
         commitShas: ["c".repeat(40)],
       });
 
-      expect(resultA).toEqual({ build: { id: build!.id, commitSha: "c".repeat(40) } });
-      expect(resultB).toEqual({ build: null });
+      expect(resultA).toEqual({
+        build: { id: build!.id, commitSha: "c".repeat(40) },
+        mainBranch: "main",
+      });
+      expect(resultB).toEqual({ build: null, mainBranch: "main" });
     });
 
     test("sees the status of builds in any project in its organization", async ({ admin }) => {
