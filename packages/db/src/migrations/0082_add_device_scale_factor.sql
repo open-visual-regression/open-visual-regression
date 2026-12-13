@@ -1,0 +1,2 @@
+ALTER TABLE "build_extract_defaults" ADD COLUMN "device_scale_factor" numeric(3, 2) DEFAULT 1 NOT NULL;--> statement-breakpoint
+ALTER TABLE "snapshots" ADD COLUMN "device_scale_factor" numeric(3, 2) DEFAULT 1 NOT NULL;
