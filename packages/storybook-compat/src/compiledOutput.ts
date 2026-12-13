@@ -19,22 +19,11 @@ export const MAX_COMPARED_BYTES = 512 * 1024;
 // A decorator can turn types into runtime metadata, which this comparison can't see.
 const DECORATOR = /^\s*@[A-Za-z_$]/m;
 
-// Comments that change how a bundler compiles or tree-shakes the code around them: JSX
-// pragmas, bundler hints and purity annotations.
-const COMMENT = /\/\*[\s\S]*?\*\/|\/\/[^\n]*/g;
-const ANNOTATION = /@jsx|webpack[A-Z]|turbopack[A-Z]|@vite-ignore|__PURE__|__NO_SIDE_EFFECTS__/;
+// esbuild drops JSX pragmas when it leaves JSX as it is, so they're compared separately.
+// It keeps the other comments that change how code compiles, like `/* @__PURE__ */`.
+const JSX_PRAGMA = /@jsx(?:ImportSource|Frag|Runtime)?\s+[^\s*]+/g;
 
-const annotationsIn = (source: string): string =>
-  (source.match(COMMENT) ?? [])
-    .filter((comment) => ANNOTATION.test(comment))
-    .map((comment) =>
-      comment
-        .replace(/^\/[/*]|\*\/$/g, "")
-        .replace(/^\s*\*+/gm, "")
-        .replace(/\s+/g, " ")
-        .trim(),
-    )
-    .join("\n");
+const jsxPragmas = (source: string): string => (source.match(JSX_PRAGMA) ?? []).join("\n");
 
 export const canCompareOutput = (file: string): boolean => path.extname(file) in LOADERS;
 
@@ -44,7 +33,6 @@ const compile = async (file: string, source: string): Promise<string> =>
       loader: LOADERS[path.extname(file)],
       sourcefile: file,
       jsx: "preserve",
-      minifyWhitespace: true,
       legalComments: "none",
       charset: "utf8",
       // Keeps every import that isn't `import type`, since one can load a module for its
@@ -57,8 +45,7 @@ const compile = async (file: string, source: string): Promise<string> =>
 /**
  * Whether two versions of a module compile to the same JavaScript once types, comments and
  * formatting are stripped, so the change can't alter what renders. Returns false whenever it
- * can't tell, such as for a large file, one with decorators, one whose JSX pragmas or bundler
- * hints changed, or one that fails to compile.
+ * can't tell, such as for a large file, one with decorators, one whose JSX pragmas changed, or one that fails to compile.
  */
 export const compilesToSameOutput = async (
   file: string,
@@ -71,7 +58,7 @@ export const compilesToSameOutput = async (
     Buffer.byteLength(after) > MAX_COMPARED_BYTES ||
     DECORATOR.test(before) ||
     DECORATOR.test(after) ||
-    annotationsIn(before) !== annotationsIn(after)
+    jsxPragmas(before) !== jsxPragmas(after)
   ) {
     return false;
   }

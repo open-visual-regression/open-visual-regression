@@ -68,17 +68,31 @@ describe("compilesToSameOutput", () => {
   });
 
   it.each([
-    ["a JSX import source pragma", `/** @jsxImportSource @emotion/react */\n${BUTTON}`],
-    ["a JSX factory pragma", `/** @jsx h */\n${BUTTON}`],
-    ["a JSX runtime pragma", `// @jsxRuntime classic\n${BUTTON}`],
+    ["a JSX import source pragma", BUTTON, `/** @jsxImportSource @emotion/react */\n${BUTTON}`],
+    ["a JSX factory pragma", BUTTON, `/** @jsx h */\n${BUTTON}`],
+    ["a JSX runtime pragma", BUTTON, `// @jsxRuntime classic\n${BUTTON}`],
     [
       "a Webpack magic comment",
-      `${BUTTON}\nexport const load = () => import(/* webpackIgnore: true */ "./x");`,
+      `export const load = () => import("./x");`,
+      `export const load = () => import(/* webpackIgnore: true */ "./x");`,
     ],
-    ["a purity annotation", BUTTON.replace('cn("btn")', '/* @__PURE__ */ cn("btn")')],
-  ])("treats adding %s as a change, since it changes how the code compiles", async (_, after) => {
-    expect(await compilesToSameOutput("src/Button.tsx", BUTTON, after)).toBe(false);
-  });
+    [
+      "a Vite hint",
+      `export const load = (name: string) => import(name);`,
+      `export const load = (name: string) => import(/* @vite-ignore */ name);`,
+    ],
+    ["a purity annotation", BUTTON, BUTTON.replace('cn("btn")', '/* @__PURE__ */ cn("btn")')],
+    [
+      "a side-effect-free annotation",
+      `export function f() {}`,
+      `/* @__NO_SIDE_EFFECTS__ */ export function f() {}`,
+    ],
+  ])(
+    "treats adding %s as a change, since it changes how the code compiles",
+    async (_, before, after) => {
+      expect(await compilesToSameOutput("src/Button.tsx", before, after)).toBe(false);
+    },
+  );
 
   it("still ignores a pragma that only moved", async () => {
     const before = `/** @jsxImportSource @emotion/react */\n${BUTTON}`;
