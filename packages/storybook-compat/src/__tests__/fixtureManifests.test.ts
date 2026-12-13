@@ -38,6 +38,8 @@ const PROJECT_IMPORTERS = [
 ];
 
 const fixtures = availableStorybookFixtures();
+const viteFixtures = fixtures.filter((fixture) => fixture.builder === "vite");
+const nonViteFixtures = fixtures.filter((fixture) => fixture.builder !== "vite");
 
 const repoRoot = path.resolve(fileURLToPath(import.meta.url), "../../../../..");
 
@@ -176,8 +178,8 @@ describe.skipIf(fixtures.length === 0)("built Storybook fixtures", () => {
     expect(result).toMatchObject({ mode: "some", storyIds: [], ignoredFiles: [file] });
   });
 
-  it.each(fixtures)(
-    "Storybook $name treats Vite's public folder as static only on Vite",
+  it.each(viteFixtures)(
+    "Storybook $name captures everything when a file in Vite's public folder changes",
     async (fixture) => {
       const file = path.relative(repoRoot, path.join(fixture.dir, "public/logo.png"));
 
@@ -188,7 +190,23 @@ describe.skipIf(fixtures.length === 0)("built Storybook fixtures", () => {
         changedFiles: [file],
       });
 
-      expect(result.mode).toBe(fixture.name.startsWith("vite-") ? "all" : "some");
+      expect(result.mode).toBe("all");
+    },
+  );
+
+  it.each(nonViteFixtures)(
+    "Storybook $name ignores a file in a public folder Vite doesn't serve",
+    async (fixture) => {
+      const file = path.relative(repoRoot, path.join(fixture.dir, "public/logo.png"));
+
+      const result = await findAffectedStories({
+        storybookDir: fixture.buildDir,
+        projectDir: fixture.dir,
+        repoRoot,
+        changedFiles: [file],
+      });
+
+      expect(result.mode).toBe("some");
     },
   );
 

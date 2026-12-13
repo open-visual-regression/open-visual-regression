@@ -8,6 +8,9 @@ export type UnresolvedAssetReference = { file: string; reference: string };
 
 const SCRIPT_FILE = /\.([cm]?[jt]sx?|vue|svelte|mdx|astro)$/;
 const CSS_URL = /url\(\s*(?:"([^"]*)"|'([^']*)'|([^)"'\s]*))\s*\)/g;
+// Vite also rewrites the plain strings in image-set(), like image-set("./a.png" 1x).
+const IMAGE_SET = /image-set\(((?:[\w-]{1,256}\([^)]*\)|[^)])*)\)/g;
+const QUOTED = /"([^"]*)"|'([^']*)'/g;
 const NEW_URL = /new\s+URL\s*\(([^()]*?),\s*import\.meta\.url\s*,?\s*\)/g;
 const STRING_LITERAL = /^\s*(?:"([^"\\\n]*)"|'([^'\\\n]*)'|`([^`\\$\n]*)`)\s*$/;
 // A data URI, another host, or a fragment: not a file the bundler reads.
@@ -55,9 +58,14 @@ const resolveReference = (
 
 const referencesIn = (source: string, file: string): (string | undefined)[] => {
   if (STYLE_FILE.test(file)) {
-    return [...source.matchAll(CSS_URL)].map(
-      ([, double, single, bare]) => double ?? single ?? bare,
-    );
+    return [
+      ...[...source.matchAll(CSS_URL)].map(([, double, single, bare]) => double ?? single ?? bare),
+      ...[...source.matchAll(IMAGE_SET)].flatMap(([, candidates]) =>
+        [...candidates!.replace(CSS_URL, "").matchAll(QUOTED)].map(
+          ([, double, single]) => double ?? single,
+        ),
+      ),
+    ];
   }
   if (!source.includes("import.meta.url")) {
     return [];
@@ -70,7 +78,7 @@ const referencesIn = (source: string, file: string): (string | undefined)[] => {
 };
 
 /**
- * Vite's stats leave out files that stylesheets load with `url()` and that code loads with
+ * Vite's stats leave out files that stylesheets load with `url()` or `image-set()`, and that code loads with
  * `new URL(…, import.meta.url)`. Adds those files as imported by the file that references
  * them. Returns the first reference that could not be resolved, since a file outside the
  * graph could then still be loaded through it.
