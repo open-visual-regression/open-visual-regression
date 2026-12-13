@@ -14,6 +14,7 @@ export const SnapshotErrorSection = ({ snapshot }: SnapshotErrorSectionProps) =>
       <SnapshotPaneImage
         imagePath={getStoragePath(snapshot.imagePath)}
         alt={`snapshot of ${snapshot.targetTitle} ${snapshot.targetName}`}
+        deviceScaleFactor={snapshot.deviceScaleFactor}
       />
     </div>
   );

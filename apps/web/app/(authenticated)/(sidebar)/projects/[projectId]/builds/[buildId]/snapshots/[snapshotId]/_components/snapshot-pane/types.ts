@@ -1,7 +1,10 @@
 export type SnapshotPaneData = {
   imagePath: string | null;
   alt: string;
+  deviceScaleFactor: number;
 };
+
+export type CanvasImage = Pick<SnapshotPaneData, "imagePath" | "deviceScaleFactor">;
 
 export type BaselineSnapshotPaneData = SnapshotPaneData & {
   commitSha: string | null;

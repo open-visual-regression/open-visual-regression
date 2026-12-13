@@ -14,19 +14,19 @@ export type SplitViewProps = {
 };
 
 export const SplitView = ({ baseline, newSnapshot, diffImages, showDiff }: SplitViewProps) => {
-  const canvasImagePaths = [baseline.imagePath, newSnapshot.imagePath];
+  const canvasImages = [baseline, newSnapshot];
 
   return (
     <div className="grid flex-1 grid-cols-1 gap-4 lg:grid-cols-2">
       <BaselineSnapshotPane
         {...baseline}
-        canvasImagePaths={canvasImagePaths}
+        canvasImages={canvasImages}
         diffImagePath={diffImages.baseline}
         showDiff={showDiff}
       />
       <NewSnapshotPane
         {...newSnapshot}
-        canvasImagePaths={canvasImagePaths}
+        canvasImages={canvasImages}
         diffImagePath={diffImages.newSnapshot}
         showDiff={showDiff}
       />

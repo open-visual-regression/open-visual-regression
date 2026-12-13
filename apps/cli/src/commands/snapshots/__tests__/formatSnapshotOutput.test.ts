@@ -10,6 +10,7 @@ const SNAPSHOT: SnapshotSchema = {
   viewportWidth: 1280,
   viewportHeight: 800,
   viewportName: "desktop",
+  deviceScaleFactor: 1,
   targetId: "components-button--primary",
   targetName: "Primary",
   targetTitle: "Components/Button",

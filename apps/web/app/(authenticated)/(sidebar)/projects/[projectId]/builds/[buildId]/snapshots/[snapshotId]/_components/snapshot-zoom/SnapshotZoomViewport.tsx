@@ -30,7 +30,7 @@ export const SnapshotZoomViewport = ({
   showDiff,
 }: SnapshotZoomViewportProps) => {
   const { fitToView } = useControls();
-  const canvasSize = useCanvasSize([baseline?.imagePath ?? null, newSnapshot.imagePath]);
+  const canvasSize = useCanvasSize(baseline ? [baseline, newSnapshot] : [newSnapshot]);
 
   const isReady = canvasSize !== null;
 
@@ -55,6 +55,7 @@ export const SnapshotZoomViewport = ({
           <SnapshotFrameImage
             imagePath={baseline.imagePath}
             alt={baseline.alt}
+            deviceScaleFactor={baseline.deviceScaleFactor}
             canvasSize={canvasSize}
             overlay={
               diffImages.baseline
@@ -67,6 +68,7 @@ export const SnapshotZoomViewport = ({
         <SnapshotFrameImage
           imagePath={newSnapshot.imagePath}
           alt={newSnapshot.alt}
+          deviceScaleFactor={newSnapshot.deviceScaleFactor}
           canvasSize={canvasSize}
           overlay={
             diffImages.newSnapshot

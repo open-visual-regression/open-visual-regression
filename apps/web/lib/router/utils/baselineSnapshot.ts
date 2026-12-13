@@ -2,7 +2,7 @@ import { dbClient } from "@ovr/db/client";
 import { buildWebLinks } from "@ovr/git-status/webLinks";
 import { findComparisonBase, findComparisonBaseline } from "@ovr/reviews/baselines";
 
-type BaselineSource = { imagePath: string | null; buildId: string };
+type BaselineSource = { imagePath: string | null; deviceScaleFactor: number; buildId: string };
 
 type Snapshot = {
   id: string;
@@ -24,11 +24,17 @@ export const toBaselineSnapshot = async (baselineSnapshot: BaselineSource, proje
   ]);
 
   if (!baselineBuild) {
-    return { imagePath: baselineSnapshot.imagePath, commitSha: null, commitUrl: null };
+    return {
+      imagePath: baselineSnapshot.imagePath,
+      deviceScaleFactor: baselineSnapshot.deviceScaleFactor,
+      commitSha: null,
+      commitUrl: null,
+    };
   }
 
   return {
     imagePath: baselineSnapshot.imagePath,
+    deviceScaleFactor: baselineSnapshot.deviceScaleFactor,
     commitSha: baselineBuild.commitSha,
     commitUrl: gitIntegration
       ? buildWebLinks(gitIntegration.provider, gitIntegration.repoIdentifier).commitUrl(
