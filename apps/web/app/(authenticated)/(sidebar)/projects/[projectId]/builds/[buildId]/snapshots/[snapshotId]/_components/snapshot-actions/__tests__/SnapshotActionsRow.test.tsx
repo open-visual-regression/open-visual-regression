@@ -227,8 +227,9 @@ describe("SnapshotActionsRow", () => {
     await user.click(screen.getByRole("button", { name: /^approve$/i }));
 
     expect(await screen.findByText("CONFLICT")).toBeVisible();
-    await waitFor(() => expect(screen.getByRole("button", { name: /^rejected$/i })).toBeDisabled());
-    expect(screen.getByRole("button", { name: /^approve$/i })).toBeEnabled();
+    // The vote is put back before the request stops pending, so approve is enabled last.
+    await waitFor(() => expect(screen.getByRole("button", { name: /^approve$/i })).toBeEnabled());
+    expect(screen.getByRole("button", { name: /^rejected$/i })).toBeDisabled();
   });
 
   it("should still navigate to the next snapshot optimistically, then show an error toast if approving fails", async ({
