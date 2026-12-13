@@ -308,7 +308,7 @@ export const findAffectedStories = async ({
           `${changed.slice(0, -1)} and was ${before === undefined ? "added" : "deleted"})`,
         );
       }
-      const result = await classifyTsconfigChange({
+      const result = classifyTsconfigChange({
         file: tsconfig,
         repoRoot,
         before,

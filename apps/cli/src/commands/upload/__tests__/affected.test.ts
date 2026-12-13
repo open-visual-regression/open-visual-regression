@@ -525,7 +525,7 @@ describe("findUnaffectedTargets", () => {
 
     expect(unaffected).toEqual([]);
     expect(output).toContain(
-      'build configuration changed (tsconfig.base.json: alias "@web/*" points to apps/web/src/Button.stories.tsx',
+      'build configuration changed (tsconfig.base.json: alias "@web/*" can change how apps/web/src/Button.stories.tsx resolves',
     );
   });
 

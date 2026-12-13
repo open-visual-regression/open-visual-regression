@@ -1,7 +1,5 @@
-import { existsSync } from "node:fs";
-import { readFile } from "node:fs/promises";
-import { createRequire } from "node:module";
 import path from "node:path";
+import { isDeepStrictEqual } from "node:util";
 
 import { parse, printParseErrorCode, type ParseError } from "jsonc-parser";
 
@@ -14,8 +12,6 @@ type Tsconfig = {
 type Paths = Record<string, string[]>;
 
 export type TsconfigChange = { ignored: true } | { ignored: false; reason: string };
-
-const MAX_EXTENDS_DEPTH = 10;
 
 const parseTsconfig = (text: string): Tsconfig => {
   const errors: ParseError[] = [];
@@ -49,99 +45,15 @@ const withoutPaths = (config: Tsconfig): Tsconfig => {
   return { ...config, compilerOptions };
 };
 
-/** Compares objects regardless of key order, and arrays in order. */
-const sameJson = (a: unknown, b: unknown): boolean => {
-  if (Array.isArray(a) || Array.isArray(b)) {
-    return (
-      Array.isArray(a) &&
-      Array.isArray(b) &&
-      a.length === b.length &&
-      a.every((item, i) => sameJson(item, b[i]))
-    );
-  }
-  if (typeof a === "object" && a !== null && typeof b === "object" && b !== null) {
-    const keysA = Object.keys(a);
-    const keysB = Object.keys(b);
-    return (
-      keysA.length === keysB.length &&
-      keysA.every(
-        (key) =>
-          Object.hasOwn(b, key) &&
-          sameJson((a as Record<string, unknown>)[key], (b as Record<string, unknown>)[key]),
-      )
-    );
-  }
-  return a === b;
-};
-
-/** Finds an extended config like TypeScript: a path, or a file or `tsconfig.json` in a package. */
-const resolveExtends = (file: string, entry: string): string | undefined => {
-  if (entry.startsWith(".") || path.isAbsolute(entry)) {
-    const resolved = path.resolve(path.dirname(file), entry);
-    return [resolved, `${resolved}.json`].find((candidate) => existsSync(candidate));
-  }
-  const require = createRequire(file);
-  for (const request of [entry, `${entry}.json`, `${entry}/tsconfig.json`]) {
-    try {
-      return require.resolve(request);
-    } catch {
-      // Try the next form.
-    }
-  }
-  return undefined;
-};
-
-/**
- * The `baseUrl` directory set by this config or one it extends: null when none sets it, and
- * undefined when an extended config can't be read.
- */
-const findBaseUrl = async (
-  file: string,
-  config: Tsconfig,
-  depth = 0,
-): Promise<string | null | undefined> => {
-  const dir = path.dirname(file);
-  const baseUrl = config.compilerOptions?.baseUrl;
-  if (typeof baseUrl === "string") {
-    return path.resolve(dir, baseUrl);
-  }
-  if (config.extends === undefined) {
-    return null;
-  }
-  if (depth >= MAX_EXTENDS_DEPTH) {
-    return undefined;
-  }
-
-  // TypeScript applies extended configs in order, so the last one that sets baseUrl wins.
-  const extended = [
-    ...(Array.isArray(config.extends) ? config.extends : [config.extends]),
-  ].reverse();
-  for (const entry of extended) {
-    if (typeof entry !== "string") {
-      return undefined;
-    }
-    const parent = resolveExtends(file, entry);
-    if (!parent) {
-      return undefined;
-    }
-    let parentConfig: Tsconfig;
-    try {
-      parentConfig = parseTsconfig(await readFile(parent, "utf-8"));
-    } catch {
-      return undefined;
-    }
-    const found = await findBaseUrl(parent, parentConfig, depth + 1);
-    if (found !== null) {
-      return found;
-    }
-  }
-  return null;
-};
+const usesConfigDir = (target: string): boolean => target.includes("${configDir}");
 
 /** `paths` resolve from `baseUrl`, or else from the config that sets them. */
-const findPathsBase = async (file: string, config: Tsconfig): Promise<string | undefined> => {
-  const baseUrl = await findBaseUrl(file, config);
-  return baseUrl === null ? path.dirname(file) : baseUrl;
+const findPathsBase = (file: string, config: Tsconfig): string | undefined => {
+  const baseUrl = config.compilerOptions?.baseUrl;
+  if (baseUrl === undefined) {
+    return path.dirname(file);
+  }
+  return typeof baseUrl === "string" ? path.resolve(path.dirname(file), baseUrl) : undefined;
 };
 
 // Whether an import matching the alias could name the package or a file in it.
@@ -184,19 +96,19 @@ export type TsconfigPathsInput = {
 };
 
 /**
- * A tsconfig change is ignored when only `compilerOptions.paths` changed, no changed alias
- * points to a module in the graph before or after, no changed alias overlaps another alias,
- * and no changed alias could match a package the Storybook bundles, which the alias would
- * then replace.
+ * A tsconfig change is ignored when only `compilerOptions.paths` changed in a config that
+ * extends no other, and no changed alias could change how a module in the graph resolves:
+ * it doesn't point to one before or after, take over imports `baseUrl` resolved to one,
+ * overlap another alias, or match a package the Storybook bundles.
  */
-export const classifyTsconfigChange = async ({
+export const classifyTsconfigChange = ({
   file,
   repoRoot,
   before,
   after,
   modules,
   packageNames,
-}: TsconfigPathsInput): Promise<TsconfigChange> => {
+}: TsconfigPathsInput): TsconfigChange => {
   const changed = (detail: string): TsconfigChange => ({
     ignored: false,
     reason: `build configuration changed (${file}${detail})`,
@@ -217,23 +129,33 @@ export const classifyTsconfigChange = async ({
     );
   }
 
-  if (!sameJson(withoutPaths(base), withoutPaths(head))) {
+  if (!isDeepStrictEqual(withoutPaths(base), withoutPaths(head))) {
     return changed("");
   }
 
   const aliases = [...new Set([...Object.keys(basePaths), ...Object.keys(headPaths)])].filter(
-    (alias) => !sameJson(basePaths[alias], headPaths[alias]),
+    (alias) => !isDeepStrictEqual(basePaths[alias], headPaths[alias]),
   );
   if (aliases.length === 0) {
     return { ignored: true };
   }
 
-  const absolute = path.join(repoRoot, file);
-  const [baseDir, headDir] = await Promise.all([
-    findPathsBase(absolute, base),
-    findPathsBase(absolute, head),
-  ]);
-  if (!baseDir || !headDir) {
+  // A config that sets `paths` replaces the aliases of the one it extends, so adding or
+  // removing its own can change every alias.
+  if (base.extends !== undefined) {
+    return changed(", which extends another config");
+  }
+  // `${configDir}` resolves from each config that extends this one.
+  if (
+    aliases.some((alias) =>
+      [...(basePaths[alias] ?? []), ...(headPaths[alias] ?? [])].some(usesConfigDir),
+    )
+  ) {
+    return changed(", and an alias uses ${configDir}");
+  }
+  const baseUrl = head.compilerOptions?.baseUrl;
+  const pathsDir = findPathsBase(path.join(repoRoot, file), head);
+  if (!pathsDir) {
     return changed(", and the directory its paths resolve from is unknown");
   }
 
@@ -255,9 +177,13 @@ export const classifyTsconfigChange = async ({
     }
 
     const targets = [
-      ...(basePaths[alias] ?? []).map((target) => path.resolve(baseDir, target)),
-      ...(headPaths[alias] ?? []).map((target) => path.resolve(headDir, target)),
-    ].map((target) => path.relative(repoRoot, target).split(path.sep).join("/"));
+      ...(basePaths[alias] ?? []),
+      ...(headPaths[alias] ?? []),
+      // With baseUrl, an import the alias matches would otherwise resolve from there.
+      ...(baseUrl === undefined ? [] : [alias]),
+    ].map((target) =>
+      path.relative(repoRoot, path.resolve(pathsDir, target)).split(path.sep).join("/"),
+    );
 
     for (const target of targets) {
       const star = target.indexOf("*");
@@ -271,7 +197,7 @@ export const classifyTsconfigChange = async ({
             )
           : modules.find((module) => module.startsWith(target.slice(0, star)));
       if (used) {
-        return changed(`: alias "${alias}" points to ${used}, which the Storybook bundles`);
+        return changed(`: alias "${alias}" can change how ${used} resolves`);
       }
     }
   }
