@@ -96,8 +96,8 @@ export type TsconfigPathsInput = {
 };
 
 /**
- * A tsconfig change is ignored when only `compilerOptions.paths` changed in a config that
- * extends no other, and no changed alias could change how a module in the graph resolves:
+ * A tsconfig change is ignored when only `compilerOptions.paths` changed, and no changed alias
+ * could change how a module in the graph resolves:
  * it doesn't point to one before or after, take over imports `baseUrl` resolved to one,
  * overlap another alias, or match a package the Storybook bundles.
  */
@@ -140,10 +140,15 @@ export const classifyTsconfigChange = ({
     return { ignored: true };
   }
 
-  // A config that sets `paths` replaces the aliases of the one it extends, so adding or
-  // removing its own can change every alias.
   if (base.extends !== undefined) {
-    return changed(", which extends another config");
+    // A config's own `paths` replace the aliases of the config it extends.
+    if (base.compilerOptions?.paths === undefined || head.compilerOptions?.paths === undefined) {
+      return changed(", which extends another config whose aliases it replaces");
+    }
+    // Without a `baseUrl` of its own, its paths may resolve from the one it inherits.
+    if (head.compilerOptions?.baseUrl === undefined) {
+      return changed(", which extends another config and sets no baseUrl of its own");
+    }
   }
   // `${configDir}` resolves from each config that extends this one.
   if (

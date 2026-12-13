@@ -1486,22 +1486,51 @@ describe("findAffectedStories", () => {
       });
     });
 
-    it("captures everything when aliases change in a config that extends another", async () => {
-      const app = (compilerOptions: Record<string, unknown>) =>
-        JSON.stringify({ extends: "../../tsconfig.base.json", compilerOptions });
+    it.each([
+      [
+        "adds its own aliases",
+        {},
+        { paths: { "@charts/*": ["../../packages/charts/*"] } },
+        "whose aliases it replaces",
+      ],
+      [
+        "sets no baseUrl of its own",
+        { paths: {} },
+        { paths: { "@charts/*": ["../../packages/charts/*"] } },
+        "and sets no baseUrl of its own",
+      ],
+    ])(
+      "captures everything when a config that extends another %s",
+      async (_, before, after, reason) => {
+        const app = (compilerOptions: Record<string, unknown>) =>
+          JSON.stringify({ extends: "../../tsconfig.base.json", compilerOptions });
+
+        const result = await traceTsconfig("apps/web/tsconfig.json", app(before), app(after), {
+          "tsconfig.base.json": tsconfig(BASE),
+        });
+
+        expect(result).toEqual({
+          mode: "all",
+          reason: `build configuration changed (apps/web/tsconfig.json, which extends another config ${reason})`,
+        });
+      },
+    );
+
+    it("ignores an unused alias in a config that extends another and sets its own baseUrl", async () => {
+      const app = (paths: Record<string, string[]>) =>
+        JSON.stringify({
+          extends: "../../tsconfig.base.json",
+          compilerOptions: { baseUrl: ".", paths },
+        });
 
       const result = await traceTsconfig(
         "apps/web/tsconfig.json",
-        app({}),
-        app({ paths: { "@charts/*": ["packages/charts/*"] } }),
+        app({ "@/*": ["src/*"] }),
+        app({ "@/*": ["src/*"], "@charts/*": ["../../packages/charts/*"] }),
         { "tsconfig.base.json": tsconfig(BASE) },
       );
 
-      expect(result).toEqual({
-        mode: "all",
-        reason:
-          "build configuration changed (apps/web/tsconfig.json, which extends another config)",
-      });
+      expect(result).toMatchObject({ mode: "some", ignoredFiles: ["apps/web/tsconfig.json"] });
     });
 
     it("captures everything when a changed alias uses ${configDir}", async () => {
