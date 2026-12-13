@@ -1,5 +1,12 @@
 # @ovr/diff-eval
 
+## 0.0.3
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @ovr/capture-browser@0.0.12
+
 ## 0.0.2
 
 ### Patch Changes

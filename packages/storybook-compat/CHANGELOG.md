@@ -1,5 +1,19 @@
 # @ovr/storybook-compat
 
+## 0.4.3
+
+### Patch Changes
+
+- [#711](https://github.com/open-visual-regression/open-visual-regression/pull/711) [`c36ae3c`](https://github.com/open-visual-regression/open-visual-regression/commit/c36ae3c5a448c11b0c30ae287296b8052dbce351) Thanks [@tgfischer](https://github.com/tgfischer)! - Set `deviceScaleFactor` in `ovr.config.ts` (1 to 3) for sharper snapshots, shown at the same size in the snapshot viewer. Changing it changes every snapshot once.
+
+- [#704](https://github.com/open-visual-regression/open-visual-regression/pull/704) [`2e1a059`](https://github.com/open-visual-regression/open-visual-regression/commit/2e1a059607b72092793500c06e367b57a32cd9d1) Thanks [@tgfischer](https://github.com/tgfischer)! - `--only-affected` no longer captures every story when a `tsconfig` change only adds or edits path aliases the Storybook doesn't use, such as an alias for a new package.
+
+- [#703](https://github.com/open-visual-regression/open-visual-regression/pull/703) [`8e9b5bc`](https://github.com/open-visual-regression/open-visual-regression/commit/8e9b5bc0dceefe3fe96cabe76aeb6168d5edda6e) Thanks [@tgfischer](https://github.com/tgfischer)! - `--only-affected` ignores edits that only change types, comments or formatting, so a type change in a shared module no longer captures every story that uses it.
+
+- [#705](https://github.com/open-visual-regression/open-visual-regression/pull/705) [`5832fc0`](https://github.com/open-visual-regression/open-visual-regression/commit/5832fc07ec1f3872f60bc0e887562020ec77f234) Thanks [@tgfischer](https://github.com/tgfischer)! - `--only-affected` no longer captures every story when a change reaches a story file that has no stories in the build, for example one using `excludeStories`.
+
+- [#701](https://github.com/open-visual-regression/open-visual-regression/pull/701) [`4afef03`](https://github.com/open-visual-regression/open-visual-regression/commit/4afef03d8e89a081fd44f79ab6d7ce0b276abf16) Thanks [@tgfischer](https://github.com/tgfischer)! - `--only-affected` no longer captures every story when a file no story imports changes, like a `package.json` script. Set `onlyAffected.staticDirs` if OVR can't read your Storybook's static folders.
+
 ## 0.4.2
 
 ### Patch Changes
