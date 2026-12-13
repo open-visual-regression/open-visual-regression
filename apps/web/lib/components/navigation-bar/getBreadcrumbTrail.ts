@@ -1,8 +1,9 @@
 import { type QueryClient } from "@tanstack/react-query";
 
+import { formatCommitSha } from "@/lib/components/builds-section/formatCommitSha";
 import { type orpc } from "@/lib/orpc/client";
 
-type BreadcrumbResource = "project" | "build" | "snapshot";
+type BreadcrumbResource = "project" | "commit" | "build" | "snapshot";
 
 type BreadcrumbTrailItem = {
   segment: string;
@@ -46,19 +47,39 @@ const getBreadcrumbTrail = (segments: string[]): BreadcrumbTrailItem[] => {
     })
     .filter((entry) => entry !== null);
 
-  return entries.map(({ index, segment, resource }, position) => ({
-    segment,
-    label: resource ? segment : humanize(segment),
-    href:
-      position === entries.length - 1 ? undefined : `/${segments.slice(0, index + 1).join("/")}`,
-    resource,
-  }));
+  return entries.flatMap(({ index, segment, resource }, position) => {
+    const item = {
+      segment,
+      label: resource ? segment : humanize(segment),
+      href:
+        position === entries.length - 1 ? undefined : `/${segments.slice(0, index + 1).join("/")}`,
+      resource,
+    };
+
+    // A build sits under its commit, so the trail leads back to every build for that commit,
+    // which is where the combined commit status check links to.
+    return resource === "build"
+      ? [{ segment, label: "commit", resource: "commit" as const }, item]
+      : [item];
+  });
 };
+
+// Resources whose crumb links somewhere only known once the resource has loaded.
+const getBreadcrumbResourceHref = (resource: BreadcrumbResource, value: string) =>
+  resource === "commit" ? `/commits/${encodeURIComponent(value)}` : undefined;
+
+const formatBreadcrumbResourceLabel = (resource: BreadcrumbResource, value: string) =>
+  resource === "commit" ? formatCommitSha(value) : value;
 
 const BREADCRUMB_QUERIES = {
   project: (utils: BreadcrumbQueryUtils, projectId: string) => ({
     ...utils.projects.getOne.queryOptions({ input: { projectId } }),
     select: (result: { project: { name: string } }) => result.project.name,
+    retry: false,
+  }),
+  commit: (utils: BreadcrumbQueryUtils, buildId: string) => ({
+    ...utils.builds.getOne.queryOptions({ input: { buildId } }),
+    select: (result: { build: { commitSha: string } }) => result.build.commitSha,
     retry: false,
   }),
   build: (utils: BreadcrumbQueryUtils, buildId: string) => ({
@@ -90,6 +111,8 @@ const prefetchBreadcrumbQuery = (
   switch (resource) {
     case "project":
       return queryClient.prefetchQuery(BREADCRUMB_QUERIES.project(utils, segment));
+    case "commit":
+      return queryClient.prefetchQuery(BREADCRUMB_QUERIES.commit(utils, segment));
     case "build":
       return queryClient.prefetchQuery(BREADCRUMB_QUERIES.build(utils, segment));
     case "snapshot":
@@ -97,5 +120,12 @@ const prefetchBreadcrumbQuery = (
   }
 };
 
-export { getBreadcrumbQueryOptions, getBreadcrumbTrail, prefetchBreadcrumbQuery, toPathSegments };
+export {
+  formatBreadcrumbResourceLabel,
+  getBreadcrumbQueryOptions,
+  getBreadcrumbResourceHref,
+  getBreadcrumbTrail,
+  prefetchBreadcrumbQuery,
+  toPathSegments,
+};
 export type { BreadcrumbQueryUtils, BreadcrumbResource, BreadcrumbTrailItem };
