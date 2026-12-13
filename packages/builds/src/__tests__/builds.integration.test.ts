@@ -708,6 +708,7 @@ describe("builds", () => {
         diffThreshold: 0.05,
         waitForTimeout: 1500,
         screenshotStability: "always",
+        deviceScaleFactor: 2,
       });
 
       expect(await dbClient.buildExtractDefaults.findByBuild(buildId)).toMatchObject({
@@ -717,6 +718,7 @@ describe("builds", () => {
         diffThreshold: 0.05,
         waitForTimeout: 1500,
         screenshotStability: "always",
+        deviceScaleFactor: 2,
       });
     });
 
@@ -1069,6 +1071,7 @@ describe("builds", () => {
           diffThreshold: 0.05,
           waitForTimeout: 1500,
           screenshotStability: "always",
+          deviceScaleFactor: 1.5,
           externalRequestAllowlist: ["images.example.com"],
           unaffectedTargetIds,
         });
@@ -1235,6 +1238,7 @@ describe("builds", () => {
         diffThreshold: 0.05,
         waitForTimeout: 1500,
         screenshotStability: "always",
+        deviceScaleFactor: 1.5,
         externalRequestAllowlist: ["images.example.com"],
       });
     });
@@ -1254,6 +1258,7 @@ describe("builds", () => {
         diffThreshold: 0.05,
         waitForTimeout: 1500,
         screenshotStability: "always",
+        deviceScaleFactor: 1.5,
         externalRequestAllowlist: ["images.example.com"],
         unaffectedTargetIds: [],
       });
@@ -1433,6 +1438,7 @@ describe("builds", () => {
       browsers?: string[];
       targets?: { browser: string; targetId: string; viewportWidth: number }[];
       snapshotStatus?: "success" | "skipped";
+      deviceScaleFactor?: number;
     };
 
     const seedFinalizedBuild = async ({
@@ -1450,6 +1456,7 @@ describe("builds", () => {
         viewportWidth: viewport.viewportWidth,
       })),
       snapshotStatus = "success",
+      deviceScaleFactor,
     }: SeedRebuildOptions) => {
       const created = await createBuild({ projectId, branch, commitSha: "b".repeat(40) }, userId);
       assert(created.status === "ok");
@@ -1467,6 +1474,7 @@ describe("builds", () => {
           targetId,
           viewportWidth,
           status: snapshotStatus,
+          deviceScaleFactor,
           imagePath: `${projectId}/builds/${buildId}/snapshots/${targetId}-${viewportWidth}-1.png`,
         })),
       });
@@ -1826,6 +1834,7 @@ describe("builds", () => {
             buildId,
             browser: "chromium",
             externalRequestAllowlist: null,
+            deviceScaleFactor: 1,
             snapshotIds: [chromium!.id],
             deadline: expect.any(Number),
           },
@@ -1833,11 +1842,33 @@ describe("builds", () => {
             buildId,
             browser: "firefox",
             externalRequestAllowlist: null,
+            deviceScaleFactor: 1,
             snapshotIds: [firefox!.id],
             deadline: expect.any(Number),
           },
         ]),
       );
+    });
+
+    test("captures a rebuilt snapshot at the device scale factor it was first captured at", async ({
+      project,
+      user,
+      captureConfiguration,
+      connection,
+    }) => {
+      const { buildId, snapshots } = await seedFinalizedBuild({
+        projectId: project.id,
+        userId: user.id,
+        viewport: captureConfiguration,
+        deviceScaleFactor: 2,
+      });
+
+      const result = await rebuildSnapshots(buildId, [snapshots[0]!.id], user.id);
+
+      assert(result.status === "ok");
+      expect(await findCaptureGroups(connection, buildId)).toEqual([
+        expect.objectContaining({ deviceScaleFactor: 2, snapshotIds: [snapshots[0]!.id] }),
+      ]);
     });
 
     test("should start a new capture group rather than split a target's viewports across two", async ({

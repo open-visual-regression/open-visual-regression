@@ -45,6 +45,7 @@ import {
   promoteBaseline,
 } from "@ovr/reviews/baselines";
 import { storage } from "@ovr/storage";
+import { DEFAULT_DEVICE_SCALE_FACTOR } from "@ovr/storybook-compat/parameters";
 
 import {
   CAPTURE_JOB_TIMEOUT_MS,
@@ -188,6 +189,7 @@ const launchCapturePage = async (
   proxy: StaticProxy,
   strategy: CaptureStrategy,
   externalRequestAllowlist: string[] | null,
+  deviceScaleFactor: number,
 ): Promise<CapturePage> => {
   const managedBrowser = await launchBrowser(
     getBrowserLauncher(browserName),
@@ -225,7 +227,7 @@ const launchCapturePage = async (
 
   try {
     const context = await browser.newContext({
-      deviceScaleFactor: 1,
+      deviceScaleFactor,
       ...blockExternalRequests(browser, proxy.origin, externalRequestAllowlist),
     });
     page = await newPage(context);
@@ -635,6 +637,7 @@ export const markSnapshotErrored = async (snapshotId: string, error: unknown): P
 type CaptureBuildGroupOptions = {
   shutdownSignal?: AbortSignal;
   externalRequestAllowlist?: string[] | null;
+  deviceScaleFactor?: number;
   queuedAt?: number;
 };
 
@@ -642,7 +645,12 @@ export const captureBuildGroup = async (
   buildId: string,
   browser: string,
   snapshotIds: string[],
-  { shutdownSignal, externalRequestAllowlist = null, queuedAt }: CaptureBuildGroupOptions = {},
+  {
+    shutdownSignal,
+    externalRequestAllowlist = null,
+    deviceScaleFactor = DEFAULT_DEVICE_SCALE_FACTOR,
+    queuedAt,
+  }: CaptureBuildGroupOptions = {},
 ): Promise<void> => {
   const build = await dbClient.builds.findById(buildId);
   if (!build) {
@@ -679,6 +687,7 @@ export const captureBuildGroup = async (
             proxy,
             strategy,
             externalRequestAllowlist,
+            deviceScaleFactor,
           );
         } catch (error) {
           proxy.close();
@@ -764,6 +773,7 @@ export const captureBuildGroup = async (
                   proxy,
                   strategy,
                   externalRequestAllowlist,
+                  deviceScaleFactor,
                 );
               } catch (relaunchError) {
                 logger.error(
