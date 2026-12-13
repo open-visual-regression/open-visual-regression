@@ -1457,7 +1457,7 @@ describe("findAffectedStories", () => {
         mode: "all",
         reason:
           'build configuration changed (tsconfig.base.json: alias "@acme/ui/components/*" overlaps alias "@acme/ui/*")',
-          trigger: "tsconfig.base.json",
+        trigger: "tsconfig.base.json",
       });
     });
 
@@ -1578,7 +1578,7 @@ describe("findAffectedStories", () => {
         mode: "all",
         reason:
           "build configuration changed (apps/web/tsconfig.json, and the directory its paths resolve from is unknown)",
-          trigger: "apps/web/tsconfig.json",
+        trigger: "apps/web/tsconfig.json",
       });
     });
   });
