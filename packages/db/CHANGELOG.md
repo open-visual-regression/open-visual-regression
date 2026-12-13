@@ -1,5 +1,11 @@
 # @ovr/db
 
+## 0.4.22
+
+### Patch Changes
+
+- [#708](https://github.com/open-visual-regression/open-visual-regression/pull/708) [`6ee8ad0`](https://github.com/open-visual-regression/open-visual-regression/commit/6ee8ad0754a39979560a7deaf1dd0c5c4aeec400) Thanks [@tgfischer](https://github.com/tgfischer)! - Upgrading runs a migration that adds a `device_scale_factor` column to snapshots and build settings. Existing rows get `1`.
+
 ## 0.4.21
 
 ### Patch Changes

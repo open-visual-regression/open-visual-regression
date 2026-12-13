@@ -1,5 +1,27 @@
 # @ovr/web
 
+## 0.35.0
+
+### Minor Changes
+
+- [#712](https://github.com/open-visual-regression/open-visual-regression/pull/712) [`232f85e`](https://github.com/open-visual-regression/open-visual-regression/commit/232f85ea32bf3d573c2ee8beecb1e7940a3659b9) Thanks [@tgfischer](https://github.com/tgfischer)! - Build and snapshot breadcrumbs include the build's commit, which links to every build for that commit, the same page the combined status check opens.
+
+- [#711](https://github.com/open-visual-regression/open-visual-regression/pull/711) [`c36ae3c`](https://github.com/open-visual-regression/open-visual-regression/commit/c36ae3c5a448c11b0c30ae287296b8052dbce351) Thanks [@tgfischer](https://github.com/tgfischer)! - Set `deviceScaleFactor` in `ovr.config.ts` (1 to 3) for sharper snapshots, shown at the same size in the snapshot viewer. Changing it changes every snapshot once.
+
+### Patch Changes
+
+- [#708](https://github.com/open-visual-regression/open-visual-regression/pull/708) [`6ee8ad0`](https://github.com/open-visual-regression/open-visual-regression/commit/6ee8ad0754a39979560a7deaf1dd0c5c4aeec400) Thanks [@tgfischer](https://github.com/tgfischer)! - Upgrading runs a migration that adds a `device_scale_factor` column to snapshots and build settings. Existing rows get `1`.
+
+- [#702](https://github.com/open-visual-regression/open-visual-regression/pull/702) [`93e9cde`](https://github.com/open-visual-regression/open-visual-regression/commit/93e9cdef9a041c266e67d9ff5cd52439e2cb4c62) Thanks [@tgfischer](https://github.com/tgfischer)! - `--only-affected` counts only your branch's own changes, so commits merged to the main branch since its last build no longer capture extra stories. Those commits can still show up as diffs until the main branch builds again.
+- Updated dependencies [[`6ee8ad0`](https://github.com/open-visual-regression/open-visual-regression/commit/6ee8ad0754a39979560a7deaf1dd0c5c4aeec400), [`c36ae3c`](https://github.com/open-visual-regression/open-visual-regression/commit/c36ae3c5a448c11b0c30ae287296b8052dbce351), [`93e9cde`](https://github.com/open-visual-regression/open-visual-regression/commit/93e9cdef9a041c266e67d9ff5cd52439e2cb4c62)]:
+  - @ovr/db@0.4.22
+  - @ovr/api@0.5.18
+  - @ovr/builds@0.2.28
+  - @ovr/queue@0.4.12
+  - @ovr/git-status@0.1.35
+  - @ovr/reviews@0.1.43
+  - @ovr/ui@0.1.7
+
 ## 0.34.0
 
 ### Minor Changes
