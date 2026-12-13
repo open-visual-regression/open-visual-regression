@@ -16,7 +16,14 @@ const NOT_A_FILE = /^(external |ignored |webpack\/runtime\/|\(webpack\)|data:)/;
 // A path starting with "./", "../" or "/". storybook-builder-rsbuild 3.3+ leaves off the "./".
 const RELATIVE = /^\.{0,2}\//;
 // The module Storybook generates to load every stories glob.
-const STORIES_ENTRY = /(^|\/)storybook-stories\.js$/;
+export const STORIES_ENTRY = /(^|\/)storybook-stories\.js$/;
+// The modules that create the contexts for the stories globs. storybook-builder-rsbuild 1
+// and 2 create them in its config entry, which Rspack may concatenate.
+const STORIES_CONTEXT_PARENT = /(^|\/)storybook-(stories|config-entry)\.js( \+ \d+ modules?)?$/;
+// The pattern a context module includes files by. Webpack writes " include: (…)$" with
+// some characters percent-encoded, Rspack "|include: /…/|".
+const WEBPACK_INCLUDE = / include: (\S+)/;
+const RSPACK_INCLUDE = /\|include: \/(.*?)\/(?:\|\w+:|$)/;
 
 const toFileName = (name: string): string | undefined => {
   // Drops loaders ("css-loader…!./src/Button.css") and queries ("?inline").
@@ -96,7 +103,9 @@ export const readWebpackImporters = (
   };
 
   const loadsStories = (parent: string): boolean =>
-    [...(contexts.get(parent) ?? [])].some((contextParent) => STORIES_ENTRY.test(contextParent));
+    [...(contexts.get(parent) ?? [])].some((contextParent) =>
+      STORIES_CONTEXT_PARENT.test(contextParent),
+    );
 
   return new Map(
     [...importers].map(([name, parents]) => [
@@ -110,4 +119,41 @@ export const readWebpackImporters = (
       ].filter((parent) => parent !== name),
     ]),
   );
+};
+
+const readInclude = (name: string): RegExp | undefined => {
+  const source =
+    WEBPACK_INCLUDE.exec(name)?.[1]?.replace(/%([0-9A-F]{2})/g, (_, hex: string) =>
+      String.fromCharCode(Number.parseInt(hex, 16)),
+    ) ?? RSPACK_INCLUDE.exec(name)?.[1];
+  try {
+    return source === undefined ? undefined : new RegExp(source);
+  } catch {
+    return undefined;
+  }
+};
+
+/**
+ * The patterns Storybook's `stories` globs compile to, which the bundler matches against
+ * absolute file paths. Undefined when one can't be read.
+ */
+export const readStoriesIncludes = (stats: WebpackStats): RegExp[] | undefined => {
+  const includes: RegExp[] = [];
+  for (const { name, reasons } of flatten(stats.modules)) {
+    if (
+      !name ||
+      !CONTEXT.test(name) ||
+      !(reasons ?? []).some(
+        ({ moduleName }) => moduleName && STORIES_CONTEXT_PARENT.test(moduleName),
+      )
+    ) {
+      continue;
+    }
+    const include = readInclude(name);
+    if (!include) {
+      return undefined;
+    }
+    includes.push(include);
+  }
+  return includes;
 };

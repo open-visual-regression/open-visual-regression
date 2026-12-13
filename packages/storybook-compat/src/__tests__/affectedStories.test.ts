@@ -648,6 +648,43 @@ describe("findAffectedStories", () => {
       });
     });
 
+    const traceHidden = async (hidden: Graph, changedFiles: string[]) => {
+      await createRepo([
+        ...viteRepoFiles,
+        "apps/web/src/Hidden.stories.tsx",
+        "apps/web/src/Chart.tsx",
+      ]);
+      const storybookDir = await writeBuild(
+        { ...graph, "./src/Hidden.stories.tsx": [context], ...hidden },
+        viteEntries,
+        { version },
+      );
+      return findAffectedStories({ storybookDir, projectDir: webDir(), repoRoot, changedFiles });
+    };
+
+    it("ends at a story file the index leaves out, without capturing anything", async () => {
+      const result = await traceHidden({ "./src/Chart.tsx": ["./src/Hidden.stories.tsx"] }, [
+        "apps/web/src/Chart.tsx",
+      ]);
+
+      expect(result).toEqual({
+        mode: "some",
+        storyIds: [],
+        storyFiles: [],
+        ignoredFiles: [],
+        unbundledDependencies: [],
+      });
+    });
+
+    it("picks only the indexed stories of a module both kinds of story file import", async () => {
+      const result = await traceHidden(
+        { "./src/Form.tsx": ["./src/Form.stories.tsx", "./src/Hidden.stories.tsx"] },
+        ["apps/web/src/Form.tsx"],
+      );
+
+      expect(result).toMatchObject({ mode: "some", storyIds: ["form--default"] });
+    });
+
     it("captures everything for a module only the stories context loads", async () => {
       await createRepo(viteRepoFiles);
       const storybookDir = await writeBuild(graph, viteEntries, { version });
