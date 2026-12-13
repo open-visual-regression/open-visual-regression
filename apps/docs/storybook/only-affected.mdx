@@ -34,6 +34,10 @@ Snapshots are still compared with that last build. If the main branch has moved 
 
 OVR finds where your branch left `origin/<main branch>`, using the main branch in the project's settings. If your remote has another name, set [`onlyAffected.mainRef`](/reference/ovr-config#only-affected).
 
+## Changes that don't change the code
+
+A change to a JavaScript or TypeScript file that only edits types, comments, or formatting is ignored. A changed import always counts, even one used only as a type, unless you write it as `import type`.
+
 ## Lockfiles
 
 When a lockfile changes, OVR checks which packages changed. It captures every story only if one of them is bundled into the Storybook or is a build tool.
