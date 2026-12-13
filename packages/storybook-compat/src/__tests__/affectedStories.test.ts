@@ -1309,4 +1309,277 @@ describe("findAffectedStories", () => {
       expect(result).toMatchObject({ mode: "some", storyIds: ["form--default"] });
     });
   });
+
+  describe("tsconfig path aliases", () => {
+    const tsconfig = (paths: Record<string, string[]>, options: Record<string, unknown> = {}) =>
+      `{
+  // Shared settings for every package.
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "baseUrl": ".",
+    "paths": ${JSON.stringify(paths)},
+    ...${JSON.stringify(options).slice(1, -1) || '"strict": true'}
+  },
+}`.replace("...", "");
+
+    const BASE = { "@acme/ui/*": ["packages/ui/src/*"], "@acme/web/*": ["apps/web/src/*"] };
+
+    const traceTsconfig = async (
+      file: string,
+      before: string | undefined,
+      after: string | undefined,
+      files: Record<string, string> = {},
+    ) => {
+      await createRepo(viteRepoFiles);
+      for (const [name, source] of Object.entries({
+        ...files,
+        ...(after === undefined ? {} : { [file]: after }),
+      })) {
+        await mkdir(path.join(repoRoot, path.dirname(name)), { recursive: true });
+        await writeFile(path.join(repoRoot, name), source);
+      }
+      const storybookDir = await writeBuild(viteGraph, viteEntries);
+      return findAffectedStories({
+        storybookDir,
+        projectDir: webDir(),
+        repoRoot,
+        changedFiles: [file],
+        readBaseFile: async (requested) => (requested === file ? before : undefined),
+      });
+    };
+
+    const UNUSED = { "@acme/charts/*": ["packages/charts/src/*"] };
+
+    it.each([
+      ["adds an alias the graph doesn't use", BASE, { ...BASE, ...UNUSED }],
+      ["removes an alias the graph doesn't use", { ...BASE, ...UNUSED }, BASE],
+      [
+        "changes an alias between targets the graph doesn't use",
+        { ...BASE, ...UNUSED },
+        { ...BASE, "@acme/charts/*": ["packages/charts/lib/*"] },
+      ],
+    ])("ignores a tsconfig change that %s", async (_, before, after) => {
+      const result = await traceTsconfig("tsconfig.base.json", tsconfig(before), tsconfig(after));
+
+      expect(result).toMatchObject({
+        mode: "some",
+        storyIds: [],
+        ignoredFiles: ["tsconfig.base.json"],
+      });
+    });
+
+    it("ignores a tsconfig change to only comments and formatting", async () => {
+      const result = await traceTsconfig(
+        "tsconfig.base.json",
+        tsconfig(BASE),
+        `/* reformatted */ ${JSON.stringify(JSON.parse(JSON.stringify({ compilerOptions: { strict: true, paths: BASE, baseUrl: ".", jsx: "react-jsx" } })))}`,
+      );
+
+      expect(result).toMatchObject({ mode: "some", ignoredFiles: ["tsconfig.base.json"] });
+    });
+
+    it.each([
+      [
+        "changes an alias to a module in the graph",
+        { ...BASE, "@acme/ui/*": ["packages/ui/lib/*"] },
+        'alias "@acme/ui/*" can change how packages/ui/src/utils.ts resolves',
+      ],
+      [
+        "adds an alias to a module in the graph",
+        { ...BASE, "@utils": ["packages/ui/src/utils"] },
+        'alias "@utils" can change how packages/ui/src/utils.ts resolves',
+      ],
+      [
+        "removes an alias to a module in the graph",
+        { "@acme/ui/*": ["packages/ui/src/*"] },
+        'alias "@acme/web/*" can change how apps/web/src/Button.stories.tsx resolves',
+      ],
+      [
+        "adds an alias more specific than one the graph uses",
+        { ...BASE, "@acme/ui/components/*": ["packages/legacy/*"] },
+        'alias "@acme/ui/components/*" overlaps alias "@acme/ui/*"',
+      ],
+      [
+        "adds an exact alias that a wildcard alias also matches",
+        { ...BASE, "@acme/web/theme": ["packages/theme/index.ts"] },
+        'alias "@acme/web/theme" overlaps alias "@acme/web/*"',
+      ],
+      [
+        "adds an alias that could replace a bundled package",
+        { ...BASE, clsx: ["vendor/clsx.ts"] },
+        'alias "clsx" could match the bundled package clsx',
+      ],
+    ])("captures everything when a tsconfig change %s", async (_, paths, reason) => {
+      const result = await traceTsconfig("tsconfig.base.json", tsconfig(BASE), tsconfig(paths));
+
+      expect(result).toEqual({
+        mode: "all",
+        reason: `build configuration changed (tsconfig.base.json: ${reason})`,
+      });
+    });
+
+    it("captures everything when an alias that overlapped another is removed", async () => {
+      const legacy = { ...BASE, "@acme/ui/components/*": ["packages/legacy/*"] };
+
+      const result = await traceTsconfig("tsconfig.base.json", tsconfig(legacy), tsconfig(BASE));
+
+      expect(result).toEqual({
+        mode: "all",
+        reason:
+          'build configuration changed (tsconfig.base.json: alias "@acme/ui/components/*" overlaps alias "@acme/ui/*")',
+      });
+    });
+
+    it("captures everything when an alias could replace a bundled workspace package", async () => {
+      const result = await traceTsconfig(
+        "tsconfig.base.json",
+        tsconfig(BASE),
+        tsconfig({ ...BASE, "@acme/tokens/*": ["packages/tokens-v2/*"] }),
+        { "packages/ui/package.json": '{ "name": "@acme/tokens" }' },
+      );
+
+      expect(result).toMatchObject({ mode: "all" });
+      expect(result.mode === "all" && result.reason).toContain(
+        "could match the bundled package @acme/tokens",
+      );
+    });
+
+    it.each([
+      ["compilerOptions.jsx", tsconfig(BASE, { jsx: "preserve" })],
+      ["baseUrl", tsconfig(BASE).replace('"baseUrl": "."', '"baseUrl": "./src"')],
+      ["extends", `{ "extends": "./tsconfig.strict.json", ${tsconfig(BASE).slice(1)}`],
+      ["include", `{ "include": ["src"], ${tsconfig(BASE).slice(1)}`],
+    ])("captures everything when %s changes", async (_, after) => {
+      const result = await traceTsconfig("tsconfig.base.json", tsconfig(BASE), after);
+
+      expect(result).toEqual({
+        mode: "all",
+        reason: "build configuration changed (tsconfig.base.json)",
+      });
+    });
+
+    it.each([
+      ["it is not valid JSONC", "{ compilerOptions: <<<<<<< HEAD", "and could not be compared"],
+      [
+        "paths is not a map of lists",
+        '{ "compilerOptions": { "paths": { "a": "b" } } }',
+        "and could not be compared",
+      ],
+    ])("captures everything when %s", async (_, after, reason) => {
+      const result = await traceTsconfig("tsconfig.base.json", tsconfig(BASE), after);
+
+      expect(result).toMatchObject({ mode: "all" });
+      expect(result.mode === "all" && result.reason).toContain(
+        `build configuration changed (tsconfig.base.json ${reason}`,
+      );
+    });
+
+    it.each([
+      ["added", undefined, tsconfig(BASE)],
+      ["deleted", tsconfig(BASE), undefined],
+    ])("captures everything when a tsconfig is %s", async (change, before, after) => {
+      const result = await traceTsconfig("apps/web/tsconfig.json", before, after);
+
+      expect(result).toEqual({
+        mode: "all",
+        reason: `build configuration changed (apps/web/tsconfig.json and was ${change})`,
+      });
+    });
+
+    it.each([
+      [
+        "adds its own aliases",
+        {},
+        { paths: { "@charts/*": ["../../packages/charts/*"] } },
+        "whose aliases it replaces",
+      ],
+      [
+        "sets no baseUrl of its own",
+        { paths: {} },
+        { paths: { "@charts/*": ["../../packages/charts/*"] } },
+        "and sets no baseUrl of its own",
+      ],
+    ])(
+      "captures everything when a config that extends another %s",
+      async (_, before, after, reason) => {
+        const app = (compilerOptions: Record<string, unknown>) =>
+          JSON.stringify({ extends: "../../tsconfig.base.json", compilerOptions });
+
+        const result = await traceTsconfig("apps/web/tsconfig.json", app(before), app(after), {
+          "tsconfig.base.json": tsconfig(BASE),
+        });
+
+        expect(result).toEqual({
+          mode: "all",
+          reason: `build configuration changed (apps/web/tsconfig.json, which extends another config ${reason})`,
+        });
+      },
+    );
+
+    it("ignores an unused alias in a config that extends another and sets its own baseUrl", async () => {
+      const app = (paths: Record<string, string[]>) =>
+        JSON.stringify({
+          extends: "../../tsconfig.base.json",
+          compilerOptions: { baseUrl: ".", paths },
+        });
+
+      const result = await traceTsconfig(
+        "apps/web/tsconfig.json",
+        app({ "@/*": ["src/*"] }),
+        app({ "@/*": ["src/*"], "@charts/*": ["../../packages/charts/*"] }),
+        { "tsconfig.base.json": tsconfig(BASE) },
+      );
+
+      expect(result).toMatchObject({ mode: "some", ignoredFiles: ["apps/web/tsconfig.json"] });
+    });
+
+    it("captures everything when a changed alias uses ${configDir}", async () => {
+      const result = await traceTsconfig(
+        "tsconfig.base.json",
+        tsconfig(BASE),
+        tsconfig({ ...BASE, "@acme/ui/*": ["${configDir}/src/*"] }),
+      );
+
+      expect(result).toEqual({
+        mode: "all",
+        reason: "build configuration changed (tsconfig.base.json, and an alias uses ${configDir})",
+      });
+    });
+
+    it("captures everything when an alias takes over imports that baseUrl resolved", async () => {
+      const config = (paths: Record<string, string[]>) =>
+        JSON.stringify({ compilerOptions: { baseUrl: "packages/ui", paths } });
+
+      const result = await traceTsconfig(
+        "tsconfig.base.json",
+        config({}),
+        config({ "src/*": ["legacy/*"] }),
+      );
+
+      expect(result).toEqual({
+        mode: "all",
+        reason:
+          'build configuration changed (tsconfig.base.json: alias "src/*" can change how packages/ui/src/utils.ts resolves)',
+      });
+    });
+
+    it("resolves aliases from the config's directory without baseUrl", async () => {
+      const app = (paths: Record<string, string[]>) =>
+        JSON.stringify({ compilerOptions: { paths } });
+
+      const unused = await traceTsconfig(
+        "apps/web/tsconfig.json",
+        app({}),
+        app({ "@charts/*": ["../../packages/charts/*"] }),
+      );
+      const used = await traceTsconfig(
+        "apps/web/tsconfig.json",
+        app({}),
+        app({ "@ui/*": ["../../packages/ui/src/*"] }),
+      );
+
+      expect(unused).toMatchObject({ mode: "some", ignoredFiles: ["apps/web/tsconfig.json"] });
+      expect(used).toMatchObject({ mode: "all" });
+    });
+  });
 });
