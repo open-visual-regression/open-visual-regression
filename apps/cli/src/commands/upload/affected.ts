@@ -69,6 +69,9 @@ export const findUnaffectedTargets = async ({
     changedFiles,
     externals: toRepoGlobs(config?.externals, repoRoot, cwd),
     untraced: toRepoGlobs(config?.untraced, repoRoot, cwd),
+    staticDirs: config?.staticDirs?.map((dir) =>
+      path.relative(repoRoot, path.resolve(cwd, dir)).split(path.sep).join("/"),
+    ),
     readBaseFile: (file) => readFileAtCommit(cwd, baseCommit, file),
   });
 

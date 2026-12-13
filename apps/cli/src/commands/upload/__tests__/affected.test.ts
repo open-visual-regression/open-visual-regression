@@ -256,6 +256,66 @@ describe("findUnaffectedTargets", () => {
     expect(unaffected).toEqual(["button--default", "form--default"]);
   });
 
+  describe("files outside the module graph", () => {
+    const manifest = (fields: Record<string, unknown>): string =>
+      JSON.stringify({ name: "web", private: true, ...fields }, null, 2);
+
+    it("skips stories when a manifest's scripts are all that changed", async () => {
+      await write("apps/web/.storybook/main.ts", "export default {};");
+      await write("apps/web/package.json", manifest({ scripts: { build: "vite build" } }));
+      const base = commitAll();
+      await write(
+        "apps/web/package.json",
+        manifest({ scripts: { build: "vite build --mode ci" } }),
+      );
+      await write("apps/web/project.json", "{}");
+      commitAll();
+
+      const { unaffected } = await run(clientFor({ id: "build-1", commitSha: base }));
+
+      expect(unaffected).toEqual(["button--default", "form--default"]);
+    });
+
+    it("captures everything when a manifest's exports changed", async () => {
+      await write("apps/web/.storybook/main.ts", "export default {};");
+      await write("apps/web/package.json", manifest({ exports: "./src/index.ts" }));
+      const base = commitAll();
+      await write("apps/web/package.json", manifest({ exports: "./dist/index.js" }));
+
+      const { unaffected, output } = await run(clientFor({ id: "build-1", commitSha: base }));
+
+      expect(unaffected).toEqual([]);
+      expect(output).toContain(
+        "Capturing every story: package manifest changed (apps/web/package.json: exports)",
+      );
+    });
+
+    it("resolves static folders from the directory ovr runs in", async () => {
+      await write("apps/web/.storybook/main.ts", "export default {};");
+      const base = commitAll();
+      await write("apps/web/assets/logo.png", "new");
+
+      const { unaffected, output } = await run(clientFor({ id: "build-1", commitSha: base }), {
+        staticDirs: ["./assets/"],
+      });
+
+      expect(unaffected).toEqual([]);
+      expect(output).toContain(
+        "apps/web/assets/logo.png is in the Storybook static folder apps/web/assets",
+      );
+    });
+
+    it("reads static folders from the Storybook main config", async () => {
+      await write("apps/web/.storybook/main.ts", 'export default { staticDirs: ["../public"] };');
+      const base = commitAll();
+      await write("apps/web/public/logo.png", "new");
+
+      const { unaffected } = await run(clientFor({ id: "build-1", commitSha: base }));
+
+      expect(unaffected).toEqual([]);
+    });
+  });
+
   it("captures everything outside a git repository", async () => {
     await rm(path.join(repo, ".git"), { recursive: true, force: true });
 

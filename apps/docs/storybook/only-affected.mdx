@@ -12,9 +12,19 @@ It needs:
 - The full git history. In GitHub Actions, check out with `fetch-depth: 0`.
 - A successful build on the project's main branch in the commit's history to compare against.
 
-When any of these is missing, or the change can affect every story, OVR captures every story and the CLI says why. Changes that affect every story include Storybook and build configuration, dependencies the Storybook uses, and global styles. To mark other files that affect stories without being imported, use [`onlyAffected`](/reference/ovr-config#only-affected) in `ovr.config`.
+When any of these is missing, or the change can affect every story, OVR captures every story and the CLI says why. Changes that affect every story include Storybook and build configuration, dependencies the Storybook uses, global styles, and files in Storybook's static folders. To mark other files that affect stories without being imported, use [`onlyAffected`](/reference/ovr-config#only-affected) in `ovr.config`.
 
 Use it for pull requests, and capture every story on the main branch.
+
+## Files no story imports
+
+A changed file that no story and no part of the preview imports is ignored, such as a test fixture, a `project.json`, or an MDX page that isn't in the Storybook. In the repository root or a package the Storybook bundles, these still capture every story:
+
+- A file in one of Storybook's static folders.
+- Build configuration, such as `.env`, `.babelrc`, or `.browserslistrc`.
+- A `package.json` change to a field that affects the build, such as `exports` or `dependencies`. A change to `scripts` or `version` is ignored.
+
+OVR reads the static folders from `staticDirs` in `.storybook/main.*` and, with the Vite builder, from Vite's `publicDir`. If it can't read them, for example because `staticDirs` is built with `path.join` or comes from another file, the CLI says so, and any changed file no story imports captures every story. Set [`onlyAffected.staticDirs`](/reference/ovr-config#only-affected) to every folder Storybook serves to fix that. Angular Storybooks always need it, because they also serve the assets in `angular.json`.
 
 ## Lockfiles
 
