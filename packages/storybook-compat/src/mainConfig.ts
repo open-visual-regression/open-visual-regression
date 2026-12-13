@@ -3,7 +3,6 @@ import path from "node:path";
 
 import {
   parseSync,
-  Visitor,
   type Expression,
   type ObjectExpression,
   type Program,
@@ -46,17 +45,76 @@ export const readMainConfig = (configDir: string): Promise<ConfigFile | undefine
 export const readViteConfig = (root: string): Promise<ConfigFile | undefined> =>
   readFirst(root, VITE_CONFIG_FILES);
 
-/** How many identifiers and strings in the program are `name`. */
+type Node = { type: string; [key: string]: unknown };
+
+const isNode = (value: unknown): value is Node =>
+  typeof value === "object" && value !== null && typeof (value as Node).type === "string";
+
+const FUNCTIONS = new Set(["FunctionDeclaration", "FunctionExpression", "ArrowFunctionExpression"]);
+
+// The names a parameter or variable declaration binds.
+const boundNames = (pattern: Node | null): string[] => {
+  switch (pattern?.type) {
+    case "Identifier":
+      return [pattern.name as string];
+    case "AssignmentPattern":
+      return boundNames(pattern.left as Node);
+    case "RestElement":
+      return boundNames(pattern.argument as Node);
+    case "TSParameterProperty":
+      return boundNames(pattern.parameter as Node);
+    case "ArrayPattern":
+      return (pattern.elements as (Node | null)[]).flatMap(boundNames);
+    case "ObjectPattern":
+      return (pattern.properties as Node[]).flatMap((property) =>
+        boundNames(property.type === "RestElement" ? property : (property.value as Node)),
+      );
+    default:
+      return [];
+  }
+};
+
+// Whether a function has its own `name`, like `viteFinal: (config) => …`, so the `name`s
+// inside it are a different variable.
+const declaresOwn = (fn: Node, name: string): boolean => {
+  const body = fn.body as Node | null;
+  const statements = body?.type === "BlockStatement" ? (body.body as Node[]) : [];
+  return [
+    ...(fn.params as Node[]).flatMap(boundNames),
+    ...statements.flatMap((statement) =>
+      statement.type === "VariableDeclaration"
+        ? (statement.declarations as Node[]).flatMap((declarator) =>
+            boundNames(declarator.id as Node),
+          )
+        : [],
+    ),
+  ].includes(name);
+};
+
+/**
+ * How many identifiers and strings in the program are `name`, leaving out functions that
+ * declare their own.
+ */
 export const countMentions = (program: Program, name: string): number => {
   let count = 0;
-  new Visitor({
-    Identifier: (node) => {
-      count += node.name === name ? 1 : 0;
-    },
-    Literal: (node) => {
-      count += node.value === name ? 1 : 0;
-    },
-  }).visit(program);
+  const visit = (value: unknown): void => {
+    if (Array.isArray(value)) {
+      value.forEach(visit);
+      return;
+    }
+    if (!isNode(value) || (FUNCTIONS.has(value.type) && declaresOwn(value, name))) {
+      return;
+    }
+    if (
+      (value.type === "Identifier" && value.name === name) ||
+      (value.type === "Literal" && value.value === name) ||
+      (value.type === "TemplateElement" && (value.value as { cooked?: string }).cooked === name)
+    ) {
+      count += 1;
+    }
+    Object.values(value).forEach(visit);
+  };
+  visit(program);
   return count;
 };
 

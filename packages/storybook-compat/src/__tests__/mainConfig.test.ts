@@ -16,6 +16,7 @@ it.each([
   `export default defineConfig(({ mode }) => ({ staticDirs: "a" }));`,
   `module.exports = { staticDirs: "a" };`,
   `export const staticDirs = "a";`,
+  `const config = {\n  staticDirs: "a",\n  viteFinal: async (config) => {\n    config.publicDir = "b";\n    return config;\n  },\n};\nexport default config;`,
 ])("reads the field from `%s`", (source) => {
   expect(readField(source, "staticDirs")).toBe("a");
 });
@@ -34,6 +35,7 @@ it.each([
   `export default mergeConfig(base, { publicDir: "a" });`,
   `const config = { stories: [] };\nconfig.staticDirs = ["a"];\nexport default config;`,
   `const config = { stories: [] };\nObject.assign(config, shared);\nexport default config;`,
+  `const config = { stories: [] };\nconst set = (dirs) => {\n  config.staticDirs = dirs;\n};\nexport default config;`,
   `export default { staticDirs: "a", ["staticDirs"]: "b" };`,
   `const staticDirs = "a";\nexport default { staticDirs };`,
   `export default defineConfig(() => {\n  return { staticDirs: "a" };\n});`,
