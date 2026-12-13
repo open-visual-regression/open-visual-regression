@@ -10,6 +10,7 @@ import { readStaticDirs } from "./staticDirs";
 import { addStyleImports, STYLE_FILE } from "./styleImports";
 import { classifyTsconfigChange } from "./tsconfigPaths";
 import { addViteAssetReferences } from "./viteAssets";
+import { STORIES_ENTRY } from "./webpackStats";
 
 type IndexEntry = { id: string; importPath: string; type?: string };
 
@@ -175,6 +176,15 @@ export const findAffectedStories = async ({
     }
     return undefined;
   };
+
+  // Storybook can bundle every file its stories globs match, but it only loads the ones in
+  // the index, so one it left out renders nothing. Webpack and Rspack drop its import from
+  // the stories entry, and their stats include the globs' patterns to recognize it by.
+  const isUnindexedStoryFile = (file: string): boolean =>
+    !file.startsWith("/") &&
+    (graph.storiesIncludes ?? []).some((include) =>
+      include.test(path.join(repoRoot, file).split(path.sep).join("/")),
+    );
 
   const seeds: string[] = [];
   const ignoredFiles: string[] = [];
@@ -378,13 +388,18 @@ export const findAffectedStories = async ({
 
     if (isStoryFile) {
       reachedStoryFiles.push(node);
-    } else if (parents.length === 0) {
+    } else if (parents.length === 0 && !isUnindexedStoryFile(node)) {
       return all(`${chainTo(node).join(" <- ")} is an entry of the Storybook preview`);
     }
 
     for (const parent of parents) {
       // Only stories that import other stories continue past a story file.
       if (isStoryFile && !storiesByFile.has(parent)) {
+        continue;
+      }
+      // The stories entry loads only the story files in the index. Vite still lists the
+      // ones it left out as its imports.
+      if (STORIES_ENTRY.test(parent)) {
         continue;
       }
 

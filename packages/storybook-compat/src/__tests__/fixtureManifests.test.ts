@@ -20,8 +20,9 @@ const EXPECTED_STORY_IDS = [
   "components-lazy--default",
 ];
 
-// Vite's stats leave out files a stylesheet loads with url(), like cursor.png.
-const PROJECT_FILE = /^\.\/(src|\.storybook)\/.*(?<!\.png)$/;
+// Vite's stats leave out files a stylesheet loads with url(), like cursor.png. Only some
+// builders bundle a story file the index leaves out, like Hidden.stories.jsx.
+const PROJECT_FILE = /^\.\/(src|\.storybook)\/(?!Hidden).*(?<!\.png)$/;
 
 const ENTRY_FILE = /^\.\/(src\/.*\.stories\.jsx|\.storybook\/.*)$/;
 
@@ -207,6 +208,22 @@ describe.skipIf(fixtures.length === 0)("built Storybook fixtures", () => {
       });
 
       expect(result.mode).toBe("some");
+    },
+  );
+
+  it.each(fixtures)(
+    "Storybook $name ignores a change that only a story file left out of the index imports",
+    async (fixture) => {
+      const file = path.relative(repoRoot, path.join(fixture.dir, "src/Hidden.jsx"));
+
+      const result = await findAffectedStories({
+        storybookDir: fixture.buildDir,
+        projectDir: fixture.dir,
+        repoRoot,
+        changedFiles: [file],
+      });
+
+      expect(result).toMatchObject({ mode: "some", storyIds: [] });
     },
   );
 
