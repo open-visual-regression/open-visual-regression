@@ -48,6 +48,20 @@ describe("getBreadcrumbTrail", () => {
     ]);
   });
 
+  it("should put the build's commit ahead of the build", () => {
+    expect(getBreadcrumbTrail(["projects", PROJECT_ID, "builds", BUILD_ID])).toEqual([
+      { segment: "projects", label: "projects", href: "/projects" },
+      {
+        segment: PROJECT_ID,
+        label: PROJECT_ID,
+        href: `/projects/${PROJECT_ID}`,
+        resource: "project",
+      },
+      { segment: BUILD_ID, label: "commit", resource: "commit" },
+      { segment: BUILD_ID, label: BUILD_ID, resource: "build" },
+    ]);
+  });
+
   it("should filter the builds and snapshots segments and link each resource to its page", () => {
     expect(
       getBreadcrumbTrail(["projects", PROJECT_ID, "builds", BUILD_ID, "snapshots", SNAPSHOT_ID]),
@@ -59,6 +73,7 @@ describe("getBreadcrumbTrail", () => {
         href: `/projects/${PROJECT_ID}`,
         resource: "project",
       },
+      { segment: BUILD_ID, label: "commit", resource: "commit" },
       {
         segment: BUILD_ID,
         label: BUILD_ID,
