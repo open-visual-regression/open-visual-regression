@@ -161,6 +161,32 @@ describe("snapshots", () => {
       },
     );
 
+    test("should record the pixel size of the captured image", async ({
+      mainBuild,
+      captureConfiguration,
+    }) => {
+      await uploadArtifactWithIframe(mainBuild.artifactPath, IFRAME_HTML);
+      const [snapshot] = await dbClient.snapshots.createMany({
+        values: [
+          {
+            buildId: mainBuild.id,
+            ...captureConfiguration,
+            targetId: "story-a",
+            deviceScaleFactor: 2,
+          },
+        ],
+      });
+
+      await captureBuildGroup(mainBuild.id, captureConfiguration.browser, [snapshot!.id], {
+        deviceScaleFactor: 2,
+      });
+
+      const captured = await dbClient.snapshots.findById(snapshot!.id);
+      const imageStream = await storage.getFileStream(captured!.imagePath!);
+      const png = PNG.sync.read(Buffer.concat(await imageStream.toArray()));
+      expect(captured).toMatchObject({ imageWidth: png.width, imageHeight: png.height });
+    });
+
     test("should re-enqueue a pending diff that was never dispatched", async ({
       mainBuild,
       captureConfiguration,

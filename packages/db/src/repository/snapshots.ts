@@ -80,6 +80,8 @@ type UpdateCaptureResultInput = {
   status: SnapshotStatus;
   imagePath: string;
   imageHash: string;
+  imageWidth: number;
+  imageHeight: number;
   hasRenderError: boolean;
   hasUncaughtPageError: boolean;
   errorMessage: string | null;
@@ -160,6 +162,8 @@ export const requeue = async (id: string, tx: DbClient = db) => {
       captureAttempt: sql`${snapshots.captureAttempt} + 1`,
       imagePath: null,
       imageHash: null,
+      imageWidth: null,
+      imageHeight: null,
       baselineSnapshotId: null,
       hasRenderError: false,
       hasUncaughtPageError: false,

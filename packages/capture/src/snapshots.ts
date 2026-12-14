@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 
 import { chromium, firefox, webkit, type Page, type ViewportSize } from "playwright";
+import sharp from "sharp";
 
 import { publishStatus } from "@ovr/builds/builds";
 import { getDiffSettings } from "@ovr/builds/diffSettings";
@@ -532,6 +533,7 @@ const persistCapturedSnapshot = async (
       await cacheImage(layoutPathFor(imagePath), layout);
     }
 
+    const { width: imageWidth, height: imageHeight } = await sharp(captured.screenshot).metadata();
     const stored = await db.transaction(async (tx) => {
       if (captured.logs.length > 0) {
         await dbClient.snapshotLogs.createMany({
@@ -548,6 +550,8 @@ const persistCapturedSnapshot = async (
         status: "success",
         imagePath,
         imageHash: createHash("sha256").update(captured.screenshot).digest("hex"),
+        imageWidth,
+        imageHeight,
         hasRenderError: renderError !== null,
         hasUncaughtPageError,
         errorMessage: renderError?.message ?? null,
