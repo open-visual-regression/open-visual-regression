@@ -19,7 +19,7 @@ export type CompareImagesTask = {
   baselineLayout?: Uint8Array | null;
   withDiffImage: boolean;
   diffHighlight: DiffHighlight;
-  /** Image pixels per CSS pixel of each screenshot, which differ after a project changes its deviceScaleFactor. */
+  /** Image pixels per CSS pixel in each screenshot. */
   captureScale?: number;
   baselineScale?: number;
 };
@@ -56,9 +56,10 @@ const encodePng = (image: RgbaImage, size?: { width: number; height: number }) =
     .png()
     .toBuffer();
 
-// Text renders differently at each scale, so text that didn't change still differs a little
-// between screenshots at different scales. Blurred this much, it no longer does, while text that
-// changed still does.
+/**
+ * Text is drawn a little differently at each scale. Blurred this much, text
+ * that didn't change looks alike at two scales, while text that changed doesn't.
+ */
 const CROSS_SCALE_BLUR_SIGMA = 1.2;
 
 const resized = async (image: RgbaImage, width: number, height: number) =>
@@ -69,15 +70,10 @@ const resized = async (image: RgbaImage, width: number, height: number) =>
 const blurred = (image: RgbaImage) => rawRgba(rawPipeline(image).blur(CROSS_SCALE_BLUR_SIGMA));
 
 /**
- * Both screenshots at the lower of their two scales, so they can be compared
- * pixel by pixel. Screenshots at the same scale are returned as they are.
- *
- * Wherever the two look alike once blurred, the capture takes the baseline's
- * pixels, so differences in how text was drawn at each scale don't count as
- * changes, while real changes keep their exact edges.
+ * How many pixels around each change found in the blurred screenshots the
+ * capture keeps its own pixels, so all of the change is counted, not only its
+ * blurred core.
  */
-// How far around a change the blurred comparison found the capture keeps its own pixels, so the
-// sharp comparison counts all of the change, not only its blurred core.
 const CHANGE_MARGIN = 2;
 
 /** Grows each marked pixel of a mask into a square `radius` pixels out on every side. */
@@ -114,6 +110,14 @@ const dilated = (mask: Uint8Array, width: number, height: number, radius: number
   return out;
 };
 
+/**
+ * Both screenshots at the lower of their two scales, so they can be compared
+ * pixel by pixel. Screenshots at the same scale are returned as they are.
+ *
+ * Wherever the two look alike once blurred, the capture takes the baseline's
+ * pixels, so differences in how text was drawn at each scale don't count as
+ * changes, while real changes keep their exact edges.
+ */
 const atCommonScale = async (
   baseline: RgbaImage,
   capture: RgbaImage,
