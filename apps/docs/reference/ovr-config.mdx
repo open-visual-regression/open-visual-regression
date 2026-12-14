@@ -91,7 +91,7 @@ export default defineConfig({
 
 A 1280px wide viewport then gives a 2560px wide image with more detail. OVR still shows it 1280px wide, so snapshots look sharper on a high-resolution screen without getting bigger. It applies to every snapshot in the project. Values can have up to two decimal places, like `1.5`.
 
-Changing it changes every snapshot once, so expect to review and approve them all in the next build. Higher values also make each image larger to store and slower to capture and compare.
+Changing it doesn't change any snapshot on its own. Until your main branch has baselines at the new value, OVR compares each snapshot with its baseline at the lower of the two, so a very small change, like a single character, can go unnoticed. Higher values also make each image larger to store and slower to capture and compare.
 
 ## Storybook
 
