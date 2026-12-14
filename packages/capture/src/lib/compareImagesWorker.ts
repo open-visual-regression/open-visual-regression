@@ -11,6 +11,9 @@ import { decodeLayout } from "@ovr/diff-analysis/layout";
 import { paintDiff, renderDiff } from "@ovr/diff-analysis/renderDiff";
 import type { TwoSidedDiff } from "@ovr/diff-analysis/types";
 
+import { atCommonScale } from "./commonScale";
+import { rawPipeline, rawRgba } from "./rawImage";
+
 export type CompareImagesTask = {
   capture: Uint8Array;
   baseline: Uint8Array;
@@ -19,6 +22,9 @@ export type CompareImagesTask = {
   baselineLayout?: Uint8Array | null;
   withDiffImage: boolean;
   diffHighlight: DiffHighlight;
+  /** Image pixels per CSS pixel in each screenshot. */
+  captureScale?: number;
+  baselineScale?: number;
 };
 
 export type CompareImagesResult = {
@@ -34,16 +40,14 @@ export type CompareImagesResult = {
 
 sharp.cache(false);
 
-const decodePng = async (image: Uint8Array): Promise<RgbaImage> => {
-  const { data, info } = await sharp(image)
-    .ensureAlpha()
-    .raw()
-    .toBuffer({ resolveWithObject: true });
-  return { data, width: info.width, height: info.height };
-};
+const decodePng = (image: Uint8Array) => rawRgba(sharp(image));
 
-const encodePng = ({ data, width, height }: RgbaImage): Promise<Buffer> =>
-  sharp(data, { raw: { width, height, channels: 4 } })
+/** Encodes an overlay, resized to `size` when it was drawn at another scale than its image. */
+const encodePng = (image: RgbaImage, size?: { width: number; height: number }) =>
+  (size && (size.width !== image.width || size.height !== image.height)
+    ? rawPipeline(image).resize(size.width, size.height, { fit: "fill", kernel: "nearest" })
+    : rawPipeline(image)
+  )
     .png()
     .toBuffer();
 
@@ -92,11 +96,22 @@ const compareImages = async ({
   baselineLayout,
   withDiffImage,
   diffHighlight,
+  captureScale = 1,
+  baselineScale = 1,
 }: CompareImagesTask): Promise<CompareImagesResult> => {
-  const [captureImage, baselineImage] = await Promise.all([
+  const [captureOriginal, baselineOriginal] = await Promise.all([
     decodePng(capture),
     decodePng(baseline),
   ]);
+  const { baseline: baselineImage, capture: captureImage } = await atCommonScale(
+    baselineOriginal,
+    captureOriginal,
+    baselineScale,
+    captureScale,
+  );
+  // Overlays are drawn at the scale the screenshots were compared at, then sized to their own image.
+  const captureSize = { width: captureOriginal.width, height: captureOriginal.height };
+  const baselineSize = { width: baselineOriginal.width, height: baselineOriginal.height };
   const width = Math.max(captureImage.width, baselineImage.width);
   const height = Math.max(captureImage.height, baselineImage.height);
 
@@ -122,8 +137,8 @@ const compareImages = async ({
     const [diffImage, baselineDiffImage] =
       count > 0
         ? await Promise.all([
-            encodePng(renderMarks(elements.current, captureImage, "current")),
-            encodePng(renderMarks(elements.baseline, baselineImage, "baseline")),
+            encodePng(renderMarks(elements.current, captureImage, "current"), captureSize),
+            encodePng(renderMarks(elements.baseline, baselineImage, "baseline"), baselineSize),
           ])
         : [null, null];
     return { pixelDiffCount: count, diffPercent: diffPercent(count), diffImage, baselineDiffImage };
@@ -142,8 +157,8 @@ const compareImages = async ({
   const [diffImage, baselineDiffImage] =
     count > 0
       ? await Promise.all([
-          encodePng(draw(diff.current, "current")),
-          encodePng(draw(diff.baseline, "baseline")),
+          encodePng(draw(diff.current, "current"), captureSize),
+          encodePng(draw(diff.baseline, "baseline"), baselineSize),
         ])
       : [null, null];
 
