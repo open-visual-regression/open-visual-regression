@@ -18,11 +18,15 @@ import { collectLayout } from "@ovr/capture-browser/layout";
 import {
   blockExternalRequests,
   bootTargetPage,
+  CHROMIUM_COLLECT_GARBAGE_ARG,
   disableLazyLoading,
+  forgetEarlierImages,
   getCaptureViewport,
   takeStableScreenshot,
   trackBlockedHosts,
+  trackImageRequests,
   type BlockedHosts,
+  type ImageRequests,
 } from "@ovr/capture-browser/page";
 import {
   settlePage,
@@ -181,6 +185,7 @@ type CapturePage = {
   pageLogState: PageLogState;
   networkActivity: NetworkActivity;
   blockedHosts: BlockedHosts;
+  imageRequests: ImageRequests;
   close: () => Promise<void>;
 };
 
@@ -194,7 +199,9 @@ const launchCapturePage = async (
 ): Promise<CapturePage> => {
   const managedBrowser = await launchBrowser(
     getBrowserLauncher(browserName),
-    browserName === "chromium" ? { args: ["--disable-dev-shm-usage"] } : {},
+    browserName === "chromium"
+      ? { args: ["--disable-dev-shm-usage", CHROMIUM_COLLECT_GARBAGE_ARG] }
+      : {},
   );
   const { browser } = managedBrowser;
 
@@ -225,6 +232,7 @@ const launchCapturePage = async (
   const bootStart = performance.now();
   let page: Page;
   let blockedHosts: BlockedHosts;
+  let imageRequests: ImageRequests;
 
   try {
     const context = await browser.newContext({
@@ -233,6 +241,7 @@ const launchCapturePage = async (
     });
     page = await newPage(context);
     blockedHosts = trackBlockedHosts(page, proxy.origin, externalRequestAllowlist);
+    imageRequests = trackImageRequests(page);
     page.on("crash", () => {
       logger.error({ buildId, browser: browserName }, "capture page crashed");
     });
@@ -266,9 +275,11 @@ const launchCapturePage = async (
     pageLogState,
     networkActivity,
     blockedHosts,
+    imageRequests,
     close: async () => {
       networkActivity.dispose();
       blockedHosts.dispose();
+      imageRequests.dispose();
       await closeBrowser();
     },
   };
@@ -285,14 +296,19 @@ const clearStoredState = async (page: Page): Promise<void> => {
     .catch(() => undefined);
 };
 
-// A reload keeps cookies and web storage, so they're cleared first.
+// A reload keeps cookies and web storage, so they're cleared first. Chromium also keeps the
+// images the previous document loaded for a while, and can show one in place of the srcset
+// candidate that fits, so they're dropped once the new document has loaded.
 const reloadTargetPage = async (
-  page: Page,
-  origin: string,
+  { page, origin, imageRequests }: CapturePage,
   strategy: CaptureStrategy,
 ): Promise<void> => {
+  const loadedImages = imageRequests.take();
   await clearStoredState(page);
   await bootTargetPage(page, origin, strategy);
+  if (loadedImages) {
+    await forgetEarlierImages(page);
+  }
 };
 
 type CapturedSnapshot = {
@@ -388,7 +404,7 @@ const captureSnapshotOnPage = async (
       await clearStoredState(page);
     }
     const [, bootMs] = reload
-      ? await runPagePhase("boot", () => reloadTargetPage(page, capturePage.origin, strategy))
+      ? await runPagePhase("boot", () => reloadTargetPage(capturePage, strategy))
       : ([undefined, 0] as const);
     if (reload) {
       capturePageBootDuration.record(bootMs / 1000, { browser: snapshot.browser });

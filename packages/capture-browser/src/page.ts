@@ -139,6 +139,59 @@ export const bootTargetPage = async (
   await strategy.waitForBoot(page, BOOT_TIMEOUT_MS);
 };
 
+const COLLECT_GARBAGE = "__ovrCollectGarbage";
+
+// Lets forgetEarlierImages run an ordinary major garbage collection. One forced over CDP
+// (HeapProfiler.collectGarbage) also throws away V8's compiled code, so each reload would compile
+// the bundle again.
+export const CHROMIUM_COLLECT_GARBAGE_ARG = `--js-flags=--expose-gc-as=${COLLECT_GARBAGE}`;
+
+export type ImageRequests = {
+  // Whether the page requested an image since the last call.
+  take: () => boolean;
+  dispose: () => void;
+};
+
+export const trackImageRequests = (page: Page): ImageRequests => {
+  let requested = false;
+  const onRequest = (request: Request) => {
+    if (request.resourceType() === "image") {
+      requested = true;
+    }
+  };
+  page.on("request", onRequest);
+
+  return {
+    take: () => {
+      const result = requested;
+      requested = false;
+      return result;
+    },
+    dispose: () => page.off("request", onRequest),
+  };
+};
+
+// Chromium picks a larger srcset candidate it still holds in memory over the one that fits, even
+// one an earlier document on the page loaded. It holds those only until a garbage collection after
+// that document's images are released, which happens in a task some time after the navigation.
+// Yielding to tasks before each of two collections makes the new document pick its images as a
+// fresh page would. The HTTP cache is untouched. Firefox and WebKit pick the candidate that fits,
+// and a browser launched without CHROMIUM_COLLECT_GARBAGE_ARG skips this.
+export const forgetEarlierImages = async (page: Page): Promise<void> => {
+  await page.evaluate(async (name) => {
+    const collectGarbage = (globalThis as unknown as Record<string, (() => void) | undefined>)[
+      name
+    ];
+    if (!collectGarbage) {
+      return;
+    }
+    for (let round = 0; round < 2; round++) {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      collectGarbage();
+    }
+  }, COLLECT_GARBAGE);
+};
+
 export const takeScreenshot = (page: Page, fullPage: boolean): Promise<Buffer> =>
   page.screenshot({ fullPage, animations: "disabled" });
 
