@@ -47,6 +47,8 @@ const newSnapshot = {
   targetName: "Primary",
   targetTitle: "Button",
   imagePath: "new-desktop.png",
+  imageWidth: 1280,
+  imageHeight: 973,
   status: "unchanged" as const,
   errorMessage: null,
   hasUncaughtPageError: false,
@@ -66,16 +68,25 @@ const mobileSnapshot = {
   viewportName: "mobile",
   deviceScaleFactor: 1,
   imagePath: "new-mobile.png",
+  imageWidth: 375,
+  imageHeight: 1400,
 };
 
 const desktopBaseline = {
   imagePath: "baseline-desktop.png",
+  imageWidth: 1280,
+  imageHeight: 995,
   deviceScaleFactor: 1,
   commitSha: "abc1234567890",
   commitUrl: "https://github.com/acme/web/commit/abc1234567890",
 };
 
-const mobileBaseline = { ...desktopBaseline, imagePath: "baseline-mobile.png" };
+const mobileBaseline = {
+  ...desktopBaseline,
+  imagePath: "baseline-mobile.png",
+  imageWidth: 375,
+  imageHeight: 1400,
+};
 
 export const NewOnly: Story = {
   args: {
@@ -87,7 +98,13 @@ export const NewOnly: Story = {
 
 export const SkippedWithBaseline: Story = {
   args: {
-    snapshot: { ...newSnapshot, status: "skipped", imagePath: null },
+    snapshot: {
+      ...newSnapshot,
+      status: "skipped",
+      imagePath: null,
+      imageWidth: null,
+      imageHeight: null,
+    },
     diff: null,
     baseline: desktopBaseline,
   },

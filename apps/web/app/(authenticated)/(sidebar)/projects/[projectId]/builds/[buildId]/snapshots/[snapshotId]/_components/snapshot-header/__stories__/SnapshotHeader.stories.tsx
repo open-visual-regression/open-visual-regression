@@ -35,6 +35,8 @@ const snapshot: SnapshotSchema = {
   targetName: "Default",
   targetTitle: "Web/Skeletons/ProjectHeaderSkeleton",
   imagePath: "new.png",
+  imageWidth: 1280,
+  imageHeight: 800,
   status: "unchanged",
   errorMessage: null,
   hasUncaughtPageError: false,

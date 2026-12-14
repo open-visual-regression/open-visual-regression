@@ -21,6 +21,16 @@ describe("storage", () => {
     expect(downloaded).toEqual(body);
   });
 
+  test("getFileStart downloads only the first bytes of a file", async ({ key }) => {
+    await storage.uploadFile(key, Buffer.from("fake-png-bytes"), "image/png");
+
+    expect(await storage.getFileStart(key, 4)).toEqual(Buffer.from("fake"));
+  });
+
+  test("getFileStart returns null for a missing file", async ({ key }) => {
+    expect(await storage.getFileStart(key, 4)).toBeNull();
+  });
+
   test("deleteFile removes the object", async ({ key }) => {
     await storage.uploadFile(key, Buffer.from("to-delete"), "image/png");
     await storage.deleteFile(key);

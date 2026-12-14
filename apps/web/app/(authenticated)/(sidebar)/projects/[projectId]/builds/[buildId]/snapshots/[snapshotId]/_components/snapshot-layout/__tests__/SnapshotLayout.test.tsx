@@ -23,6 +23,8 @@ const snapshot: SnapshotSchema = {
   targetName: "Kitchen Sink",
   targetTitle: "UI/Button",
   imagePath: "new.png",
+  imageWidth: 1280,
+  imageHeight: 800,
   status: "needs_review",
   errorMessage: null,
   hasUncaughtPageError: false,

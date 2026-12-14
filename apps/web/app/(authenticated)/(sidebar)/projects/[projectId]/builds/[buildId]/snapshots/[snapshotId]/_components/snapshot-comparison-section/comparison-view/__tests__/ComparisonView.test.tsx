@@ -10,12 +10,18 @@ import { ComparisonView, type ComparisonViewProps } from "../ComparisonView";
 const props: ComparisonViewProps = {
   baseline: {
     imagePath: "baseline.png",
+    imageSize: { width: 1280, height: 800 },
     deviceScaleFactor: 1,
     alt: "baseline snapshot",
     commitSha: null,
     commitUrl: null,
   },
-  newSnapshot: { imagePath: "new.png", alt: "new snapshot", deviceScaleFactor: 1 },
+  newSnapshot: {
+    imagePath: "new.png",
+    alt: "new snapshot",
+    deviceScaleFactor: 1,
+    imageSize: { width: 1280, height: 800 },
+  },
   diffImages: { baseline: "diff-baseline.png", newSnapshot: "diff.png" },
 };
 

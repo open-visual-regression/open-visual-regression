@@ -72,6 +72,12 @@ export const snapshotSchema = z.object({
   targetName: z.string(),
   targetTitle: z.string(),
   imagePath: z.string().nullable(),
+  imageWidth: z.number().int().nullable().meta({
+    description: "Width of the snapshot's image in pixels, or null if it has no image",
+  }),
+  imageHeight: z.number().int().nullable().meta({
+    description: "Height of the snapshot's image in pixels, or null if it has no image",
+  }),
   status: snapshotDisplayStatusSchema,
   hasUncaughtPageError: z.boolean().meta({ deprecated: true }),
   isFlaky: z.boolean().meta({ deprecated: true }),

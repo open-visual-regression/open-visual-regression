@@ -2,7 +2,16 @@ import { dbClient } from "@ovr/db/client";
 import { buildWebLinks } from "@ovr/git-status/webLinks";
 import { findComparisonBase, findComparisonBaseline } from "@ovr/reviews/baselines";
 
-type BaselineSource = { imagePath: string | null; deviceScaleFactor: number; buildId: string };
+import { getSnapshotImageSize } from "./snapshotImageSize";
+
+type BaselineSource = {
+  id: string;
+  imagePath: string | null;
+  imageWidth: number | null;
+  imageHeight: number | null;
+  deviceScaleFactor: number;
+  buildId: string;
+};
 
 type Snapshot = {
   id: string;
@@ -18,14 +27,16 @@ type Build = { projectId: string; createdAt: string; branch: string; baseBuildId
 type Project = { gitMainBranch: string };
 
 export const toBaselineSnapshot = async (baselineSnapshot: BaselineSource, projectId: string) => {
-  const [baselineBuild, gitIntegration] = await Promise.all([
+  const [baselineBuild, gitIntegration, imageSize] = await Promise.all([
     dbClient.builds.findById(baselineSnapshot.buildId),
     dbClient.gitIntegrations.findByProject(projectId),
+    getSnapshotImageSize(baselineSnapshot),
   ]);
 
   if (!baselineBuild) {
     return {
       imagePath: baselineSnapshot.imagePath,
+      ...imageSize,
       deviceScaleFactor: baselineSnapshot.deviceScaleFactor,
       commitSha: null,
       commitUrl: null,
@@ -34,6 +45,7 @@ export const toBaselineSnapshot = async (baselineSnapshot: BaselineSource, proje
 
   return {
     imagePath: baselineSnapshot.imagePath,
+    ...imageSize,
     deviceScaleFactor: baselineSnapshot.deviceScaleFactor,
     commitSha: baselineBuild.commitSha,
     commitUrl: gitIntegration

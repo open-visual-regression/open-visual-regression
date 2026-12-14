@@ -5,14 +5,15 @@ import { cn } from "@ovr/ui/lib/utils";
 
 import { Image } from "@/lib/components/image/Image";
 
+import { cssSizeOf } from "./canvasSize";
 import { DiffOverlay } from "./DiffOverlay";
 import type { SnapshotSize } from "./types";
-import { useCanvasSize, useRecordImageSize } from "./useCanvasSize";
 
 export type SnapshotFrameImageProps = {
   imagePath: string | null;
   alt: string;
   deviceScaleFactor: number;
+  imageSize: SnapshotSize | null;
   canvasSize: SnapshotSize | null;
   /** A diff overlay drawn over the image, the same size as it. */
   overlay?: { imagePath: string; visible: boolean } | null;
@@ -24,12 +25,12 @@ export const SnapshotFrameImage = ({
   imagePath,
   alt,
   deviceScaleFactor,
+  imageSize,
   canvasSize,
   overlay = null,
   className,
 }: SnapshotFrameImageProps) => {
-  const imageSize = useCanvasSize([{ imagePath, deviceScaleFactor }]);
-  const recordImageSize = useRecordImageSize();
+  const cssSize = cssSizeOf({ imageSize, deviceScaleFactor });
 
   if (!imagePath) {
     return (
@@ -39,7 +40,7 @@ export const SnapshotFrameImage = ({
     );
   }
 
-  const sized = canvasSize !== null && imageSize !== null;
+  const sized = canvasSize !== null && cssSize !== null;
 
   return (
     <div
@@ -47,8 +48,8 @@ export const SnapshotFrameImage = ({
       style={
         sized
           ? {
-              width: `${(imageSize.width / canvasSize.width) * 100}%`,
-              aspectRatio: imageSize.width / imageSize.height,
+              width: `${(cssSize.width / canvasSize.width) * 100}%`,
+              aspectRatio: cssSize.width / cssSize.height,
             }
           : undefined
       }
@@ -58,7 +59,6 @@ export const SnapshotFrameImage = ({
         alt={alt}
         draggable={false}
         className="block h-auto w-full max-w-none select-none"
-        onLoaded={(image) => void recordImageSize(imagePath, image)}
         errorFallback={
           <div className="absolute inset-0 flex items-center justify-center">
             <Typography variant="caption">failed to load snapshot</Typography>

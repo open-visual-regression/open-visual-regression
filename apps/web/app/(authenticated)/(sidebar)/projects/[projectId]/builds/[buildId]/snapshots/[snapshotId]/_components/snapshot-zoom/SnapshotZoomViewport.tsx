@@ -5,13 +5,13 @@ import { TransformComponent, useControls } from "react-zoom-pan-pinch";
 
 import { cn } from "@ovr/ui/lib/utils";
 
+import { canvasSizeOf } from "../snapshot-pane/canvasSize";
 import { SnapshotFrameImage } from "../snapshot-pane/SnapshotFrameImage";
 import type {
   BaselineSnapshotPaneData,
   DiffImages,
   SnapshotPaneData,
 } from "../snapshot-pane/types";
-import { useCanvasSize } from "../snapshot-pane/useCanvasSize";
 import type { SnapshotZoomView } from "./snapshot-zoom";
 
 export type SnapshotZoomViewportProps = {
@@ -30,7 +30,7 @@ export const SnapshotZoomViewport = ({
   showDiff,
 }: SnapshotZoomViewportProps) => {
   const { fitToView } = useControls();
-  const canvasSize = useCanvasSize(baseline ? [baseline, newSnapshot] : [newSnapshot]);
+  const canvasSize = canvasSizeOf(baseline ? [baseline, newSnapshot] : [newSnapshot]);
 
   const isReady = canvasSize !== null;
 
@@ -56,6 +56,7 @@ export const SnapshotZoomViewport = ({
             imagePath={baseline.imagePath}
             alt={baseline.alt}
             deviceScaleFactor={baseline.deviceScaleFactor}
+            imageSize={baseline.imageSize}
             canvasSize={canvasSize}
             overlay={
               diffImages.baseline
@@ -69,6 +70,7 @@ export const SnapshotZoomViewport = ({
           imagePath={newSnapshot.imagePath}
           alt={newSnapshot.alt}
           deviceScaleFactor={newSnapshot.deviceScaleFactor}
+          imageSize={newSnapshot.imageSize}
           canvasSize={canvasSize}
           overlay={
             diffImages.newSnapshot

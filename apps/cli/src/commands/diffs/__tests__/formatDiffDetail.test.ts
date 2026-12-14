@@ -44,6 +44,8 @@ describe("formatDiffDetail", () => {
       ...DIFF,
       baselineSnapshot: {
         imagePath: "project/builds/prior-build/snapshots/baseline.png",
+        imageWidth: 1280,
+        imageHeight: 800,
         deviceScaleFactor: 1,
         commitSha: null,
         commitUrl: null,
@@ -59,6 +61,8 @@ describe("formatDiffDetail", () => {
       ...DIFF,
       baselineSnapshot: {
         imagePath: "project/builds/prior-build/snapshots/baseline.png",
+        imageWidth: 1280,
+        imageHeight: 800,
         deviceScaleFactor: 1,
         commitSha: "a1b2c3d",
         commitUrl: "https://github.com/example/repo/commit/a1b2c3d",

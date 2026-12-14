@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { headers } from "next/headers";
+import sharp from "sharp";
 import { v7 as uuidv7 } from "uuid";
 import { vi } from "vitest";
 
@@ -44,6 +45,11 @@ const createProjectAndBuild = async (admin: User, branch = "feature/test") => {
 
   return { projectId, build: build! };
 };
+
+const createPng = (width: number, height: number) =>
+  sharp({ create: { width, height, channels: 3, background: "#ffffff" } })
+    .png()
+    .toBuffer();
 
 const flagStory = (projectId: string, targetId: string) =>
   db.insert(flakySnapshots).values({
@@ -156,6 +162,72 @@ describe("snapshots", () => {
 
       expect(error).toBeNull();
       expect(result?.snapshot.deviceScaleFactor).toBe(2);
+    });
+
+    test("returns the recorded pixel size of the snapshot's image", async ({ admin }) => {
+      const { build } = await createProjectAndBuild(admin);
+      const [snapshot] = await dbClient.snapshots.createMany({
+        values: [
+          {
+            buildId: build.id,
+            ...VIEWPORT,
+            targetId: "story-a",
+            status: "success",
+            imagePath: `snapshots/${uuidv7()}.png`,
+            imageWidth: 2560,
+            imageHeight: 1600,
+          },
+        ],
+      });
+
+      const [error, result] = await serverClient.snapshots.getOne({ snapshotId: snapshot!.id });
+
+      expect(error).toBeNull();
+      expect(result?.snapshot).toMatchObject({ imageWidth: 2560, imageHeight: 1600 });
+    });
+
+    test("reads and saves the pixel size of an image captured before sizes were recorded", async ({
+      admin,
+    }) => {
+      const { build } = await createProjectAndBuild(admin);
+      const imagePath = `snapshots/${uuidv7()}.png`;
+      await storage.uploadFile(imagePath, await createPng(750, 1334), "image/png");
+      const [snapshot] = await dbClient.snapshots.createMany({
+        values: [
+          { buildId: build.id, ...VIEWPORT, targetId: "story-a", status: "success", imagePath },
+        ],
+      });
+
+      const [error, result] = await serverClient.snapshots.getOne({ snapshotId: snapshot!.id });
+
+      expect(error).toBeNull();
+      expect(result?.snapshot).toMatchObject({ imageWidth: 750, imageHeight: 1334 });
+      expect(await dbClient.snapshots.findById(snapshot!.id)).toMatchObject({
+        imageWidth: 750,
+        imageHeight: 1334,
+      });
+    });
+
+    test("returns no pixel size when the snapshot's image is missing from storage", async ({
+      admin,
+    }) => {
+      const { build } = await createProjectAndBuild(admin);
+      const [snapshot] = await dbClient.snapshots.createMany({
+        values: [
+          {
+            buildId: build.id,
+            ...VIEWPORT,
+            targetId: "story-a",
+            status: "success",
+            imagePath: `snapshots/${uuidv7()}.png`,
+          },
+        ],
+      });
+
+      const [error, result] = await serverClient.snapshots.getOne({ snapshotId: snapshot!.id });
+
+      expect(error).toBeNull();
+      expect(result?.snapshot).toMatchObject({ imageWidth: null, imageHeight: null });
     });
 
     test("returns NOT_FOUND for a snapshot belonging to a different organization", async ({
@@ -515,6 +587,8 @@ describe("snapshots", () => {
             targetId,
             status: "success",
             imagePath: "projects/p/builds/b/snapshots/baseline.png",
+            imageWidth: 1280,
+            imageHeight: 800,
           },
         ],
       });
@@ -568,6 +642,8 @@ describe("snapshots", () => {
       expect(error).toBeNull();
       expect(result?.baseline).toEqual({
         imagePath: "projects/p/builds/b/snapshots/baseline.png",
+        imageWidth: 1280,
+        imageHeight: 800,
         deviceScaleFactor: 1,
         commitSha: "a".repeat(40),
         commitUrl: null,
@@ -635,6 +711,8 @@ describe("snapshots", () => {
       expect(error).toBeNull();
       expect(result?.baseline).toEqual({
         imagePath: "projects/p/builds/b/snapshots/baseline.png",
+        imageWidth: 1280,
+        imageHeight: 800,
         deviceScaleFactor: 1,
         commitSha: "a".repeat(40),
         commitUrl: null,
@@ -698,6 +776,41 @@ describe("snapshots", () => {
       expect(error).toBeNull();
       expect(result?.baseline).toMatchObject({
         imagePath: "projects/p/builds/b/snapshots/at-merge-base.png",
+      });
+    });
+
+    test("reads and saves the pixel size of a baseline captured before sizes were recorded", async ({
+      admin,
+    }) => {
+      const { projectId, build } = await createProjectAndBuild(admin);
+      const imagePath = `snapshots/${uuidv7()}.png`;
+      await storage.uploadFile(imagePath, await createPng(1280, 995), "image/png");
+      const [baselineSnapshot] = await dbClient.snapshots.createMany({
+        values: [
+          { buildId: build.id, ...VIEWPORT, targetId: "story-a", status: "success", imagePath },
+        ],
+      });
+      await dbClient.baselines.upsert({
+        projectId,
+        snapshotId: baselineSnapshot!.id,
+        ...VIEWPORT,
+        targetId: "story-a",
+        approvedBy: admin.id,
+      });
+      const laterBuild = await createLaterBuild(projectId, admin);
+      const [snapshot] = await dbClient.snapshots.createMany({
+        values: [{ buildId: laterBuild!.id, ...VIEWPORT, targetId: "story-a", status: "skipped" }],
+      });
+
+      const [error, result] = await serverClient.snapshots.getBaseline({
+        snapshotId: snapshot!.id,
+      });
+
+      expect(error).toBeNull();
+      expect(result?.baseline).toMatchObject({ imageWidth: 1280, imageHeight: 995 });
+      expect(await dbClient.snapshots.findById(baselineSnapshot!.id)).toMatchObject({
+        imageWidth: 1280,
+        imageHeight: 995,
       });
     });
 
