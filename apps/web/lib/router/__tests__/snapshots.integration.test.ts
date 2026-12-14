@@ -208,6 +208,46 @@ describe("snapshots", () => {
       });
     });
 
+    test("reads the pixel size of an older image with a color profile before its pixels", async ({
+      admin,
+    }) => {
+      const { build } = await createProjectAndBuild(admin);
+      const imagePath = `snapshots/${uuidv7()}.png`;
+      const png = await sharp({
+        create: { width: 1170, height: 2532, channels: 3, background: "#ffffff" },
+      })
+        .withIccProfile("srgb")
+        .png()
+        .toBuffer();
+      await storage.uploadFile(imagePath, png, "image/png");
+      const [snapshot] = await dbClient.snapshots.createMany({
+        values: [
+          { buildId: build.id, ...VIEWPORT, targetId: "story-a", status: "success", imagePath },
+        ],
+      });
+
+      const [error, result] = await serverClient.snapshots.getOne({ snapshotId: snapshot!.id });
+
+      expect(error).toBeNull();
+      expect(result?.snapshot).toMatchObject({ imageWidth: 1170, imageHeight: 2532 });
+    });
+
+    test("returns no pixel size when the snapshot's image isn't a PNG", async ({ admin }) => {
+      const { build } = await createProjectAndBuild(admin);
+      const imagePath = `snapshots/${uuidv7()}.png`;
+      await storage.uploadFile(imagePath, Buffer.from("not an image at all"), "image/png");
+      const [snapshot] = await dbClient.snapshots.createMany({
+        values: [
+          { buildId: build.id, ...VIEWPORT, targetId: "story-a", status: "success", imagePath },
+        ],
+      });
+
+      const [error, result] = await serverClient.snapshots.getOne({ snapshotId: snapshot!.id });
+
+      expect(error).toBeNull();
+      expect(result?.snapshot).toMatchObject({ imageWidth: null, imageHeight: null });
+    });
+
     test("returns no pixel size when the snapshot's image is missing from storage", async ({
       admin,
     }) => {
