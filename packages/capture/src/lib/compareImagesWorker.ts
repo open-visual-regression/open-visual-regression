@@ -6,10 +6,13 @@ import { alignedDiff } from "@ovr/diff-analysis/alignedDiff";
 import { elementDiff, type ElementDiff } from "@ovr/diff-analysis/elements/elementDiff";
 import { renderMarks } from "@ovr/diff-analysis/elements/render";
 import { padToCanvas, PIXELMATCH_THRESHOLD, type RgbaImage } from "@ovr/diff-analysis/image";
-import { diffInPlace, diffPixels } from "@ovr/diff-analysis/inPlace";
+import { diffInPlace } from "@ovr/diff-analysis/inPlace";
 import { decodeLayout } from "@ovr/diff-analysis/layout";
 import { paintDiff, renderDiff } from "@ovr/diff-analysis/renderDiff";
 import type { TwoSidedDiff } from "@ovr/diff-analysis/types";
+
+import { atCommonScale } from "./commonScale";
+import { rawPipeline, rawRgba } from "./rawImage";
 
 export type CompareImagesTask = {
   capture: Uint8Array;
@@ -37,15 +40,7 @@ export type CompareImagesResult = {
 
 sharp.cache(false);
 
-const rawRgba = async (pipeline: ReturnType<typeof sharp>): Promise<RgbaImage> => {
-  const { data, info } = await pipeline.ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-  return { data, width: info.width, height: info.height };
-};
-
 const decodePng = (image: Uint8Array) => rawRgba(sharp(image));
-
-const rawPipeline = ({ data, width, height }: RgbaImage) =>
-  sharp(data, { raw: { width, height, channels: 4 } });
 
 /** Encodes an overlay, resized to `size` when it was drawn at another scale than its image. */
 const encodePng = (image: RgbaImage, size?: { width: number; height: number }) =>
@@ -55,112 +50,6 @@ const encodePng = (image: RgbaImage, size?: { width: number; height: number }) =
   )
     .png()
     .toBuffer();
-
-/**
- * Text is drawn a little differently at each scale. Blurred this much, text
- * that didn't change looks alike at two scales, while text that changed doesn't.
- */
-const CROSS_SCALE_BLUR_SIGMA = 1.2;
-
-const resized = async (image: RgbaImage, width: number, height: number) =>
-  width === image.width && height === image.height
-    ? image
-    : rawRgba(rawPipeline(image).resize(width, height, { fit: "fill", kernel: "lanczos3" }));
-
-const blurred = (image: RgbaImage) => rawRgba(rawPipeline(image).blur(CROSS_SCALE_BLUR_SIGMA));
-
-/**
- * How many pixels around each change found in the blurred screenshots the
- * capture keeps its own pixels, so all of the change is counted, not only its
- * blurred core.
- */
-const CHANGE_MARGIN = 2;
-
-/** Grows each marked pixel of a mask into a square `radius` pixels out on every side. */
-const dilated = (mask: Uint8Array, width: number, height: number, radius: number) => {
-  if (radius <= 0) {
-    return mask;
-  }
-  const rows = new Uint8Array(mask.length);
-  for (let y = 0; y < height; y++) {
-    let last = -Infinity;
-    for (let x = 0; x < width + radius; x++) {
-      if (x < width && mask[y * width + x]) {
-        last = x;
-      }
-      const at = x - radius;
-      if (at >= 0 && at < width && x - last <= 2 * radius) {
-        rows[y * width + at] = 1;
-      }
-    }
-  }
-  const out = new Uint8Array(mask.length);
-  for (let x = 0; x < width; x++) {
-    let last = -Infinity;
-    for (let y = 0; y < height + radius; y++) {
-      if (y < height && rows[y * width + x]) {
-        last = y;
-      }
-      const at = y - radius;
-      if (at >= 0 && at < height && y - last <= 2 * radius) {
-        out[at * width + x] = 1;
-      }
-    }
-  }
-  return out;
-};
-
-/**
- * Both screenshots at the lower of their two scales, so they can be compared
- * pixel by pixel. Screenshots at the same scale are returned as they are.
- *
- * Wherever the two look alike once blurred, the capture takes the baseline's
- * pixels, so differences in how text was drawn at each scale don't count as
- * changes, while real changes keep their exact edges.
- */
-const atCommonScale = async (
-  baseline: RgbaImage,
-  capture: RgbaImage,
-  baselineScale: number,
-  captureScale: number,
-): Promise<{ baseline: RgbaImage; capture: RgbaImage }> => {
-  if (baselineScale === captureScale) {
-    return { baseline, capture };
-  }
-  const scale = Math.min(baselineScale, captureScale);
-  const atScale = (image: RgbaImage, from: number) =>
-    resized(
-      image,
-      Math.round((image.width * scale) / from),
-      Math.round((image.height * scale) / from),
-    );
-  const [scaledBaseline, scaledCapture] = await Promise.all([
-    atScale(baseline, baselineScale),
-    atScale(capture, captureScale),
-  ]);
-  const [blurredBaseline, blurredCapture] = await Promise.all([
-    blurred(scaledBaseline),
-    blurred(scaledCapture),
-  ]);
-  const blurredDiff = diffPixels(blurredBaseline, blurredCapture);
-  const canvasWidth = blurredDiff.width;
-  const mask = dilated(blurredDiff.mask, canvasWidth, blurredDiff.height, CHANGE_MARGIN);
-  const settled = Uint8Array.from(scaledCapture.data);
-  const width = Math.min(scaledBaseline.width, scaledCapture.width);
-  const height = Math.min(scaledBaseline.height, scaledCapture.height);
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      if (!mask[y * canvasWidth + x]) {
-        const from = (y * scaledBaseline.width + x) * 4;
-        settled.set(
-          scaledBaseline.data.subarray(from, from + 4),
-          (y * scaledCapture.width + x) * 4,
-        );
-      }
-    }
-  }
-  return { baseline: scaledBaseline, capture: { ...scaledCapture, data: settled } };
-};
 
 /** Counts the pixels that differ in place, without drawing anything. */
 const countChangedPixels = (
