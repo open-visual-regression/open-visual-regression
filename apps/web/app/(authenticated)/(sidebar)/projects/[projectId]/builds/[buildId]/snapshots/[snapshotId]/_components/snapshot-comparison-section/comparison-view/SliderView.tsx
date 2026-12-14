@@ -5,6 +5,7 @@ import { ReactCompareSlider } from "react-compare-slider";
 import { Typography } from "@ovr/ui/components/typography";
 
 import { BaselineCommitLink } from "../../snapshot-pane/BaselineCommitLink";
+import { getCanvasSize } from "../../snapshot-pane/canvasSize";
 import { SnapshotFrameImage } from "../../snapshot-pane/SnapshotFrameImage";
 import { SnapshotPane } from "../../snapshot-pane/SnapshotPane";
 import { SnapshotPaneCanvas } from "../../snapshot-pane/SnapshotPaneCanvas";
@@ -16,7 +17,6 @@ import type {
   SnapshotPaneData,
   SnapshotSize,
 } from "../../snapshot-pane/types";
-import { useCanvasSize, useIsCanvasSizePending } from "../../snapshot-pane/useCanvasSize";
 
 const SliderHandle = () => (
   <div className="flex h-full cursor-ew-resize flex-col items-center">
@@ -42,6 +42,7 @@ const SliderItem = ({
   imagePath,
   alt,
   deviceScaleFactor,
+  imageSize,
   diffImagePath,
   showDiff,
   canvasSize,
@@ -51,6 +52,7 @@ const SliderItem = ({
       imagePath={imagePath}
       alt={alt}
       deviceScaleFactor={deviceScaleFactor}
+      imageSize={imageSize}
       canvasSize={canvasSize}
       overlay={diffImagePath ? { imagePath: diffImagePath, visible: showDiff } : null}
     />
@@ -65,9 +67,7 @@ export type SliderViewProps = {
 };
 
 export const SliderView = ({ baseline, newSnapshot, diffImages, showDiff }: SliderViewProps) => {
-  const images = [baseline, newSnapshot];
-  const canvasSize = useCanvasSize(images);
-  const pending = useIsCanvasSizePending(images);
+  const canvasSize = getCanvasSize([baseline, newSnapshot]);
 
   return (
     <SnapshotPane>
@@ -78,7 +78,7 @@ export const SliderView = ({ baseline, newSnapshot, diffImages, showDiff }: Slid
         </div>
         <Typography variant="label">new</Typography>
       </SnapshotPaneHeader>
-      <SnapshotPaneCanvas pending={pending}>
+      <SnapshotPaneCanvas>
         <SnapshotPaneFrame canvasSize={canvasSize}>
           <ReactCompareSlider
             className="h-full w-full cursor-ew-resize [&_[role=slider]:focus-visible_[data-grip]]:ring-2 [&_[role=slider]:focus-visible_[data-grip]]:ring-ovr-fg [&_[role=slider]:focus-visible_[data-grip]]:ring-offset-2 [&_[role=slider]:focus-visible_[data-grip]]:ring-offset-ovr-inset"
@@ -88,6 +88,7 @@ export const SliderView = ({ baseline, newSnapshot, diffImages, showDiff }: Slid
                 imagePath={baseline.imagePath}
                 alt={baseline.alt}
                 deviceScaleFactor={baseline.deviceScaleFactor}
+                imageSize={baseline.imageSize}
                 diffImagePath={diffImages.baseline}
                 showDiff={showDiff}
                 canvasSize={canvasSize}
@@ -98,6 +99,7 @@ export const SliderView = ({ baseline, newSnapshot, diffImages, showDiff }: Slid
                 imagePath={newSnapshot.imagePath}
                 alt={newSnapshot.alt}
                 deviceScaleFactor={newSnapshot.deviceScaleFactor}
+                imageSize={newSnapshot.imageSize}
                 diffImagePath={diffImages.newSnapshot}
                 showDiff={showDiff}
                 canvasSize={canvasSize}

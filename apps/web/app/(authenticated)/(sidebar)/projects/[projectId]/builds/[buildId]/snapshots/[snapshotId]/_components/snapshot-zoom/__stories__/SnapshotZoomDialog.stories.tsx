@@ -22,6 +22,7 @@ const meta: Meta<typeof SnapshotZoomDialog> = {
     newSnapshot: {
       imagePath: "/api/storage/new-desktop.png",
       deviceScaleFactor: 1,
+      imageSize: { width: 1280, height: 973 },
       alt: "snapshot of Button Primary",
     },
     diffImages: { baseline: null, newSnapshot: null },
@@ -53,6 +54,7 @@ const comparisonArgs = {
   baseline: {
     imagePath: "/api/storage/baseline-desktop.png",
     deviceScaleFactor: 1,
+    imageSize: { width: 1280, height: 995 },
     alt: "baseline snapshot of Button Primary",
     commitSha: "abc1234567890",
     commitUrl: "https://github.com/acme/web/commit/abc1234567890",

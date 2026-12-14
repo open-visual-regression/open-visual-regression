@@ -20,6 +20,8 @@ const snapshot: SnapshotSchema = {
   targetName: "Kitchen Sink",
   targetTitle: "UI/Button",
   imagePath: "new.png",
+  imageWidth: 1280,
+  imageHeight: 800,
   status: "unchanged",
   errorMessage: null,
   hasUncaughtPageError: false,
@@ -42,6 +44,8 @@ const diff: DiffSchema = {
   diffPercent: 1,
   baselineSnapshot: {
     imagePath: "baseline.png",
+    imageWidth: 1280,
+    imageHeight: 800,
     deviceScaleFactor: 1,
     commitSha: null,
     commitUrl: null,
@@ -85,6 +89,8 @@ describe("SnapshotComparisonSection", () => {
       ...snapshot,
       status: "skipped",
       imagePath: null,
+      imageWidth: null,
+      imageHeight: null,
     });
 
     expect(

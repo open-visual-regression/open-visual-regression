@@ -119,6 +119,25 @@ export const storage = {
     return Body;
   },
 
+  getFileStart: async (key: string, length: number): Promise<Buffer | null> => {
+    try {
+      const { Body } = await client.send(
+        new GetObjectCommand({ Bucket: bucket, Key: key, Range: `bytes=0-${length - 1}` }),
+      );
+
+      if (!Body) {
+        throw new Error(`Expected a body for "${key}"`);
+      }
+
+      return Buffer.from(await Body.transformToByteArray());
+    } catch (error) {
+      if (error instanceof S3ServiceException && error.$metadata.httpStatusCode === 404) {
+        return null;
+      }
+      throw error;
+    }
+  },
+
   deleteFile: async (key: string): Promise<void> => {
     await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: key }));
   },

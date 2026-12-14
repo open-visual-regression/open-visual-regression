@@ -22,6 +22,7 @@ import {
 import { os } from "./os";
 import { getBaselineSnapshot } from "./utils/baselineSnapshot";
 import { getSnapshotFlagDetails, getSnapshotFlags } from "./utils/snapshotFlags";
+import { getSnapshotImageSize } from "./utils/snapshotImageSize";
 import { getSnapshotDisplayStatus } from "./utils/snapshotStatus";
 import { getSnapshotTimings } from "./utils/snapshotTimings";
 
@@ -31,7 +32,7 @@ export const getOne = os.snapshots.getOne
   .handler(async ({ context }) => {
     const { snapshot, build } = context;
 
-    const [errorLogs, diff, isLatestBuild, flakySnapshot] = await Promise.all([
+    const [errorLogs, diff, isLatestBuild, flakySnapshot, imageSize] = await Promise.all([
       dbClient.snapshotLogs.findBySnapshot(snapshot.id),
       dbClient.diffs.findBySnapshot(snapshot.id),
       checkIsLatestBuild(build),
@@ -42,6 +43,7 @@ export const getOne = os.snapshots.getOne
         viewportHeight: snapshot.viewportHeight,
         targetId: snapshot.targetId,
       }),
+      getSnapshotImageSize(snapshot),
     ]);
     const [rebuildable, reviewable] = await Promise.all([
       checkSnapshotsRebuildable(build, [{ status: snapshot.status, diff }], { isLatestBuild }),
@@ -60,6 +62,7 @@ export const getOne = os.snapshots.getOne
         viewportHeight: snapshot.viewportHeight === 0 ? null : snapshot.viewportHeight,
         viewportName: snapshot.viewportName,
         deviceScaleFactor: snapshot.deviceScaleFactor,
+        ...imageSize,
         status: getSnapshotDisplayStatus(snapshot, diff),
         hasUncaughtPageError: snapshot.hasUncaughtPageError,
         isFlaky: flakySnapshot !== undefined,

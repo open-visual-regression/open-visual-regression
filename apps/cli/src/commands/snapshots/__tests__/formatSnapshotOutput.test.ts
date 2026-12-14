@@ -15,6 +15,8 @@ const SNAPSHOT: SnapshotSchema = {
   targetName: "Primary",
   targetTitle: "Components/Button",
   imagePath: "project/builds/build/snapshots/snap.png",
+  imageWidth: 1280,
+  imageHeight: 800,
   status: "needs_review",
   hasUncaughtPageError: false,
   isFlaky: false,
