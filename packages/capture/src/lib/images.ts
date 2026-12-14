@@ -61,11 +61,16 @@ export const compareImages = async (
     withDiffImage = false,
     diffHighlight = DEFAULT_DIFF_SETTINGS.highlight,
     identicalToBaseline = async () => [],
+    captureScale = 1,
+    baselineScale = 1,
   }: {
     withDiffImage?: boolean;
     diffHighlight?: DiffHighlight;
     /** Other captures that look exactly like the baseline, newest first, whose layout can stand in for its own. */
     identicalToBaseline?: () => Promise<string[]>;
+    /** Each screenshot's deviceScaleFactor. */
+    captureScale?: number;
+    baselineScale?: number;
   } = {},
 ): Promise<ImageComparison> => {
   const readStart = performance.now();
@@ -98,6 +103,8 @@ export const compareImages = async (
       baselineLayout,
       withDiffImage,
       diffHighlight,
+      captureScale,
+      baselineScale,
     });
 
   return {

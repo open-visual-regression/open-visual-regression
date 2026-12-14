@@ -913,6 +913,7 @@ export const diffSnapshot = async (snapshotId: string, diffId: string): Promise<
     snapshotId,
     snapshot.imagePath,
     snapshot.imageHash,
+    snapshot.deviceScaleFactor,
     baselineSnapshot,
     build.projectId,
   );
@@ -1034,7 +1035,10 @@ const findMatchingCandidate = async (
       continue;
     }
 
-    const { diffPercent } = await compareImages(snapshot.imagePath, candidate.imagePath);
+    const { diffPercent } = await compareImages(snapshot.imagePath, candidate.imagePath, {
+      captureScale: snapshot.deviceScaleFactor,
+      baselineScale: candidate.deviceScaleFactor,
+    });
     if (diffPercent <= snapshot.diffThreshold) {
       return candidate.id;
     }
@@ -1103,6 +1107,7 @@ const diffAgainstBaselineSnapshot = async (
   snapshotId: string,
   capturePath: string,
   captureHash: string | null,
+  captureScale: number,
   baselineSnapshot: SnapshotDbSchema | null | undefined,
   projectId: string,
 ) => {
@@ -1127,6 +1132,8 @@ const diffAgainstBaselineSnapshot = async (
   } = await compareImages(capturePath, imagePath, {
     withDiffImage: true,
     diffHighlight: highlight,
+    captureScale,
+    baselineScale: baselineSnapshot.deviceScaleFactor,
     identicalToBaseline: async () =>
       imageHash
         ? (

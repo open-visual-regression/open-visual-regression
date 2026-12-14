@@ -20,6 +20,7 @@ export const findRecentForKey = (
       id: snapshotVariants.id,
       imageHash: snapshotVariants.imageHash,
       imagePath: snapshots.imagePath,
+      deviceScaleFactor: snapshots.deviceScaleFactor,
     })
     .from(snapshotVariants)
     .innerJoin(snapshots, eq(snapshots.id, snapshotVariants.snapshotId))

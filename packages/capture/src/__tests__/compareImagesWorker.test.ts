@@ -25,13 +25,20 @@ const PAGE: Box[] = [
   { x: 10, y: 60, width: 40, height: 8, color: 0x202020ff },
 ];
 
-const drawPng = (height: number, boxes: Box[], colorType: 2 | 6 = 6): Uint8Array => {
-  const png = new PNG({ width: WIDTH, height, colorType, inputHasAlpha: true });
+/** Draws the boxes, `scale` image pixels to each CSS pixel. */
+const drawPng = (height: number, boxes: Box[], colorType: 2 | 6 = 6, scale = 1): Uint8Array => {
+  const imageWidth = WIDTH * scale;
+  const png = new PNG({
+    width: imageWidth,
+    height: height * scale,
+    colorType,
+    inputHasAlpha: true,
+  });
   png.data.fill(255);
   for (const { x, y, width, height: boxHeight, color } of boxes) {
-    for (let row = y; row < y + boxHeight; row++) {
-      for (let column = x; column < x + width; column++) {
-        png.data.writeUInt32BE(color, (row * WIDTH + column) * 4);
+    for (let row = y * scale; row < (y + boxHeight) * scale; row++) {
+      for (let column = x * scale; column < (x + width) * scale; column++) {
+        png.data.writeUInt32BE(color, (row * imageWidth + column) * 4);
       }
     }
   }
@@ -46,6 +53,11 @@ const pixelAt = (image: Uint8Array | null, x: number, y: number) => {
 };
 
 const alphaAt = (image: Uint8Array | null, x: number, y: number) => pixelAt(image, x, y)[3];
+
+const sizeOf = (image: Uint8Array | null) => {
+  const { width, height } = PNG.sync.read(Buffer.from(image ?? []));
+  return { width, height };
+};
 
 const layoutOf = (height: number, boxes: Box[]): Uint8Array => {
   const box = (
@@ -291,5 +303,67 @@ describe("compareImages", async () => {
     });
 
     expect(result.diffImage).toBeNull();
+  });
+
+  describe("with screenshots taken at different scales", () => {
+    it("should find no difference when only the scale changed", async () => {
+      const result = await compareImages({
+        capture: drawPng(80, PAGE, 6, 2),
+        baseline: drawPng(80, PAGE),
+        captureLayout: layoutOf(80, PAGE),
+        baselineLayout: layoutOf(80, PAGE),
+        captureScale: 2,
+        baselineScale: 1,
+        withDiffImage: true,
+        diffHighlight: "smart",
+      });
+
+      expect(result).toEqual({
+        pixelDiffCount: 0,
+        diffPercent: 0,
+        diffImage: null,
+        baselineDiffImage: null,
+      });
+    });
+
+    it("should outline the element that changed, with each overlay the size of its own image", async () => {
+      const changed = PAGE.map((box, index) => (index === 1 ? { ...box, color: 0xdc2626ff } : box));
+
+      const result = await compareImages({
+        capture: drawPng(80, changed, 6, 2),
+        baseline: drawPng(80, PAGE),
+        captureLayout: layoutOf(80, changed),
+        baselineLayout: layoutOf(80, PAGE),
+        captureScale: 2,
+        baselineScale: 1,
+        withDiffImage: true,
+        diffHighlight: "smart",
+      });
+
+      expect(result.elementDiffError).toBeUndefined();
+      expect(sizeOf(result.diffImage)).toEqual({ width: WIDTH * 2, height: 160 });
+      expect(sizeOf(result.baselineDiffImage)).toEqual({ width: WIDTH, height: 80 });
+      expect(alphaAt(result.diffImage, 16, 80)).toBeGreaterThan(200);
+      expect(alphaAt(result.baselineDiffImage, 8, 40)).toBeGreaterThan(200);
+      expect(alphaAt(result.diffImage, 16, 28)).toBe(0);
+    });
+
+    it("should tint what changed from the screenshots alone, at each image's size", async () => {
+      const changed = PAGE.map((box, index) => (index === 1 ? { ...box, color: 0xdc2626ff } : box));
+
+      const result = await compareImages({
+        capture: drawPng(80, changed, 6, 2),
+        baseline: drawPng(80, PAGE),
+        captureScale: 2,
+        baselineScale: 1,
+        withDiffImage: true,
+        diffHighlight: "exact",
+      });
+
+      expect(sizeOf(result.diffImage)).toEqual({ width: WIDTH * 2, height: 160 });
+      expect(alphaAt(result.diffImage, 100, 80)).toBe(255);
+      expect(alphaAt(result.diffImage, 100, 140)).toBe(0);
+      expect(alphaAt(result.baselineDiffImage, 50, 40)).toBe(255);
+    });
   });
 });
