@@ -1,5 +1,11 @@
 # @ovr/web
 
+## 0.35.2
+
+### Patch Changes
+
+- [#724](https://github.com/open-visual-regression/open-visual-regression/pull/724) [`c24d96c`](https://github.com/open-visual-regression/open-visual-regression/commit/c24d96ce7f43e65c0a7aaa0a5286e87f5d9bc0a0) Thanks [@tgfischer](https://github.com/tgfischer)! - Opening a snapshot captured before 0.35.1 no longer fails with "Input buffer has corrupt header" when its image has a color profile or other metadata.
+
 ## 0.35.1
 
 ### Patch Changes
