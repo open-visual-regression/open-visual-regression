@@ -100,10 +100,12 @@ export const updateCaptureResult = async (
   return snapshot;
 };
 
-export const setImageSize = async (
-  id: string,
-  { imageWidth, imageHeight }: { imageWidth: number; imageHeight: number },
-) => {
+type ImageSizeInput = {
+  imageWidth: number;
+  imageHeight: number;
+};
+
+export const setImageSize = async (id: string, { imageWidth, imageHeight }: ImageSizeInput) => {
   await db.update(snapshots).set({ imageWidth, imageHeight }).where(eq(snapshots.id, id));
 };
 

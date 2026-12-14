@@ -5,7 +5,7 @@ import { cn } from "@ovr/ui/lib/utils";
 
 import { Image } from "@/lib/components/image/Image";
 
-import { cssSizeOf } from "./canvasSize";
+import { toCssSize } from "./canvasSize";
 import { DiffOverlay } from "./DiffOverlay";
 import type { SnapshotSize } from "./types";
 
@@ -30,7 +30,7 @@ export const SnapshotFrameImage = ({
   overlay = null,
   className,
 }: SnapshotFrameImageProps) => {
-  const cssSize = cssSizeOf({ imageSize, deviceScaleFactor });
+  const cssSize = toCssSize({ imageSize, deviceScaleFactor });
 
   if (!imagePath) {
     return (

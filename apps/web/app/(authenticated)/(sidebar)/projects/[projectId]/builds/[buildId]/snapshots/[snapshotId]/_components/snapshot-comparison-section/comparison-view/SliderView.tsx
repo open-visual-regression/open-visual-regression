@@ -5,7 +5,7 @@ import { ReactCompareSlider } from "react-compare-slider";
 import { Typography } from "@ovr/ui/components/typography";
 
 import { BaselineCommitLink } from "../../snapshot-pane/BaselineCommitLink";
-import { canvasSizeOf } from "../../snapshot-pane/canvasSize";
+import { getCanvasSize } from "../../snapshot-pane/canvasSize";
 import { SnapshotFrameImage } from "../../snapshot-pane/SnapshotFrameImage";
 import { SnapshotPane } from "../../snapshot-pane/SnapshotPane";
 import { SnapshotPaneCanvas } from "../../snapshot-pane/SnapshotPaneCanvas";
@@ -67,7 +67,7 @@ export type SliderViewProps = {
 };
 
 export const SliderView = ({ baseline, newSnapshot, diffImages, showDiff }: SliderViewProps) => {
-  const canvasSize = canvasSizeOf([baseline, newSnapshot]);
+  const canvasSize = getCanvasSize([baseline, newSnapshot]);
 
   return (
     <SnapshotPane>

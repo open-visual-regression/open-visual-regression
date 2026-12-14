@@ -3,7 +3,7 @@ import type { SnapshotSchema } from "@ovr/api/contracts/snapshots";
 
 import { getStoragePath } from "@/lib/utils/storage";
 
-import { imageSizeOf } from "../snapshot-pane/canvasSize";
+import { toImageSize } from "../snapshot-pane/canvasSize";
 import { diffImagesOf } from "../snapshot-pane/diffImages";
 import { SnapshotZoomDialog } from "../snapshot-zoom/SnapshotZoomDialog";
 import { ComparisonView } from "./comparison-view/ComparisonView";
@@ -25,7 +25,7 @@ export const SnapshotComparisonSection = ({
     imagePath: getStoragePath(snapshot.imagePath),
     alt,
     deviceScaleFactor: snapshot.deviceScaleFactor,
-    imageSize: imageSizeOf(snapshot),
+    imageSize: toImageSize(snapshot),
   };
 
   if (!baseline) {
@@ -46,7 +46,7 @@ export const SnapshotComparisonSection = ({
         imagePath: getStoragePath(baseline.imagePath),
         alt: `baseline ${alt}`,
         deviceScaleFactor: baseline.deviceScaleFactor,
-        imageSize: imageSizeOf(baseline),
+        imageSize: toImageSize(baseline),
         commitSha: baseline.commitSha,
         commitUrl: baseline.commitUrl,
       }}

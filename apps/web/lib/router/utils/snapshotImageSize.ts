@@ -14,10 +14,6 @@ type SnapshotImage = {
 
 type SnapshotImageSize = { imageWidth: number | null; imageHeight: number | null };
 
-/**
- * A snapshot's image size in pixels. Snapshots captured before sizes were recorded have theirs
- * read from the image's header, which is saved for next time.
- */
 export const getSnapshotImageSize = async ({
   id,
   imagePath,

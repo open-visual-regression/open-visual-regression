@@ -1,25 +1,21 @@
 import type { CanvasImage, SnapshotSize } from "./types";
 
-/** An image's size in pixels from its recorded width and height, or null if either is missing. */
-export const imageSizeOf = ({
-  imageWidth,
-  imageHeight,
-}: {
+type RecordedImageSize = {
   imageWidth: number | null;
   imageHeight: number | null;
-}): SnapshotSize | null =>
+};
+
+export const toImageSize = ({ imageWidth, imageHeight }: RecordedImageSize): SnapshotSize | null =>
   imageWidth !== null && imageHeight !== null ? { width: imageWidth, height: imageHeight } : null;
 
-/** An image's size in CSS pixels, or null if its size isn't known. */
-export const cssSizeOf = ({ imageSize, deviceScaleFactor }: CanvasImage): SnapshotSize | null =>
+export const toCssSize = ({ imageSize, deviceScaleFactor }: CanvasImage): SnapshotSize | null =>
   imageSize
     ? { width: imageSize.width / deviceScaleFactor, height: imageSize.height / deviceScaleFactor }
     : null;
 
-/** The size of a canvas that fits every image, in CSS pixels. */
-export const canvasSizeOf = (images: CanvasImage[]): SnapshotSize | null => {
+export const getCanvasSize = (images: CanvasImage[]): SnapshotSize | null => {
   const sizes = images.flatMap((image) => {
-    const size = cssSizeOf(image);
+    const size = toCssSize(image);
     return size ? [size] : [];
   });
 

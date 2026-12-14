@@ -119,7 +119,6 @@ export const storage = {
     return Body;
   },
 
-  /** The first `length` bytes of an object, or null if there is no object at `key`. */
   getFileStart: async (key: string, length: number): Promise<Buffer | null> => {
     try {
       const { Body } = await client.send(

@@ -5,7 +5,7 @@ import { TransformComponent, useControls } from "react-zoom-pan-pinch";
 
 import { cn } from "@ovr/ui/lib/utils";
 
-import { canvasSizeOf } from "../snapshot-pane/canvasSize";
+import { getCanvasSize } from "../snapshot-pane/canvasSize";
 import { SnapshotFrameImage } from "../snapshot-pane/SnapshotFrameImage";
 import type {
   BaselineSnapshotPaneData,
@@ -30,7 +30,7 @@ export const SnapshotZoomViewport = ({
   showDiff,
 }: SnapshotZoomViewportProps) => {
   const { fitToView } = useControls();
-  const canvasSize = canvasSizeOf(baseline ? [baseline, newSnapshot] : [newSnapshot]);
+  const canvasSize = getCanvasSize(baseline ? [baseline, newSnapshot] : [newSnapshot]);
 
   const isReady = canvasSize !== null;
 

@@ -7,7 +7,6 @@ export type SnapshotPaneData = {
   imagePath: string | null;
   alt: string;
   deviceScaleFactor: number;
-  /** The image's size in pixels, or null if it isn't known. */
   imageSize: SnapshotSize | null;
 };
 

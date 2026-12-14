@@ -1,6 +1,6 @@
 "use client";
 
-import { canvasSizeOf } from "./canvasSize";
+import { getCanvasSize } from "./canvasSize";
 import { SnapshotFrameImage } from "./SnapshotFrameImage";
 import { SnapshotPaneCanvas } from "./SnapshotPaneCanvas";
 import { SnapshotPaneFrame } from "./SnapshotPaneFrame";
@@ -26,7 +26,7 @@ export const SnapshotPaneImage = ({
   overlay,
   trigger,
 }: SnapshotPaneImageProps) => {
-  const canvasSize = canvasSizeOf(canvasImages);
+  const canvasSize = getCanvasSize(canvasImages);
 
   return (
     <SnapshotPaneCanvas>
