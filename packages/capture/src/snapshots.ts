@@ -296,9 +296,8 @@ const clearStoredState = async (page: Page): Promise<void> => {
     .catch(() => undefined);
 };
 
-// A reload keeps cookies and web storage, so they're cleared first. Chromium also keeps the
-// images the previous document loaded for a while, and can show one in place of the srcset
-// candidate that fits, so they're dropped once the new document has loaded.
+// A reload keeps cookies and web storage, so they're cleared first, and earlier images, so
+// they're dropped after.
 const reloadTargetPage = async (
   { page, origin, imageRequests }: CapturePage,
   strategy: CaptureStrategy,
@@ -307,7 +306,9 @@ const reloadTargetPage = async (
   await clearStoredState(page);
   await bootTargetPage(page, origin, strategy);
   if (loadedImages) {
-    await forgetEarlierImages(page);
+    await forgetEarlierImages(page).catch((err: unknown) => {
+      logger.warn({ err }, "failed to drop images an earlier story loaded");
+    });
   }
 };
 

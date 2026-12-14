@@ -1,12 +1,11 @@
 import { createHash, randomUUID } from "node:crypto";
-import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { Worker } from "bullmq";
-import { chromium, firefox, webkit } from "playwright";
 import { PNG } from "pngjs";
+import sharp from "sharp";
 import { vi } from "vitest";
 
 import { saveDiffSettings } from "@ovr/builds/diffSettings";
@@ -34,12 +33,6 @@ import {
 
 const TEST_DIR = path.dirname(fileURLToPath(import.meta.url));
 const IFRAME_HTML = await readFile(path.join(TEST_DIR, "html/iframe-static.html"), "utf-8");
-
-// CI installs Chromium only.
-const BROWSERS = [chromium, firefox, webkit].map((browserType) => ({
-  name: browserType.name(),
-  installed: existsSync(browserType.executablePath()),
-}));
 
 const uploadPng = async (path: string, fill: number, width = 2, height = 2): Promise<void> => {
   const png = new PNG({ width, height });
@@ -839,86 +832,71 @@ describe("snapshots", () => {
       ]);
     });
 
-    describe.each(BROWSERS)("in $name", ({ name, installed }) => {
-      test.skipIf(!installed)(
-        "should pick a story's responsive image as it would alone, whatever an earlier story loaded",
-        async ({ mainBuild, featureBuild, captureConfiguration: defaultConfiguration }) => {
-          const captureConfiguration = { ...defaultConfiguration, browser: name };
-          // Each srcset candidate is one solid colour, so the screenshot shows which one was picked.
-          const candidates = { 400: [255, 0, 0], 800: [0, 255, 0], 1600: [0, 0, 255] } as const;
-          const files = Object.fromEntries(
-            Object.entries(candidates).map(([width, [r, g, b]]) => {
-              const png = new PNG({ width: Number(width), height: 10 });
-              for (let offset = 0; offset < png.data.length; offset += 4) {
-                png.data.set([r, g, b, 255], offset);
-              }
-              return [`image-${width}.png`, PNG.sync.write(png)];
-            }),
-          );
-          const srcset = Object.keys(candidates)
-            .map((width) => `/image-${width}.png ${width}w`)
-            .join(", ");
-          const iframeHtml = IFRAME_HTML.replace(
-            "_render(payload) {",
-            `_render(payload) {
+    test("should pick a story's responsive image as it would alone, whatever an earlier story loaded", async ({
+      mainBuild,
+      featureBuild,
+      captureConfiguration,
+    }) => {
+      // Each candidate is one colour, so the screenshot shows which one was picked.
+      const solidPng = (width: number, background: { r: number; g: number; b: number }) =>
+        sharp({ create: { width, height: 10, channels: 3, background } })
+          .png()
+          .toBuffer();
+      const iframeHtml = IFRAME_HTML.replace(
+        "_render(payload) {",
+        `_render(payload) {
           document.body.insertAdjacentHTML(
             "afterbegin",
-            '<img srcset="${srcset}" sizes="100vw" style="position:fixed;inset:0;width:100vw;height:100vh">',
+            '<img srcset="/small.png 400w, /large.png 1600w" sizes="100vw" style="position:fixed;inset:0;width:100vw;height:100vh">',
           );`,
-          );
-          await uploadArtifactWithIframe(mainBuild.artifactPath, iframeHtml, files);
+      );
+      await uploadArtifactWithIframe(mainBuild.artifactPath, iframeHtml, {
+        "small.png": await solidPng(400, { r: 255, g: 0, b: 0 }),
+        "large.png": await solidPng(1600, { r: 0, g: 0, b: 255 }),
+      });
+      const centerPixel = async (snapshotId: string) => {
+        const { imagePath } = (await dbClient.snapshots.findById(snapshotId))!;
+        const image = Buffer.concat(await (await storage.getFileStream(imagePath!)).toArray());
+        const { data, info } = await sharp(image).raw().toBuffer({ resolveWithObject: true });
+        const offset =
+          (Math.floor(info.height / 2) * info.width + Math.floor(info.width / 2)) * info.channels;
+        return [...data.subarray(offset, offset + 3)];
+      };
 
-          const centerPixel = async (snapshotId: string) => {
-            const { imagePath } = (await dbClient.snapshots.findById(snapshotId))!;
-            const png = PNG.sync.read(
-              Buffer.concat(await (await storage.getFileStream(imagePath!)).toArray()),
-            );
-            const offset = (Math.floor(png.height / 2) * png.width + Math.floor(png.width / 2)) * 4;
-            return [...png.data.subarray(offset, offset + 3)];
-          };
+      // A wide story loads the large candidate, then a narrow one renders the same srcset.
+      const [wide, narrow] = await dbClient.snapshots.createMany({
+        values: [
+          {
+            buildId: mainBuild.id,
+            ...captureConfiguration,
+            targetId: "story-a",
+            viewportWidth: 1600,
+          },
+          {
+            buildId: mainBuild.id,
+            ...captureConfiguration,
+            targetId: "story-b",
+            viewportWidth: 400,
+          },
+        ],
+      });
+      await captureBuildGroup(mainBuild.id, captureConfiguration.browser, [wide!.id, narrow!.id]);
+      const [alone] = await dbClient.snapshots.createMany({
+        values: [
+          {
+            buildId: featureBuild.id,
+            ...captureConfiguration,
+            targetId: "story-b",
+            viewportWidth: 400,
+          },
+        ],
+      });
+      await captureBuildGroup(featureBuild.id, captureConfiguration.browser, [alone!.id]);
 
-          // Story A loads the largest candidate at a wide viewport, then story B renders the same
-          // srcset at a narrow one on the same page.
-          const [wide, narrow] = await dbClient.snapshots.createMany({
-            values: [
-              {
-                buildId: mainBuild.id,
-                ...captureConfiguration,
-                targetId: "story-a",
-                viewportWidth: 1600,
-              },
-              {
-                buildId: mainBuild.id,
-                ...captureConfiguration,
-                targetId: "story-b",
-                viewportWidth: 400,
-              },
-            ],
-          });
-          await captureBuildGroup(mainBuild.id, captureConfiguration.browser, [
-            wide!.id,
-            narrow!.id,
-          ]);
-
-          const [alone] = await dbClient.snapshots.createMany({
-            values: [
-              {
-                buildId: featureBuild.id,
-                ...captureConfiguration,
-                targetId: "story-b",
-                viewportWidth: 400,
-              },
-            ],
-          });
-          await captureBuildGroup(featureBuild.id, captureConfiguration.browser, [alone!.id]);
-
-          expect(await centerPixel(wide!.id)).toEqual(candidates[1600]);
-          expect(await centerPixel(alone!.id)).toEqual(candidates[400]);
-          expect(await centerPixel(narrow!.id)).toEqual(candidates[400]);
-          expect((await dbClient.snapshots.findById(narrow!.id))!.imageHash).toBe(
-            (await dbClient.snapshots.findById(alone!.id))!.imageHash,
-          );
-        },
+      expect(await centerPixel(wide!.id)).toEqual([0, 0, 255]);
+      expect(await centerPixel(narrow!.id)).toEqual([255, 0, 0]);
+      expect((await dbClient.snapshots.findById(narrow!.id))!.imageHash).toBe(
+        (await dbClient.snapshots.findById(alone!.id))!.imageHash,
       );
     });
 

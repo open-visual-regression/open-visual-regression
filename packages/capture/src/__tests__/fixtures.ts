@@ -34,7 +34,7 @@ export const writeStorybookBuildMarkers = async (dir: string): Promise<void> => 
 export const uploadArtifactWithIframe = async (
   artifactPath: string,
   iframeHtml: string,
-  // Other files to serve from the artifact, keyed by their path in it.
+  // Other files to serve next to iframe.html, keyed by file name.
   files: Record<string, Buffer> = {},
 ): Promise<void> => {
   const sourceDir = await mkdtemp(path.join(tmpdir(), "ovr-snapshot-fixture-"));

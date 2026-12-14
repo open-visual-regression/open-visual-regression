@@ -141,9 +141,8 @@ export const bootTargetPage = async (
 
 const COLLECT_GARBAGE = "__ovrCollectGarbage";
 
-// Lets forgetEarlierImages run an ordinary major garbage collection. One forced over CDP
-// (HeapProfiler.collectGarbage) also throws away V8's compiled code, so each reload would compile
-// the bundle again.
+// For forgetEarlierImages. HeapProfiler.collectGarbage over CDP also drops compiled code, so every
+// reload would compile the bundle again.
 export const CHROMIUM_COLLECT_GARBAGE_ARG = `--js-flags=--expose-gc-as=${COLLECT_GARBAGE}`;
 
 export type ImageRequests = {
@@ -171,24 +170,14 @@ export const trackImageRequests = (page: Page): ImageRequests => {
   };
 };
 
-// Chromium picks a larger srcset candidate it still holds in memory over the one that fits, even
-// one an earlier document on the page loaded. It holds those only until a garbage collection after
-// that document's images are released, which happens in a task some time after the navigation.
-// Yielding to tasks before each of two collections makes the new document pick its images as a
-// fresh page would. The HTTP cache is untouched. Firefox and WebKit pick the candidate that fits,
-// and a browser launched without CHROMIUM_COLLECT_GARBAGE_ARG skips this.
+// Chromium can show a larger srcset candidate an earlier document left in memory, until a garbage
+// collection drops it. Does nothing in a browser launched without CHROMIUM_COLLECT_GARBAGE_ARG.
 export const forgetEarlierImages = async (page: Page): Promise<void> => {
   await page.evaluate(async (name) => {
-    const collectGarbage = (globalThis as unknown as Record<string, (() => void) | undefined>)[
-      name
-    ];
-    if (!collectGarbage) {
-      return;
-    }
-    for (let round = 0; round < 2; round++) {
-      await new Promise((resolve) => setTimeout(resolve, 0));
-      collectGarbage();
-    }
+    const collectGarbage = (
+      globalThis as unknown as Record<string, ((options: object) => Promise<void>) | undefined>
+    )[name];
+    await collectGarbage?.({ type: "major", execution: "async" });
   }, COLLECT_GARBAGE);
 };
 
