@@ -1,5 +1,12 @@
 # @ovr/capture-browser
 
+## 0.0.13
+
+### Patch Changes
+
+- Updated dependencies [[`ba9518f`](https://github.com/open-visual-regression/open-visual-regression/commit/ba9518f1f615e2b61be323d074ff5bbf00c2fe9b)]:
+  - @ovr/storage@0.1.4
+
 ## 0.0.12
 
 ### Patch Changes

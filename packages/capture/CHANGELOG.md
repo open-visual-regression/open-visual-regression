@@ -1,5 +1,19 @@
 # @ovr/capture
 
+## 0.3.38
+
+### Patch Changes
+
+- [#718](https://github.com/open-visual-regression/open-visual-regression/pull/718) [`f8140cb`](https://github.com/open-visual-regression/open-visual-regression/commit/f8140cb8a52fffe2e6650cdeacaf0af618bccc15) Thanks [@tgfischer](https://github.com/tgfischer)! - Changing `deviceScaleFactor` no longer marks every snapshot as changed. Snapshots are compared against baselines taken at another scale at the lower of the two scales, so only real changes are highlighted.
+- Updated dependencies [[`f8140cb`](https://github.com/open-visual-regression/open-visual-regression/commit/f8140cb8a52fffe2e6650cdeacaf0af618bccc15), [`23333d5`](https://github.com/open-visual-regression/open-visual-regression/commit/23333d503492146439b65d4f34551266f36ac959), [`ba9518f`](https://github.com/open-visual-regression/open-visual-regression/commit/ba9518f1f615e2b61be323d074ff5bbf00c2fe9b)]:
+  - @ovr/db@0.4.23
+  - @ovr/api@0.5.19
+  - @ovr/storage@0.1.4
+  - @ovr/builds@0.2.29
+  - @ovr/queue@0.4.13
+  - @ovr/reviews@0.1.44
+  - @ovr/capture-browser@0.0.13
+
 ## 0.3.37
 
 ### Patch Changes

@@ -1,5 +1,24 @@
 # @ovr/web
 
+## 0.35.1
+
+### Patch Changes
+
+- [#718](https://github.com/open-visual-regression/open-visual-regression/pull/718) [`f8140cb`](https://github.com/open-visual-regression/open-visual-regression/commit/f8140cb8a52fffe2e6650cdeacaf0af618bccc15) Thanks [@tgfischer](https://github.com/tgfischer)! - Changing `deviceScaleFactor` no longer marks every snapshot as changed. Snapshots are compared against baselines taken at another scale at the lower of the two scales, so only real changes are highlighted.
+
+- [#719](https://github.com/open-visual-regression/open-visual-regression/pull/719) [`23333d5`](https://github.com/open-visual-regression/open-visual-regression/commit/23333d503492146439b65d4f34551266f36ac959) Thanks [@tgfischer](https://github.com/tgfischer)! - Upgrading runs a migration that adds `image_width` and `image_height` columns to snapshots. Existing rows start empty.
+
+- [#721](https://github.com/open-visual-regression/open-visual-regression/pull/721) [`ba9518f`](https://github.com/open-visual-regression/open-visual-regression/commit/ba9518f1f615e2b61be323d074ff5bbf00c2fe9b) Thanks [@tgfischer](https://github.com/tgfischer)! - Snapshots on iPhone and iPad no longer appear shrunk after moving to the next or previous snapshot. The snapshot API also returns each image's pixel `imageWidth` and `imageHeight`.
+- Updated dependencies [[`f8140cb`](https://github.com/open-visual-regression/open-visual-regression/commit/f8140cb8a52fffe2e6650cdeacaf0af618bccc15), [`23333d5`](https://github.com/open-visual-regression/open-visual-regression/commit/23333d503492146439b65d4f34551266f36ac959), [`ba9518f`](https://github.com/open-visual-regression/open-visual-regression/commit/ba9518f1f615e2b61be323d074ff5bbf00c2fe9b)]:
+  - @ovr/db@0.4.23
+  - @ovr/api@0.5.19
+  - @ovr/storage@0.1.4
+  - @ovr/builds@0.2.29
+  - @ovr/git-status@0.1.36
+  - @ovr/queue@0.4.13
+  - @ovr/reviews@0.1.44
+  - @ovr/ui@0.1.7
+
 ## 0.35.0
 
 ### Minor Changes
