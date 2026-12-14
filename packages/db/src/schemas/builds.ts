@@ -210,6 +210,8 @@ export const snapshots = pgTable(
     captureAttempt: integer("capture_attempt").notNull().default(1),
     imagePath: text("image_path"),
     imageHash: varchar("image_hash", { length: 64 }),
+    imageWidth: integer("image_width"),
+    imageHeight: integer("image_height"),
     variantId: uuid("variant_id").references((): AnyPgColumn => snapshotVariants.id, {
       onDelete: "set null",
     }),

@@ -582,6 +582,13 @@
       "when": 1797042011271,
       "tag": "0082_add_device_scale_factor",
       "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1797211964959,
+      "tag": "0083_add_snapshot_image_size",
+      "breakpoints": true
     }
   ]
 }
