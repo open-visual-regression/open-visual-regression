@@ -104,7 +104,24 @@ const OFFSCREEN_LAZY_IMAGE_HTML = `<!doctype html>
   </body>
 </html>`;
 
+// Two requests for one image, the first of which never finishes, like a request Chromium replaced.
+const SAME_IMAGE_TWICE_HTML = `<!doctype html>
+<html>
+  <body>
+    <img src="/replaced.png" />
+    <script>
+      setTimeout(() => {
+        const image = new Image();
+        image.crossOrigin = "anonymous";
+        image.src = "/replaced.png";
+        document.body.append(image);
+      }, 100);
+    </script>
+  </body>
+</html>`;
+
 const HTML_PAGES: Record<string, string> = {
+  "/same-image-twice": SAME_IMAGE_TWICE_HTML,
   "/waterfall": WATERFALL_HTML,
   "/ticking": TICKING_HTML,
   "/slow-ticking": SLOW_TICKING_HTML,
@@ -145,6 +162,16 @@ beforeAll(async () => {
     if (url.pathname === "/hang.png") {
       res.writeHead(200, { "Content-Type": "image/png" });
       res.flushHeaders();
+      return;
+    }
+
+    if (url.pathname === "/replaced.png") {
+      res.writeHead(200, { "Content-Type": "image/png" });
+      if (req.headers["sec-fetch-mode"] === "cors") {
+        res.end(image);
+      } else {
+        res.flushHeaders();
+      }
       return;
     }
 
@@ -239,6 +266,15 @@ describe("settlePage", () => {
     await settlePage(page, activity, 10_000);
 
     expect(activity.abandoned.take()).toEqual([]);
+  }, 30_000);
+
+  test("stops waiting for an image request once a later request for the same image finishes", async () => {
+    const page = await newPage(await browser.newContext());
+    const activity = trackNetworkActivity(page);
+
+    await page.goto(`${origin}/same-image-twice`, { waitUntil: "domcontentloaded" });
+
+    await expect(activity.whenQuiet(100, 2_000)).resolves.toBe(true);
   }, 30_000);
 
   test("waits for a request that starts after a few renders", async () => {
