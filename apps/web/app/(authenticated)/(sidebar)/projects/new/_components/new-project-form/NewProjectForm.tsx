@@ -40,6 +40,7 @@ export const NewProjectForm = () => {
     register,
     handleSubmit,
     setError,
+    reset,
     formState: { errors },
   } = useForm<NewProjectFormValues>({
     resolver: zodResolver(newProjectSchema),
@@ -52,7 +53,10 @@ export const NewProjectForm = () => {
 
   const { execute, status } = useServerAction(serverClient.projects.add, {
     interceptors: [
-      onSuccess(() => navigate.push("/projects")),
+      onSuccess(() => {
+        reset();
+        navigate.push("/projects");
+      }),
       onError((err) => setError("root", { message: err.message })),
     ],
   });
