@@ -54,8 +54,6 @@ export const NewProjectForm = () => {
   const { execute, status } = useServerAction(serverClient.projects.add, {
     interceptors: [
       onSuccess(() => {
-        // cacheComponents keeps this route mounted in <Activity> after we navigate
-        // away, so clear the submitted values or they reappear on the next visit.
         reset();
         navigate.push("/projects");
       }),
