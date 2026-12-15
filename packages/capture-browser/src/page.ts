@@ -145,31 +145,6 @@ const COLLECT_GARBAGE = "__ovrCollectGarbage";
 // reload would compile the bundle again.
 export const CHROMIUM_COLLECT_GARBAGE_ARG = `--js-flags=--expose-gc-as=${COLLECT_GARBAGE}`;
 
-export type ImageRequests = {
-  // Whether the page requested an image since the last call.
-  take: () => boolean;
-  dispose: () => void;
-};
-
-export const trackImageRequests = (page: Page): ImageRequests => {
-  let requested = false;
-  const onRequest = (request: Request) => {
-    if (request.resourceType() === "image") {
-      requested = true;
-    }
-  };
-  page.on("request", onRequest);
-
-  return {
-    take: () => {
-      const result = requested;
-      requested = false;
-      return result;
-    },
-    dispose: () => page.off("request", onRequest),
-  };
-};
-
 // Chromium can show a larger srcset candidate an earlier document left in memory, until a garbage
 // collection drops it. Does nothing in a browser launched without CHROMIUM_COLLECT_GARBAGE_ARG.
 export const forgetEarlierImages = async (page: Page): Promise<void> => {

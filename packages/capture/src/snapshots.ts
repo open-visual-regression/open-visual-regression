@@ -24,9 +24,7 @@ import {
   getCaptureViewport,
   takeStableScreenshot,
   trackBlockedHosts,
-  trackImageRequests,
   type BlockedHosts,
-  type ImageRequests,
 } from "@ovr/capture-browser/page";
 import {
   settlePage,
@@ -185,7 +183,6 @@ type CapturePage = {
   pageLogState: PageLogState;
   networkActivity: NetworkActivity;
   blockedHosts: BlockedHosts;
-  imageRequests: ImageRequests;
   close: () => Promise<void>;
 };
 
@@ -232,7 +229,6 @@ const launchCapturePage = async (
   const bootStart = performance.now();
   let page: Page;
   let blockedHosts: BlockedHosts;
-  let imageRequests: ImageRequests;
 
   try {
     const context = await browser.newContext({
@@ -241,7 +237,6 @@ const launchCapturePage = async (
     });
     page = await newPage(context);
     blockedHosts = trackBlockedHosts(page, proxy.origin, externalRequestAllowlist);
-    imageRequests = trackImageRequests(page);
     page.on("crash", () => {
       logger.error({ buildId, browser: browserName }, "capture page crashed");
     });
@@ -275,11 +270,9 @@ const launchCapturePage = async (
     pageLogState,
     networkActivity,
     blockedHosts,
-    imageRequests,
     close: async () => {
       networkActivity.dispose();
       blockedHosts.dispose();
-      imageRequests.dispose();
       await closeBrowser();
     },
   };
@@ -299,17 +292,15 @@ const clearStoredState = async (page: Page): Promise<void> => {
 // A reload keeps cookies and web storage, so they're cleared first, and earlier images, so
 // they're dropped after.
 const reloadTargetPage = async (
-  { page, origin, imageRequests }: CapturePage,
+  page: Page,
+  origin: string,
   strategy: CaptureStrategy,
 ): Promise<void> => {
-  const loadedImages = imageRequests.take();
   await clearStoredState(page);
   await bootTargetPage(page, origin, strategy);
-  if (loadedImages) {
-    await forgetEarlierImages(page).catch((err: unknown) => {
-      logger.warn({ err }, "failed to drop images an earlier story loaded");
-    });
-  }
+  await forgetEarlierImages(page).catch((err: unknown) => {
+    logger.warn({ err }, "failed to drop images an earlier story loaded");
+  });
 };
 
 type CapturedSnapshot = {
@@ -405,7 +396,7 @@ const captureSnapshotOnPage = async (
       await clearStoredState(page);
     }
     const [, bootMs] = reload
-      ? await runPagePhase("boot", () => reloadTargetPage(capturePage, strategy))
+      ? await runPagePhase("boot", () => reloadTargetPage(page, capturePage.origin, strategy))
       : ([undefined, 0] as const);
     if (reload) {
       capturePageBootDuration.record(bootMs / 1000, { browser: snapshot.browser });
