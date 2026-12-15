@@ -34,11 +34,16 @@ export const writeStorybookBuildMarkers = async (dir: string): Promise<void> => 
 export const uploadArtifactWithIframe = async (
   artifactPath: string,
   iframeHtml: string,
+  // Other files to serve next to iframe.html, keyed by file name.
+  files: Record<string, Buffer> = {},
 ): Promise<void> => {
   const sourceDir = await mkdtemp(path.join(tmpdir(), "ovr-snapshot-fixture-"));
 
   try {
     await writeFile(path.join(sourceDir, "iframe.html"), iframeHtml);
+    for (const [name, contents] of Object.entries(files)) {
+      await writeFile(path.join(sourceDir, name), contents);
+    }
     await writeStorybookBuildMarkers(sourceDir);
 
     const tarballPath = path.join(sourceDir, "..", `${path.basename(sourceDir)}.tar.gz`);

@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 
 import { Worker } from "bullmq";
 import { PNG } from "pngjs";
+import sharp from "sharp";
 import { vi } from "vitest";
 
 import { saveDiffSettings } from "@ovr/builds/diffSettings";
@@ -829,6 +830,74 @@ describe("snapshots", () => {
         expect.objectContaining({ viewportWidth: 768, status: "success", hasRenderError: false }),
         expect.objectContaining({ viewportWidth: 1280, status: "success", hasRenderError: false }),
       ]);
+    });
+
+    test("should pick a story's responsive image as it would alone, whatever an earlier story loaded", async ({
+      mainBuild,
+      featureBuild,
+      captureConfiguration,
+    }) => {
+      // Each candidate is one colour, so the screenshot shows which one was picked.
+      const solidPng = (width: number, background: { r: number; g: number; b: number }) =>
+        sharp({ create: { width, height: 10, channels: 3, background } })
+          .png()
+          .toBuffer();
+      const iframeHtml = IFRAME_HTML.replace(
+        "_render(payload) {",
+        `_render(payload) {
+          document.body.insertAdjacentHTML(
+            "afterbegin",
+            '<img srcset="/small.png 400w, /large.png 1600w" sizes="100vw" style="position:fixed;inset:0;width:100vw;height:100vh">',
+          );`,
+      );
+      await uploadArtifactWithIframe(mainBuild.artifactPath, iframeHtml, {
+        "small.png": await solidPng(400, { r: 255, g: 0, b: 0 }),
+        "large.png": await solidPng(1600, { r: 0, g: 0, b: 255 }),
+      });
+      const centerPixel = async (snapshotId: string) => {
+        const { imagePath } = (await dbClient.snapshots.findById(snapshotId))!;
+        const image = Buffer.concat(await (await storage.getFileStream(imagePath!)).toArray());
+        const { data, info } = await sharp(image).raw().toBuffer({ resolveWithObject: true });
+        const offset =
+          (Math.floor(info.height / 2) * info.width + Math.floor(info.width / 2)) * info.channels;
+        return [...data.subarray(offset, offset + 3)];
+      };
+
+      // A wide story loads the large candidate, then a narrow one renders the same srcset.
+      const [wide, narrow] = await dbClient.snapshots.createMany({
+        values: [
+          {
+            buildId: mainBuild.id,
+            ...captureConfiguration,
+            targetId: "story-a",
+            viewportWidth: 1600,
+          },
+          {
+            buildId: mainBuild.id,
+            ...captureConfiguration,
+            targetId: "story-b",
+            viewportWidth: 400,
+          },
+        ],
+      });
+      await captureBuildGroup(mainBuild.id, captureConfiguration.browser, [wide!.id, narrow!.id]);
+      const [alone] = await dbClient.snapshots.createMany({
+        values: [
+          {
+            buildId: featureBuild.id,
+            ...captureConfiguration,
+            targetId: "story-b",
+            viewportWidth: 400,
+          },
+        ],
+      });
+      await captureBuildGroup(featureBuild.id, captureConfiguration.browser, [alone!.id]);
+
+      expect(await centerPixel(wide!.id)).toEqual([0, 0, 255]);
+      expect(await centerPixel(narrow!.id)).toEqual([255, 0, 0]);
+      expect((await dbClient.snapshots.findById(narrow!.id))!.imageHash).toBe(
+        (await dbClient.snapshots.findById(alone!.id))!.imageHash,
+      );
     });
 
     test("downloads the storybook bundle once for a build split across capture groups", async ({

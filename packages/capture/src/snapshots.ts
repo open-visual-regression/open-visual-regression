@@ -18,7 +18,9 @@ import { collectLayout } from "@ovr/capture-browser/layout";
 import {
   blockExternalRequests,
   bootTargetPage,
+  CHROMIUM_COLLECT_GARBAGE_ARG,
   disableLazyLoading,
+  forgetEarlierImages,
   getCaptureViewport,
   takeStableScreenshot,
   trackBlockedHosts,
@@ -194,7 +196,9 @@ const launchCapturePage = async (
 ): Promise<CapturePage> => {
   const managedBrowser = await launchBrowser(
     getBrowserLauncher(browserName),
-    browserName === "chromium" ? { args: ["--disable-dev-shm-usage"] } : {},
+    browserName === "chromium"
+      ? { args: ["--disable-dev-shm-usage", CHROMIUM_COLLECT_GARBAGE_ARG] }
+      : {},
   );
   const { browser } = managedBrowser;
 
@@ -285,7 +289,8 @@ const clearStoredState = async (page: Page): Promise<void> => {
     .catch(() => undefined);
 };
 
-// A reload keeps cookies and web storage, so they're cleared first.
+// A reload keeps cookies and web storage, so they're cleared first, and earlier images, so
+// they're dropped after.
 const reloadTargetPage = async (
   page: Page,
   origin: string,
@@ -293,6 +298,9 @@ const reloadTargetPage = async (
 ): Promise<void> => {
   await clearStoredState(page);
   await bootTargetPage(page, origin, strategy);
+  await forgetEarlierImages(page).catch((err: unknown) => {
+    logger.warn({ err }, "failed to drop images an earlier story loaded");
+  });
 };
 
 type CapturedSnapshot = {

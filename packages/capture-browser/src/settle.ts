@@ -33,6 +33,13 @@ declare global {
   var __OVR_ABANDONED_IMAGE_SRCS__: Set<string> | undefined;
 }
 
+const isSameImage = (a: Request, b: Request): boolean =>
+  a.resourceType() === "image" &&
+  a.url() === b.url() &&
+  a.serviceWorker() === null &&
+  b.serviceWorker() === null &&
+  a.frame() === b.frame();
+
 export const trackNetworkActivity = (
   page: Page,
   abandonAfterMs = REQUEST_TIMEOUT_MS,
@@ -72,8 +79,24 @@ export const trackNetworkActivity = (
     notify();
   };
 
+  // Chromium can replace an image request with another for the same image and never report the
+  // first one finished, so the one that finishes settles any earlier one still pending.
+  const finish = (request: Request) => {
+    if (request.resourceType() === "image") {
+      for (const earlier of pending.keys()) {
+        if (earlier === request) {
+          break;
+        }
+        if (isSameImage(earlier, request)) {
+          remove(earlier);
+        }
+      }
+    }
+    remove(request);
+  };
+
   page.on("request", add);
-  page.on("requestfinished", remove);
+  page.on("requestfinished", finish);
   page.on("requestfailed", remove);
 
   return {
@@ -111,7 +134,7 @@ export const trackNetworkActivity = (
     },
     dispose: () => {
       page.off("request", add);
-      page.off("requestfinished", remove);
+      page.off("requestfinished", finish);
       page.off("requestfailed", remove);
       for (const abandon of pending.values()) {
         clearTimeout(abandon);

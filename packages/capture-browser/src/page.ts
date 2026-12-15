@@ -139,6 +139,23 @@ export const bootTargetPage = async (
   await strategy.waitForBoot(page, BOOT_TIMEOUT_MS);
 };
 
+const COLLECT_GARBAGE = "__ovrCollectGarbage";
+
+// For forgetEarlierImages. HeapProfiler.collectGarbage over CDP also drops compiled code, so every
+// reload would compile the bundle again.
+export const CHROMIUM_COLLECT_GARBAGE_ARG = `--js-flags=--expose-gc-as=${COLLECT_GARBAGE}`;
+
+// Chromium can show a larger srcset candidate an earlier document left in memory, until a garbage
+// collection drops it. Does nothing in a browser launched without CHROMIUM_COLLECT_GARBAGE_ARG.
+export const forgetEarlierImages = async (page: Page): Promise<void> => {
+  await page.evaluate(async (name) => {
+    const collectGarbage = (
+      globalThis as unknown as Record<string, ((options: object) => Promise<void>) | undefined>
+    )[name];
+    await collectGarbage?.({ type: "major", execution: "async" });
+  }, COLLECT_GARBAGE);
+};
+
 export const takeScreenshot = (page: Page, fullPage: boolean): Promise<Buffer> =>
   page.screenshot({ fullPage, animations: "disabled" });
 

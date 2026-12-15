@@ -1,0 +1,15 @@
+<!doctype html>
+<html>
+  <body>
+    <script>
+      // Like a story, adds the image after the page loads, and resolves with the candidate it picked.
+      window.showImage = () => {
+        const image = new Image();
+        image.srcset = "/pixel.png?small 400w, /pixel.png?large 1600w";
+        image.sizes = "100vw";
+        document.body.append(image);
+        return image.decode().then(() => image.currentSrc);
+      };
+    </script>
+  </body>
+</html>
