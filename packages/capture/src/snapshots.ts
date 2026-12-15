@@ -20,6 +20,7 @@ import {
   bootTargetPage,
   CHROMIUM_COLLECT_GARBAGE_ARG,
   disableLazyLoading,
+  emulateReducedMotion,
   forgetEarlierImages,
   getCaptureViewport,
   takeStableScreenshot,
@@ -48,7 +49,11 @@ import {
   promoteBaseline,
 } from "@ovr/reviews/baselines";
 import { storage } from "@ovr/storage";
-import { DEFAULT_DEVICE_SCALE_FACTOR } from "@ovr/storybook-compat/parameters";
+import {
+  DEFAULT_DEVICE_SCALE_FACTOR,
+  DEFAULT_REDUCED_MOTION,
+  type ReducedMotion,
+} from "@ovr/storybook-compat/parameters";
 
 import {
   CAPTURE_JOB_TIMEOUT_MS,
@@ -180,6 +185,8 @@ type CapturePage = {
   // The viewport Storybook loaded at, while no story has rendered on the page yet.
   freshViewport: ViewportSize | null;
   renderedTargetId: string | null;
+  // The prefers-reduced-motion value the page's current document loaded with.
+  reducedMotion: ReducedMotion;
   pageLogState: PageLogState;
   networkActivity: NetworkActivity;
   blockedHosts: BlockedHosts;
@@ -233,6 +240,7 @@ const launchCapturePage = async (
   try {
     const context = await browser.newContext({
       deviceScaleFactor,
+      reducedMotion: DEFAULT_REDUCED_MOTION,
       ...blockExternalRequests(browser, proxy.origin, externalRequestAllowlist),
     });
     page = await newPage(context);
@@ -267,6 +275,7 @@ const launchCapturePage = async (
     origin: proxy.origin,
     freshViewport: page.viewportSize(),
     renderedTargetId: null,
+    reducedMotion: DEFAULT_REDUCED_MOTION,
     pageLogState,
     networkActivity,
     blockedHosts,
@@ -385,19 +394,28 @@ const captureSnapshotOnPage = async (
 
   const capture = async (): Promise<CapturedSnapshot> => {
     // Reload so no target sees state an earlier one left behind, unless the project turned it off.
+    // A document never serves targets with different reduced motion, whatever the project's
+    // setting: the target's animations and media queries must see its value from the first frame.
     await page.setViewportSize({ width, height });
     const fresh = capturePage.freshViewport;
     const bootedAtViewport = fresh?.width === width && fresh.height === height;
     const sameTarget = capturePage.renderedTargetId === snapshot.targetId;
-    const reload = reloadBetweenSnapshots && !bootedAtViewport && !sameTarget;
+    const reducedMotionChanged = capturePage.reducedMotion !== snapshot.reducedMotion;
+    const reload =
+      reducedMotionChanged || (reloadBetweenSnapshots && !bootedAtViewport && !sameTarget);
     capturePage.freshViewport = null;
     capturePage.renderedTargetId = snapshot.targetId;
-    if (reloadBetweenSnapshots && sameTarget) {
+    if (reloadBetweenSnapshots && sameTarget && !reload) {
       await clearStoredState(page);
+    }
+    if (reducedMotionChanged) {
+      await emulateReducedMotion(page, snapshot.reducedMotion);
     }
     const [, bootMs] = reload
       ? await runPagePhase("boot", () => reloadTargetPage(page, capturePage.origin, strategy))
       : ([undefined, 0] as const);
+    // Set only once the document loaded with it, so a failed boot is retried by the next target.
+    capturePage.reducedMotion = snapshot.reducedMotion;
     if (reload) {
       capturePageBootDuration.record(bootMs / 1000, { browser: snapshot.browser });
     }

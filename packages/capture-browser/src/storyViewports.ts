@@ -3,10 +3,12 @@ import { chromium, type LaunchOptions } from "playwright";
 import {
   MAX_WAIT_FOR_TIMEOUT_MS,
   blockExternalRequestsSchema,
+  reducedMotionSchema,
   screenshotStabilitySchema,
   toExternalRequestAllowlist,
   type OvrStoryParameterViewport,
   type OvrStoryParameters,
+  type ReducedMotion,
   type ScreenshotStability,
 } from "@ovr/storybook-compat/parameters";
 
@@ -164,4 +166,12 @@ export const resolveTargetScreenshotStability = (
 ): ScreenshotStability => {
   const screenshotStability = screenshotStabilitySchema.safeParse(override?.screenshotStability);
   return screenshotStability.success ? screenshotStability.data : buildDefault;
+};
+
+export const resolveTargetReducedMotion = (
+  buildDefault: ReducedMotion,
+  override: OvrStoryParameters | undefined,
+): ReducedMotion => {
+  const reducedMotion = reducedMotionSchema.safeParse(override?.reducedMotion);
+  return reducedMotion.success ? reducedMotion.data : buildDefault;
 };

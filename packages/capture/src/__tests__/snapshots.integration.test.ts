@@ -567,6 +567,119 @@ describe("snapshots", () => {
       });
     });
 
+    describe("reducedMotion", () => {
+      // An endless slide, unless the page prefers reduced motion: then a static box moved right
+      // and colored blue. A second swatch shows what the media query matched while the document
+      // was parsed, before its first frame: green for reduce, black otherwise.
+      const iframeWithMotion = IFRAME_HTML.replace(
+        "<body>",
+        `<body>
+        <style>
+          @keyframes slide { from { transform: translateX(0); } to { transform: translateX(300px); } }
+          body { margin: 0; }
+          #stage { position: fixed; inset: 0 auto auto 0; }
+          .box { width: 100px; height: 100px; background: rgb(255, 0, 0); animation: slide 1s linear infinite; }
+          .swatch { width: 100px; height: 100px; }
+          @media (prefers-reduced-motion: reduce) {
+            .box { animation: none; background: rgb(0, 0, 255); transform: translateX(150px); }
+          }
+        </style>
+        <div id="stage"></div>
+        <script>
+          window.__REDUCED_AT_PARSE__ = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        </script>`,
+      ).replace(
+        "_render(payload) {",
+        `_render(payload) {
+          document.getElementById("stage").innerHTML =
+            '<div class="box"></div><div class="swatch" style="background: ' +
+            (window.__REDUCED_AT_PARSE__ ? "rgb(0, 128, 0)" : "rgb(0, 0, 0)") +
+            '"></div>';`,
+      );
+
+      type Rgb = [number, number, number];
+      const RED: Rgb = [255, 0, 0];
+      const BLUE: Rgb = [0, 0, 255];
+      const GREEN: Rgb = [0, 128, 0];
+      const BLACK: Rgb = [0, 0, 0];
+      const WHITE: Rgb = [255, 255, 255];
+
+      // The box's left half, its reduced-motion position, and the swatch below it.
+      const readMotionPixels = async (snapshotId: string) => {
+        const snapshot = await dbClient.snapshots.findById(snapshotId);
+        expect(snapshot).toMatchObject({ status: "success", hasRenderError: false });
+        const image = Buffer.concat(
+          await (await storage.getFileStream(snapshot!.imagePath!)).toArray(),
+        );
+        const { data, info } = await sharp(image).raw().toBuffer({ resolveWithObject: true });
+        const pixel = (x: number, y: number): Rgb => {
+          const offset = (y * info.width + x) * info.channels;
+          return [data[offset]!, data[offset + 1]!, data[offset + 2]!];
+        };
+        return { box: pixel(50, 50), reducedBox: pixel(200, 50), swatch: pixel(50, 150) };
+      };
+
+      const REDUCED = { box: WHITE, reducedBox: BLUE, swatch: GREEN };
+      // Playwright cancels the endless animation for the screenshot, so the box is back at rest.
+      const NOT_REDUCED = { box: RED, reducedBox: WHITE, swatch: BLACK };
+
+      test.for(["reduce", "no-preference"] as const)(
+        "should capture with reducedMotion %s from the story's first frame",
+        async (reducedMotion, { mainBuild, captureConfiguration }) => {
+          await uploadArtifactWithIframe(mainBuild.artifactPath, iframeWithMotion);
+          // The size the page boots at, so the snapshot only reloads if reducedMotion needs it.
+          const [snapshot] = await dbClient.snapshots.createMany({
+            values: [
+              {
+                buildId: mainBuild.id,
+                ...captureConfiguration,
+                viewportWidth: 1280,
+                viewportHeight: 720,
+                targetId: "story-a",
+                reducedMotion,
+              },
+            ],
+          });
+
+          await captureBuildGroup(mainBuild.id, captureConfiguration.browser, [snapshot!.id]);
+
+          expect(await readMotionPixels(snapshot!.id)).toEqual(
+            reducedMotion === "reduce" ? REDUCED : NOT_REDUCED,
+          );
+        },
+      );
+
+      test.for([true, false])(
+        "should give each story in a group its own reducedMotion, with reloadBetweenSnapshots %s",
+        async (reloadBetweenSnapshots, { mainBuild, captureConfiguration }) => {
+          await dbClient.projects.updateProject(mainBuild.projectId, { reloadBetweenSnapshots });
+          await uploadArtifactWithIframe(mainBuild.artifactPath, iframeWithMotion);
+          const snapshots = await dbClient.snapshots.createMany({
+            values: (["no-preference", "reduce", "reduce", "no-preference"] as const).map(
+              (reducedMotion, index) => ({
+                buildId: mainBuild.id,
+                ...captureConfiguration,
+                targetId: `story-${index}`,
+                reducedMotion,
+              }),
+            ),
+          });
+
+          await captureBuildGroup(
+            mainBuild.id,
+            captureConfiguration.browser,
+            snapshots.map((snapshot) => snapshot!.id),
+          );
+
+          const pixels = [];
+          for (const snapshot of snapshots) {
+            pixels.push(await readMotionPixels(snapshot!.id));
+          }
+          expect(pixels).toEqual([NOT_REDUCED, REDUCED, REDUCED, NOT_REDUCED]);
+        },
+      );
+    });
+
     test("should flag an uncaught page error separately from a render error when Storybook still reports success", async ({
       mainBuild,
       captureConfiguration,

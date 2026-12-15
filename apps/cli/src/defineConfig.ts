@@ -51,6 +51,15 @@ export type OvrConfig = {
    */
   screenshotStability?: ScreenshotStability;
   /**
+   * The `prefers-reduced-motion` value capture pages report from the first
+   * frame. `"reduce"` captures the reduced-motion rendering of components
+   * that honor the media query, so endless or load-time animations don't make
+   * screenshots differ between captures. Override per story via
+   * `parameters.ovr.reducedMotion`.
+   * @default "no-preference"
+   */
+  reducedMotion?: ReducedMotion;
+  /**
    * Image pixels per CSS pixel, from 1 to 3.
    * @default 1
    */
@@ -62,6 +71,8 @@ export type OvrConfig = {
 export type BlockExternalRequests = boolean | { allow: string[] };
 
 export type ScreenshotStability = "auto" | "always" | "off";
+
+export type ReducedMotion = "reduce" | "no-preference";
 
 export type OnlyAffectedConfig = {
   /** Globs of files that affect every story when they change, e.g. a static folder. */
@@ -97,6 +108,8 @@ export type OvrStoryParameters = {
   blockExternalRequests?: BlockExternalRequests;
   /** Replaces the config's `screenshotStability` for this story only. */
   screenshotStability?: ScreenshotStability;
+  /** Replaces the config's `reducedMotion` for this story only. */
+  reducedMotion?: ReducedMotion;
   /** Skips this story — listed on the build as skipped, never captured, baselines kept. */
   skip?: boolean;
 };
@@ -143,6 +156,15 @@ export const defineConfig = <const V extends readonly Viewport[] = []>(config: {
    * @default "auto"
    */
   screenshotStability?: ScreenshotStability;
+  /**
+   * The `prefers-reduced-motion` value capture pages report from the first
+   * frame. `"reduce"` captures the reduced-motion rendering of components
+   * that honor the media query, so endless or load-time animations don't make
+   * screenshots differ between captures. Override per story via
+   * `parameters.ovr.reducedMotion`.
+   * @default "no-preference"
+   */
+  reducedMotion?: ReducedMotion;
   /**
    * Image pixels per CSS pixel, from 1 to 3.
    * @default 1

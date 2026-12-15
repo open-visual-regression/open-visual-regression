@@ -22,6 +22,7 @@ export const run = async (job: ExtractJob): Promise<void> => {
     job.data.externalRequestAllowlist ?? null,
     job.data.screenshotStability,
     job.data.deviceScaleFactor,
+    job.data.reducedMotion,
   );
 };
 

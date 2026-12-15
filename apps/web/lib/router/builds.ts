@@ -139,6 +139,7 @@ export const confirmUpload = os.builds.confirmUpload
       waitForTimeout: input.waitForTimeout,
       blockExternalRequests: input.blockExternalRequests,
       screenshotStability: input.screenshotStability,
+      reducedMotion: input.reducedMotion,
       deviceScaleFactor: input.deviceScaleFactor,
       unaffectedTargetIds: input.unaffectedTargetIds,
     });

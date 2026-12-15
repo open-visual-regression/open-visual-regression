@@ -7,13 +7,16 @@ import { createJiti } from "jiti";
 import { createBuildInputSchema } from "@ovr/api/contracts/builds";
 import {
   DEFAULT_DEVICE_SCALE_FACTOR,
+  DEFAULT_REDUCED_MOTION,
   DEFAULT_SCREENSHOT_STABILITY,
   MAX_DEVICE_SCALE_FACTOR,
   MAX_WAIT_FOR_TIMEOUT_MS,
   blockExternalRequestsSchema,
   deviceScaleFactorSchema,
+  reducedMotionSchema,
   screenshotStabilitySchema,
   type BlockExternalRequests,
+  type ReducedMotion,
   type ScreenshotStability,
 } from "@ovr/storybook-compat/parameters";
 
@@ -178,6 +181,18 @@ export const resolveScreenshotStability = (config: OvrConfig | undefined): Scree
 
   if (!result.success) {
     throw new Error(`ovr.config: "screenshotStability" must be "auto", "always" or "off"`);
+  }
+
+  return result.data;
+};
+
+export const resolveReducedMotion = (config: OvrConfig | undefined): ReducedMotion => {
+  const result = reducedMotionSchema
+    .default(DEFAULT_REDUCED_MOTION)
+    .safeParse(config?.reducedMotion);
+
+  if (!result.success) {
+    throw new Error(`ovr.config: "reducedMotion" must be "reduce" or "no-preference"`);
   }
 
   return result.data;

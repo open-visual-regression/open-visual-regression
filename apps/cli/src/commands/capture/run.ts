@@ -17,6 +17,7 @@ import {
   blockExternalRequests,
   bootTargetPage,
   disableLazyLoading,
+  emulateReducedMotion,
   getCaptureViewport,
   takeStableScreenshot,
   trackBlockedHosts,
@@ -29,7 +30,7 @@ import {
 } from "@ovr/capture-browser/settle";
 import { startStaticProxy } from "@ovr/capture-browser/staticProxy";
 import { RENDER_TIMEOUT_MS, SETTLE_TIMEOUT_MS } from "@ovr/capture-browser/timeouts";
-import type { ScreenshotStability } from "@ovr/storybook-compat/parameters";
+import type { ReducedMotion, ScreenshotStability } from "@ovr/storybook-compat/parameters";
 
 import { getDiffPercent } from "./compare";
 
@@ -45,6 +46,7 @@ export type CaptureTarget = {
   diffThreshold: number;
   externalRequestAllowlist: string[] | null;
   screenshotStability: ScreenshotStability;
+  reducedMotion: ReducedMotion;
 };
 
 export type CapturedImage = {
@@ -139,6 +141,7 @@ const captureTarget = async (
   const blocked = new Set<string>();
   let reference: Buffer | null = null;
 
+  await emulateReducedMotion(page, target.reducedMotion);
   for (let run = 0; run < repeat; run++) {
     // A fresh page per run, so no state carries over from the previous one.
     await bootTargetPage(page, origin, strategy);

@@ -22,6 +22,7 @@ import { storage } from "@ovr/storage";
 import {
   toExternalRequestAllowlist,
   type BlockExternalRequests,
+  type ReducedMotion,
   type ScreenshotStability,
 } from "@ovr/storybook-compat/parameters";
 
@@ -64,6 +65,7 @@ type ConfirmBuildUploadInput = {
   waitForTimeout?: number;
   blockExternalRequests?: BlockExternalRequests;
   screenshotStability?: ScreenshotStability;
+  reducedMotion?: ReducedMotion;
   deviceScaleFactor?: number;
   unaffectedTargetIds?: string[];
 };
@@ -343,6 +345,7 @@ export const confirmBuildUpload = async (
       diffThreshold: input.diffThreshold,
       waitForTimeout: input.waitForTimeout,
       screenshotStability: input.screenshotStability,
+      reducedMotion: input.reducedMotion,
       deviceScaleFactor: input.deviceScaleFactor,
       externalRequestAllowlist,
       unaffectedTargetIds,
@@ -355,6 +358,7 @@ export const confirmBuildUpload = async (
       diffThreshold: input.diffThreshold,
       waitForTimeout: input.waitForTimeout,
       screenshotStability: input.screenshotStability,
+      reducedMotion: input.reducedMotion,
       deviceScaleFactor: input.deviceScaleFactor,
       externalRequestAllowlist,
       unaffectedTargetIds,
@@ -533,6 +537,7 @@ export const rebuildBuild = async (
       diffThreshold: extractDefaults.diffThreshold,
       waitForTimeout: extractDefaults.waitForTimeout,
       screenshotStability: extractDefaults.screenshotStability,
+      reducedMotion: extractDefaults.reducedMotion,
       deviceScaleFactor: extractDefaults.deviceScaleFactor,
       externalRequestAllowlist: extractDefaults.externalRequestAllowlist,
       unaffectedTargetIds: extractDefaults.unaffectedTargetIds,
@@ -552,6 +557,7 @@ export const rebuildBuild = async (
       diffThreshold: extractDefaults.diffThreshold,
       waitForTimeout: extractDefaults.waitForTimeout,
       screenshotStability: extractDefaults.screenshotStability,
+      reducedMotion: extractDefaults.reducedMotion,
       deviceScaleFactor: extractDefaults.deviceScaleFactor,
       externalRequestAllowlist: extractDefaults.externalRequestAllowlist,
       unaffectedTargetIds: extractDefaults.unaffectedTargetIds,

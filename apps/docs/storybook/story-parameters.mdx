@@ -24,6 +24,7 @@ export const Primary: Story = {
 | `waitForTimeout` | `number` | Replaces the config's `waitForTimeout` for this story, in milliseconds. See [Content that loads late](/storybook/stable-screenshots#content-that-loads-late). Set `0` to turn off a wait set in the config |
 | `blockExternalRequests` | `boolean \| { allow: string[] }` | Replaces the config's `blockExternalRequests` for this story. See [Blocking external requests](/reference/ovr-config#blocking-external-requests) |
 | `screenshotStability` | `"auto" \| "always" \| "off"` | Replaces the config's `screenshotStability` for this story. See [Stable screenshots](/storybook/stable-screenshots#animations-caught-mid-frame) |
+| `reducedMotion` | `"reduce" \| "no-preference"` | Replaces the config's `reducedMotion` for this story. See [Stable screenshots](/storybook/stable-screenshots#animations-that-never-stop) |
 | `skip` | `boolean` | Skips this story; it is listed on the build as skipped, never captured or diffed |
 
 Storybook merges parameters global → component → story, so the same block on a `meta` default export covers every story in the file, and in `.storybook/preview.ts` every story in the project. The most specific level wins.

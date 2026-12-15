@@ -88,6 +88,10 @@ export const screenshotStabilityEnum = pgEnum("screenshot_stability", ["auto", "
 
 export type ScreenshotStability = (typeof screenshotStabilityEnum.enumValues)[number];
 
+export const reducedMotionEnum = pgEnum("reduced_motion", ["reduce", "no-preference"]);
+
+export type ReducedMotion = (typeof reducedMotionEnum.enumValues)[number];
+
 export const builds = pgTable(
   "builds",
   {
@@ -167,6 +171,7 @@ export const buildExtractDefaults = pgTable("build_extract_defaults", {
   diffThreshold: numeric("diff_threshold", { mode: "number", precision: 3, scale: 2 }).notNull(),
   waitForTimeout: integer("wait_for_timeout").notNull().default(0),
   screenshotStability: screenshotStabilityEnum("screenshot_stability").notNull().default("auto"),
+  reducedMotion: reducedMotionEnum("reduced_motion").notNull().default("no-preference"),
   deviceScaleFactor: numeric("device_scale_factor", { mode: "number", precision: 3, scale: 2 })
     .notNull()
     .default(1),
@@ -226,6 +231,7 @@ export const snapshots = pgTable(
       .default(0.05),
     waitForTimeout: integer("wait_for_timeout").notNull().default(0),
     screenshotStability: screenshotStabilityEnum("screenshot_stability").notNull().default("auto"),
+    reducedMotion: reducedMotionEnum("reduced_motion").notNull().default("no-preference"),
     deviceScaleFactor: numeric("device_scale_factor", { mode: "number", precision: 3, scale: 2 })
       .notNull()
       .default(1),
