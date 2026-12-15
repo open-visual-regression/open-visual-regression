@@ -1,5 +1,13 @@
 # @ovr/capture-browser
 
+## 0.0.14
+
+### Patch Changes
+
+- [#726](https://github.com/open-visual-regression/open-visual-regression/pull/726) [`8f65a15`](https://github.com/open-visual-regression/open-visual-regression/commit/8f65a1514268392d86453a7e996a2e4fb803b455) Thanks [@tgfischer](https://github.com/tgfischer)! - In Chromium, a snapshot no longer waits 5 seconds or warns that an image request never finished when the browser replaced that request with another for the same image.
+
+- [#726](https://github.com/open-visual-regression/open-visual-regression/pull/726) [`8f65a15`](https://github.com/open-visual-regression/open-visual-regression/commit/8f65a1514268392d86453a7e996a2e4fb803b455) Thanks [@tgfischer](https://github.com/tgfischer)! - In Chromium, a responsive image (`srcset`) no longer shows a larger size an earlier story loaded in place of the one that fits its viewport. Snapshots with responsive images may change once.
+
 ## 0.0.13
 
 ### Patch Changes

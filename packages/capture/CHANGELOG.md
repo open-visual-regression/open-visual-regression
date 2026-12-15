@@ -1,5 +1,13 @@
 # @ovr/capture
 
+## 0.3.39
+
+### Patch Changes
+
+- [#726](https://github.com/open-visual-regression/open-visual-regression/pull/726) [`8f65a15`](https://github.com/open-visual-regression/open-visual-regression/commit/8f65a1514268392d86453a7e996a2e4fb803b455) Thanks [@tgfischer](https://github.com/tgfischer)! - In Chromium, a responsive image (`srcset`) no longer shows a larger size an earlier story loaded in place of the one that fits its viewport. Snapshots with responsive images may change once.
+- Updated dependencies [[`8f65a15`](https://github.com/open-visual-regression/open-visual-regression/commit/8f65a1514268392d86453a7e996a2e4fb803b455), [`8f65a15`](https://github.com/open-visual-regression/open-visual-regression/commit/8f65a1514268392d86453a7e996a2e4fb803b455)]:
+  - @ovr/capture-browser@0.0.14
+
 ## 0.3.38
 
 ### Patch Changes

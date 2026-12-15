@@ -1,5 +1,11 @@
 # @open-visual-regression/cli
 
+## 0.19.2
+
+### Patch Changes
+
+- [#726](https://github.com/open-visual-regression/open-visual-regression/pull/726) [`8f65a15`](https://github.com/open-visual-regression/open-visual-regression/commit/8f65a1514268392d86453a7e996a2e4fb803b455) Thanks [@tgfischer](https://github.com/tgfischer)! - In Chromium, a snapshot no longer waits 5 seconds or warns that an image request never finished when the browser replaced that request with another for the same image.
+
 ## 0.19.1
 
 ### Patch Changes

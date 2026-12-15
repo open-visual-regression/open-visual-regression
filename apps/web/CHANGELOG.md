@@ -1,5 +1,12 @@
 # @ovr/web
 
+## 0.35.3
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @ovr/ui@0.1.7
+
 ## 0.35.2
 
 ### Patch Changes

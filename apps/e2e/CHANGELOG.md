@@ -1,5 +1,12 @@
 # @ovr/e2e
 
+## 0.1.41
+
+### Patch Changes
+
+- Updated dependencies [[`8f65a15`](https://github.com/open-visual-regression/open-visual-regression/commit/8f65a1514268392d86453a7e996a2e4fb803b455)]:
+  - @open-visual-regression/cli@0.19.2
+
 ## 0.1.40
 
 ### Patch Changes
