@@ -145,6 +145,8 @@ export type ExtractJobPayload = {
   waitForTimeout?: number;
   /** Absent on jobs queued before screenshots could be retaken until stable. */
   screenshotStability?: ScreenshotStability;
+  /** Absent on jobs queued before reduced motion could be emulated. */
+  reducedMotion?: boolean;
   /** Absent on jobs queued before the device scale factor could be set. */
   deviceScaleFactor?: number;
   /** Absent on jobs queued before external requests could be blocked. */

@@ -156,6 +156,10 @@ export const forgetEarlierImages = async (page: Page): Promise<void> => {
   }, COLLECT_GARBAGE);
 };
 
+// Holds across navigations, so call it before the target loads.
+export const emulateReducedMotion = (page: Page, reducedMotion: boolean): Promise<void> =>
+  page.emulateMedia({ reducedMotion: reducedMotion ? "reduce" : "no-preference" });
+
 export const takeScreenshot = (page: Page, fullPage: boolean): Promise<Buffer> =>
   page.screenshot({ fullPage, animations: "disabled" });
 

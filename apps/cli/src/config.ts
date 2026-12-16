@@ -12,6 +12,7 @@ import {
   MAX_WAIT_FOR_TIMEOUT_MS,
   blockExternalRequestsSchema,
   deviceScaleFactorSchema,
+  reducedMotionSchema,
   screenshotStabilitySchema,
   type BlockExternalRequests,
   type ScreenshotStability,
@@ -178,6 +179,16 @@ export const resolveScreenshotStability = (config: OvrConfig | undefined): Scree
 
   if (!result.success) {
     throw new Error(`ovr.config: "screenshotStability" must be "auto", "always" or "off"`);
+  }
+
+  return result.data;
+};
+
+export const resolveReducedMotion = (config: OvrConfig | undefined): boolean => {
+  const result = reducedMotionSchema.default(false).safeParse(config?.reducedMotion);
+
+  if (!result.success) {
+    throw new Error(`ovr.config: "reducedMotion" must be true or false`);
   }
 
   return result.data;

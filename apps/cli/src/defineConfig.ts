@@ -51,6 +51,12 @@ export type OvrConfig = {
    */
   screenshotStability?: ScreenshotStability;
   /**
+   * Captures pages with `prefers-reduced-motion: reduce`. Override per story
+   * via `parameters.ovr.reducedMotion`.
+   * @default false
+   */
+  reducedMotion?: boolean;
+  /**
    * Image pixels per CSS pixel, from 1 to 3.
    * @default 1
    */
@@ -97,6 +103,8 @@ export type OvrStoryParameters = {
   blockExternalRequests?: BlockExternalRequests;
   /** Replaces the config's `screenshotStability` for this story only. */
   screenshotStability?: ScreenshotStability;
+  /** Replaces the config's `reducedMotion` for this story only. */
+  reducedMotion?: boolean;
   /** Skips this story — listed on the build as skipped, never captured, baselines kept. */
   skip?: boolean;
 };
@@ -143,6 +151,12 @@ export const defineConfig = <const V extends readonly Viewport[] = []>(config: {
    * @default "auto"
    */
   screenshotStability?: ScreenshotStability;
+  /**
+   * Captures pages with `prefers-reduced-motion: reduce`. Override per story
+   * via `parameters.ovr.reducedMotion`.
+   * @default false
+   */
+  reducedMotion?: boolean;
   /**
    * Image pixels per CSS pixel, from 1 to 3.
    * @default 1

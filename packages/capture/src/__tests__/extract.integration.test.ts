@@ -62,6 +62,7 @@ const buildArtifactTarball = async (
       waitForTimeout?: number;
       blockExternalRequests?: unknown;
       screenshotStability?: string;
+      reducedMotion?: unknown;
       skip?: boolean;
       __throw?: boolean;
     }
@@ -372,6 +373,50 @@ describe("extractBuild", () => {
 
     const [snapshot] = await dbClient.snapshots.findByBuild(mainBuild.id);
     expect(snapshot!.screenshotStability).toBe("off");
+  });
+
+  test("resolves each story's reducedMotion from its override or the build's default", async ({
+    mainBuild,
+    captureConfiguration,
+  }) => {
+    const tarball = await buildArtifactTarball({
+      "story-a": { reducedMotion: false },
+      "story-c": { reducedMotion: "sometimes" },
+    });
+    await storage.uploadFile(mainBuild.artifactPath, tarball, "application/gzip");
+
+    await extractBuild(
+      mainBuild.id,
+      ["story-a", "story-b", "story-c"].map((id) => ({ id, title: "Story", name: id })),
+      [captureConfiguration],
+      0.1,
+      [],
+      0,
+      null,
+      "auto",
+      1,
+      true,
+    );
+
+    const snapshots = await dbClient.snapshots.findByBuild(mainBuild.id);
+    expect(
+      Object.fromEntries(snapshots.map((snapshot) => [snapshot.targetId, snapshot.reducedMotion])),
+    ).toEqual({ "story-a": false, "story-b": true, "story-c": true });
+  });
+
+  test("defaults reducedMotion to false", async ({ mainBuild, captureConfiguration }) => {
+    const tarball = await buildArtifactTarball();
+    await storage.uploadFile(mainBuild.artifactPath, tarball, "application/gzip");
+
+    await extractBuild(
+      mainBuild.id,
+      [{ id: "story-a", title: "Story", name: "A" }],
+      [captureConfiguration],
+      0.1,
+    );
+
+    const [snapshot] = await dbClient.snapshots.findByBuild(mainBuild.id);
+    expect(snapshot!.reducedMotion).toBe(false);
   });
 
   test("stores the build's device scale factor on its snapshots and capture-group jobs", async ({

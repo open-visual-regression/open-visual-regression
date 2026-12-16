@@ -567,6 +567,98 @@ describe("snapshots", () => {
       });
     });
 
+    describe("reducedMotion", () => {
+      // The page is blue only if the media query matched when the document was parsed, so before
+      // its first frame. Otherwise it's red, with a box sliding endlessly.
+      const iframeWithMotion = IFRAME_HTML.replace(
+        "<body>",
+        `<body>
+        <style>
+          @keyframes slide { to { transform: translateX(300px); } }
+          body { background: rgb(255, 0, 0); }
+          #box { width: 100px; height: 100px; margin: 200px; background: #000; animation: slide 1s linear infinite; }
+          @media (prefers-reduced-motion: reduce) {
+            #box { animation: none; }
+            .reduced-at-load body { background: rgb(0, 0, 255); }
+          }
+        </style>
+        <div id="box"></div>
+        <script>
+          document.documentElement.classList.toggle(
+            "reduced-at-load",
+            matchMedia("(prefers-reduced-motion: reduce)").matches,
+          );
+        </script>`,
+      );
+
+      const topLeftColor = async (snapshotId: string) => {
+        const { imagePath } = (await dbClient.snapshots.findById(snapshotId))!;
+        const image = Buffer.concat(await (await storage.getFileStream(imagePath!)).toArray());
+        const pixel = sharp(image).extract({ left: 0, top: 0, width: 1, height: 1 });
+        return [...(await pixel.removeAlpha().raw().toBuffer())];
+      };
+
+      test.for([
+        { reducedMotion: true, color: [0, 0, 255] },
+        { reducedMotion: false, color: [255, 0, 0] },
+      ] as const)(
+        "should capture with reducedMotion $reducedMotion from the first frame",
+        async ({ reducedMotion, color }, { mainBuild, captureConfiguration, metrics }) => {
+          await uploadArtifactWithIframe(mainBuild.artifactPath, iframeWithMotion);
+          // The size the page boots at, so only reducedMotion could make it load again.
+          const [snapshot] = await dbClient.snapshots.createMany({
+            values: [
+              {
+                buildId: mainBuild.id,
+                ...captureConfiguration,
+                viewportWidth: 1280,
+                viewportHeight: 720,
+                targetId: "story-a",
+                reducedMotion,
+              },
+            ],
+          });
+
+          await captureBuildGroup(mainBuild.id, captureConfiguration.browser, [snapshot!.id]);
+
+          expect(await topLeftColor(snapshot!.id)).toEqual(color);
+          expect(await metrics.scrape()).toContain(
+            'ovr_capture_page_boot_duration_seconds_count{browser="chromium"} 1',
+          );
+        },
+      );
+
+      test.for([true, false])(
+        "should give each story in a group its own reducedMotion, with reloadBetweenSnapshots %s",
+        async (reloadBetweenSnapshots, { mainBuild, captureConfiguration }) => {
+          await dbClient.projects.updateProject(mainBuild.projectId, { reloadBetweenSnapshots });
+          await uploadArtifactWithIframe(mainBuild.artifactPath, iframeWithMotion);
+          const [before, reduced, after] = await dbClient.snapshots.createMany({
+            values: [
+              { buildId: mainBuild.id, ...captureConfiguration, targetId: "story-a" },
+              {
+                buildId: mainBuild.id,
+                ...captureConfiguration,
+                targetId: "story-b",
+                reducedMotion: true,
+              },
+              { buildId: mainBuild.id, ...captureConfiguration, targetId: "story-c" },
+            ],
+          });
+
+          await captureBuildGroup(mainBuild.id, captureConfiguration.browser, [
+            before!.id,
+            reduced!.id,
+            after!.id,
+          ]);
+
+          expect(await topLeftColor(before!.id)).toEqual([255, 0, 0]);
+          expect(await topLeftColor(reduced!.id)).toEqual([0, 0, 255]);
+          expect(await topLeftColor(after!.id)).toEqual([255, 0, 0]);
+        },
+      );
+    });
+
     test("should flag an uncaught page error separately from a render error when Storybook still reports success", async ({
       mainBuild,
       captureConfiguration,

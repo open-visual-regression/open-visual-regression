@@ -7,6 +7,7 @@ import {
   loadOvrConfig,
   resolveBlockExternalRequests,
   resolveDeviceScaleFactor,
+  resolveReducedMotion,
   resolveScreenshotStability,
   resolveDiffThreshold,
   resolveViewports,
@@ -72,6 +73,7 @@ const captureStorybook = async (
   const diffThreshold = resolveDiffThreshold(config);
   const externalRequestAllowlist = toExternalRequestAllowlist(resolveBlockExternalRequests(config));
   const screenshotStability = resolveScreenshotStability(config);
+  const reducedMotion = resolveReducedMotion(config);
   const deviceScaleFactor = resolveDeviceScaleFactor(config);
   const launchOptions = options.executablePath ? { executablePath: options.executablePath } : {};
 
@@ -132,6 +134,7 @@ const captureStorybook = async (
           screenshotStability,
           override,
         ),
+        reducedMotion: storyViewports.resolveTargetReducedMotion(reducedMotion, override),
       }))
       .filter((target) => !options.viewport || options.viewport.includes(target.viewportName));
   });

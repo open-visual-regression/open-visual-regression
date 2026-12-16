@@ -12,6 +12,7 @@ const publishedParameters: Declared<PublishedStoryParameters> = {
   waitForTimeout: true,
   blockExternalRequests: true,
   screenshotStability: true,
+  reducedMotion: true,
   skip: true,
 };
 
@@ -21,6 +22,7 @@ const resolvedParameters: Declared<ResolvedStoryParameters> = {
   waitForTimeout: true,
   blockExternalRequests: true,
   screenshotStability: true,
+  reducedMotion: true,
   skip: true,
 };
 
@@ -36,6 +38,7 @@ describe("parameters.ovr", () => {
       waitForTimeout: 2000,
       blockExternalRequests: { allow: ["images.example.com"] },
       screenshotStability: "off",
+      reducedMotion: true,
       skip: false,
     } satisfies PublishedStoryParameters satisfies ResolvedStoryParameters;
 

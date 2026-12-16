@@ -13,6 +13,7 @@ import {
   resolveProject,
   resolveBlockExternalRequests,
   resolveDeviceScaleFactor,
+  resolveReducedMotion,
   resolveScreenshotStability,
   resolveDiffThreshold,
   resolveViewports,
@@ -92,6 +93,7 @@ export const createStorybookCommand = (): Command =>
         const waitForTimeout = resolveWaitForTimeout(config);
         const blockExternalRequests = resolveBlockExternalRequests(config);
         const screenshotStability = resolveScreenshotStability(config);
+        const reducedMotion = resolveReducedMotion(config);
         const deviceScaleFactor = resolveDeviceScaleFactor(config);
         const { branch, commit: commitSha, name, author } = options;
         const pullRequestNumber = parsePullRequestNumber(options.pullRequest);
@@ -144,6 +146,7 @@ export const createStorybookCommand = (): Command =>
             ...(waitForTimeout > 0 && { waitForTimeout }),
             blockExternalRequests,
             screenshotStability,
+            ...(reducedMotion && { reducedMotion }),
             ...(deviceScaleFactor !== DEFAULT_DEVICE_SCALE_FACTOR && { deviceScaleFactor }),
             ...(unaffectedTargetIds.length > 0 && { unaffectedTargetIds }),
           }),

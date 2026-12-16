@@ -20,6 +20,7 @@ import {
   bootTargetPage,
   CHROMIUM_COLLECT_GARBAGE_ARG,
   disableLazyLoading,
+  emulateReducedMotion,
   forgetEarlierImages,
   getCaptureViewport,
   takeStableScreenshot,
@@ -180,6 +181,8 @@ type CapturePage = {
   // The viewport Storybook loaded at, while no story has rendered on the page yet.
   freshViewport: ViewportSize | null;
   renderedTargetId: string | null;
+  // The value the current document loaded with, or null while unknown after a failed boot.
+  reducedMotion: boolean | null;
   pageLogState: PageLogState;
   networkActivity: NetworkActivity;
   blockedHosts: BlockedHosts;
@@ -193,6 +196,7 @@ const launchCapturePage = async (
   strategy: CaptureStrategy,
   externalRequestAllowlist: string[] | null,
   deviceScaleFactor: number,
+  reducedMotion: boolean,
 ): Promise<CapturePage> => {
   const managedBrowser = await launchBrowser(
     getBrowserLauncher(browserName),
@@ -233,6 +237,7 @@ const launchCapturePage = async (
   try {
     const context = await browser.newContext({
       deviceScaleFactor,
+      reducedMotion: reducedMotion ? "reduce" : "no-preference",
       ...blockExternalRequests(browser, proxy.origin, externalRequestAllowlist),
     });
     page = await newPage(context);
@@ -267,6 +272,7 @@ const launchCapturePage = async (
     origin: proxy.origin,
     freshViewport: page.viewportSize(),
     renderedTargetId: null,
+    reducedMotion,
     pageLogState,
     networkActivity,
     blockedHosts,
@@ -277,6 +283,10 @@ const launchCapturePage = async (
     },
   };
 };
+
+// Boots a page with the value the next snapshot needs, so it doesn't load Storybook twice.
+const findReducedMotion = async (snapshotId: string | undefined): Promise<boolean> =>
+  (snapshotId && (await dbClient.snapshots.findById(snapshotId))?.reducedMotion) || false;
 
 const clearStoredState = async (page: Page): Promise<void> => {
   await page.context().clearCookies();
@@ -385,19 +395,27 @@ const captureSnapshotOnPage = async (
 
   const capture = async (): Promise<CapturedSnapshot> => {
     // Reload so no target sees state an earlier one left behind, unless the project turned it off.
+    // A target must see its reducedMotion from the first frame, so a change always reloads.
     await page.setViewportSize({ width, height });
     const fresh = capturePage.freshViewport;
     const bootedAtViewport = fresh?.width === width && fresh.height === height;
     const sameTarget = capturePage.renderedTargetId === snapshot.targetId;
-    const reload = reloadBetweenSnapshots && !bootedAtViewport && !sameTarget;
+    const reducedMotionChanged = capturePage.reducedMotion !== snapshot.reducedMotion;
+    const reload =
+      reducedMotionChanged || (reloadBetweenSnapshots && !bootedAtViewport && !sameTarget);
     capturePage.freshViewport = null;
     capturePage.renderedTargetId = snapshot.targetId;
-    if (reloadBetweenSnapshots && sameTarget) {
+    if (reloadBetweenSnapshots && sameTarget && !reload) {
       await clearStoredState(page);
     }
     const [, bootMs] = reload
-      ? await runPagePhase("boot", () => reloadTargetPage(page, capturePage.origin, strategy))
+      ? await runPagePhase("boot", async () => {
+          capturePage.reducedMotion = null;
+          await emulateReducedMotion(page, snapshot.reducedMotion);
+          await reloadTargetPage(page, capturePage.origin, strategy);
+        })
       : ([undefined, 0] as const);
+    capturePage.reducedMotion = snapshot.reducedMotion;
     if (reload) {
       capturePageBootDuration.record(bootMs / 1000, { browser: snapshot.browser });
     }
@@ -700,6 +718,7 @@ export const captureBuildGroup = async (
             strategy,
             externalRequestAllowlist,
             deviceScaleFactor,
+            await findReducedMotion(snapshotIds[0]),
           );
         } catch (error) {
           proxy.close();
@@ -786,6 +805,7 @@ export const captureBuildGroup = async (
                   strategy,
                   externalRequestAllowlist,
                   deviceScaleFactor,
+                  await findReducedMotion(snapshotIds[retry ? index : index + 1]),
                 );
               } catch (relaunchError) {
                 logger.error(

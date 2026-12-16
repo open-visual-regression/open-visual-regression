@@ -1,0 +1,2 @@
+ALTER TABLE "build_extract_defaults" ADD COLUMN "reduced_motion" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "snapshots" ADD COLUMN "reduced_motion" boolean DEFAULT false NOT NULL;

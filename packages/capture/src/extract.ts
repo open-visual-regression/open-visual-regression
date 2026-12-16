@@ -4,6 +4,7 @@ import {
   readStoryParameterOverrides,
   resolveTargetDiffThreshold,
   resolveTargetExternalRequestAllowlist,
+  resolveTargetReducedMotion,
   resolveTargetScreenshotStability,
   resolveTargetViewports,
   resolveTargetWaitForTimeout,
@@ -91,6 +92,7 @@ export const extractBuild = async (
   externalRequestAllowlist: string[] | null = null,
   screenshotStability: ScreenshotStability = DEFAULT_SCREENSHOT_STABILITY,
   deviceScaleFactor = DEFAULT_DEVICE_SCALE_FACTOR,
+  reducedMotion = false,
 ): Promise<void> => {
   const build = await dbClient.builds.findById(buildId);
 
@@ -147,6 +149,7 @@ export const extractBuild = async (
         diffThreshold: resolveTargetDiffThreshold(diffThreshold, override),
         waitForTimeout: resolveTargetWaitForTimeout(waitForTimeout, override),
         screenshotStability: resolveTargetScreenshotStability(screenshotStability, override),
+        reducedMotion: resolveTargetReducedMotion(reducedMotion, override),
         deviceScaleFactor,
         externalRequestAllowlist: resolveTargetExternalRequestAllowlist(
           externalRequestAllowlist,
