@@ -185,8 +185,8 @@ type CapturePage = {
   // The viewport Storybook loaded at, while no story has rendered on the page yet.
   freshViewport: ViewportSize | null;
   renderedTargetId: string | null;
-  // The prefers-reduced-motion value the page's current document loaded with.
-  reducedMotion: ReducedMotion;
+  // The value the current document loaded with, or null while unknown after a failed boot.
+  reducedMotion: ReducedMotion | null;
   pageLogState: PageLogState;
   networkActivity: NetworkActivity;
   blockedHosts: BlockedHosts;
@@ -394,8 +394,7 @@ const captureSnapshotOnPage = async (
 
   const capture = async (): Promise<CapturedSnapshot> => {
     // Reload so no target sees state an earlier one left behind, unless the project turned it off.
-    // A document never serves targets with different reduced motion, whatever the project's
-    // setting: the target's animations and media queries must see its value from the first frame.
+    // A target must see its reducedMotion from the first frame, so a change always reloads.
     await page.setViewportSize({ width, height });
     const fresh = capturePage.freshViewport;
     const bootedAtViewport = fresh?.width === width && fresh.height === height;
@@ -408,13 +407,13 @@ const captureSnapshotOnPage = async (
     if (reloadBetweenSnapshots && sameTarget && !reload) {
       await clearStoredState(page);
     }
-    if (reducedMotionChanged) {
-      await emulateReducedMotion(page, snapshot.reducedMotion);
-    }
     const [, bootMs] = reload
-      ? await runPagePhase("boot", () => reloadTargetPage(page, capturePage.origin, strategy))
+      ? await runPagePhase("boot", async () => {
+          capturePage.reducedMotion = null;
+          await emulateReducedMotion(page, snapshot.reducedMotion);
+          await reloadTargetPage(page, capturePage.origin, strategy);
+        })
       : ([undefined, 0] as const);
-    // Set only once the document loaded with it, so a failed boot is retried by the next target.
     capturePage.reducedMotion = snapshot.reducedMotion;
     if (reload) {
       capturePageBootDuration.record(bootMs / 1000, { browser: snapshot.browser });

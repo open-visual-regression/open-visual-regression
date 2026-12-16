@@ -37,7 +37,7 @@ export const Hero: Story = {
 
 Set it in [`ovr.config`](/reference/ovr-config) to apply it to every story, and set `"no-preference"` on a story to turn it back off there.
 
-Your snapshots then show the component's reduced-motion version, not the one most people see. If that version hides or changes something, like repeated items in a marquee, those parts aren't checked. A component that ignores `prefers-reduced-motion` renders the same either way. Turning it on changes the affected snapshots once, so the next build asks you to review them.
+Your snapshots then show the component's reduced-motion version, not the one most people see. If that version hides or changes something, like repeated items in a marquee, those parts aren't checked. A component that ignores `prefers-reduced-motion` renders the same either way. Turning it on changes the affected snapshots once, so the next build on a branch other than main asks you to review them.
 
 ## Content that loads late
 

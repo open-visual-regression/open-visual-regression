@@ -51,11 +51,8 @@ export type OvrConfig = {
    */
   screenshotStability?: ScreenshotStability;
   /**
-   * The `prefers-reduced-motion` value capture pages report from the first
-   * frame. `"reduce"` captures the reduced-motion rendering of components
-   * that honor the media query, so endless or load-time animations don't make
-   * screenshots differ between captures. Override per story via
-   * `parameters.ovr.reducedMotion`.
+   * The `prefers-reduced-motion` value pages report while captured. Override
+   * per story via `parameters.ovr.reducedMotion`.
    * @default "no-preference"
    */
   reducedMotion?: ReducedMotion;
@@ -157,11 +154,8 @@ export const defineConfig = <const V extends readonly Viewport[] = []>(config: {
    */
   screenshotStability?: ScreenshotStability;
   /**
-   * The `prefers-reduced-motion` value capture pages report from the first
-   * frame. `"reduce"` captures the reduced-motion rendering of components
-   * that honor the media query, so endless or load-time animations don't make
-   * screenshots differ between captures. Override per story via
-   * `parameters.ovr.reducedMotion`.
+   * The `prefers-reduced-motion` value pages report while captured. Override
+   * per story via `parameters.ovr.reducedMotion`.
    * @default "no-preference"
    */
   reducedMotion?: ReducedMotion;

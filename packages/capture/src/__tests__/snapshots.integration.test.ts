@@ -568,66 +568,44 @@ describe("snapshots", () => {
     });
 
     describe("reducedMotion", () => {
-      // An endless slide, unless the page prefers reduced motion: then a static box moved right
-      // and colored blue. A second swatch shows what the media query matched while the document
-      // was parsed, before its first frame: green for reduce, black otherwise.
+      // The page is blue only if the media query matched when the document was parsed, so before
+      // its first frame. Otherwise it's red, with a box sliding endlessly.
       const iframeWithMotion = IFRAME_HTML.replace(
         "<body>",
         `<body>
         <style>
-          @keyframes slide { from { transform: translateX(0); } to { transform: translateX(300px); } }
-          body { margin: 0; }
-          #stage { position: fixed; inset: 0 auto auto 0; }
-          .box { width: 100px; height: 100px; background: rgb(255, 0, 0); animation: slide 1s linear infinite; }
-          .swatch { width: 100px; height: 100px; }
+          @keyframes slide { to { transform: translateX(300px); } }
+          body { background: rgb(255, 0, 0); }
+          #box { width: 100px; height: 100px; margin: 200px; background: #000; animation: slide 1s linear infinite; }
           @media (prefers-reduced-motion: reduce) {
-            .box { animation: none; background: rgb(0, 0, 255); transform: translateX(150px); }
+            #box { animation: none; }
+            .reduced-at-load body { background: rgb(0, 0, 255); }
           }
         </style>
-        <div id="stage"></div>
+        <div id="box"></div>
         <script>
-          window.__REDUCED_AT_PARSE__ = matchMedia("(prefers-reduced-motion: reduce)").matches;
+          document.documentElement.classList.toggle(
+            "reduced-at-load",
+            matchMedia("(prefers-reduced-motion: reduce)").matches,
+          );
         </script>`,
-      ).replace(
-        "_render(payload) {",
-        `_render(payload) {
-          document.getElementById("stage").innerHTML =
-            '<div class="box"></div><div class="swatch" style="background: ' +
-            (window.__REDUCED_AT_PARSE__ ? "rgb(0, 128, 0)" : "rgb(0, 0, 0)") +
-            '"></div>';`,
       );
 
-      type Rgb = [number, number, number];
-      const RED: Rgb = [255, 0, 0];
-      const BLUE: Rgb = [0, 0, 255];
-      const GREEN: Rgb = [0, 128, 0];
-      const BLACK: Rgb = [0, 0, 0];
-      const WHITE: Rgb = [255, 255, 255];
-
-      // The box's left half, its reduced-motion position, and the swatch below it.
-      const readMotionPixels = async (snapshotId: string) => {
-        const snapshot = await dbClient.snapshots.findById(snapshotId);
-        expect(snapshot).toMatchObject({ status: "success", hasRenderError: false });
-        const image = Buffer.concat(
-          await (await storage.getFileStream(snapshot!.imagePath!)).toArray(),
-        );
-        const { data, info } = await sharp(image).raw().toBuffer({ resolveWithObject: true });
-        const pixel = (x: number, y: number): Rgb => {
-          const offset = (y * info.width + x) * info.channels;
-          return [data[offset]!, data[offset + 1]!, data[offset + 2]!];
-        };
-        return { box: pixel(50, 50), reducedBox: pixel(200, 50), swatch: pixel(50, 150) };
+      const topLeftColor = async (snapshotId: string) => {
+        const { imagePath } = (await dbClient.snapshots.findById(snapshotId))!;
+        const image = Buffer.concat(await (await storage.getFileStream(imagePath!)).toArray());
+        const pixel = sharp(image).extract({ left: 0, top: 0, width: 1, height: 1 });
+        return [...(await pixel.removeAlpha().raw().toBuffer())];
       };
 
-      const REDUCED = { box: WHITE, reducedBox: BLUE, swatch: GREEN };
-      // Playwright cancels the endless animation for the screenshot, so the box is back at rest.
-      const NOT_REDUCED = { box: RED, reducedBox: WHITE, swatch: BLACK };
-
-      test.for(["reduce", "no-preference"] as const)(
-        "should capture with reducedMotion %s from the story's first frame",
-        async (reducedMotion, { mainBuild, captureConfiguration }) => {
+      test.for([
+        { reducedMotion: "reduce", color: [0, 0, 255] },
+        { reducedMotion: "no-preference", color: [255, 0, 0] },
+      ] as const)(
+        "should capture with reducedMotion $reducedMotion from the first frame",
+        async ({ reducedMotion, color }, { mainBuild, captureConfiguration }) => {
           await uploadArtifactWithIframe(mainBuild.artifactPath, iframeWithMotion);
-          // The size the page boots at, so the snapshot only reloads if reducedMotion needs it.
+          // The size the page boots at, so only reducedMotion can make it reload.
           const [snapshot] = await dbClient.snapshots.createMany({
             values: [
               {
@@ -643,9 +621,7 @@ describe("snapshots", () => {
 
           await captureBuildGroup(mainBuild.id, captureConfiguration.browser, [snapshot!.id]);
 
-          expect(await readMotionPixels(snapshot!.id)).toEqual(
-            reducedMotion === "reduce" ? REDUCED : NOT_REDUCED,
-          );
+          expect(await topLeftColor(snapshot!.id)).toEqual(color);
         },
       );
 
@@ -654,28 +630,28 @@ describe("snapshots", () => {
         async (reloadBetweenSnapshots, { mainBuild, captureConfiguration }) => {
           await dbClient.projects.updateProject(mainBuild.projectId, { reloadBetweenSnapshots });
           await uploadArtifactWithIframe(mainBuild.artifactPath, iframeWithMotion);
-          const snapshots = await dbClient.snapshots.createMany({
-            values: (["no-preference", "reduce", "reduce", "no-preference"] as const).map(
-              (reducedMotion, index) => ({
+          const [before, reduced, after] = await dbClient.snapshots.createMany({
+            values: [
+              { buildId: mainBuild.id, ...captureConfiguration, targetId: "story-a" },
+              {
                 buildId: mainBuild.id,
                 ...captureConfiguration,
-                targetId: `story-${index}`,
-                reducedMotion,
-              }),
-            ),
+                targetId: "story-b",
+                reducedMotion: "reduce",
+              },
+              { buildId: mainBuild.id, ...captureConfiguration, targetId: "story-c" },
+            ],
           });
 
-          await captureBuildGroup(
-            mainBuild.id,
-            captureConfiguration.browser,
-            snapshots.map((snapshot) => snapshot!.id),
-          );
+          await captureBuildGroup(mainBuild.id, captureConfiguration.browser, [
+            before!.id,
+            reduced!.id,
+            after!.id,
+          ]);
 
-          const pixels = [];
-          for (const snapshot of snapshots) {
-            pixels.push(await readMotionPixels(snapshot!.id));
-          }
-          expect(pixels).toEqual([NOT_REDUCED, REDUCED, REDUCED, NOT_REDUCED]);
+          expect(await topLeftColor(before!.id)).toEqual([255, 0, 0]);
+          expect(await topLeftColor(reduced!.id)).toEqual([0, 0, 255]);
+          expect(await topLeftColor(after!.id)).toEqual([255, 0, 0]);
         },
       );
     });

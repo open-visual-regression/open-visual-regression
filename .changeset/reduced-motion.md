@@ -8,7 +8,6 @@
 "@ovr/db": patch
 "@ovr/api": patch
 "@ovr/builds": patch
-"@ovr/queue": patch
 ---
 
-Set `reducedMotion: "reduce"` in `ovr.config` or a story's `parameters.ovr` to capture with `prefers-reduced-motion: reduce`, so components with endless or load-time animations capture the same every time.
+Set `reducedMotion: "reduce"` in `ovr.config` or a story's `parameters.ovr` to capture with `prefers-reduced-motion: reduce`, so components that honor it no longer differ between captures because of their animations.
