@@ -30,6 +30,7 @@ import {
   buildDuration,
   buildsCreated,
   buildsFinished,
+  snapshotsRebuilt,
   toBuildSize,
   type BuildFinishReason,
 } from "./lib/metrics";
@@ -690,6 +691,8 @@ export const rebuildSnapshots = async (
     await publishStatus(buildId);
     throw error;
   }
+
+  snapshotsRebuilt.add(snapshots.length, { build_type: build.buildType });
 
   logger.info({ buildId, snapshotIds, requestedBy }, "rebuilt snapshots");
 
