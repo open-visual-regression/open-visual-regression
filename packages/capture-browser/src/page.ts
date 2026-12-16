@@ -1,6 +1,6 @@
 import type { Browser, BrowserContextOptions, Page, Request } from "playwright";
 
-import type { ReducedMotion, ScreenshotStability } from "@ovr/storybook-compat/parameters";
+import type { ScreenshotStability } from "@ovr/storybook-compat/parameters";
 
 import { isAllowedUrl, toProxyBypass } from "./allowedHosts";
 import type { CaptureStrategy } from "./captureStrategies";
@@ -157,8 +157,8 @@ export const forgetEarlierImages = async (page: Page): Promise<void> => {
 };
 
 // Holds across navigations, so call it before the target loads.
-export const emulateReducedMotion = (page: Page, reducedMotion: ReducedMotion): Promise<void> =>
-  page.emulateMedia({ reducedMotion });
+export const emulateReducedMotion = (page: Page, reducedMotion: boolean): Promise<void> =>
+  page.emulateMedia({ reducedMotion: reducedMotion ? "reduce" : "no-preference" });
 
 export const takeScreenshot = (page: Page, fullPage: boolean): Promise<Buffer> =>
   page.screenshot({ fullPage, animations: "disabled" });

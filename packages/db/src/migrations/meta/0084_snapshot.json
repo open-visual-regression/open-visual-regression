@@ -1,5 +1,5 @@
 {
-  "id": "73fb7e39-b4fd-4f95-b310-9298afdcea99",
+  "id": "84d997d5-3a7d-4ede-8818-3e617195d67f",
   "prevId": "b5281158-c40b-41bf-87d9-8ebf4797eff3",
   "version": "7",
   "dialect": "postgresql",
@@ -1416,11 +1416,10 @@
         },
         "reduced_motion": {
           "name": "reduced_motion",
-          "type": "reduced_motion",
-          "typeSchema": "public",
+          "type": "boolean",
           "primaryKey": false,
           "notNull": true,
-          "default": "'no-preference'"
+          "default": false
         },
         "device_scale_factor": {
           "name": "device_scale_factor",
@@ -2616,11 +2615,10 @@
         },
         "reduced_motion": {
           "name": "reduced_motion",
-          "type": "reduced_motion",
-          "typeSchema": "public",
+          "type": "boolean",
           "primaryKey": false,
           "notNull": true,
-          "default": "'no-preference'"
+          "default": false
         },
         "device_scale_factor": {
           "name": "device_scale_factor",
@@ -3500,11 +3498,6 @@
       "name": "diff_review_vote",
       "schema": "public",
       "values": ["approve", "reject"]
-    },
-    "public.reduced_motion": {
-      "name": "reduced_motion",
-      "schema": "public",
-      "values": ["reduce", "no-preference"]
     },
     "public.screenshot_stability": {
       "name": "screenshot_stability",

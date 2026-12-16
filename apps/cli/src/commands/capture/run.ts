@@ -30,7 +30,7 @@ import {
 } from "@ovr/capture-browser/settle";
 import { startStaticProxy } from "@ovr/capture-browser/staticProxy";
 import { RENDER_TIMEOUT_MS, SETTLE_TIMEOUT_MS } from "@ovr/capture-browser/timeouts";
-import type { ReducedMotion, ScreenshotStability } from "@ovr/storybook-compat/parameters";
+import type { ScreenshotStability } from "@ovr/storybook-compat/parameters";
 
 import { getDiffPercent } from "./compare";
 
@@ -46,7 +46,7 @@ export type CaptureTarget = {
   diffThreshold: number;
   externalRequestAllowlist: string[] | null;
   screenshotStability: ScreenshotStability;
-  reducedMotion: ReducedMotion;
+  reducedMotion: boolean;
 };
 
 export type CapturedImage = {

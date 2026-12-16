@@ -49,11 +49,7 @@ export type ScreenshotStability = z.output<typeof screenshotStabilitySchema>;
 
 export const DEFAULT_SCREENSHOT_STABILITY: ScreenshotStability = "auto";
 
-export const reducedMotionSchema = z.enum(["reduce", "no-preference"]);
-
-export type ReducedMotion = z.output<typeof reducedMotionSchema>;
-
-export const DEFAULT_REDUCED_MOTION: ReducedMotion = "no-preference";
+export const reducedMotionSchema = z.boolean();
 
 export const MAX_DEVICE_SCALE_FACTOR = 3;
 
@@ -72,7 +68,7 @@ export type OvrStoryParameters = {
   waitForTimeout?: number;
   blockExternalRequests?: BlockExternalRequests;
   screenshotStability?: ScreenshotStability;
-  reducedMotion?: ReducedMotion;
+  reducedMotion?: boolean;
   skip?: boolean;
 };
 

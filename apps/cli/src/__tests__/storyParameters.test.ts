@@ -38,7 +38,7 @@ describe("parameters.ovr", () => {
       waitForTimeout: 2000,
       blockExternalRequests: { allow: ["images.example.com"] },
       screenshotStability: "off",
-      reducedMotion: "reduce",
+      reducedMotion: true,
       skip: false,
     } satisfies PublishedStoryParameters satisfies ResolvedStoryParameters;
 

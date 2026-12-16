@@ -49,11 +49,7 @@ import {
   promoteBaseline,
 } from "@ovr/reviews/baselines";
 import { storage } from "@ovr/storage";
-import {
-  DEFAULT_DEVICE_SCALE_FACTOR,
-  DEFAULT_REDUCED_MOTION,
-  type ReducedMotion,
-} from "@ovr/storybook-compat/parameters";
+import { DEFAULT_DEVICE_SCALE_FACTOR } from "@ovr/storybook-compat/parameters";
 
 import {
   CAPTURE_JOB_TIMEOUT_MS,
@@ -186,7 +182,7 @@ type CapturePage = {
   freshViewport: ViewportSize | null;
   renderedTargetId: string | null;
   // The value the current document loaded with, or null while unknown after a failed boot.
-  reducedMotion: ReducedMotion | null;
+  reducedMotion: boolean | null;
   pageLogState: PageLogState;
   networkActivity: NetworkActivity;
   blockedHosts: BlockedHosts;
@@ -200,6 +196,7 @@ const launchCapturePage = async (
   strategy: CaptureStrategy,
   externalRequestAllowlist: string[] | null,
   deviceScaleFactor: number,
+  reducedMotion: boolean,
 ): Promise<CapturePage> => {
   const managedBrowser = await launchBrowser(
     getBrowserLauncher(browserName),
@@ -240,7 +237,7 @@ const launchCapturePage = async (
   try {
     const context = await browser.newContext({
       deviceScaleFactor,
-      reducedMotion: DEFAULT_REDUCED_MOTION,
+      reducedMotion: reducedMotion ? "reduce" : "no-preference",
       ...blockExternalRequests(browser, proxy.origin, externalRequestAllowlist),
     });
     page = await newPage(context);
@@ -275,7 +272,7 @@ const launchCapturePage = async (
     origin: proxy.origin,
     freshViewport: page.viewportSize(),
     renderedTargetId: null,
-    reducedMotion: DEFAULT_REDUCED_MOTION,
+    reducedMotion,
     pageLogState,
     networkActivity,
     blockedHosts,
@@ -286,6 +283,10 @@ const launchCapturePage = async (
     },
   };
 };
+
+// Boots a page with the value the next snapshot needs, so it doesn't load Storybook twice.
+const findReducedMotion = async (snapshotId: string | undefined): Promise<boolean> =>
+  (snapshotId && (await dbClient.snapshots.findById(snapshotId))?.reducedMotion) || false;
 
 const clearStoredState = async (page: Page): Promise<void> => {
   await page.context().clearCookies();
@@ -717,6 +718,7 @@ export const captureBuildGroup = async (
             strategy,
             externalRequestAllowlist,
             deviceScaleFactor,
+            await findReducedMotion(snapshotIds[0]),
           );
         } catch (error) {
           proxy.close();
@@ -803,6 +805,7 @@ export const captureBuildGroup = async (
                   strategy,
                   externalRequestAllowlist,
                   deviceScaleFactor,
+                  await findReducedMotion(snapshotIds[retry ? index : index + 1]),
                 );
               } catch (relaunchError) {
                 logger.error(

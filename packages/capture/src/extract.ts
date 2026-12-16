@@ -16,9 +16,7 @@ import { enqueueCaptureGroups, enqueueFinalize } from "@ovr/queue/producer";
 import { findBuildComparisonBaselines, toBaselineKey } from "@ovr/reviews/baselines";
 import {
   DEFAULT_DEVICE_SCALE_FACTOR,
-  DEFAULT_REDUCED_MOTION,
   DEFAULT_SCREENSHOT_STABILITY,
-  type ReducedMotion,
   type ScreenshotStability,
 } from "@ovr/storybook-compat/parameters";
 import { assertSupportedStorybookBuild } from "@ovr/storybook-compat/version";
@@ -94,7 +92,7 @@ export const extractBuild = async (
   externalRequestAllowlist: string[] | null = null,
   screenshotStability: ScreenshotStability = DEFAULT_SCREENSHOT_STABILITY,
   deviceScaleFactor = DEFAULT_DEVICE_SCALE_FACTOR,
-  reducedMotion: ReducedMotion = DEFAULT_REDUCED_MOTION,
+  reducedMotion = false,
 ): Promise<void> => {
   const build = await dbClient.builds.findById(buildId);
 

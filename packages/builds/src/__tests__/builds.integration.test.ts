@@ -708,6 +708,7 @@ describe("builds", () => {
         diffThreshold: 0.05,
         waitForTimeout: 1500,
         screenshotStability: "always",
+        reducedMotion: true,
         deviceScaleFactor: 2,
       });
 
@@ -718,6 +719,7 @@ describe("builds", () => {
         diffThreshold: 0.05,
         waitForTimeout: 1500,
         screenshotStability: "always",
+        reducedMotion: true,
         deviceScaleFactor: 2,
       });
     });
@@ -1071,6 +1073,7 @@ describe("builds", () => {
           diffThreshold: 0.05,
           waitForTimeout: 1500,
           screenshotStability: "always",
+          reducedMotion: true,
           deviceScaleFactor: 1.5,
           externalRequestAllowlist: ["images.example.com"],
           unaffectedTargetIds,
@@ -1238,6 +1241,7 @@ describe("builds", () => {
         diffThreshold: 0.05,
         waitForTimeout: 1500,
         screenshotStability: "always",
+        reducedMotion: true,
         deviceScaleFactor: 1.5,
         externalRequestAllowlist: ["images.example.com"],
       });
@@ -1258,6 +1262,7 @@ describe("builds", () => {
         diffThreshold: 0.05,
         waitForTimeout: 1500,
         screenshotStability: "always",
+        reducedMotion: true,
         deviceScaleFactor: 1.5,
         externalRequestAllowlist: ["images.example.com"],
         unaffectedTargetIds: [],

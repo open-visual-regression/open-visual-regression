@@ -27,15 +27,15 @@ Each retake adds at least a quarter of a second. If a story is still changing af
 
 OVR stops CSS animations just before the screenshot, but by then they've run since the story loaded. A story with an endless animation, like a scrolling marquee, or one that animates in as it loads can still come out slightly different from one capture to the next. Waiting longer or retaking the screenshot doesn't help.
 
-If the component turns its animations off for `prefers-reduced-motion: reduce`, set `reducedMotion: "reduce"`. The page then reports reduced motion from the moment it loads, so the component never starts animating:
+If the component turns its animations off for `prefers-reduced-motion: reduce`, set `reducedMotion: true`. The page then reports reduced motion from the moment it loads, so the component never starts animating:
 
 ```tsx
 export const Hero: Story = {
-  parameters: { ovr: { reducedMotion: "reduce" } },
+  parameters: { ovr: { reducedMotion: true } },
 };
 ```
 
-Set it in [`ovr.config`](/reference/ovr-config) to apply it to every story, and set `"no-preference"` on a story to turn it back off there.
+Set it in [`ovr.config`](/reference/ovr-config) to apply it to every story, and set `false` on a story to turn it back off there.
 
 Your snapshots then show the component's reduced-motion version, not the one most people see. If that version hides or changes something, like repeated items in a marquee, those parts aren't checked. A component that ignores `prefers-reduced-motion` renders the same either way. Turning it on changes the affected snapshots once, so the next build on a branch other than main asks you to review them.
 

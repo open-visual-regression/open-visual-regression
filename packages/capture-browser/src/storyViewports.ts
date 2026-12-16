@@ -8,7 +8,6 @@ import {
   toExternalRequestAllowlist,
   type OvrStoryParameterViewport,
   type OvrStoryParameters,
-  type ReducedMotion,
   type ScreenshotStability,
 } from "@ovr/storybook-compat/parameters";
 
@@ -169,9 +168,9 @@ export const resolveTargetScreenshotStability = (
 };
 
 export const resolveTargetReducedMotion = (
-  buildDefault: ReducedMotion,
+  buildDefault: boolean,
   override: OvrStoryParameters | undefined,
-): ReducedMotion => {
+): boolean => {
   const reducedMotion = reducedMotionSchema.safeParse(override?.reducedMotion);
   return reducedMotion.success ? reducedMotion.data : buildDefault;
 };

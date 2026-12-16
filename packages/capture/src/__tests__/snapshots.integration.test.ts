@@ -599,13 +599,13 @@ describe("snapshots", () => {
       };
 
       test.for([
-        { reducedMotion: "reduce", color: [0, 0, 255] },
-        { reducedMotion: "no-preference", color: [255, 0, 0] },
+        { reducedMotion: true, color: [0, 0, 255] },
+        { reducedMotion: false, color: [255, 0, 0] },
       ] as const)(
         "should capture with reducedMotion $reducedMotion from the first frame",
-        async ({ reducedMotion, color }, { mainBuild, captureConfiguration }) => {
+        async ({ reducedMotion, color }, { mainBuild, captureConfiguration, metrics }) => {
           await uploadArtifactWithIframe(mainBuild.artifactPath, iframeWithMotion);
-          // The size the page boots at, so only reducedMotion can make it reload.
+          // The size the page boots at, so only reducedMotion could make it load again.
           const [snapshot] = await dbClient.snapshots.createMany({
             values: [
               {
@@ -622,6 +622,9 @@ describe("snapshots", () => {
           await captureBuildGroup(mainBuild.id, captureConfiguration.browser, [snapshot!.id]);
 
           expect(await topLeftColor(snapshot!.id)).toEqual(color);
+          expect(await metrics.scrape()).toContain(
+            'ovr_capture_page_boot_duration_seconds_count{browser="chromium"} 1',
+          );
         },
       );
 
@@ -637,7 +640,7 @@ describe("snapshots", () => {
                 buildId: mainBuild.id,
                 ...captureConfiguration,
                 targetId: "story-b",
-                reducedMotion: "reduce",
+                reducedMotion: true,
               },
               { buildId: mainBuild.id, ...captureConfiguration, targetId: "story-c" },
             ],

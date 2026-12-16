@@ -22,7 +22,6 @@ import { storage } from "@ovr/storage";
 import {
   toExternalRequestAllowlist,
   type BlockExternalRequests,
-  type ReducedMotion,
   type ScreenshotStability,
 } from "@ovr/storybook-compat/parameters";
 
@@ -65,7 +64,7 @@ type ConfirmBuildUploadInput = {
   waitForTimeout?: number;
   blockExternalRequests?: BlockExternalRequests;
   screenshotStability?: ScreenshotStability;
-  reducedMotion?: ReducedMotion;
+  reducedMotion?: boolean;
   deviceScaleFactor?: number;
   unaffectedTargetIds?: string[];
 };
