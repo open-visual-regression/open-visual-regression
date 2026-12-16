@@ -79,6 +79,35 @@ export const KitchenSink: Story = {
           snapshot={snapshot({ id: "snapshot-5", status: "needs_review", isFlaky: true })}
         />
       </Variant>
+      <Variant label="new">
+        <SnapshotCard
+          snapshot={snapshot({ id: "snapshot-9", status: "needs_review", flags: ["new"] })}
+          showNew
+        />
+      </Variant>
+      <Variant label="new, on a white screenshot">
+        <SnapshotCard
+          snapshot={snapshot({
+            id: "snapshot-10",
+            imagePath: "new-light-desktop.png",
+            status: "auto_approved",
+            flags: ["new"],
+          })}
+          showNew
+        />
+      </Variant>
+      <Variant label="new, warning and flaky">
+        <SnapshotCard
+          snapshot={snapshot({
+            id: "snapshot-11",
+            status: "needs_review",
+            hasUncaughtPageError: true,
+            isFlaky: true,
+            flags: ["new", "flaky", "warning"],
+          })}
+          showNew
+        />
+      </Variant>
       <Variant label="processing time">
         <SnapshotCard snapshot={snapshot({ id: "snapshot-6", processingMs: 2500 })} />
       </Variant>

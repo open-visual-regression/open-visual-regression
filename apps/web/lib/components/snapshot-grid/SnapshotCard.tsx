@@ -11,6 +11,7 @@ import { FlakyBadge } from "@/lib/components/FlakyBadge";
 import { Image } from "@/lib/components/image/Image";
 import { MetadataItem } from "@/lib/components/metadata-item/MetadataItem";
 import { MetadataList } from "@/lib/components/metadata-list/MetadataList";
+import { NewBadge } from "@/lib/components/NewBadge";
 import { SnapshotBadges } from "@/lib/components/SnapshotBadges";
 import { getSnapshotStatusLabel, SnapshotStatusBadge } from "@/lib/components/SnapshotStatusBadge";
 import { WarningBadge } from "@/lib/components/WarningBadge";
@@ -43,6 +44,7 @@ type SnapshotCardProps = {
   filters?: SnapshotFilters;
   showProject?: boolean;
   showStatus?: boolean;
+  showNew?: boolean;
 };
 
 export const SnapshotCard = ({
@@ -50,9 +52,11 @@ export const SnapshotCard = ({
   filters,
   showProject = false,
   showStatus = true,
+  showNew = false,
 }: SnapshotCardProps) => {
   const imagePath = getStoragePath(snapshot.imagePath ?? snapshot.baselineImagePath);
-  const label = `snapshot of ${snapshot.targetTitle} ${snapshot.targetName}, ${showProject ? `${snapshot.project.name}, ` : ""}${snapshot.browser} ${snapshot.viewportName}${showStatus ? `, ${getSnapshotStatusLabel(snapshot.status)}` : ""}${snapshot.hasUncaughtPageError ? ", has warnings" : ""}${snapshot.isFlaky ? ", flaky" : ""}`;
+  const isNew = showNew && snapshot.flags.includes("new");
+  const label = `snapshot of ${snapshot.targetTitle} ${snapshot.targetName}, ${showProject ? `${snapshot.project.name}, ` : ""}${snapshot.browser} ${snapshot.viewportName}${showStatus ? `, ${getSnapshotStatusLabel(snapshot.status)}` : ""}${isNew ? ", new" : ""}${snapshot.hasUncaughtPageError ? ", has warnings" : ""}${snapshot.isFlaky ? ", flaky" : ""}`;
 
   return (
     <CardLink
@@ -82,6 +86,7 @@ export const SnapshotCard = ({
         )}
         <div className="absolute bottom-2 right-2">
           <SnapshotBadges>
+            {isNew ? <NewBadge filled /> : null}
             {snapshot.hasUncaughtPageError ? <WarningBadge /> : null}
             {snapshot.isFlaky ? <FlakyBadge filled /> : null}
             {showStatus ? <SnapshotStatusBadge status={snapshot.status} filled /> : null}
