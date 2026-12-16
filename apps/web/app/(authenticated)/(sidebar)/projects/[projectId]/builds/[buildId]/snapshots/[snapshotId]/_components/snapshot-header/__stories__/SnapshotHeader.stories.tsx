@@ -89,6 +89,20 @@ export const Flaky: Story = {
   },
 };
 
+export const New: Story = {
+  args: {
+    snapshot: { ...snapshot, status: "needs_review", isNew: true },
+    build: mocks.build.generateBuild(buildOverrides),
+  },
+};
+
+export const NewAndFlaky: Story = {
+  args: {
+    snapshot: { ...snapshot, status: "auto_approved", isNew: true, isFlaky: true },
+    build: mocks.build.generateBuild(buildOverrides),
+  },
+};
+
 export const Processing: Story = {
   args: {
     snapshot: { ...snapshot, status: "processing", processingMs: null },

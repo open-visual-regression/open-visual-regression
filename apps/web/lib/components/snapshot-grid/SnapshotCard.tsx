@@ -86,7 +86,7 @@ export const SnapshotCard = ({
           <SnapshotBadges>
             {snapshot.hasUncaughtPageError ? <WarningBadge /> : null}
             {snapshot.isFlaky ? <FlakyBadge filled /> : null}
-            {isNew ? <NewBadge /> : null}
+            {isNew ? <NewBadge variant="solid" /> : null}
             {showStatus ? <SnapshotStatusBadge status={snapshot.status} filled /> : null}
           </SnapshotBadges>
         </div>
