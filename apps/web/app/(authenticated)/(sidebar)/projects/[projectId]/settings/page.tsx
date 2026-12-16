@@ -2,7 +2,6 @@ import { notFound } from "next/navigation";
 
 import { Typography } from "@ovr/ui/components/typography";
 
-import { ApiKeysSection } from "@/lib/components/api-keys/api-keys-section/ApiKeysSection";
 import { serverClient } from "@/lib/router";
 import { verifyRole } from "@/lib/utils/authorization";
 import { serverError } from "@/lib/utils/errors";
@@ -26,22 +25,18 @@ export default async function ProjectSettingsPage(props: ProjectSettingsPageProp
     notFound();
   }
 
-  const [
-    [projectError, projectResult],
-    [apiKeysError, apiKeysResult],
-    [gitIntegrationError, gitIntegrationResult],
-  ] = await Promise.all([
-    serverClient.projects.getOne({ projectId }),
-    serverClient.apiKeys.list({ projectId }),
-    serverClient.gitIntegrations.get({ projectId }),
-  ]);
+  const [[projectError, projectResult], [gitIntegrationError, gitIntegrationResult]] =
+    await Promise.all([
+      serverClient.projects.getOne({ projectId }),
+      serverClient.gitIntegrations.get({ projectId }),
+    ]);
 
   if (projectError?.code === "NOT_FOUND") {
     return notFound();
   }
 
-  if (projectError || apiKeysError || gitIntegrationError) {
-    serverError(projectError || apiKeysError || gitIntegrationError);
+  if (projectError || gitIntegrationError) {
+    serverError(projectError || gitIntegrationError);
   }
 
   return (
@@ -56,7 +51,6 @@ export default async function ProjectSettingsPage(props: ProjectSettingsPageProp
           integration={gitIntegrationResult.integration}
           availableAuthTypes={gitIntegrationResult.availableAuthTypes}
         />
-        <ApiKeysSection scope={{ kind: "project", projectId }} apiKeys={apiKeysResult.apiKeys} />
         <DeleteProjectSection project={projectResult.project} />
       </div>
     </div>

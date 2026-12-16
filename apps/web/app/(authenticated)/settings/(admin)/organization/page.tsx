@@ -2,12 +2,12 @@ import { notFound } from "next/navigation";
 
 import { Typography } from "@ovr/ui/components/typography";
 
-import { ApiKeysSection } from "@/lib/components/api-keys/api-keys-section/ApiKeysSection";
 import { serverClient } from "@/lib/router";
 import { verifyRole } from "@/lib/utils/authorization";
 import { serverError } from "@/lib/utils/errors";
 
 import { AnnouncementBannerSection } from "./_components/announcement-banner-section/AnnouncementBannerSection";
+import { ApiKeysSection } from "./_components/api-keys-section/ApiKeysSection";
 import { UpdateOrganizationForm } from "./_components/update-organization-form/UpdateOrganizationForm";
 
 export default async function SettingsOrganizationPage() {
@@ -47,7 +47,7 @@ export default async function SettingsOrganizationPage() {
       </Typography>
       <UpdateOrganizationForm organization={orgResult.organization} />
       <AnnouncementBannerSection banner={bannerResult.banner} />
-      <ApiKeysSection scope={{ kind: "organization" }} apiKeys={apiKeysResult.apiKeys} />
+      <ApiKeysSection apiKeys={apiKeysResult.apiKeys} />
     </div>
   );
 }

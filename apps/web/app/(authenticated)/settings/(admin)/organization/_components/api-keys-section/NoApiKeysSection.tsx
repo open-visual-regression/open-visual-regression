@@ -3,13 +3,8 @@ import { Icon, PlusIcon } from "@ovr/ui/components/icon";
 import { Typography } from "@ovr/ui/components/typography";
 
 import { CreateApiKeyModalButton } from "../create-api-key/CreateApiKeyModalButton";
-import type { ApiKeyScope } from "../scope";
 
-type NoApiKeysSectionProps = {
-  scope: ApiKeyScope;
-};
-
-export const NoApiKeysSection = ({ scope }: NoApiKeysSectionProps) => (
+export const NoApiKeysSection = () => (
   <Card className="bg-pixel-grid py-20">
     <CardHeader className="flex justify-center">
       <Typography variant="h2" as="h2">
@@ -18,9 +13,7 @@ export const NoApiKeysSection = ({ scope }: NoApiKeysSectionProps) => (
     </CardHeader>
     <CardContent className="flex flex-col items-center justify-center gap-6">
       <Typography variant="caption" className="text-sm">
-        {scope.kind === "project"
-          ? "an api key or an organization api key is required to upload snapshots to this project."
-          : "an organization api key uploads snapshots to any project, so ci needs only one secret."}
+        an api key is required to upload snapshots to a project.
       </Typography>
       <CreateApiKeyModalButton variant="solid" color="accent" size="lg">
         <Icon icon={PlusIcon} />
