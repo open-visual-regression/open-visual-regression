@@ -23,6 +23,18 @@ export const githubApiBase = (provider: GitProvider): string => {
   }
 };
 
+export type GitHubAppPermission = {
+  key: string;
+  label: string;
+};
+
+// Installation permissions a GitHub App needs for this adapter to publish.
+// Checks isn't used yet: it's required now so installations approve it ahead of the move to check runs.
+export const GITHUB_APP_PERMISSIONS: GitHubAppPermission[] = [
+  { key: "statuses", label: "Commit statuses" },
+  { key: "checks", label: "Checks" },
+];
+
 const buildRequest = (config: AdapterConfig, request: PublishRequest): HttpRequest => ({
   url: `${githubApiBase(config.provider)}/repos/${config.repoIdentifier}/statuses/${request.sha}`,
   headers: headers(config.token),

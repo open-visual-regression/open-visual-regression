@@ -50,7 +50,7 @@ const bearer = (request: Request) =>
 export const startFakeGitHub = (app: GitHubAppConfig): FakeGitHub => {
   const github: FakeGitHub = {
     installedOn: "acme",
-    permissions: { statuses: "write", metadata: "read" },
+    permissions: { statuses: "write", checks: "write", metadata: "read" },
     rejectedTokens: new Set(),
     lookups: 0,
     mintedTokens: [],

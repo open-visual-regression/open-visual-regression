@@ -1,4 +1,4 @@
-import { githubApiBase } from "../adapters/githubFamily";
+import { GITHUB_APP_PERMISSIONS, githubApiBase } from "../adapters/githubFamily";
 import {
   GITHUB_APP_NOT_CONFIGURED,
   GitHubAppConfigError,
@@ -57,11 +57,15 @@ export const createGitHubAppAuth = ({
     verify: async ({ repoIdentifier }) => {
       try {
         const installation = await findRepoInstallation(client, repoIdentifier);
-        if (installation.permissions.statuses !== "write") {
+        const missing = GITHUB_APP_PERMISSIONS.filter(
+          ({ key }) => installation.permissions[key] !== "write",
+        );
+        if (missing.length > 0) {
+          const labels = missing.map(({ label }) => `"${label}: Read and write"`).join(" and ");
           return {
             ok: false,
             httpStatus: 200,
-            error: `the GitHub App cannot write commit statuses to ${repoIdentifier}; give it the "Commit statuses: Read and write" permission and approve the change on the installation`,
+            error: `the GitHub App is missing permissions on ${repoIdentifier}; give it ${labels} and approve the change on the installation`,
           };
         }
         return { ok: true, httpStatus: 200, error: null };
