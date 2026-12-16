@@ -11,6 +11,7 @@ import {
   finalizeBuild,
   getArtifactPath,
   rebuildBuild,
+  rebuildSnapshots,
 } from "../builds";
 import { resolveStaleBuilds } from "../reaper";
 import { describe, expect, test } from "./fixtures";
@@ -168,6 +169,41 @@ describe("build metrics", () => {
 
     expect(await metrics.scrape()).toContain(
       'ovr_builds_finished_total{processing_status="error",reason="timed_out"} 1',
+    );
+  });
+
+  test("should count each rebuilt snapshot, and none for a refused rebuild", async ({
+    mainBuild,
+    captureConfiguration,
+    user,
+    metrics,
+  }) => {
+    await storage.uploadFile(mainBuild.artifactPath, Buffer.from(""), "application/gzip");
+    const snapshots = await dbClient.snapshots.createMany({
+      values: ["story-a", "story-b", "story-c"].map((targetId) => ({
+        buildId: mainBuild.id,
+        ...captureConfiguration,
+        targetId,
+        status: "success" as const,
+      })),
+    });
+    await dbClient.diffs.createMany({
+      values: snapshots.map(({ id }) => ({ snapshotId: id, processingStatus: "success" as const })),
+    });
+    await dbClient.builds.updateProcessingStatus(mainBuild.id, "success");
+
+    const rebuilt = await rebuildSnapshots(
+      mainBuild.id,
+      [snapshots[0]!.id, snapshots[1]!.id],
+      user.id,
+    );
+    // The first two are still queued, so this one is refused.
+    const refused = await rebuildSnapshots(mainBuild.id, [snapshots[0]!.id], user.id);
+
+    expect(rebuilt).toEqual({ status: "ok", data: undefined });
+    expect(refused).toEqual({ status: "error", error: "NOT_SETTLED" });
+    expect(await metrics.scrape()).toContain(
+      'ovr_snapshots_rebuilt_total{build_type="storybook"} 2',
     );
   });
 });

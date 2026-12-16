@@ -31,6 +31,10 @@ export const buildsCreated = createCounter<{ build_type: BuildType; trigger: Bui
   { description: "Builds created, from an upload or a rebuild of an earlier build." },
 );
 
+export const snapshotsRebuilt = createCounter<{ build_type: BuildType }>("ovr.snapshots.rebuilt", {
+  description: "Snapshots someone asked to capture again in an existing build.",
+});
+
 export const buildsFinished = createCounter<{
   processing_status: FinishedBuildStatus;
   reason: BuildFinishReason;
