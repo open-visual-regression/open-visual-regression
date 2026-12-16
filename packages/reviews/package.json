@@ -16,7 +16,8 @@
   "dependencies": {
     "@ovr/api": "workspace:*",
     "@ovr/builds": "workspace:*",
-    "@ovr/db": "workspace:*"
+    "@ovr/db": "workspace:*",
+    "@ovr/metrics": "workspace:*"
   },
   "devDependencies": {
     "@ovr/queue": "workspace:*",
