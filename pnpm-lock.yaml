@@ -1057,6 +1057,9 @@ importers:
       '@ovr/db':
         specifier: workspace:*
         version: link:../db
+      '@ovr/metrics':
+        specifier: workspace:*
+        version: link:../metrics
     devDependencies:
       '@ovr/queue':
         specifier: workspace:*

@@ -533,4 +533,66 @@ describe("diffs", () => {
       });
     });
   });
+
+  describe("vote metrics", () => {
+    test("counts single approve and reject votes, but not refused ones", async ({
+      mainBuild,
+      captureConfiguration,
+      reviewer,
+      metrics,
+    }) => {
+      const [snapshotA, snapshotB] = await dbClient.snapshots.createMany({
+        values: [
+          { buildId: mainBuild.id, ...captureConfiguration, targetId: "a" },
+          { buildId: mainBuild.id, ...captureConfiguration, targetId: "b" },
+        ],
+      });
+      const diffA = await dbClient.diffs.create({
+        snapshotId: snapshotA!.id,
+        reviewStatus: "needs_review",
+      });
+      const diffB = await dbClient.diffs.create({
+        snapshotId: snapshotB!.id,
+        reviewStatus: "needs_review",
+      });
+
+      await castVote(diffA!.id, reviewer.id, "approve");
+      await castVote(diffB!.id, reviewer.id, "reject");
+      const refused = await castVote(crypto.randomUUID(), reviewer.id, "approve");
+
+      expect(refused).toEqual({ status: "error", error: "DIFF_NOT_FOUND" });
+      const body = await metrics.scrape();
+      expect(body).toContain('ovr_review_votes_total{vote="approve",scope="single"} 1');
+      expect(body).toContain('ovr_review_votes_total{vote="reject",scope="single"} 1');
+    });
+
+    test("counts a bulk vote once for each diff it reviewed", async ({
+      mainBuild,
+      captureConfiguration,
+      reviewer,
+      metrics,
+    }) => {
+      await dbClient.builds.updateProcessingStatus(mainBuild.id, "success");
+      const snapshots = await dbClient.snapshots.createMany({
+        values: ["a", "b", "c"].map((targetId) => ({
+          buildId: mainBuild.id,
+          ...captureConfiguration,
+          targetId,
+        })),
+      });
+      for (const [index, snapshot] of snapshots.entries()) {
+        await dbClient.diffs.create({
+          snapshotId: snapshot.id,
+          // Auto-approved diffs aren't reviewed, so they aren't counted.
+          reviewStatus: index === 2 ? "auto_approved" : "needs_review",
+        });
+      }
+
+      await bulkCastVote(mainBuild.id, reviewer.id, "reject");
+
+      expect(await metrics.scrape()).toContain(
+        'ovr_review_votes_total{vote="reject",scope="bulk"} 2',
+      );
+    });
+  });
 });

@@ -5,6 +5,7 @@ import { dbClient } from "@ovr/db/client";
 import type { DiffReviewDbSchema } from "@ovr/db/repository/diffReviews";
 import type { DiffReviewStatus, DiffReviewVote } from "@ovr/db/schema";
 
+import { reviewVotes } from "./lib/metrics";
 import {
   checkBuildReviewable,
   checkSnapshotReviewable,
@@ -89,6 +90,7 @@ export const castVote = async (
 
   await dbClient.diffReviews.upsertVote({ diffId, reviewerId, vote });
   await recomputeReviewStatus(diffId);
+  reviewVotes.add(1, { vote, scope: "single" });
 
   return { status: "ok", data: undefined };
 };
@@ -179,6 +181,7 @@ export const bulkCastVote = async (
   );
 
   await updateBuildReviewStatus(buildId);
+  reviewVotes.add(targetIds.length, { vote, scope: "bulk" });
 
   return { status: "ok", data: undefined };
 };

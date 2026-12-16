@@ -5,6 +5,7 @@ import { dbClient } from "@ovr/db/client";
 import { db } from "@ovr/db/db";
 import type { BaselineRevisionDbSchema } from "@ovr/db/repository/baselineRevisions";
 import { baselineRevisions, organization, projects, user as userTable } from "@ovr/db/schema";
+import { metricsFixture, type TestMetrics } from "@ovr/metrics/testing";
 import { buildRedisConnection, type RedisConnection } from "@ovr/queue";
 
 export { describe, expect } from "vitest";
@@ -27,6 +28,7 @@ type Fixtures = {
     values?: Partial<typeof baselineRevisions.$inferInsert>,
   ) => Promise<BaselineRevisionDbSchema>;
   connection: RedisConnection;
+  metrics: TestMetrics;
 };
 
 export const test = vitest.extend<Fixtures>({
@@ -126,4 +128,6 @@ export const test = vitest.extend<Fixtures>({
 
     await connection.quit();
   },
+
+  metrics: metricsFixture,
 });
