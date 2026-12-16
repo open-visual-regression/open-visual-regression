@@ -1734,13 +1734,16 @@ describe("builds", () => {
       });
     });
 
-    test("links the build's pull request on the project's git provider", async ({ admin }) => {
+    test("links the build's pull request on the project's git provider", async ({
+      admin,
+      githubApp: _githubApp,
+    }) => {
       const [, project] = await serverClient.projects.add(TEST_PROJECT);
       await serverClient.gitIntegrations.upsert({
         projectId: project!.projectId,
         provider: "github",
         repoIdentifier: "acme/web",
-        token: "a-token",
+        authType: "github_app",
       });
       const build = await dbClient.builds.create({
         projectId: project!.projectId,

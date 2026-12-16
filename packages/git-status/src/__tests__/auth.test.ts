@@ -1,53 +1,20 @@
-import { http, HttpResponse } from "msw";
 import { vi } from "vitest";
 
 import { availableAuthTypes, verifyIntegration } from "../auth";
-import { encryptToken } from "../crypto";
 import { describe, expect, test } from "./fixtures";
-import { server } from "./setup";
 
 const appIntegration = {
   provider: "github" as const,
   repoIdentifier: "acme/web",
   authType: "github_app" as const,
-  encryptedToken: null,
 };
 
 describe("auth", () => {
-  test("verifies a token integration can push to the repo, using the decrypted token", async ({
-    encryptionKey: _,
-  }) => {
-    const authorization = vi.fn<(header: string | null) => void>();
-    server.use(
-      http.get("https://api.github.com/repos/acme/web", ({ request }) => {
-        authorization(request.headers.get("authorization"));
-        return HttpResponse.json({ permissions: { push: true } });
-      }),
-    );
-
-    const result = await verifyIntegration({
-      provider: "github",
-      repoIdentifier: "acme/web",
-      authType: "token",
-      encryptedToken: encryptToken("ghp_secret"),
-    });
-
-    expect(result).toEqual({ ok: true, httpStatus: 200, error: null });
-    expect(authorization).toHaveBeenCalledWith("Bearer ghp_secret");
-  });
-
-  test("explains when the stored token can't be decrypted", async ({ encryptionKey: _ }) => {
-    const result = await verifyIntegration({
-      provider: "github",
-      repoIdentifier: "acme/web",
-      authType: "token",
-      encryptedToken: "not-a-ciphertext",
-    });
-
-    expect(result).toEqual({
+  test("explains when an integration's auth type is no longer supported", async () => {
+    await expect(verifyIntegration({ ...appIntegration, authType: "token" })).resolves.toEqual({
       ok: false,
       httpStatus: null,
-      error: "stored token could not be decrypted, re-enter it",
+      error: "token authentication is not supported for github",
     });
   });
 
@@ -118,11 +85,11 @@ describe("auth", () => {
     );
   });
 
-  test("offers only token auth when the deployment has no App", () => {
-    expect(availableAuthTypes()).toEqual({ github: ["token"] });
+  test("offers no auth when the deployment has no App", () => {
+    expect(availableAuthTypes()).toEqual({ github: [] });
   });
 
   test("offers App auth for github once the deployment has an App", ({ githubApp: _ }) => {
-    expect(availableAuthTypes()).toEqual({ github: ["token", "github_app"] });
+    expect(availableAuthTypes()).toEqual({ github: ["github_app"] });
   });
 });

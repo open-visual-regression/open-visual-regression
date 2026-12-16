@@ -134,7 +134,10 @@ export const serverClient: typeof RealServerClient = {
   },
   gitIntegrations: {
     get: os.gitIntegrations.get
-      .handler(() => ({ integration: null, availableAuthTypes: { github: ["token" as const] } }))
+      .handler(() => ({
+        integration: null,
+        availableAuthTypes: { github: ["github_app" as const] },
+      }))
       .actionable(),
     upsert: os.gitIntegrations.upsert
       .handler(() => ({
@@ -142,8 +145,7 @@ export const serverClient: typeof RealServerClient = {
         repoIdentifier: "",
         checkContext: "Open Visual Regression / Storybook",
         statusChecksEnabled: true,
-        authType: "token" as const,
-        hasToken: true,
+        authType: "github_app" as const,
       }))
       .actionable(),
     setStatusChecks: os.gitIntegrations.setStatusChecks
@@ -152,8 +154,7 @@ export const serverClient: typeof RealServerClient = {
         repoIdentifier: "",
         checkContext: "Open Visual Regression / Storybook",
         statusChecksEnabled: input.enabled,
-        authType: "token" as const,
-        hasToken: true,
+        authType: "github_app" as const,
       }))
       .actionable(),
     remove: os.gitIntegrations.remove.handler(() => undefined).actionable(),

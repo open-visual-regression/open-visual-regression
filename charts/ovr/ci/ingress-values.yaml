@@ -4,7 +4,6 @@ redis:
   url: redis://valkey:6379
 auth:
   betterAuthSecret: ci-better-auth-secret-not-a-real-key
-  gitTokenEncryptionKey: ci-git-token-encryption-not-a-real-key
 
 web:
   ingress:

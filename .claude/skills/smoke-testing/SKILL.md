@@ -24,7 +24,7 @@ docker info >/dev/null 2>&1 || { nohup dockerd >/var/log/dockerd.log 2>&1 & unti
 Build the stack from your working tree so you're testing your change, not already-merged images:
 
 ```bash
-cp .env.example .env   # once; set BETTER_AUTH_SECRET and OVR_GIT_TOKEN_ENCRYPTION_KEY (openssl rand -base64 32 each)
+cp .env.example .env   # once; set BETTER_AUTH_SECRET (openssl rand -base64 32)
 docker compose up -d --build
 ```
 

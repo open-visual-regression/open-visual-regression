@@ -14,8 +14,7 @@ const COMMIT = { organizationId: "org-1", commitSha: "abc123" };
 const integration = {
   provider: "github" as const,
   repoIdentifier: "acme/web",
-  authType: "token" as const,
-  encryptedToken: "encrypted",
+  authType: "github_app" as const,
   statusChecksEnabled: true,
 };
 
@@ -223,7 +222,7 @@ describe("publishCommitStatus", () => {
     const deps = makeDeps({
       findBuilds: vi.fn<PublishCommitStatusDeps["findBuilds"]>().mockResolvedValue([
         mocks.build.generateCommitBuild({
-          integration: { ...integration, authType: "github_app", encryptedToken: null },
+          integration,
         }),
       ]),
       resolveToken: createGitHubAppAuth({ config: githubApp }).resolveToken,

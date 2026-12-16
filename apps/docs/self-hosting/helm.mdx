@@ -39,18 +39,17 @@ cosign verify ghcr.io/open-visual-regression/charts/ovr:X.Y.Z \
 | --- | --- |
 | `env.baseUrl` | Public URL OVR is served at |
 | `auth.betterAuthSecret` | Signs sign-in sessions. Generate with `openssl rand -base64 32` |
-| `auth.gitTokenEncryptionKey` | Encrypts the git provider tokens projects store. Generate with `openssl rand -base64 32` |
 | `database.url` | Postgres connection string |
 | `redis.url` | Redis connection string |
 | `storage.bucket` / `storage.region` | Bucket name and region. The bucket must already exist |
 
 Each value is described in [Environment variables](/reference/environment-variables#required).
 
-To keep secrets out of your values file, set `existingSecret` to a Secret you manage, by hand or with a tool like Sealed Secrets or External Secrets. It needs the keys `DATABASE_URL`, `REDIS_URL`, `BETTER_AUTH_SECRET`, `OVR_GIT_TOKEN_ENCRYPTION_KEY`, `STORAGE_ACCESS_KEY`, and `STORAGE_SECRET_KEY`, plus `github-app-private-key.pem` if you use a GitHub App.
+To keep secrets out of your values file, set `existingSecret` to a Secret you manage, by hand or with a tool like Sealed Secrets or External Secrets. It needs the keys `DATABASE_URL`, `REDIS_URL`, `BETTER_AUTH_SECRET`, `STORAGE_ACCESS_KEY`, and `STORAGE_SECRET_KEY`, plus `github-app-private-key.pem` if you use a GitHub App.
 
 To sign people in through an SSO proxy in front of OVR instead of OVR's own passwords, set `auth.mode` and `auth.trustedProxy`. See [SSO](/self-hosting/sso).
 
-To publish commit statuses as a GitHub App instead of with each project's access token, set `githubApp.appId` and `githubApp.privateKey`. See [GitHub App](/self-hosting/github-app).
+To publish commit statuses, set `githubApp.appId` and `githubApp.privateKey`. See [GitHub App](/self-hosting/github-app).
 
 ## Object storage
 

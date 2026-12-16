@@ -112,8 +112,7 @@ export const generateCommitBuild = (
   integration: {
     provider: "github",
     repoIdentifier: "acme/web",
-    authType: "token",
-    encryptedToken: faker.string.alphanumeric(32),
+    authType: "github_app",
     statusChecksEnabled: true,
   },
   ...overrides,

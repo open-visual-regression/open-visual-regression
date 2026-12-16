@@ -1,11 +1,11 @@
 ---
 title: GitHub App
-description: Publish commit statuses as a GitHub App instead of with a personal access token.
+description: Set up the GitHub App OVR posts commit statuses with.
 ---
 
-OVR posts a commit status to GitHub for each build. By default each project stores an access token for this, which belongs to whoever created it and stops working when they leave or the token expires. A GitHub App avoids that: the statuses come from the App, and the App's private key is the only credential you look after.
+OVR posts a commit status to GitHub for each build, as a GitHub App. The statuses come from the App, and the App's private key is the only credential you look after.
 
-You create one App for your OVR deployment, install it on the repositories you want statuses on, and then switch each project to use it.
+You create one App for your OVR deployment, install it on the repositories you want statuses on, and then connect each project to its repository.
 
 ## Create the App
 
@@ -96,14 +96,11 @@ kubectl create secret generic ovr-secrets \
 
 Generate a new key on the App's settings page, replace the file or the key in your Secret, and restart the web app and worker. With `githubApp.privateKey`, `helm upgrade` restarts them for you. Then delete the old key from the App's settings page.
 
-## Switch a project to the App
+## Connect a project
 
 1. Open the project's **settings** page.
-2. Under **git integration**, set **authentication** to **github app**. The choice only appears once the App is configured.
-3. Enter the repository as `owner/repo` and click **save**.
-4. Click **test connection**. It checks that the App is installed on the repository and has the permissions above.
-
-Switching a project to the App deletes its stored token. To switch back, choose **access token** and enter a new one.
+2. Under **git integration**, enter the repository as `owner/repo` and click **save**.
+3. Click **test connection**. It checks that the App is installed on the repository and has the permissions above.
 
 ## Troubleshooting
 

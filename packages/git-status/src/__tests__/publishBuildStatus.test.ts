@@ -4,7 +4,6 @@ import { it, vi } from "vitest";
 import { resolveAdapter } from "../adapters";
 import { resolveToken } from "../auth";
 import { createGitHubAppAuth } from "../authMethods/githubApp";
-import { encryptToken } from "../crypto";
 import {
   GitStatusPublishError,
   publishBuildStatus,
@@ -25,13 +24,12 @@ const build = {
 const integration = {
   provider: "github" as const,
   repoIdentifier: "acme/web",
-  authType: "token" as const,
-  encryptedToken: "encrypted",
+  authType: "github_app" as const,
   checkContext: "ovr/visual-review",
   statusChecksEnabled: true,
 };
 
-const appIntegration = { ...integration, authType: "github_app" as const, encryptedToken: null };
+const appIntegration = integration;
 
 const makeDeps = (overrides: Partial<PublishBuildStatusDeps> = {}): PublishBuildStatusDeps => ({
   findBuild: vi.fn<PublishBuildStatusDeps["findBuild"]>().mockResolvedValue(build),
@@ -116,13 +114,22 @@ describe("publishBuildStatus", () => {
     expect(deps.recordPublication).toHaveBeenCalled();
   });
 
-  test("records a terminal error without sending when the stored token can't be decrypted", async ({
-    encryptionKey: _,
-  }) => {
+  test("records a terminal error without sending when no token can be resolved", async () => {
+    const deps = makeDeps({ resolveToken });
+
+    await expect(publishBuildStatus("build-1", deps)).resolves.toBeUndefined();
+
+    expect(deps.send).not.toHaveBeenCalled();
+    expect(deps.recordPublication).toHaveBeenCalledWith(
+      expect.objectContaining({ outcome: "error", httpStatus: null }),
+    );
+  });
+
+  test("records a terminal error for an integration whose auth type is no longer supported", async () => {
     const deps = makeDeps({
       findIntegration: vi
         .fn<PublishBuildStatusDeps["findIntegration"]>()
-        .mockResolvedValue({ ...integration, encryptedToken: "not-a-ciphertext" }),
+        .mockResolvedValue({ ...integration, authType: "token" }),
       resolveToken,
     });
 
@@ -132,13 +139,12 @@ describe("publishBuildStatus", () => {
     expect(deps.recordPublication).toHaveBeenCalledWith(
       expect.objectContaining({
         outcome: "error",
-        httpStatus: null,
-        error: "stored token could not be decrypted, re-enter it",
+        error: "token authentication is not supported for github",
       }),
     );
   });
 
-  it("never passes the encrypted token to the adapter", async () => {
+  it("passes the resolved token to the adapter", async () => {
     const deps = makeDeps();
     await publishBuildStatus("build-1", deps);
     expect(deps.send).toHaveBeenCalledWith(
@@ -208,22 +214,19 @@ describe("publishBuildStatus", () => {
     );
   });
 
-  test("does not retry when GitHub rejects a stored token", async ({
-    encryptionKey: _,
-    github,
-  }) => {
-    github.rejectedTokens.add("ghp_revoked");
+  test("does not retry a rejected token that can't be invalidated", async ({ github }) => {
+    github.rejectedTokens.add("ghs_static");
     const deps = makeDeps({
-      findIntegration: vi
-        .fn<PublishBuildStatusDeps["findIntegration"]>()
-        .mockResolvedValue({ ...integration, encryptedToken: encryptToken("ghp_revoked") }),
-      resolveToken,
+      resolveToken: vi
+        .fn<PublishBuildStatusDeps["resolveToken"]>()
+        .mockResolvedValue({ ok: true, token: "ghs_static" }),
       send,
     });
 
     await publishBuildStatus("build-1", deps);
 
-    expect(github.statusTokens).toEqual(["ghp_revoked"]);
+    expect(github.statusTokens).toEqual(["ghs_static"]);
+    expect(deps.resolveToken).toHaveBeenCalledOnce();
   });
 
   test("throws so the job retries when GitHub is down while minting an App token", async ({
@@ -314,16 +317,10 @@ describe("publishBuildStatus", () => {
       );
     });
 
-    test("counts a status it could not send because the token would not decrypt", async ({
+    test("counts a status it could not send because no token could be resolved", async ({
       metrics,
-      encryptionKey: _,
     }) => {
-      const deps = makeDeps({
-        findIntegration: vi
-          .fn<PublishBuildStatusDeps["findIntegration"]>()
-          .mockResolvedValue({ ...integration, encryptedToken: "not-a-ciphertext" }),
-        resolveToken,
-      });
+      const deps = makeDeps({ resolveToken });
       await publishBuildStatus("build-1", deps);
 
       expect(await metrics.scrape()).toContain(

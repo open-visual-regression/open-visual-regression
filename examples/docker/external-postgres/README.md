@@ -7,7 +7,7 @@ Postgres is a managed instance (Neon, RDS, Cloud SQL, or anything else reachable
 ```sh
 cp .env.example .env
 # set DATABASE_URL to your provider's connection string
-# set BETTER_AUTH_SECRET and OVR_GIT_TOKEN_ENCRYPTION_KEY (each: openssl rand -base64 32)
+# set BETTER_AUTH_SECRET (openssl rand -base64 32)
 
 docker compose up -d
 ```

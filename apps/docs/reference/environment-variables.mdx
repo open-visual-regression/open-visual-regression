@@ -13,7 +13,6 @@ Unless a row says otherwise, set a variable on both the web app and the worker.
 | --- | --- | --- |
 | `BASE_URL` | `env.baseUrl` | Public URL OVR is served at. Sign-in, invitation links, and links to builds use it. Defaults to `http://localhost:3000` |
 | `BETTER_AUTH_SECRET` | `auth.betterAuthSecret` | Signs sign-in sessions. Generate with `openssl rand -base64 32`. Web app only |
-| `OVR_GIT_TOKEN_ENCRYPTION_KEY` | `auth.gitTokenEncryptionKey` | Encrypts the git provider tokens projects store. Must decode to 32 bytes: generate with `openssl rand -base64 32`. Changing it makes every stored token unreadable, so each project's token has to be entered again |
 | `DATABASE_URL` | `database.url` | Postgres connection string, `postgresql://…` |
 | `REDIS_URL` | `redis.url` | Redis connection string, `redis://…` or `rediss://…` for TLS. Any Redis-compatible server works, such as Valkey |
 

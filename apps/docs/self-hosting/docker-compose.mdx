@@ -28,7 +28,6 @@ x-app-env: &app-env
   STORAGE_SECRET_KEY: ${STORAGE_SECRET_KEY:-rustfsadmin}
   LOG_LEVEL: ${LOG_LEVEL:-info}
   BASE_URL: ${BASE_URL:-http://localhost:3000}
-  OVR_GIT_TOKEN_ENCRYPTION_KEY: ${OVR_GIT_TOKEN_ENCRYPTION_KEY:?set OVR_GIT_TOKEN_ENCRYPTION_KEY in your .env}
 
 services:
   db:
@@ -149,9 +148,8 @@ volumes:
 Create `.env` next to it:
 
 ```sh
-# Required, generate each with: openssl rand -base64 32
+# Required, generate with: openssl rand -base64 32
 BETTER_AUTH_SECRET=
-OVR_GIT_TOKEN_ENCRYPTION_KEY=
 
 # Public URL you'll reach the app at
 BASE_URL=http://localhost:3000

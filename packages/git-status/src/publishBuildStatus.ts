@@ -25,7 +25,6 @@ type IntegrationForPublish = {
   provider: GitProvider;
   repoIdentifier: string;
   authType: GitAuthType;
-  encryptedToken: string | null;
   checkContext: string;
   statusChecksEnabled: boolean;
 };

@@ -596,6 +596,13 @@
       "when": 1797386372933,
       "tag": "0084_add_reduced_motion",
       "breakpoints": true
+    },
+    {
+      "idx": 85,
+      "version": "7",
+      "when": 1797464956261,
+      "tag": "0085_git_integrations_github_app_only",
+      "breakpoints": true
     }
   ]
 }

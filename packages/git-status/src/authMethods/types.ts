@@ -6,7 +6,6 @@ export type IntegrationAuth = {
   provider: GitProvider;
   repoIdentifier: string;
   authType: GitAuthType;
-  encryptedToken: string | null;
 };
 
 export type ResolvedToken =

@@ -29,9 +29,8 @@ commonLabels: {}
 podLabels: {}
 
 # Name of a Secret you manage yourself, used instead of the credentials set
-# below. Keys: DATABASE_URL, REDIS_URL, BETTER_AUTH_SECRET,
-# OVR_GIT_TOKEN_ENCRYPTION_KEY, STORAGE_ACCESS_KEY, STORAGE_SECRET_KEY, and
-# github-app-private-key.pem if githubApp.appId is set.
+# below. Keys: DATABASE_URL, REDIS_URL, BETTER_AUTH_SECRET, STORAGE_ACCESS_KEY,
+# STORAGE_SECRET_KEY, and github-app-private-key.pem if githubApp.appId is set.
 existingSecret: ""
 
 serviceAccount:
@@ -64,8 +63,6 @@ env:
 auth:
   # Generate: openssl rand -base64 32
   betterAuthSecret: ""
-  # Generate: openssl rand -base64 32
-  gitTokenEncryptionKey: ""
   # local: OVR's own email/password sign-in.
   # trusted-proxy: sign in from the identity token an SSO proxy forwards.
   mode: local

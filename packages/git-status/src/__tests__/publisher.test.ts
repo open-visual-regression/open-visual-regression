@@ -5,7 +5,6 @@ import {
   mapBuildStatus,
   mapCommitStatus,
   send,
-  verify,
   WAITING_FOR_BUILDS,
   worstStatus,
 } from "../publisher";
@@ -151,39 +150,6 @@ describe("publisher", () => {
       server.use(http.post(request.url, () => HttpResponse.error()));
       const result = await send(request);
       expect(result).toMatchObject({ outcome: "error", retryable: true });
-    });
-  });
-
-  const verifyRequest = { url: "https://api.example.com/repos/acme/web", headers: {} };
-
-  describe("verify", () => {
-    it("is ok when the token has push access", async () => {
-      server.use(
-        http.get(verifyRequest.url, () => HttpResponse.json({ permissions: { push: true } })),
-      );
-      const result = await verify(verifyRequest);
-      expect(result).toEqual({ ok: true, httpStatus: 200, error: null });
-    });
-
-    it("is not ok when the token lacks push access (e.g. a public repo read-only token)", async () => {
-      server.use(
-        http.get(verifyRequest.url, () => HttpResponse.json({ permissions: { push: false } })),
-      );
-      const result = await verify(verifyRequest);
-      expect(result.ok).toBe(false);
-      expect(result.httpStatus).toBe(200);
-    });
-
-    it("is not ok on a non-2xx response", async () => {
-      server.use(http.get(verifyRequest.url, () => new HttpResponse(null, { status: 404 })));
-      const result = await verify(verifyRequest);
-      expect(result).toMatchObject({ ok: false, httpStatus: 404 });
-    });
-
-    it("reports a network failure", async () => {
-      server.use(http.get(verifyRequest.url, () => HttpResponse.error()));
-      const result = await verify(verifyRequest);
-      expect(result).toMatchObject({ ok: false, httpStatus: null });
     });
   });
 });

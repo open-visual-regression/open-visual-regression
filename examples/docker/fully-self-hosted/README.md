@@ -6,7 +6,7 @@ Everything runs in containers: Postgres, Valkey, and object storage (`rustfs`, S
 
 ```sh
 cp .env.example .env
-# set BETTER_AUTH_SECRET and OVR_GIT_TOKEN_ENCRYPTION_KEY (each: openssl rand -base64 32)
+# set BETTER_AUTH_SECRET (openssl rand -base64 32)
 
 docker compose up -d
 ```

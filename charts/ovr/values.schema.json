@@ -156,7 +156,10 @@
       "additionalProperties": false,
       "properties": {
         "betterAuthSecret": { "type": "string" },
-        "gitTokenEncryptionKey": { "type": "string" },
+        "gitTokenEncryptionKey": {
+          "type": "string",
+          "description": "No longer used and ignored. Accepted so existing values files keep validating."
+        },
         "mode": { "type": "string", "enum": ["local", "trusted-proxy"] },
         "trustedProxy": {
           "type": "object",

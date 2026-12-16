@@ -7,14 +7,22 @@ import { useRouter } from "next/navigation";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 
-import type {
-  GitAuthTypeSchema,
-  GitIntegrationSchema,
-  GitProviderSchema,
+import {
+  gitAuthTypeSchema,
+  type GitAuthTypeSchema,
+  type GitIntegrationSchema,
+  type GitProviderSchema,
 } from "@ovr/api/contracts/gitIntegrations";
 import { Button } from "@ovr/ui/components/button";
 import { Card, CardContent, CardFooter } from "@ovr/ui/components/card";
-import { Field, FieldError, FieldGroup, FieldLabel, FieldSkeleton } from "@ovr/ui/components/field";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+  FieldSkeleton,
+} from "@ovr/ui/components/field";
 import { CheckIcon, Icon } from "@ovr/ui/components/icon";
 import { Input } from "@ovr/ui/components/input";
 import {
@@ -36,25 +44,16 @@ const PROVIDERS: { value: GitProviderSchema; label: string }[] = [
 ];
 
 const AUTH_TYPE_LABELS: Record<GitAuthTypeSchema, string> = {
-  token: "access token",
   github_app: "github app",
 };
 
-// A token is only required when there's no stored one to keep.
-const makeGitIntegrationSchema = (hasStoredToken: boolean) =>
-  z
-    .object({
-      provider: z.enum(["github"]),
-      authType: z.enum(["token", "github_app"]),
-      repoIdentifier: z.string().min(1, "you must enter a repository").max(512),
-      token: z.string().max(512),
-    })
-    .refine(
-      (values) => values.authType !== "token" || hasStoredToken || values.token.trim() !== "",
-      { path: ["token"], message: "you must enter an access token" },
-    );
+const gitIntegrationFormSchema = z.object({
+  provider: z.enum(["github"]),
+  authType: gitAuthTypeSchema.optional(),
+  repoIdentifier: z.string().min(1, "you must enter a repository").max(512),
+});
 
-type GitIntegrationFormValues = z.infer<ReturnType<typeof makeGitIntegrationSchema>>;
+type GitIntegrationFormValues = z.infer<typeof gitIntegrationFormSchema>;
 
 export type GitIntegrationFormProps = {
   projectId: string;
@@ -76,19 +75,15 @@ export const GitIntegrationForm = ({
     setError,
     formState: { errors },
   } = useForm<GitIntegrationFormValues>({
-    resolver: zodResolver(
-      makeGitIntegrationSchema(integration?.authType === "token" && integration.hasToken),
-    ),
+    resolver: zodResolver(gitIntegrationFormSchema),
     defaultValues: {
       provider: integration?.provider ?? "github",
-      authType: integration?.authType ?? "token",
+      authType: integration?.authType ?? availableAuthTypes[integration?.provider ?? "github"][0],
       repoIdentifier: integration?.repoIdentifier ?? "",
-      token: "",
     },
   });
 
   const provider = useWatch({ control, name: "provider" });
-  const authType = useWatch({ control, name: "authType" });
   // Kept even if no longer offered, so the integration can be switched off it.
   const authTypeOptions = [
     ...new Set([
@@ -97,6 +92,7 @@ export const GitIntegrationForm = ({
     ]),
   ].map((value) => ({ value, label: AUTH_TYPE_LABELS[value] }));
   const showAuthType = authTypeOptions.length > 1;
+  const canAuthenticate = authTypeOptions.length > 0;
 
   const save = useServerAction(serverClient.gitIntegrations.upsert, {
     interceptors: [
@@ -133,13 +129,16 @@ export const GitIntegrationForm = ({
   });
 
   const handleFormSubmit = (values: GitIntegrationFormValues) => {
+    const authType = values.authType ?? authTypeOptions[0]?.value;
+    if (!authType) {
+      return;
+    }
+
     save.execute({
       projectId,
       provider: values.provider,
       repoIdentifier: values.repoIdentifier,
-      authType: values.authType,
-      token:
-        values.authType === "github_app" || values.token.trim() === "" ? undefined : values.token,
+      authType,
     });
   };
 
@@ -215,24 +214,12 @@ export const GitIntegrationForm = ({
               </Field>
             </FieldGroup>
           ) : null}
-          {authType === "token" ? (
-            <FieldGroup>
-              <Field data-invalid={!!errors.token}>
-                <FieldLabel htmlFor="token">access token</FieldLabel>
-                <Input
-                  id="token"
-                  type="password"
-                  autoComplete="off"
-                  placeholder={
-                    integration?.hasToken ? "re-enter to update the stored token" : "paste a token"
-                  }
-                  aria-invalid={!!errors.token}
-                  {...register("token")}
-                />
-                <FieldError errors={[errors.token]} />
-              </Field>
-            </FieldGroup>
-          ) : null}
+          {canAuthenticate ? null : (
+            <FieldDescription>
+              this deployment has no way to authenticate with {provider} yet. ask whoever runs OVR
+              to set it up.
+            </FieldDescription>
+          )}
           <FieldError errors={[errors.root]} />
         </CardContent>
         <CardFooter className="flex flex-col items-stretch gap-2 @md:flex-row @md:items-center @md:justify-between">
@@ -267,7 +254,11 @@ export const GitIntegrationForm = ({
                 {test.status === "pending" ? "testing..." : "test connection"}
               </Button>
             ) : null}
-            <Button type="submit" disabled={isSaving} className="w-full @md:w-auto">
+            <Button
+              type="submit"
+              disabled={isSaving || !canAuthenticate}
+              className="w-full @md:w-auto"
+            >
               <Icon icon={CheckIcon} />
               {isSaving ? "saving..." : "save"}
             </Button>

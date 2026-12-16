@@ -242,7 +242,6 @@ export const findLatestForCommit = ({ organizationId, commitSha }: FindLatestFor
         provider: gitIntegrations.provider,
         repoIdentifier: gitIntegrations.repoIdentifier,
         authType: gitIntegrations.authType,
-        encryptedToken: gitIntegrations.encryptedToken,
         statusChecksEnabled: gitIntegrations.statusChecksEnabled,
       },
     })

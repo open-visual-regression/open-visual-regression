@@ -4,7 +4,6 @@ import { z } from "zod";
 
 import { scheduleFlakyDetection } from "@ovr/builds/flakiness";
 import { observeDatabasePool } from "@ovr/db/metrics";
-import { assertEncryptionKey } from "@ovr/git-status/crypto";
 import { assertGitHubAppConfig } from "@ovr/git-status/githubApp/config";
 import { createLogger } from "@ovr/logger";
 import { startMetrics } from "@ovr/metrics/server";
@@ -39,7 +38,6 @@ import { APP_VERSION } from "./lib/version";
 
 const logger = createLogger("worker");
 
-assertEncryptionKey();
 assertGitHubAppConfig();
 
 const metrics = await startMetrics({ serviceName: "ovr-worker", serviceVersion: APP_VERSION });
