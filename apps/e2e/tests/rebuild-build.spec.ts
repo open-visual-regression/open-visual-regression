@@ -9,6 +9,7 @@ test("rebuilding a completed build produces a new build with matching snapshots"
 }) => {
   const { commitSha, exitCode, stderr, stdout } = await ingestStorybook({
     apiKey: seed.apiKey,
+    project: seed.projectId,
     branch: "main",
   });
   expect(exitCode, stderr).toBe(0);

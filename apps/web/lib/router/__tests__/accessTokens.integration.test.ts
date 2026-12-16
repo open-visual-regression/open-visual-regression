@@ -146,13 +146,8 @@ describe("accessTokens", () => {
       ]);
     });
 
-    test("should not return a project api key", async ({ admin: _ }) => {
-      const [, addResult] = await serverClient.projects.add({
-        projectName: "Test Project",
-        projectDescription: "A test project",
-        gitMainBranch: "main",
-      });
-      await serverClient.apiKeys.create({ projectId: addResult!.projectId, name: "ci" });
+    test("should not return an api key", async ({ admin: _ }) => {
+      await serverClient.apiKeys.createOrganizationKey({ name: "ci" });
 
       const [, result] = await serverClient.accessTokens.list({});
       expect(result?.accessTokens).toHaveLength(0);
@@ -225,14 +220,9 @@ describe("accessTokens", () => {
       expect(stillValid.valid).toBe(true);
     });
 
-    test("should return NOT_FOUND when revoking a project api key", async ({ admin: _ }) => {
-      const [, addResult] = await serverClient.projects.add({
-        projectName: "Test Project",
-        projectDescription: "A test project",
-        gitMainBranch: "main",
-      });
-      await serverClient.apiKeys.create({ projectId: addResult!.projectId, name: "ci" });
-      const [, keys] = await serverClient.apiKeys.list({ projectId: addResult!.projectId });
+    test("should return NOT_FOUND when revoking an api key", async ({ admin: _ }) => {
+      await serverClient.apiKeys.createOrganizationKey({ name: "ci" });
+      const [, keys] = await serverClient.apiKeys.listOrganizationKeys({});
 
       const [error] = await serverClient.accessTokens.revoke({ tokenId: keys!.apiKeys[0]!.id });
       expect(error?.code).toBe("NOT_FOUND");

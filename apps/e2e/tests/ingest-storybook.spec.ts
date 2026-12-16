@@ -11,7 +11,12 @@ test.describe("Storybook ingestion", () => {
     seedClient,
   }) => {
     const commitSha = randomBytes(20).toString("hex");
-    const ingest = ingestStorybook({ apiKey: seed.apiKey, branch: "main", commitSha });
+    const ingest = ingestStorybook({
+      apiKey: seed.apiKey,
+      project: seed.projectId,
+      branch: "main",
+      commitSha,
+    });
 
     const findBuildId = async () => {
       const { builds } = await seedClient.builds.list({ projectIds: [seed.projectId] });
@@ -46,6 +51,7 @@ test.describe("Storybook ingestion", () => {
   }) => {
     const { stdout, exitCode, stderr } = await ingestStorybook({
       apiKey: seed.apiKey,
+      project: seed.projectId,
       branch: "main",
       wait: false,
     });

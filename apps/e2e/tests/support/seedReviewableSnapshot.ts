@@ -24,10 +24,11 @@ export const seedReviewableSnapshot = async (
     projectDescription: "Project used by the snapshot review E2E test",
     gitMainBranch: "main",
   });
-  const { key } = await client.apiKeys.create({ projectId, name: "e2e-review" });
+  const { key } = await client.apiKeys.createOrganizationKey({ name: "e2e-review" });
 
   const build = await ingestStorybook({
     apiKey: key,
+    project: projectId,
     branch: FEATURE_BRANCH,
     storybookDir,
   });

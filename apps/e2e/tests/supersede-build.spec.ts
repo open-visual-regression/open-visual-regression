@@ -17,13 +17,23 @@ test("pushing a new commit to a branch cancels the build still running for the o
     return builds.find((build) => build.commitSha === commitSha) ?? null;
   };
 
-  ingestBuild({ apiKey: seed.apiKey, branch: BRANCH, commitSha: supersededSha });
+  ingestBuild({
+    apiKey: seed.apiKey,
+    project: seed.projectId,
+    branch: BRANCH,
+    commitSha: supersededSha,
+  });
 
   await expect
     .poll(() => findBuild(supersededSha), { timeout: 60_000, intervals: [250] })
     .not.toBeNull();
 
-  ingestBuild({ apiKey: seed.apiKey, branch: BRANCH, commitSha: latestSha });
+  ingestBuild({
+    apiKey: seed.apiKey,
+    project: seed.projectId,
+    branch: BRANCH,
+    commitSha: latestSha,
+  });
 
   await expect
     .poll(async () => (await findBuild(supersededSha))?.status, { timeout: 120_000 })

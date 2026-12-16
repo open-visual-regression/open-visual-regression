@@ -35,6 +35,19 @@ const createProjectWithApiKey = async ({ combinedStatusCheck = true } = {}) => {
   const projectId = addResult!.projectId;
   await dbClient.projects.updateProject(projectId, { combinedStatusCheck });
 
+  const [, keyResult] = await serverClient.apiKeys.createOrganizationKey({ name: "ci" });
+
+  return { projectId, apiKey: keyResult!.key };
+};
+
+const createProjectWithProjectKey = async () => {
+  const [, addResult] = await serverClient.projects.add({
+    projectName: "Test Project",
+    projectDescription: "A test project",
+    gitMainBranch: "main",
+  });
+  const projectId = addResult!.projectId;
+
   const [, keyResult] = await serverClient.apiKeys.create({ projectId, name: "ci" });
 
   return { projectId, apiKey: keyResult!.key };
@@ -72,7 +85,7 @@ describe("commits", () => {
       expect(error?.code).toBe("UNAUTHORIZED");
     });
 
-    test("should finalize a commit the key's project has a build on and publish its status", async ({
+    test("should finalize a commit with a build on it and publish its status", async ({
       admin,
     }) => {
       const { projectId, apiKey } = await createProjectWithApiKey();
@@ -200,8 +213,8 @@ describe("commits", () => {
     test("should return NOT_FOUND when the key's project has no build on the commit", async ({
       admin,
     }) => {
-      const projectA = await createProjectWithApiKey();
-      const projectB = await createProjectWithApiKey();
+      const projectA = await createProjectWithProjectKey();
+      const projectB = await createProjectWithProjectKey();
       await seedBuild(projectA.projectId, admin.id);
       await seedBuild(projectB.projectId, admin.id, "e".repeat(40));
       setApiKeyHeader(projectB.apiKey);

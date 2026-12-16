@@ -49,7 +49,7 @@ setup("provision the test fixtures", async ({ page, context }) => {
     gitMainBranch: "main",
   });
 
-  const { key } = await client.apiKeys.create({ projectId, name: "e2e" });
+  const { key } = await client.apiKeys.createOrganizationKey({ name: "e2e" });
 
   const reviewable = await seedReviewableSnapshot(client, STORYBOOK_DIR);
 

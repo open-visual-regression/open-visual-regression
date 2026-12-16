@@ -31,7 +31,9 @@ test("a branch that's behind main only shows its own changes", async ({
     projectDescription: "Project used by the stale branch E2E test",
     gitMainBranch: "main",
   });
-  const { key: apiKey } = await seedClient.apiKeys.create({ projectId, name: "e2e-stale-branch" });
+  const { key: apiKey } = await seedClient.apiKeys.createOrganizationKey({
+    name: "e2e-stale-branch",
+  });
 
   const repo = await mkdtemp(path.join(tmpdir(), "ovr-e2e-stale-branch-"));
   const git = (...args: string[]): string =>
@@ -51,12 +53,19 @@ test("a branch that's behind main only shows its own changes", async ({
     const restyled = await restyleStorybook(repo);
 
     const mergeBase = await commit("main before the restyle");
-    const cut = await ingestStorybook({ apiKey, branch: "main", commitSha: mergeBase, cwd: repo });
+    const cut = await ingestStorybook({
+      apiKey,
+      project: projectId,
+      branch: "main",
+      commitSha: mergeBase,
+      cwd: repo,
+    });
     expect(cut.exitCode, cut.stderr).toBe(0);
 
     const restyle = await commit("restyle every snapshot on main");
     const mainAfter = await ingestStorybook({
       apiKey,
+      project: projectId,
       branch: "main",
       commitSha: restyle,
       cwd: repo,
@@ -68,6 +77,7 @@ test("a branch that's behind main only shows its own changes", async ({
     const branchHead = await commit("a branch cut before the restyle");
     const branch = await ingestStorybook({
       apiKey,
+      project: projectId,
       branch: "feature/behind-main",
       commitSha: branchHead,
       cwd: repo,
@@ -92,6 +102,7 @@ test("a branch that's behind main only shows its own changes", async ({
     const ownChange = await commit("a branch that restyles every snapshot itself");
     const changedBranch = await ingestStorybook({
       apiKey,
+      project: projectId,
       branch: "feature/own-change",
       commitSha: ownChange,
       cwd: repo,

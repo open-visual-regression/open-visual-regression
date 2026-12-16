@@ -42,6 +42,15 @@ const createProjectWithApiKey = async () => {
   const [, addResult] = await serverClient.projects.add(TEST_PROJECT);
   const projectId = addResult!.projectId;
 
+  const [, keyResult] = await serverClient.apiKeys.createOrganizationKey({ name: "ci" });
+
+  return { projectId, apiKey: keyResult!.key };
+};
+
+const createProjectWithProjectKey = async () => {
+  const [, addResult] = await serverClient.projects.add(TEST_PROJECT);
+  const projectId = addResult!.projectId;
+
   const [, keyResult] = await serverClient.apiKeys.create({ projectId, name: "ci" });
 
   return { projectId, apiKey: keyResult!.key };
@@ -87,15 +96,17 @@ describe("builds", () => {
     test("cancels the previous in-flight build on the branch it is pushed to", async ({
       admin: _,
     }) => {
-      const { apiKey } = await createProjectWithApiKey();
+      const { projectId, apiKey } = await createProjectWithApiKey();
       setApiKeyHeader(apiKey);
 
       const [, superseded] = await serverClient.builds.createBuild({
+        projectId,
         branch: "feature/checkout",
         commitSha: "a".repeat(40),
       });
 
       const [, latest] = await serverClient.builds.createBuild({
+        projectId,
         branch: "feature/checkout",
         commitSha: "b".repeat(40),
       });
@@ -109,12 +120,13 @@ describe("builds", () => {
       });
     });
 
-    test("creates a queued build under the project the key is scoped to", async ({ admin: _ }) => {
+    test("creates a queued build under the project the request names", async ({ admin: _ }) => {
       const { projectId, apiKey } = await createProjectWithApiKey();
 
       setApiKeyHeader(apiKey);
 
       const [error, result] = await serverClient.builds.createBuild({
+        projectId,
         branch: "main",
         commitSha: "a".repeat(40),
       });
@@ -134,10 +146,11 @@ describe("builds", () => {
     });
 
     test("records the build's pull request number", async ({ admin: _ }) => {
-      const { apiKey } = await createProjectWithApiKey();
+      const { projectId, apiKey } = await createProjectWithApiKey();
       setApiKeyHeader(apiKey);
 
       const [error, result] = await serverClient.builds.createBuild({
+        projectId,
         branch: "feature/checkout",
         commitSha: "a".repeat(40),
         pullRequestNumber: 42,
@@ -151,13 +164,19 @@ describe("builds", () => {
   });
 
   describe("createBuild with a key whose creator was deleted", () => {
-    const createOrphanedKey = async (projectId: string) => {
+    const createOrphanedKey = async () => {
+      const organization = await dbClient.organizations.getOrganization();
       const [creator] = await db
         .insert(user)
         .values({ id: uuidv7(), name: "Departed Admin", email: `${uuidv7()}@example.com` })
         .returning();
       const { key } = await auth.api.createApiKey({
-        body: { name: "ci", prefix: API_KEY_PREFIX, userId: creator!.id, metadata: { projectId } },
+        body: {
+          name: "ci",
+          prefix: API_KEY_PREFIX,
+          userId: creator!.id,
+          metadata: { organizationId: organization!.id },
+        },
       });
       await db.delete(user).where(eq(user.id, creator!.id));
       return key;
@@ -165,9 +184,10 @@ describe("builds", () => {
 
     test("still uploads, and the build has no creator", async ({ admin: _ }) => {
       const [, added] = await serverClient.projects.add(TEST_PROJECT);
-      setApiKeyHeader(await createOrphanedKey(added!.projectId));
+      setApiKeyHeader(await createOrphanedKey());
 
       const [error, result] = await serverClient.builds.createBuild({
+        projectId: added!.projectId,
         branch: "main",
         commitSha: "a".repeat(40),
       });
@@ -178,8 +198,13 @@ describe("builds", () => {
 
     test("still lets the client retry a pending upload", async ({ admin: _ }) => {
       const [, added] = await serverClient.projects.add(TEST_PROJECT);
-      setApiKeyHeader(await createOrphanedKey(added!.projectId));
-      const input = { buildId: uuidv7(), branch: "main", commitSha: "a".repeat(40) };
+      setApiKeyHeader(await createOrphanedKey());
+      const input = {
+        projectId: added!.projectId,
+        buildId: uuidv7(),
+        branch: "main",
+        commitSha: "a".repeat(40),
+      };
 
       await serverClient.builds.createBuild(input);
       const [error, retried] = await serverClient.builds.createBuild(input);
@@ -193,9 +218,9 @@ describe("builds", () => {
     test("returns the same build when the client retries with the same build id", async ({
       admin: _,
     }) => {
-      const { apiKey } = await createProjectWithApiKey();
+      const { projectId, apiKey } = await createProjectWithApiKey();
       setApiKeyHeader(apiKey);
-      const input = { buildId: uuidv7(), branch: "main", commitSha: "a".repeat(40) };
+      const input = { projectId, buildId: uuidv7(), branch: "main", commitSha: "a".repeat(40) };
 
       const [firstError, first] = await serverClient.builds.createBuild(input);
       const [retryError, retried] = await serverClient.builds.createBuild(input);
@@ -209,9 +234,9 @@ describe("builds", () => {
     test("should not hand out an upload url for a build whose upload was confirmed", async ({
       admin: _,
     }) => {
-      const { apiKey } = await createProjectWithApiKey();
+      const { projectId, apiKey } = await createProjectWithApiKey();
       setApiKeyHeader(apiKey);
-      const input = { buildId: uuidv7(), branch: "main", commitSha: "a".repeat(40) };
+      const input = { projectId, buildId: uuidv7(), branch: "main", commitSha: "a".repeat(40) };
 
       await serverClient.builds.createBuild(input);
       const build = await dbClient.builds.findById(input.buildId);
@@ -236,10 +261,12 @@ describe("builds", () => {
       const input = { buildId: uuidv7(), branch: "main", commitSha: "a".repeat(40) };
 
       setApiKeyHeader(projectA.apiKey);
-      await serverClient.builds.createBuild(input);
+      await serverClient.builds.createBuild({ ...input, projectId: projectA.projectId });
 
-      setApiKeyHeader(projectB.apiKey);
-      const [error] = await serverClient.builds.createBuild(input);
+      const [error] = await serverClient.builds.createBuild({
+        ...input,
+        projectId: projectB.projectId,
+      });
 
       expect(error?.code).toBe("CONFLICT");
     });
@@ -259,8 +286,8 @@ describe("builds", () => {
     });
 
     test("should return NOT_FOUND for a build outside the key's project", async ({ admin: _ }) => {
-      const projectA = await createProjectWithApiKey();
-      const projectB = await createProjectWithApiKey();
+      const projectA = await createProjectWithProjectKey();
+      const projectB = await createProjectWithProjectKey();
 
       setApiKeyHeader(projectB.apiKey);
       const [, createResult] = await serverClient.builds.createBuild({
@@ -281,10 +308,11 @@ describe("builds", () => {
     test("should return PRECONDITION_FAILED when the artifact was never uploaded", async ({
       admin: _,
     }) => {
-      const { apiKey } = await createProjectWithApiKey();
+      const { projectId, apiKey } = await createProjectWithApiKey();
       setApiKeyHeader(apiKey);
 
       const [, createResult] = await serverClient.builds.createBuild({
+        projectId,
         branch: "main",
         commitSha: "a".repeat(40),
       });
@@ -299,10 +327,11 @@ describe("builds", () => {
     });
 
     test("enqueues extraction once the artifact has been uploaded", async ({ admin: _ }) => {
-      const { apiKey } = await createProjectWithApiKey();
+      const { projectId, apiKey } = await createProjectWithApiKey();
       setApiKeyHeader(apiKey);
 
       const [, createResult] = await serverClient.builds.createBuild({
+        projectId,
         branch: "main",
         commitSha: "a".repeat(40),
       });
@@ -324,10 +353,11 @@ describe("builds", () => {
     test("should return SERVICE_UNAVAILABLE and then CONFLICT with the reason when the queue is down", async ({
       admin: _,
     }) => {
-      const { apiKey } = await createProjectWithApiKey();
+      const { projectId, apiKey } = await createProjectWithApiKey();
       setApiKeyHeader(apiKey);
 
       const [, createResult] = await serverClient.builds.createBuild({
+        projectId,
         branch: "main",
         commitSha: "a".repeat(40),
       });
@@ -354,10 +384,11 @@ describe("builds", () => {
     });
 
     test("records the targets the uploader marked unaffected", async ({ admin: _ }) => {
-      const { apiKey } = await createProjectWithApiKey();
+      const { projectId, apiKey } = await createProjectWithApiKey();
       setApiKeyHeader(apiKey);
 
       const [, createResult] = await serverClient.builds.createBuild({
+        projectId,
         branch: "feature/checkout",
         commitSha: "a".repeat(40),
       });
@@ -383,11 +414,12 @@ describe("builds", () => {
     });
 
     test("records the uploader's wait before capture, defaulting to none", async ({ admin: _ }) => {
-      const { apiKey } = await createProjectWithApiKey();
+      const { projectId, apiKey } = await createProjectWithApiKey();
       setApiKeyHeader(apiKey);
 
       const confirm = async (waitForTimeout?: number) => {
         const [, createResult] = await serverClient.builds.createBuild({
+          projectId,
           branch: "main",
           commitSha: "a".repeat(40),
         });
@@ -413,11 +445,12 @@ describe("builds", () => {
     test("records the uploader's screenshot stability, defaulting to auto", async ({
       admin: _,
     }) => {
-      const { apiKey } = await createProjectWithApiKey();
+      const { projectId, apiKey } = await createProjectWithApiKey();
       setApiKeyHeader(apiKey);
 
       const confirm = async (screenshotStability?: "auto" | "always" | "off") => {
         const [, createResult] = await serverClient.builds.createBuild({
+          projectId,
           branch: "main",
           commitSha: "a".repeat(40),
         });
@@ -443,11 +476,12 @@ describe("builds", () => {
     test("records which external hosts the uploader blocks, blocking none by default", async ({
       admin: _,
     }) => {
-      const { apiKey } = await createProjectWithApiKey();
+      const { projectId, apiKey } = await createProjectWithApiKey();
       setApiKeyHeader(apiKey);
 
       const confirm = async (blockExternalRequests?: boolean | { allow: string[] }) => {
         const [, createResult] = await serverClient.builds.createBuild({
+          projectId,
           branch: "main",
           commitSha: "a".repeat(40),
         });
@@ -516,10 +550,11 @@ describe("builds", () => {
     test("should return CONFLICT when a newer build superseded this one mid-upload", async ({
       admin: _,
     }) => {
-      const { apiKey } = await createProjectWithApiKey();
+      const { projectId, apiKey } = await createProjectWithApiKey();
       setApiKeyHeader(apiKey);
 
       const [, createResult] = await serverClient.builds.createBuild({
+        projectId,
         branch: "feature/checkout",
         commitSha: "a".repeat(40),
       });
@@ -529,6 +564,7 @@ describe("builds", () => {
       await storage.uploadFile(build!.artifactPath, Buffer.from(""), "application/gzip");
 
       await serverClient.builds.createBuild({
+        projectId,
         branch: "feature/checkout",
         commitSha: "b".repeat(40),
       });
@@ -552,9 +588,9 @@ describe("builds", () => {
       expect(error?.code).toBe("UNAUTHORIZED");
     });
 
-    test("finds the key's project's main build among the given commits", async ({ admin }) => {
+    test("finds the project's main build among the given commits", async ({ admin }) => {
       const { projectId, apiKey } = await createProjectWithApiKey();
-      const { apiKey: otherApiKey } = await createProjectWithApiKey();
+      const { projectId: otherProjectId } = await createProjectWithApiKey();
       const project = await dbClient.projects.findById(projectId);
       const build = await dbClient.builds.create({
         projectId,
@@ -567,6 +603,7 @@ describe("builds", () => {
 
       setApiKeyHeader(apiKey);
       const [error, result] = await serverClient.builds.findAncestorBuild({
+        projectId,
         commitShas: ["d".repeat(40), "c".repeat(40)],
       });
       expect(error).toBeNull();
@@ -575,8 +612,8 @@ describe("builds", () => {
         mainBranch: "main",
       });
 
-      setApiKeyHeader(otherApiKey);
       const [, otherResult] = await serverClient.builds.findAncestorBuild({
+        projectId: otherProjectId,
         commitShas: ["c".repeat(40)],
       });
       expect(otherResult).toEqual({ build: null, mainBranch: "main" });
@@ -592,11 +629,12 @@ describe("builds", () => {
       expect(error?.code).toBe("UNAUTHORIZED");
     });
 
-    test("returns the build status for a build in the key's project", async ({ admin: _ }) => {
-      const { apiKey } = await createProjectWithApiKey();
+    test("returns the build status for a build the key uploaded", async ({ admin: _ }) => {
+      const { projectId, apiKey } = await createProjectWithApiKey();
       setApiKeyHeader(apiKey);
 
       const [, createResult] = await serverClient.builds.createBuild({
+        projectId,
         branch: "main",
         commitSha: "a".repeat(40),
       });
@@ -615,6 +653,7 @@ describe("builds", () => {
       setApiKeyHeader(apiKey);
 
       const [, createResult] = await serverClient.builds.createBuild({
+        projectId,
         branch: "main",
         commitSha: "a".repeat(40),
       });
@@ -635,8 +674,8 @@ describe("builds", () => {
     });
 
     test("returns FORBIDDEN for a build belonging to a different project", async ({ admin: _ }) => {
-      const projectA = await createProjectWithApiKey();
-      const projectB = await createProjectWithApiKey();
+      const projectA = await createProjectWithProjectKey();
+      const projectB = await createProjectWithProjectKey();
 
       setApiKeyHeader(projectB.apiKey);
       const [, createResult] = await serverClient.builds.createBuild({
@@ -1855,7 +1894,7 @@ describe("builds", () => {
 
   describe("with a project API key and a named project", () => {
     test("uploads to the key's project when the request names it", async ({ admin: _ }) => {
-      const { projectId, apiKey } = await createProjectWithApiKey();
+      const { projectId, apiKey } = await createProjectWithProjectKey();
       setApiKeyHeader(apiKey);
 
       const [error, result] = await serverClient.builds.createBuild({
@@ -1869,8 +1908,8 @@ describe("builds", () => {
     });
 
     test("returns FORBIDDEN when the request names another project", async ({ admin: _ }) => {
-      const { apiKey } = await createProjectWithApiKey();
-      const { projectId: otherProjectId } = await createProjectWithApiKey();
+      const { apiKey } = await createProjectWithProjectKey();
+      const { projectId: otherProjectId } = await createProjectWithProjectKey();
       setApiKeyHeader(apiKey);
 
       const [error] = await serverClient.builds.createBuild({
