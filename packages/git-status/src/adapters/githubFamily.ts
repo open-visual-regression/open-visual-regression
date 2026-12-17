@@ -23,14 +23,13 @@ export const githubApiBase = (provider: GitProvider): string => {
   }
 };
 
-export type GitHubAppPermission = {
-  key: string;
+export type GitHubPermission = {
+  key: "statuses" | "checks";
   label: string;
 };
 
-// Installation permissions a GitHub App needs for this adapter to publish.
-// Checks isn't used yet: it's required now so installations approve it ahead of the move to check runs.
-export const GITHUB_APP_PERMISSIONS: GitHubAppPermission[] = [
+// What a token needs to be granted for this adapter to publish, with the names GitHub shows.
+export const GITHUB_REQUIRED_PERMISSIONS: GitHubPermission[] = [
   { key: "statuses", label: "Commit statuses" },
   { key: "checks", label: "Checks" },
 ];
