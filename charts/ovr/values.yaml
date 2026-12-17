@@ -84,8 +84,8 @@ auth:
     organizationName: ""
 
 # GitHub App that projects post status checks as. Set both, or set appId and
-# put the key in
-# existingSecret under github-app-private-key.pem. See the "GitHub App" docs page.
+# put the key in existingSecret under github-app-private-key.pem. See the
+# "GitHub App" docs page.
 githubApp:
   # The App ID from the App's settings page.
   appId: ""
