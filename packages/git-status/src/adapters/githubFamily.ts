@@ -33,7 +33,7 @@ export const GITHUB_APP_PERMISSIONS: GitHubAppPermission[] = [{ key: "checks", l
 
 type CheckRunState =
   | { status: "in_progress" }
-  | { status: "completed"; conclusion: "success" | "failure" };
+  | { status: "completed"; conclusion: "success" | "failure" | "skipped" };
 
 // GitHub shows a check run's latest run per name, so each publish creates a new one.
 const toCheckRun = (state: GitStatusState): CheckRunState => {
@@ -45,6 +45,8 @@ const toCheckRun = (state: GitStatusState): CheckRunState => {
     case "failure":
     case "error":
       return { status: "completed", conclusion: "failure" };
+    case "skipped":
+      return { status: "completed", conclusion: "skipped" };
   }
 };
 

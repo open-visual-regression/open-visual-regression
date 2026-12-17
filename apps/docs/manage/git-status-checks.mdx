@@ -3,7 +3,7 @@ title: Git status checks
 description: Post build results to their commits on GitHub, so pull requests can wait for visual review.
 ---
 
-With a git integration, OVR posts a check on the commit of every build of a project, named `Open Visual Regression / <project name>`. If one commit has builds from many projects, they can [report to one combined check](#combine-status-checks) instead. It's in progress while the build runs and while changes wait for review, and passes once they're approved. It fails if changes are rejected. See [Statuses](/reference/statuses#checks) for every state.
+With a git integration, OVR posts a check on the commit of every build of a project, named `Open Visual Regression / <project name>`. If one commit has builds from many projects, they can [report to one combined check](#combine-status-checks) instead. It's in progress while the build runs and while changes wait for review, and passes once they're approved. It fails if changes are rejected, and is skipped if the build is canceled. See [Statuses](/reference/statuses#checks) for every state.
 
 To block merging until visual changes are approved, make the check required in your repository's branch protection rules.
 
@@ -36,7 +36,7 @@ A combined status check reports the builds of several projects for a commit as o
   </Step>
 </Steps>
 
-The combined check stays in progress as `analyzing visual changes` until every one of the commit's builds from those projects has finished processing, so you see the whole result at once. Then it shows the worst one: it fails if a build failed or was rejected, and it's in progress while any build needs review. Until CI finalizes the commit, it stays in progress as `waiting for every build to upload`, so it can't pass while a project's build is still on its way. Finalize every commit you want checked, or its check stays in progress.
+The combined check stays in progress as `analyzing visual changes` until every one of the commit's builds from those projects has finished processing, so you see the whole result at once. Then it shows the worst one: it fails if a build failed or was rejected, it's in progress while any build needs review, and it's skipped if a build was canceled. Until CI finalizes the commit, it stays in progress as `waiting for every build to upload`, so it can't pass while a project's build is still on its way. Finalize every commit you want checked, or its check stays in progress.
 
 A project's build counts once the project reports to the combined status check, even if the project has no git integration or its status checks are disabled. The check is posted to the repository of each of those projects whose status checks are enabled.
 

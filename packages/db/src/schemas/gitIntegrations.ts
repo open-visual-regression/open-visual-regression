@@ -30,6 +30,7 @@ export const gitStatusStateEnum = pgEnum("git_status_state", [
   "success",
   "failure",
   "error",
+  "skipped",
 ]);
 
 export type GitStatusState = (typeof gitStatusStateEnum.enumValues)[number];

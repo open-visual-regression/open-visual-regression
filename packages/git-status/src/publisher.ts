@@ -34,7 +34,7 @@ export const mapBuildStatus = (build: BuildStatusInput): MappedStatus => {
   }
 
   if (processingStatus === "canceled") {
-    return { state: "failure", description: "build canceled" };
+    return { state: "skipped", description: "build canceled" };
   }
 
   switch (reviewStatus) {
@@ -51,12 +51,12 @@ export const mapBuildStatus = (build: BuildStatusInput): MappedStatus => {
   }
 };
 
-const STATE_SEVERITY: GitStatusState[] = ["error", "failure", "pending", "success"];
+// A canceled build is skipped: it outranks passing builds, but not one that failed or still waits.
+const STATE_SEVERITY: GitStatusState[] = ["error", "failure", "pending", "skipped", "success"];
 
 // Breaks ties within a state, most severe first. A description missing here sorts last in its state.
 const DESCRIPTION_SEVERITY = [
   "visual changes rejected",
-  "build canceled",
   "visual changes need review",
   "visual changes approved",
   "no visible changes",
@@ -85,6 +85,9 @@ export type CommitStatusInput = {
   builds: BuildStatusInput[];
 };
 
+// States that don't block a merge, so they can't be shown before every build has uploaded.
+const isPassing = ({ state }: MappedStatus): boolean => state === "success" || state === "skipped";
+
 export const WAITING_FOR_BUILDS: MappedStatus = {
   state: "pending",
   description: "waiting for every build to upload",
@@ -98,7 +101,7 @@ export const mapCommitStatus = ({ finalized, builds }: CommitStatusInput): Mappe
 
   const worst = worstStatus(builds.map(mapBuildStatus));
 
-  if (!worst || (!finalized && worst.state === "success")) {
+  if (!worst || (!finalized && isPassing(worst))) {
     return WAITING_FOR_BUILDS;
   }
 
