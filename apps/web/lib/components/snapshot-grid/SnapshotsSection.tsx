@@ -41,7 +41,6 @@ export const SnapshotsSection = ({
           snapshot={snapshot}
           filters={buildId ? filters : undefined}
           showProject={showProject}
-          showNew={Boolean(buildId)}
         />
       )}
       skeleton={skeleton}

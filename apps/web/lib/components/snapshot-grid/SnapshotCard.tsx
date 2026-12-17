@@ -44,7 +44,6 @@ type SnapshotCardProps = {
   filters?: SnapshotFilters;
   showProject?: boolean;
   showStatus?: boolean;
-  showNew?: boolean;
 };
 
 export const SnapshotCard = ({
@@ -52,10 +51,9 @@ export const SnapshotCard = ({
   filters,
   showProject = false,
   showStatus = true,
-  showNew = false,
 }: SnapshotCardProps) => {
   const imagePath = getStoragePath(snapshot.imagePath ?? snapshot.baselineImagePath);
-  const isNew = showNew && snapshot.flags.includes("new");
+  const isNew = snapshot.flags.includes("new");
   const label = `snapshot of ${snapshot.targetTitle} ${snapshot.targetName}, ${showProject ? `${snapshot.project.name}, ` : ""}${snapshot.browser} ${snapshot.viewportName}${showStatus ? `, ${getSnapshotStatusLabel(snapshot.status)}` : ""}${isNew ? ", new" : ""}${snapshot.hasUncaughtPageError ? ", has warnings" : ""}${snapshot.isFlaky ? ", flaky" : ""}`;
 
   return (
@@ -86,9 +84,9 @@ export const SnapshotCard = ({
         )}
         <div className="absolute bottom-2 right-2">
           <SnapshotBadges>
-            {isNew ? <NewBadge filled /> : null}
             {snapshot.hasUncaughtPageError ? <WarningBadge /> : null}
             {snapshot.isFlaky ? <FlakyBadge filled /> : null}
+            {isNew ? <NewBadge /> : null}
             {showStatus ? <SnapshotStatusBadge status={snapshot.status} filled /> : null}
           </SnapshotBadges>
         </div>
