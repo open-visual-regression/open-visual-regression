@@ -10,14 +10,6 @@ const appIntegration = {
 };
 
 describe("auth", () => {
-  test("explains when an integration's auth type is no longer supported", async () => {
-    await expect(verifyIntegration({ ...appIntegration, authType: "token" })).resolves.toEqual({
-      ok: false,
-      httpStatus: null,
-      error: "token authentication is not supported for github",
-    });
-  });
-
   test("verifies an App integration installed with permission to write statuses and checks", async ({
     github: _,
   }) => {

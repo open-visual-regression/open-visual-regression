@@ -92,7 +92,7 @@ export const GitIntegrationForm = ({
     ]),
   ].map((value) => ({ value, label: AUTH_TYPE_LABELS[value] }));
   const showAuthType = authTypeOptions.length > 1;
-  const canAuthenticate = authTypeOptions.length > 0;
+  const canAuthenticate = availableAuthTypes[provider].length > 0;
 
   const save = useServerAction(serverClient.gitIntegrations.upsert, {
     interceptors: [

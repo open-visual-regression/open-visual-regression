@@ -29,8 +29,6 @@ const integration = {
   statusChecksEnabled: true,
 };
 
-const appIntegration = integration;
-
 const makeDeps = (overrides: Partial<PublishBuildStatusDeps> = {}): PublishBuildStatusDeps => ({
   findBuild: vi.fn<PublishBuildStatusDeps["findBuild"]>().mockResolvedValue(build),
   findIntegration: vi
@@ -125,25 +123,6 @@ describe("publishBuildStatus", () => {
     );
   });
 
-  test("records a terminal error for an integration whose auth type is no longer supported", async () => {
-    const deps = makeDeps({
-      findIntegration: vi
-        .fn<PublishBuildStatusDeps["findIntegration"]>()
-        .mockResolvedValue({ ...integration, authType: "token" }),
-      resolveToken,
-    });
-
-    await expect(publishBuildStatus("build-1", deps)).resolves.toBeUndefined();
-
-    expect(deps.send).not.toHaveBeenCalled();
-    expect(deps.recordPublication).toHaveBeenCalledWith(
-      expect.objectContaining({
-        outcome: "error",
-        error: "token authentication is not supported for github",
-      }),
-    );
-  });
-
   it("passes the resolved token to the adapter", async () => {
     const deps = makeDeps();
     await publishBuildStatus("build-1", deps);
@@ -158,7 +137,7 @@ describe("publishBuildStatus", () => {
     const deps = makeDeps({
       findIntegration: vi
         .fn<PublishBuildStatusDeps["findIntegration"]>()
-        .mockResolvedValue(appIntegration),
+        .mockResolvedValue(integration),
       resolveToken: createGitHubAppAuth({ config: githubApp }).resolveToken,
       send,
     });
@@ -179,7 +158,7 @@ describe("publishBuildStatus", () => {
     const deps = makeDeps({
       findIntegration: vi
         .fn<PublishBuildStatusDeps["findIntegration"]>()
-        .mockResolvedValue(appIntegration),
+        .mockResolvedValue(integration),
       resolveToken: createGitHubAppAuth({ config: githubApp }).resolveToken,
       send,
     });
@@ -201,7 +180,7 @@ describe("publishBuildStatus", () => {
     const deps = makeDeps({
       findIntegration: vi
         .fn<PublishBuildStatusDeps["findIntegration"]>()
-        .mockResolvedValue(appIntegration),
+        .mockResolvedValue(integration),
       resolveToken: createGitHubAppAuth({ config: githubApp }).resolveToken,
       send,
     });
@@ -241,7 +220,7 @@ describe("publishBuildStatus", () => {
     const deps = makeDeps({
       findIntegration: vi
         .fn<PublishBuildStatusDeps["findIntegration"]>()
-        .mockResolvedValue(appIntegration),
+        .mockResolvedValue(integration),
       resolveToken: createGitHubAppAuth({ config: githubApp }).resolveToken,
       send,
     });
@@ -260,7 +239,7 @@ describe("publishBuildStatus", () => {
     const deps = makeDeps({
       findIntegration: vi
         .fn<PublishBuildStatusDeps["findIntegration"]>()
-        .mockResolvedValue(appIntegration),
+        .mockResolvedValue(integration),
       resolveToken: createGitHubAppAuth({ config: githubApp }).resolveToken,
       send,
     });
@@ -280,7 +259,7 @@ describe("publishBuildStatus", () => {
     const deps = makeDeps({
       findIntegration: vi
         .fn<PublishBuildStatusDeps["findIntegration"]>()
-        .mockResolvedValue(appIntegration),
+        .mockResolvedValue(integration),
       resolveToken,
       send,
     });

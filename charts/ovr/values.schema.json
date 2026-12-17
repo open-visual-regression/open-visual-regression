@@ -158,7 +158,7 @@
         "betterAuthSecret": { "type": "string" },
         "gitTokenEncryptionKey": {
           "type": "string",
-          "description": "No longer used and ignored. Accepted so existing values files keep validating."
+          "description": "Unused. Only passed on so pods of the previous release can restart during an upgrade."
         },
         "mode": { "type": "string", "enum": ["local", "trusted-proxy"] },
         "trustedProxy": {
