@@ -26,10 +26,11 @@ Click **new project**. Name it, and set **git main branch** to your repository's
 </Step>
 <Step title="Create an API key">
 
-On the project's **settings** page, under **api keys**, click **new api key**. Copy the key, which is only shown once, and export it in your terminal:
+Open **Settings → Organization** and, under **api keys**, click **new api key**. Copy the key, which is only shown once, and export it in your terminal. Export the project's ID too, from its URL in OVR (`/projects/<project-id>`):
 
 ```sh
 export OVR_API_KEY=...
+export OVR_PROJECT=...
 ```
 
 </Step>
@@ -43,6 +44,7 @@ npx storybook build
 npx @open-visual-regression/cli upload storybook \
   --dir storybook-static \
   --server-url http://localhost:3000 \
+  --project "$OVR_PROJECT" \
   --branch main \
   --commit "$(git rev-parse HEAD)" \
   --name "$(git log -1 --pretty=%s)"
@@ -65,6 +67,7 @@ npx storybook build
 npx @open-visual-regression/cli upload storybook \
   --dir storybook-static \
   --server-url http://localhost:3000 \
+  --project "$OVR_PROJECT" \
   --branch try-ovr \
   --commit "$(git rev-parse HEAD)" \
   --name "$(git log -1 --pretty=%s)"

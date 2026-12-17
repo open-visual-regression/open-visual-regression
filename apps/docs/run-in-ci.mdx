@@ -9,7 +9,7 @@ The examples below upload a [Storybook](/storybook/overview) build.
 
 ## GitHub Actions
 
-Add an [API key](/manage/api-keys-and-tokens#api-keys) to your repository's secrets as `OVR_API_KEY`, then add a workflow. With an organization key, also set `project` in [`ovr.config`](/reference/ovr-config) to the project's ID, from its URL in OVR.
+Add an [API key](/manage/api-keys-and-tokens#api-keys) to your repository's secrets as `OVR_API_KEY`, and set `project` in [`ovr.config`](/reference/ovr-config) to the project's ID, from its URL in OVR. Then add a workflow.
 
 ```yaml .github/workflows/ovr.yml
 name: Visual regression
@@ -94,10 +94,10 @@ jobs:
       - name: Finalize the commit in OVR
         run: npx @open-visual-regression/cli commits finalize --commit "${{ github.event.pull_request.head.sha || github.sha }}"
         env:
-          OVR_API_KEY: ${{ secrets.OVR_ORGANIZATION_API_KEY }}
+          OVR_API_KEY: ${{ secrets.OVR_API_KEY }}
 ```
 
-Pass the same commit SHA as the uploads. Use an [organization key](/manage/api-keys-and-tokens#api-keys) so one secret covers every project. If an upload job fails, the finalize job doesn't run and the combined status stays pending. Re-run the failed job to finish the check.
+Pass the same commit SHA as the uploads. The same [API key](/manage/api-keys-and-tokens#api-keys) covers every project. If an upload job fails, the finalize job doesn't run and the combined status stays pending. Re-run the failed job to finish the check.
 
 With other CI providers, run `ovr commits finalize --commit <sha>` in a step that runs after every upload.
 

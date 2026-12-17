@@ -13,21 +13,14 @@ OVR has two kinds of credentials, and each CLI command takes one of them:
 
 | Credential | Belongs to | Used by |
 | --- | --- | --- |
-| API key | A project, or the organization | `ovr upload storybook`, usually in CI |
+| API key | The organization | `ovr upload storybook`, usually in CI |
 | Access token | A person | `ovr builds`, `ovr snapshots`, and `ovr diffs` |
 
 ## API keys
 
-An API key can only upload builds. There are two kinds:
+An API key can only upload builds. It can upload to any project in the organization, so CI needs one secret however many projects it uploads to. Each upload names its project, with `project` in [`ovr.config`](/reference/ovr-config) or `--project`.
 
-| Kind | Uploads to | Created under |
-| --- | --- | --- |
-| Project key | Its own project | The project's **settings** page, **api keys** |
-| Organization key | Any project in the organization | **Settings → Organization**, **api keys** |
-
-With an organization key, CI needs one secret however many projects it uploads to. Uploads with one have to name the project, with `project` in [`ovr.config`](/reference/ovr-config) or `--project`. A project key keeps a leaked key to one project.
-
-Both kinds can upload main-branch builds, which become the [baselines](/baselines). Admins create keys with **new api key**. The key is shown once, so copy it into your CI's secrets straight away. Revoke a key from the same list.
+API keys can upload main-branch builds, which become the [baselines](/baselines). Admins create keys under **Settings → Organization**, **api keys**, with **new api key**. The key is shown once, so copy it into your CI's secrets straight away. Revoke a key from the same list.
 
 ## Access tokens
 
