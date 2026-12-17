@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, ilike, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, ilike, or, type SQL, sql } from "drizzle-orm";
 import { type PgColumn, unionAll } from "drizzle-orm/pg-core";
 
 import { db } from "../db";
@@ -21,13 +21,18 @@ export type UsersSortField = "name" | "email" | "createdAt" | "status";
 
 export type SortDirection = "asc" | "desc";
 
+export type UsersCursor = {
+  sortKey: string;
+  id: string;
+};
+
 type FindAllUsersInput = {
   organizationId: string;
   search?: string;
   sortBy?: UsersSortField;
   sortDirection?: SortDirection;
   limit: number;
-  offset: number;
+  cursor?: UsersCursor;
 };
 
 export const findAllUsers = async ({
@@ -36,7 +41,7 @@ export const findAllUsers = async ({
   sortBy = "name",
   sortDirection = "asc",
   limit,
-  offset,
+  cursor,
 }: FindAllUsersInput) => {
   const activeFilter = and(
     eq(member.organizationId, organizationId),
@@ -49,16 +54,49 @@ export const findAllUsers = async ({
     search ? ilike(invitation.email, `%${search}%`) : undefined,
   );
 
-  const buildSortKey = (column: { name: PgColumn; email: PgColumn; createdAt: PgColumn }) => {
+  const buildSortKey = (column: {
+    name: PgColumn;
+    email: PgColumn;
+    createdAt: PgColumn;
+    status: "active" | "invited";
+  }) => {
     switch (sortBy) {
       case "email":
         return sql<string>`lower(${column.email})`;
       case "createdAt":
         return sql<string>`${column.createdAt}::text`;
+      case "status":
+        return sql<string>`${column.status}::text`;
       default:
         return sql<string>`lower(${column.name})`;
     }
   };
+
+  // Keyset pagination on (sortKey, id), matching the union's sort order. The id breaks ties
+  // between users with the same sort key, so no row is skipped or repeated between pages.
+  const buildCursorFilter = (sortKey: SQL<string>, id: PgColumn) => {
+    if (!cursor) {
+      return undefined;
+    }
+
+    return sortDirection === "asc"
+      ? sql`(${sortKey}, ${id}) > (${cursor.sortKey}::text, ${cursor.id}::text)`
+      : sql`(${sortKey}, ${id}) < (${cursor.sortKey}::text, ${cursor.id}::text)`;
+  };
+
+  const activeSortKey = buildSortKey({
+    name: user.name,
+    email: user.email,
+    createdAt: user.createdAt,
+    status: "active",
+  });
+
+  const invitedSortKey = buildSortKey({
+    name: invitation.email,
+    email: invitation.email,
+    createdAt: invitation.createdAt,
+    status: "invited",
+  });
 
   const activeUsers = db
     .select({
@@ -68,16 +106,11 @@ export const findAllUsers = async ({
       role: user.role,
       status: sql<"active" | "invited">`'active'`.as("status"),
       createdAt: user.createdAt,
-      sortKey:
-        sortBy === "status"
-          ? sql<string>`'active'`.as("sort_key")
-          : buildSortKey({ name: user.name, email: user.email, createdAt: user.createdAt }).as(
-              "sort_key",
-            ),
+      sortKey: activeSortKey.as("sort_key"),
     })
     .from(user)
     .innerJoin(member, eq(member.userId, user.id))
-    .where(activeFilter)
+    .where(and(activeFilter, buildCursorFilter(activeSortKey, user.id)))
     .groupBy(user.id);
 
   const invitedUsers = db
@@ -88,26 +121,19 @@ export const findAllUsers = async ({
       role: invitation.role,
       status: sql<"active" | "invited">`'invited'`.as("status"),
       createdAt: invitation.createdAt,
-      sortKey:
-        sortBy === "status"
-          ? sql<string>`'invited'`.as("sort_key")
-          : buildSortKey({
-              name: invitation.email,
-              email: invitation.email,
-              createdAt: invitation.createdAt,
-            }).as("sort_key"),
+      sortKey: invitedSortKey.as("sort_key"),
     })
     .from(invitation)
-    .where(invitedFilter);
+    .where(and(invitedFilter, buildCursorFilter(invitedSortKey, invitation.id)));
 
   const orderFn = sortDirection === "asc" ? asc : desc;
   const sortKeyColumn = sql.identifier("sort_key");
+  const idColumn = sql.identifier("id");
 
   const [rows, [activeCount], [invitedCount]] = await Promise.all([
     unionAll(activeUsers, invitedUsers)
-      .orderBy(() => orderFn(sortKeyColumn))
-      .limit(limit)
-      .offset(offset),
+      .orderBy(orderFn(sortKeyColumn), orderFn(idColumn))
+      .limit(limit + 1),
     db
       .select({ count: count() })
       .from(user)
@@ -116,7 +142,16 @@ export const findAllUsers = async ({
     db.select({ count: count() }).from(invitation).where(invitedFilter),
   ]);
 
-  return { rows, total: (activeCount?.count ?? 0) + (invitedCount?.count ?? 0) };
+  const hasMore = rows.length > limit;
+  const pageRows = hasMore ? rows.slice(0, limit) : rows;
+  const lastRow = pageRows.at(-1);
+  const nextCursor = hasMore && lastRow ? { sortKey: lastRow.sortKey, id: lastRow.id } : null;
+
+  return {
+    rows: pageRows,
+    total: (activeCount?.count ?? 0) + (invitedCount?.count ?? 0),
+    nextCursor,
+  };
 };
 
 export type FindAllUsersResult = Awaited<ReturnType<typeof findAllUsers>>;

@@ -1,5 +1,6 @@
 import { vi } from "vitest";
 
+import type { UsersCursor } from "@ovr/api/contracts/users";
 import { dbClient } from "@ovr/db/client";
 import { mocks } from "@ovr/mocks";
 
@@ -134,21 +135,102 @@ describe("users", () => {
       expect(result?.users[0]).toMatchObject({ email: "created-at-sort@example.com" });
     });
 
-    test("should respect limit and offset and return the total count", async ({ admin: _ }) => {
+    test("should paginate with the limit and cursor params", async ({ admin: _ }) => {
       await serverClient.users.invite({ email: "page-a@example.com" });
       await serverClient.users.invite({ email: "page-b@example.com" });
       await serverClient.users.invite({ email: "page-c@example.com" });
 
-      const [, firstPage] = await serverClient.users.list({ limit: 2, offset: 0 });
-      const [, secondPage] = await serverClient.users.list({ limit: 2, offset: 2 });
+      const [firstError, firstPage] = await serverClient.users.list({ limit: 3 });
 
+      expect(firstError).toBeNull();
       expect(firstPage?.total).toBe(4);
-      expect(firstPage?.users).toHaveLength(2);
-      expect(secondPage?.users).toHaveLength(2);
+      expect(firstPage?.users).toHaveLength(3);
+      expect(firstPage?.nextCursor).not.toBeNull();
+
+      const [secondError, secondPage] = await serverClient.users.list({
+        limit: 3,
+        cursor: firstPage!.nextCursor!,
+      });
+
+      expect(secondError).toBeNull();
+      expect(secondPage?.users).toHaveLength(1);
+      expect(secondPage?.nextCursor).toBeNull();
 
       const firstIds = firstPage?.users.map((u) => u.id) ?? [];
       const secondIds = secondPage?.users.map((u) => u.id) ?? [];
       expect(new Set([...firstIds, ...secondIds]).size).toBe(4);
+    });
+
+    test("should return every user once when paging through users with the same sort key", async ({
+      admin,
+    }) => {
+      await serverClient.users.invite({ email: "tie-a@example.com" });
+      await serverClient.users.invite({ email: "tie-b@example.com" });
+      await serverClient.users.invite({ email: "tie-c@example.com" });
+
+      const pages = [];
+      let cursor: UsersCursor | undefined;
+
+      do {
+        const [error, page] = await serverClient.users.list({
+          sortBy: "status",
+          sortDirection: "asc",
+          limit: 1,
+          cursor,
+        });
+
+        expect(error).toBeNull();
+        pages.push(page!);
+        cursor = page?.nextCursor ?? undefined;
+      } while (cursor);
+
+      const users = pages.flatMap((page) => page.users);
+
+      expect(pages).toHaveLength(4);
+      expect(new Set(users.map((u) => u.id)).size).toBe(4);
+      expect(users[0]).toMatchObject({ id: admin.id, status: "active" });
+    });
+
+    test("should keep the sort direction across pages", async ({ admin: _ }) => {
+      await serverClient.users.invite({ email: "aaa-desc@example.com" });
+      await serverClient.users.invite({ email: "zzz-desc@example.com" });
+
+      const [, firstPage] = await serverClient.users.list({
+        sortBy: "email",
+        sortDirection: "desc",
+        limit: 1,
+      });
+      const [, secondPage] = await serverClient.users.list({
+        sortBy: "email",
+        sortDirection: "desc",
+        limit: 2,
+        cursor: firstPage!.nextCursor!,
+      });
+
+      const emails = [...(firstPage?.users ?? []), ...(secondPage?.users ?? [])].map(
+        (u) => u.email,
+      );
+      expect(emails[0]).toBe("zzz-desc@example.com");
+      expect(emails).toEqual([...emails].sort((a, b) => b.localeCompare(a)));
+      expect(secondPage?.nextCursor).toBeNull();
+    });
+
+    test("should only page through users matching the search term", async ({ admin: _ }) => {
+      await serverClient.users.invite({ email: "match-1@example.com" });
+      await serverClient.users.invite({ email: "match-2@example.com" });
+      await serverClient.users.invite({ email: "other@example.com" });
+
+      const [, firstPage] = await serverClient.users.list({ search: "match", limit: 1 });
+      const [, secondPage] = await serverClient.users.list({
+        search: "match",
+        limit: 1,
+        cursor: firstPage!.nextCursor!,
+      });
+
+      expect(firstPage?.total).toBe(2);
+      expect(firstPage?.users[0]).toMatchObject({ email: "match-1@example.com" });
+      expect(secondPage?.users[0]).toMatchObject({ email: "match-2@example.com" });
+      expect(secondPage?.nextCursor).toBeNull();
     });
   });
 

@@ -12,15 +12,15 @@ export const list = os.users.list
   .use(authenticatedMiddleware)
   .use(adminMiddleware)
   .handler(async ({ input, context }) => {
-    const { search, sortBy = "name", sortDirection = "asc", limit = 50, offset = 0 } = input ?? {};
+    const { search, sortBy = "name", sortDirection = "asc", limit = 50, cursor } = input ?? {};
 
-    const { rows, total } = await dbClient.users.findAllUsers({
+    const { rows, total, nextCursor } = await dbClient.users.findAllUsers({
       organizationId: context.organizationId,
       search,
       sortBy,
       sortDirection,
       limit,
-      offset,
+      cursor,
     });
 
     const baseUrl = process.env.BASE_URL ?? "http://localhost:3000";
@@ -47,6 +47,7 @@ export const list = os.users.list
             },
       ),
       total,
+      nextCursor,
     };
   })
   .actionable();
