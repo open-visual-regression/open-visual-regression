@@ -17,6 +17,7 @@ export type ReviewableSnapshot = {
 
 export const seedReviewableSnapshot = async (
   client: SeedClient,
+  apiKey: string,
   storybookDir: string,
 ): Promise<ReviewableSnapshot> => {
   const { projectId } = await client.projects.add({
@@ -24,10 +25,8 @@ export const seedReviewableSnapshot = async (
     projectDescription: "Project used by the snapshot review E2E test",
     gitMainBranch: "main",
   });
-  const { key } = await client.apiKeys.createOrganizationKey({ name: "e2e-review" });
-
   const build = await ingestStorybook({
-    apiKey: key,
+    apiKey,
     project: projectId,
     branch: FEATURE_BRANCH,
     storybookDir,

@@ -22,6 +22,7 @@ test.describe("Overview", () => {
   });
 
   test("should list a project's snapshots and open one", async ({
+    seed,
     seedClient,
     overviewPage,
     snapshotsPage,
@@ -33,8 +34,11 @@ test.describe("Overview", () => {
       projectDescription: "Project used by the snapshots E2E test",
       gitMainBranch: "main",
     });
-    const { key } = await seedClient.apiKeys.createOrganizationKey({ name: "e2e-snapshots" });
-    const build = await ingestStorybook({ apiKey: key, project: projectId, branch: "main" });
+    const build = await ingestStorybook({
+      apiKey: seed.apiKey,
+      project: projectId,
+      branch: "main",
+    });
     expect(build.exitCode, build.stderr).toBe(0);
 
     await overviewPage.goto();

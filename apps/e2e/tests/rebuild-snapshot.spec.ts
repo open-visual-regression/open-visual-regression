@@ -4,11 +4,12 @@ import { seedReviewableSnapshot } from "./support/seedReviewableSnapshot";
 const LIST_LIMIT = 100;
 
 test("rebuilding a snapshot captures it again and leaves the rest of the build alone", async ({
+  seed,
   seedClient,
   smallStorybookDir,
   snapshotReviewPage,
 }) => {
-  const reviewable = await seedReviewableSnapshot(seedClient, smallStorybookDir);
+  const reviewable = await seedReviewableSnapshot(seedClient, seed.apiKey, smallStorybookDir);
 
   const { snapshot: before } = await seedClient.snapshots.getOne({
     snapshotId: reviewable.snapshotId,
