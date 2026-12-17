@@ -15,7 +15,7 @@ export const snapshotLogSchema = z.object({
 
 export const snapshotFlagSchema = z.enum(["flaky", "warning", "new"]).meta({
   description:
-    "flaky: flaky detection flagged the story; warning: the page threw an uncaught error; new: there was no baseline image to compare against",
+    "flaky: flaky detection flagged the story; warning: the page threw an uncaught error; new: the snapshot is new, with no baseline to compare it against",
 });
 
 export type SnapshotFlag = z.infer<typeof snapshotFlagSchema>;
@@ -85,7 +85,7 @@ export const snapshotSchema = z.object({
   hasUncaughtPageError: z.boolean().meta({ deprecated: true }),
   isFlaky: z.boolean().meta({ deprecated: true }),
   isNew: z.boolean().meta({
-    description: "Whether there was no baseline image to compare this snapshot against",
+    description: "Whether the snapshot is new, with no baseline to compare it against",
   }),
   flags: z.array(snapshotFlagDetailSchema),
   errorMessage: z.string().nullable(),
