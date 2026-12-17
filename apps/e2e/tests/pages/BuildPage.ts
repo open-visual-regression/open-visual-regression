@@ -7,6 +7,8 @@ export type SnapshotCardTarget = {
   viewportName: string;
 };
 
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
 export class BuildPage {
   constructor(private readonly page: Page) {}
 
@@ -35,8 +37,7 @@ export class BuildPage {
     const name = `snapshot of ${snapshot.targetTitle} ${snapshot.targetName}, ${snapshot.browser} ${snapshot.viewportName},`;
 
     return this.page.getByRole("link", {
-      name: status === undefined ? name : `${name} ${status}`,
-      exact: status !== undefined,
+      name: status === undefined ? name : new RegExp(`^${escapeRegExp(`${name} ${status}`)}(,|$)`),
     });
   }
 

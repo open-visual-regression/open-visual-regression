@@ -11,6 +11,7 @@ import { FlakyBadge } from "@/lib/components/FlakyBadge";
 import { Image } from "@/lib/components/image/Image";
 import { MetadataItem } from "@/lib/components/metadata-item/MetadataItem";
 import { MetadataList } from "@/lib/components/metadata-list/MetadataList";
+import { NewBadge } from "@/lib/components/NewBadge";
 import { SnapshotBadges } from "@/lib/components/SnapshotBadges";
 import { getSnapshotStatusLabel, SnapshotStatusBadge } from "@/lib/components/SnapshotStatusBadge";
 import { WarningBadge } from "@/lib/components/WarningBadge";
@@ -52,7 +53,8 @@ export const SnapshotCard = ({
   showStatus = true,
 }: SnapshotCardProps) => {
   const imagePath = getStoragePath(snapshot.imagePath ?? snapshot.baselineImagePath);
-  const label = `snapshot of ${snapshot.targetTitle} ${snapshot.targetName}, ${showProject ? `${snapshot.project.name}, ` : ""}${snapshot.browser} ${snapshot.viewportName}${showStatus ? `, ${getSnapshotStatusLabel(snapshot.status)}` : ""}${snapshot.hasUncaughtPageError ? ", has warnings" : ""}${snapshot.isFlaky ? ", flaky" : ""}`;
+  const isNew = snapshot.flags.includes("new");
+  const label = `snapshot of ${snapshot.targetTitle} ${snapshot.targetName}, ${showProject ? `${snapshot.project.name}, ` : ""}${snapshot.browser} ${snapshot.viewportName}${showStatus ? `, ${getSnapshotStatusLabel(snapshot.status)}` : ""}${isNew ? ", new" : ""}${snapshot.hasUncaughtPageError ? ", has warnings" : ""}${snapshot.isFlaky ? ", flaky" : ""}`;
 
   return (
     <CardLink
@@ -80,10 +82,11 @@ export const SnapshotCard = ({
             <Typography variant="caption">no preview</Typography>
           </div>
         )}
-        <div className="absolute bottom-2 right-2">
+        <div className="absolute inset-x-2 bottom-2">
           <SnapshotBadges>
             {snapshot.hasUncaughtPageError ? <WarningBadge /> : null}
             {snapshot.isFlaky ? <FlakyBadge filled /> : null}
+            {isNew ? <NewBadge /> : null}
             {showStatus ? <SnapshotStatusBadge status={snapshot.status} filled /> : null}
           </SnapshotBadges>
         </div>

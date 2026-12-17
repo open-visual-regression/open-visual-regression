@@ -20,6 +20,7 @@ const badgeVariants = cva(
         gray: "",
         purple: "",
         neutral: "",
+        white: "",
       },
       size: {
         md: "gap-1 px-1.5 py-0.5",
@@ -39,6 +40,7 @@ const badgeVariants = cva(
         color: "neutral",
         className: "border-ovr-fg-secondary text-ovr-fg-secondary",
       },
+      { variant: "outline", color: "white", className: "border-white text-white" },
       { variant: "solid", color: "accent", className: "bg-ovr-accent text-ovr-on-accent" },
       { variant: "solid", color: "red", className: "bg-ovr-red text-ovr-on-solid" },
       { variant: "solid", color: "green", className: "bg-ovr-green text-ovr-on-solid" },
@@ -50,6 +52,11 @@ const badgeVariants = cva(
         variant: "solid",
         color: "neutral",
         className: "bg-ovr-fg-secondary text-ovr-on-solid",
+      },
+      {
+        variant: "solid",
+        color: "white",
+        className: "border-ovr-on-solid bg-white text-ovr-on-solid",
       },
     ],
     defaultVariants: {

@@ -91,6 +91,21 @@ describe("SnapshotCard", () => {
     expect(screen.queryByRole("img", { name: "warning" })).not.toBeInTheDocument();
   });
 
+  it("should show a new badge when the snapshot is new", () => {
+    const snapshot = mocks.build.generateBuildSnapshot({ flags: ["new"] });
+    render(<SnapshotCard snapshot={snapshot} />);
+
+    expect(screen.getByText("new")).toBeInTheDocument();
+    expect(screen.getByRole("link")).toHaveAccessibleName(expect.stringContaining(", new"));
+  });
+
+  it("should not show a new badge when the snapshot isn't new", () => {
+    const snapshot = mocks.build.generateBuildSnapshot({ flags: [] });
+    render(<SnapshotCard snapshot={snapshot} />);
+
+    expect(screen.queryByText("new")).not.toBeInTheDocument();
+  });
+
   it("should show a flaky badge when the story has been flagged as flaky", () => {
     const snapshot = mocks.build.generateBuildSnapshot({ isFlaky: true });
     render(<SnapshotCard snapshot={snapshot} />);
