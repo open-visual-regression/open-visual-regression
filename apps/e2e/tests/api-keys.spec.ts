@@ -16,10 +16,6 @@ test("should upload to a project with an API key, until it's revoked", async ({
   const apiKey = await organizationSettingsPage.createApiKey(name);
   await expect(organizationSettingsPage.apiKeyRow(name)).toBeVisible();
 
-  const withoutProject = await ingestStorybook({ apiKey, branch, wait: false });
-  expect(withoutProject.exitCode).not.toBe(0);
-  expect(withoutProject.stderr + withoutProject.stdout).toContain("No project to upload to");
-
   const uploaded = await ingestStorybook({
     apiKey,
     project: seed.projectId,

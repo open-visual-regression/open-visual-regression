@@ -40,20 +40,8 @@ import { getBuildTimings } from "./utils/buildTimings";
 
 const UPLOAD_URL_TTL_SECONDS = 3600;
 
-const resolveKeyProjectId = async (
-  organizationId: string,
-  requestedProjectId: string | undefined,
-): Promise<string> => {
-  if (!requestedProjectId) {
-    throw new ORPCError("BAD_REQUEST", {
-      message: "this upload needs a project: set `project` in ovr.config or pass --project",
-    });
-  }
-
-  const project = await dbClient.projects.getProject({
-    projectId: requestedProjectId,
-    organizationId,
-  });
+const resolveKeyProjectId = async (organizationId: string, projectId: string): Promise<string> => {
+  const project = await dbClient.projects.getProject({ projectId, organizationId });
 
   if (!project) {
     throw new ORPCError("NOT_FOUND", { message: "no project with this ID" });
@@ -61,9 +49,6 @@ const resolveKeyProjectId = async (
 
   return project.id;
 };
-
-const canKeyAccessProject = async (organizationId: string, projectId: string): Promise<boolean> =>
-  Boolean(await dbClient.projects.getProject({ projectId, organizationId }));
 
 export const createBuild = os.builds.createBuild
   .use(apiKeyMiddleware)
@@ -111,13 +96,8 @@ export const createBuild = os.builds.createBuild
 
 export const confirmUpload = os.builds.confirmUpload
   .use(apiKeyMiddleware)
-  .handler(async ({ input, context }) => {
-    const build = await dbClient.builds.findById(input.buildId);
-
-    if (!build || !(await canKeyAccessProject(context.organizationId, build.projectId))) {
-      throw new ORPCError("NOT_FOUND");
-    }
-
+  .use(organizationBuildMiddleware)
+  .handler(async ({ input, context: { build } }) => {
     const result = await confirmBuildUpload(input.buildId, {
       targets: input.targets,
       viewports: input.viewports,
@@ -174,19 +154,8 @@ export const findAncestorBuild = os.builds.findAncestorBuild
 
 export const getBuildStatus = os.builds.getBuildStatus
   .use(apiKeyMiddleware)
-  .handler(async ({ input, context }) => {
-    const build = await dbClient.builds.findById(input.buildId);
-
-    if (!build) {
-      throw new ORPCError("NOT_FOUND");
-    }
-
-    if (!(await canKeyAccessProject(context.organizationId, build.projectId))) {
-      throw new ORPCError("FORBIDDEN");
-    }
-
-    return getBuildStatusOutput(build);
-  })
+  .use(organizationBuildMiddleware)
+  .handler(({ context: { build } }) => getBuildStatusOutput(build))
   .actionable();
 
 export const watchStatus = os.builds.watchStatus

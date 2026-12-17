@@ -14,7 +14,11 @@ describe("createClient", () => {
     });
 
     await expect(
-      client.builds.createBuild({ branch: "main", commitSha: "a".repeat(40) }),
+      client.builds.createBuild({
+        projectId: "01a23312-09a6-757b-b249-e54858a3c468",
+        branch: "main",
+        commitSha: "a".repeat(40),
+      }),
     ).rejects.toBeInstanceOf(RequestTimeoutError);
 
     expect(fetchSpy).toHaveBeenCalledTimes(4);

@@ -20,6 +20,14 @@ describe("resolveProject", () => {
     expect(resolveProject({ project: PROJECT_ID }, other)).toBe(other);
   });
 
+  it("reads ovr.config's project when --project is empty", () => {
+    expect(resolveProject({ project: PROJECT_ID }, "")).toBe(PROJECT_ID);
+  });
+
+  it("requires a project when --project is empty and ovr.config has none", () => {
+    expect(() => resolveProject(undefined, "")).toThrow("No project to upload to.");
+  });
+
   it("rejects a project name, saying where to find the ID", () => {
     expect(() => resolveProject({ project: "Web app" })).toThrow(
       `"Web app" isn't a project ID. Copy it from the project's URL in OVR, e.g. /projects/<project-id>.`,

@@ -19,7 +19,8 @@ type FindBaseBuildInput = {
   log?: (message: string) => void;
 };
 
-// The server refusing the request itself, such as a project that doesn't exist or a revoked key. Creating the build would fail the same way, so there's no point carrying on.
+// The server refusing the request itself, such as a project that doesn't exist or a revoked
+// key. Creating the build would fail the same way, so there's no point carrying on.
 const REFUSED_STATUSES = new Set([400, 401, 403, 404]);
 
 const describeError = (error: unknown): string =>
