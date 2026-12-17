@@ -126,7 +126,7 @@ export default async function ProjectPage(props: ProjectPageProps) {
             branches={branches}
             authors={authors}
             commitShas={commitShas}
-            emptyState={<NoBuildsSection />}
+            emptyState={<NoBuildsSection projectId={projectId} />}
           />
         </HydrationBoundary>
       }

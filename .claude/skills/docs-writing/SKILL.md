@@ -61,13 +61,13 @@ Use these words for these things, and only these:
 
 | Term | Meaning |
 | --- | --- |
-| **project** | A UI you test. It has a main branch, API keys, and settings |
+| **project** | A UI you test. It has a main branch and settings |
 | **build** | One upload for one commit on one branch |
 | **snapshot** | One captured image, identified by its name, viewport, and browser |
 | **baseline** | The approved snapshot a new snapshot is compared against |
 | **diff** | The comparison between a snapshot and its baseline |
 | **review** | Approving or rejecting diffs |
-| **API key** | A project's or the organization's key, used to upload builds |
+| **API key** | The organization's key, used to upload builds to any of its projects |
 | **access token** | A person's token, used by the CLI's other commands |
 
 Write roles in lowercase: admin, reviewer, viewer.

@@ -43,6 +43,7 @@ Once you have a project and an API key, upload a build from CI:
 npx @open-visual-regression/cli upload storybook \
   --dir storybook-static \
   --server-url https://ovr.example.com \
+  --project "$OVR_PROJECT_ID" \
   --branch "$BRANCH" \
   --commit "$COMMIT_SHA" \
   --name "$(git log -1 --pretty=%s)" \

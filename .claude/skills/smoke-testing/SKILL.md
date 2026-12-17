@@ -37,7 +37,7 @@ pnpm --filter @ovr/ui build-storybook
 pnpm --filter @open-visual-regression/cli build
 ```
 
-Then complete first-run setup in the browser, create a project and an API key, and run the CLI (`apps/cli/bin/ovr.mjs`) against `http://localhost:3000` with the Storybook output. `apps/e2e/tests/auth.setup.ts` shows the exact steps if you want to script them.
+Then complete first-run setup in the browser, create a project and an API key, and run the CLI (`apps/cli/bin/ovr.mjs`) against `http://localhost:3000` with the Storybook output and `--project <project-id>`. `apps/e2e/tests/auth.setup.ts` shows the exact steps if you want to script them.
 
 ## What to exercise, by kind of change
 
