@@ -55,7 +55,9 @@ export const formatFlagDetail = (detail: SnapshotFlagDetail): string => {
       return formatFlakyDetail(detail);
     case "warning":
       return "warning: the page threw an uncaught error";
-    default:
-      return (detail as { flag: string }).flag;
+    default: {
+      const unrecognized: never = detail;
+      return (unrecognized as { flag: string }).flag;
+    }
   }
 };
