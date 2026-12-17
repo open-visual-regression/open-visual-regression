@@ -30,11 +30,7 @@ export const formatFlags = (flags: SnapshotFlag[]): string =>
 
 const formatTimes = (count: number): string => (count === 1 ? "1 time" : `${count} times`);
 
-export const formatFlagDetail = (detail: SnapshotFlagDetail): string => {
-  if (detail.flag === "warning") {
-    return "warning: the page threw an uncaught error";
-  }
-
+const formatFlakyDetail = (detail: Extract<SnapshotFlagDetail, { flag: "flaky" }>): string => {
   const reasons: string[] = [];
 
   if (detail.detection) {
@@ -51,4 +47,15 @@ export const formatFlagDetail = (detail: SnapshotFlagDetail): string => {
   }
 
   return `flaky: ${reasons.join("; ")}`;
+};
+
+export const formatFlagDetail = (detail: SnapshotFlagDetail): string => {
+  switch (detail.flag) {
+    case "flaky":
+      return formatFlakyDetail(detail);
+    case "warning":
+      return "warning: the page threw an uncaught error";
+    default:
+      return (detail as { flag: string }).flag;
+  }
 };

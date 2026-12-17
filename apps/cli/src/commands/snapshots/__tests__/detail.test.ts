@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import type { SnapshotFlagDetail } from "@ovr/api/contracts/snapshots";
+
 import { formatSnapshotDetail } from "../detail";
 
 const SNAPSHOT = {
@@ -71,6 +73,17 @@ describe("formatSnapshotDetail", () => {
     expect(output).toContain(
       "Flags:\n  flaky: screenshot changed 12 times across the last 13 builds; changed back to an earlier image 0 times; the same code produced different screenshots 1 time; matches an earlier image of this snapshot\n  warning: the page threw an uncaught error",
     );
+  });
+
+  it("should name a flag from a newer server instead of calling it flaky", () => {
+    const output = formatSnapshotDetail({
+      ...SNAPSHOT,
+      flags: [{ flag: "renamed" } as unknown as SnapshotFlagDetail, { flag: "warning" }],
+    });
+
+    expect(output).toContain("Flags:    renamed, warning");
+    expect(output).toContain("Flags:\n  renamed\n  warning: the page threw an uncaught error");
+    expect(output).not.toContain("flaky");
   });
 
   it("should include the error message when present", () => {
