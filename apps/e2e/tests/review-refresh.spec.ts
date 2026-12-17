@@ -5,11 +5,12 @@ test.describe("Review refresh", () => {
   test("should show a snapshot's new status on the build page after reviewing it and going back", async ({
     page,
     buildPage,
+    seed,
     seedClient,
     smallStorybookDir,
     snapshotReviewPage,
   }) => {
-    const reviewable = await seedReviewableSnapshot(seedClient, smallStorybookDir);
+    const reviewable = await seedReviewableSnapshot(seedClient, seed.apiKey, smallStorybookDir);
 
     await buildPage.goto(reviewable.projectId, reviewable.buildId);
     await expect(buildPage.snapshotCard(reviewable, "needs review")).toBeVisible();
@@ -29,11 +30,12 @@ test.describe("Review refresh", () => {
 
   test("should let you change your vote after approving, moving on, and going back", async ({
     page,
+    seed,
     seedClient,
     smallStorybookDir,
     snapshotReviewPage,
   }) => {
-    const reviewable = await seedReviewableSnapshot(seedClient, smallStorybookDir);
+    const reviewable = await seedReviewableSnapshot(seedClient, seed.apiKey, smallStorybookDir);
 
     await snapshotReviewPage.goto(reviewable.projectId, reviewable.buildId, reviewable.snapshotId);
     await page.route("**/*", async (route) => {
@@ -54,10 +56,11 @@ test.describe("Review refresh", () => {
 
   test("should update the badge and the cards when rejecting all on a settled build", async ({
     buildPage,
+    seed,
     seedClient,
     smallStorybookDir,
   }) => {
-    const reviewable = await seedReviewableSnapshot(seedClient, smallStorybookDir);
+    const reviewable = await seedReviewableSnapshot(seedClient, seed.apiKey, smallStorybookDir);
 
     await buildPage.goto(reviewable.projectId, reviewable.buildId);
     await buildPage.approveAllButton().click();
