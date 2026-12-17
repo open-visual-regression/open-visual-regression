@@ -20,13 +20,13 @@ vi.mock("@/lib/router");
 const mockGetSession = vi.mocked(auth.api.getSession);
 const mockGetOrganization = vi.mocked(serverClient.organizations.getOne);
 const mockGetAnnouncementBanner = vi.mocked(serverClient.settings.getAnnouncementBanner);
-const mockListOrganizationKeys = vi.mocked(serverClient.apiKeys.listOrganizationKeys);
+const mockListApiKeys = vi.mocked(serverClient.apiKeys.list);
 const mockNotFound = vi.mocked(notFound);
 
 describe("SettingsOrganizationPage", () => {
   beforeEach(() => {
     mockGetAnnouncementBanner.mockResolvedValue([null, { banner: DEFAULT_ANNOUNCEMENT_BANNER }]);
-    mockListOrganizationKeys.mockResolvedValue([null, { apiKeys: [], total: 0 }]);
+    mockListApiKeys.mockResolvedValue([null, { apiKeys: [], total: 0 }]);
   });
 
   it("should show the organization form prefilled with the organization name for admins", async () => {
@@ -121,7 +121,7 @@ describe("SettingsOrganizationPage", () => {
       null,
       { organization: mocks.organization.generateOrganization({ name: "Acme Inc" }) },
     ]);
-    mockListOrganizationKeys.mockResolvedValue([
+    mockListApiKeys.mockResolvedValue([
       null,
       { apiKeys: [mocks.apiKey.generateApiKey({ name: "buildkite" })], total: 1 },
     ]);
@@ -141,10 +141,7 @@ describe("SettingsOrganizationPage", () => {
       null,
       { organization: mocks.organization.generateOrganization({ name: "Acme Inc" }) },
     ]);
-    mockListOrganizationKeys.mockResolvedValue([
-      createORPCError("INTERNAL_SERVER_ERROR"),
-      undefined,
-    ]);
+    mockListApiKeys.mockResolvedValue([createORPCError("INTERNAL_SERVER_ERROR"), undefined]);
 
     await expect(SettingsOrganizationPage()).rejects.toThrow();
   });

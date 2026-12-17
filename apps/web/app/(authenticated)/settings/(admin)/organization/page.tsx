@@ -25,7 +25,7 @@ export default async function SettingsOrganizationPage() {
     await Promise.all([
       serverClient.organizations.getOne(),
       serverClient.settings.getAnnouncementBanner(),
-      serverClient.apiKeys.listOrganizationKeys({}),
+      serverClient.apiKeys.list({}),
     ]);
 
   if (orgError) {

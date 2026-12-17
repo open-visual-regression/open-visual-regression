@@ -1,13 +1,7 @@
-import { count, desc, eq, sql, type SQL } from "drizzle-orm";
+import { count, desc, eq, sql } from "drizzle-orm";
 
 import { db } from "../db";
 import { apikey, user } from "../schemas/auth";
-
-type FindByProjectInput = {
-  projectId: string;
-  limit: number;
-  offset: number;
-};
 
 type FindByOrganizationInput = {
   organizationId: string;
@@ -15,7 +9,12 @@ type FindByOrganizationInput = {
   offset: number;
 };
 
-const findByMetadata = async (filter: SQL, limit: number, offset: number) => {
+export const findByOrganization = async ({
+  organizationId,
+  limit,
+  offset,
+}: FindByOrganizationInput) => {
+  const filter = sql`${apikey.metadata}::jsonb ->> 'organizationId' = ${organizationId}`;
   const [apiKeys, [totalResult]] = await Promise.all([
     db
       .select({
@@ -38,16 +37,4 @@ const findByMetadata = async (filter: SQL, limit: number, offset: number) => {
   return { apiKeys, total: totalResult?.count ?? 0 };
 };
 
-export const findByProject = ({ projectId, limit, offset }: FindByProjectInput) =>
-  findByMetadata(sql`${apikey.metadata}::jsonb ->> 'projectId' = ${projectId}`, limit, offset);
-
-export const findByOrganization = ({ organizationId, limit, offset }: FindByOrganizationInput) =>
-  findByMetadata(
-    sql`${apikey.metadata}::jsonb ->> 'organizationId' = ${organizationId}`,
-    limit,
-    offset,
-  );
-
-export type FindByProjectResult = Awaited<ReturnType<typeof findByProject>>;
-
-export type ApiKeyDbSchema = FindByProjectResult["apiKeys"][number];
+export type ApiKeyDbSchema = Awaited<ReturnType<typeof findByOrganization>>["apiKeys"][number];

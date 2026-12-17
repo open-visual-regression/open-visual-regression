@@ -10,7 +10,7 @@ export type OvrConfig = {
   /** OVR server URL. Overridden by a command's `--server-url` flag. */
   serverUrl?: string;
   /**
-   * ID of the project to upload to, from the project's URL. Needed with an organization API key.
+   * ID of the project to upload to, from the project's URL. Required to upload.
    * Overridden by `--project`.
    */
   project?: string;

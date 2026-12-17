@@ -3,31 +3,17 @@
 import { ORPCError } from "@orpc/client";
 
 import { finalizeCommit } from "@ovr/builds/commits";
-import { dbClient } from "@ovr/db/client";
 
-import { apiKeyMiddleware, keyOrganizationMiddleware } from "./middleware";
+import { apiKeyMiddleware } from "./middleware";
 import { os } from "./os";
 
 export const finalize = os.commits.finalize
   .use(apiKeyMiddleware)
-  .use(keyOrganizationMiddleware)
   .handler(async ({ input, context }) => {
-    const { keyScope, organizationId } = context;
-
-    if (keyScope.kind === "project") {
-      const [build] = await dbClient.builds.findMany(
-        { projectIds: [keyScope.projectId], commitShas: [input.commitSha] },
-        { limit: 1 },
-      );
-
-      if (!build) {
-        throw new ORPCError("NOT_FOUND", {
-          message: "this API key's project has no build for this commit",
-        });
-      }
-    }
-
-    const result = await finalizeCommit({ organizationId, commitSha: input.commitSha });
+    const result = await finalizeCommit({
+      organizationId: context.organizationId,
+      commitSha: input.commitSha,
+    });
 
     if (result.status === "error") {
       throw new ORPCError("SERVICE_UNAVAILABLE", {

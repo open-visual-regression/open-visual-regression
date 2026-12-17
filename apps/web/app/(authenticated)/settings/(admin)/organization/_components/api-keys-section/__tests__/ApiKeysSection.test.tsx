@@ -11,7 +11,7 @@ import { ApiKeysSection } from "../ApiKeysSection";
 vi.mock("@/lib/router");
 vi.mock("next/navigation");
 
-const mockCreate = vi.mocked(serverClient.apiKeys.createOrganizationKey);
+const mockCreate = vi.mocked(serverClient.apiKeys.create);
 const mockRefresh = vi.mocked(useRouter)().refresh;
 
 const API_KEY = "ovr_api_key_3f9a8c2b1d0e4f5a6b7c8d9e0f1a2b3c";

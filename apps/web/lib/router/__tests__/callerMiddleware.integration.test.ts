@@ -49,7 +49,7 @@ describe("callerMiddleware", () => {
   });
 
   test("should return FORBIDDEN for an api key, which cannot read builds", async ({ admin: _ }) => {
-    const [, key] = await serverClient.apiKeys.createOrganizationKey({ name: "ci" });
+    const [, key] = await serverClient.apiKeys.create({ name: "ci" });
 
     asBearer(key!.key);
 
@@ -146,7 +146,7 @@ describe("callerMiddleware", () => {
 
   test("should let a token read a single build", async ({ admin: _ }) => {
     const [, addResult] = await serverClient.projects.add(TEST_PROJECT);
-    const [, key] = await serverClient.apiKeys.createOrganizationKey({ name: "ci" });
+    const [, key] = await serverClient.apiKeys.create({ name: "ci" });
     const [, token] = await serverClient.accessTokens.create({ name: "cursor" });
 
     const uploadHeaders = new Headers({ authorization: `Bearer ${key!.key}` });

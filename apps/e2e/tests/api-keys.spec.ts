@@ -3,14 +3,14 @@ import { randomUUID } from "node:crypto";
 import { expect, test } from "./fixtures";
 import { ingestStorybook } from "./support/ingest";
 
-test("should upload to a project with an organization API key, until it's revoked", async ({
+test("should upload to a project with an API key, until it's revoked", async ({
   organizationSettingsPage,
   page,
   seed,
 }) => {
-  const name = `org key ${randomUUID().slice(0, 8)}`;
+  const name = `ci key ${randomUUID().slice(0, 8)}`;
   // Its own branch, so these uploads don't supersede other specs' builds on main.
-  const branch = `e2e-org-key-${randomUUID()}`;
+  const branch = `e2e-api-key-${randomUUID()}`;
 
   await organizationSettingsPage.goto();
   const apiKey = await organizationSettingsPage.createApiKey(name);
@@ -18,9 +18,7 @@ test("should upload to a project with an organization API key, until it's revoke
 
   const withoutProject = await ingestStorybook({ apiKey, branch, wait: false });
   expect(withoutProject.exitCode).not.toBe(0);
-  expect(withoutProject.stderr + withoutProject.stdout).toContain(
-    "an organization API key needs a project",
-  );
+  expect(withoutProject.stderr + withoutProject.stdout).toContain("No project to upload to");
 
   const uploaded = await ingestStorybook({
     apiKey,

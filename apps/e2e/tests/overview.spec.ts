@@ -33,7 +33,7 @@ test.describe("Overview", () => {
       projectDescription: "Project used by the snapshots E2E test",
       gitMainBranch: "main",
     });
-    const { key } = await seedClient.apiKeys.createOrganizationKey({ name: "e2e-snapshots" });
+    const { key } = await seedClient.apiKeys.create({ name: "e2e-snapshots" });
     const build = await ingestStorybook({ apiKey: key, project: projectId, branch: "main" });
     expect(build.exitCode, build.stderr).toBe(0);
 

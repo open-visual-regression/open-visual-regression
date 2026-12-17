@@ -147,7 +147,7 @@ describe("accessTokens", () => {
     });
 
     test("should not return an api key", async ({ admin: _ }) => {
-      await serverClient.apiKeys.createOrganizationKey({ name: "ci" });
+      await serverClient.apiKeys.create({ name: "ci" });
 
       const [, result] = await serverClient.accessTokens.list({});
       expect(result?.accessTokens).toHaveLength(0);
@@ -221,8 +221,8 @@ describe("accessTokens", () => {
     });
 
     test("should return NOT_FOUND when revoking an api key", async ({ admin: _ }) => {
-      await serverClient.apiKeys.createOrganizationKey({ name: "ci" });
-      const [, keys] = await serverClient.apiKeys.listOrganizationKeys({});
+      await serverClient.apiKeys.create({ name: "ci" });
+      const [, keys] = await serverClient.apiKeys.list({});
 
       const [error] = await serverClient.accessTokens.revoke({ tokenId: keys!.apiKeys[0]!.id });
       expect(error?.code).toBe("NOT_FOUND");

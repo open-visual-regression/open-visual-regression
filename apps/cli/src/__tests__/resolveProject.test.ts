@@ -5,8 +5,10 @@ import { resolveProject } from "../config";
 const PROJECT_ID = "01a23312-09a6-757b-b249-e54858a3c468";
 
 describe("resolveProject", () => {
-  it("is undefined when neither --project nor ovr.config sets it", () => {
-    expect(resolveProject(undefined)).toBeUndefined();
+  it("requires a project, saying where to set it", () => {
+    expect(() => resolveProject(undefined)).toThrow(
+      "No project to upload to. Set `project` in ovr.config or pass --project",
+    );
   });
 
   it("reads ovr.config's project", () => {

@@ -13,7 +13,7 @@ type BuildsRebuildCommandOptions = {
   json?: boolean;
 };
 
-// getBuildStatus only accepts a project API key, so read the status from the build itself,
+// getBuildStatus only accepts an API key, so read the status from the build itself,
 // which an access token can read.
 export const readStatusFromBuild = (client: { builds: Pick<OvrClient["builds"], "getOne"> }) => ({
   builds: {

@@ -31,7 +31,7 @@ test("a branch that's behind main only shows its own changes", async ({
     projectDescription: "Project used by the stale branch E2E test",
     gitMainBranch: "main",
   });
-  const { key: apiKey } = await seedClient.apiKeys.createOrganizationKey({
+  const { key: apiKey } = await seedClient.apiKeys.create({
     name: "e2e-stale-branch",
   });
 

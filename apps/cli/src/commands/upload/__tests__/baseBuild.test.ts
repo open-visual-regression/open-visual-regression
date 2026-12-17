@@ -43,6 +43,8 @@ afterEach(async () => {
   await rm(repo, { recursive: true, force: true });
 });
 
+const PROJECT_ID = "01a23312-09a6-757b-b249-e54858a3c468";
+
 describe("findBaseBuild", () => {
   it("finds the main-branch build at the commit a branch was cut from", async () => {
     const mergeBase = await commit("main");
@@ -53,47 +55,36 @@ describe("findBaseBuild", () => {
     const base = await findBaseBuild({
       client: client as never,
       cwd: repo,
+      projectId: PROJECT_ID,
       log: vi.fn<(message: string) => void>(),
     });
 
     expect(base).toEqual({ status: "found", build: { id: "build-1", commitSha: mergeBase } });
     expect(client.builds.findAncestorBuild).toHaveBeenCalledWith({
+      projectId: PROJECT_ID,
       commitShas: [head, mergeBase],
     });
   });
 
-  it("looks in the named project", async () => {
-    const mergeBase = await commit("main");
-    const client = clientFor({ id: "build-1", commitSha: mergeBase });
-    const projectId = "01a23312-09a6-757b-b249-e54858a3c468";
-
-    await findBaseBuild({
-      client: client as never,
-      cwd: repo,
-      projectId,
-      log: vi.fn<(message: string) => void>(),
-    });
-
-    expect(client.builds.findAncestorBuild).toHaveBeenCalledWith({
-      projectId,
-      commitShas: [mergeBase],
-    });
-  });
-
-  it("fails when the server refuses the request, such as an organization key with no project", async () => {
+  it("fails when the server refuses the request, such as for a project that doesn't exist", async () => {
     await commit("main");
     const client = clientFor(null);
     client.builds.findAncestorBuild.mockRejectedValue(
-      new ORPCError("BAD_REQUEST", { message: "an organization API key needs a project" }),
+      new ORPCError("NOT_FOUND", { message: "no project with this ID" }),
     );
     const log = vi.fn<(message: string) => void>();
 
-    const lookup = findBaseBuild({ client: client as never, cwd: repo, log });
+    const lookup = findBaseBuild({
+      client: client as never,
+      cwd: repo,
+      projectId: PROJECT_ID,
+      log,
+    });
 
     await expect(lookup).rejects.toBeInstanceOf(CliStepError);
     await expect(lookup).rejects.toMatchObject({
       step: "finding the build to compare against",
-      cause: expect.objectContaining({ status: 400 }),
+      cause: expect.objectContaining({ status: 404 }),
     });
     expect(log).not.toHaveBeenCalledWith(expect.stringContaining("Comparing against"));
   });
@@ -108,6 +99,7 @@ describe("findBaseBuild", () => {
     const base = await findBaseBuild({
       client: client as never,
       cwd: repo,
+      projectId: PROJECT_ID,
       log: vi.fn<(message: string) => void>(),
     });
 
@@ -123,6 +115,7 @@ describe("findBaseBuild", () => {
     const base = await findBaseBuild({
       client: client as never,
       cwd: repo,
+      projectId: PROJECT_ID,
       log: vi.fn<(message: string) => void>(),
     });
 

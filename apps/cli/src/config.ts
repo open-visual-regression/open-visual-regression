@@ -103,12 +103,16 @@ export const getServerUrl = async (
   }
 };
 
-export const resolveProject = (
-  config: OvrConfig | undefined,
-  override?: string,
-): string | undefined => {
+export const resolveProject = (config: OvrConfig | undefined, override?: string): string => {
   const project = override ?? config?.project;
-  const result = createBuildInputSchema.shape.projectId.safeParse(project);
+
+  if (project === undefined) {
+    throw new Error(
+      "No project to upload to. Set `project` in ovr.config or pass --project, with the ID from the project's URL in OVR, e.g. /projects/<project-id>.",
+    );
+  }
+
+  const result = createBuildInputSchema.shape.projectId.unwrap().safeParse(project);
 
   if (!result.success) {
     throw new Error(

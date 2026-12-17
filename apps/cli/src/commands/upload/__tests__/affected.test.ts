@@ -89,12 +89,19 @@ const clientFor = (build: AncestorBuild | Error, mainBranch?: string) => ({
   },
 });
 
+const PROJECT_ID = "01a23312-09a6-757b-b249-e54858a3c468";
+
 const run = async (
   client: ReturnType<typeof clientFor>,
   config?: Parameters<typeof findUnaffectedTargets>[0]["config"],
 ) => {
   const log = vi.fn<(message: string) => void>();
-  const base = await findBaseBuild({ client: client as never, cwd: projectDir, log });
+  const base = await findBaseBuild({
+    client: client as never,
+    cwd: projectDir,
+    projectId: PROJECT_ID,
+    log,
+  });
   const unaffected = await findUnaffectedTargets({
     base,
     storybookDir: await writeStorybookBuild(),
@@ -137,6 +144,7 @@ describe("findUnaffectedTargets", () => {
     expect(output).toContain("1 of 2 stories are affected by 1 changed file(s)");
     expect(output).toContain("apps/web/src/Form.stories.tsx (via apps/web/src/Form.tsx)");
     expect(client.builds.findAncestorBuild).toHaveBeenCalledWith({
+      projectId: PROJECT_ID,
       commitShas: [git("rev-parse", "HEAD"), base],
     });
   });

@@ -53,7 +53,7 @@ export const CreateApiKeyModalForm = () => {
     defaultValues: { name: "" },
   });
 
-  const createApiKey = useServerAction(serverClient.apiKeys.createOrganizationKey, {
+  const createApiKey = useServerAction(serverClient.apiKeys.create, {
     interceptors: [
       onSuccess(({ key }) => setApiKey(key)),
       onError((err) => setError("root", { message: err.message })),

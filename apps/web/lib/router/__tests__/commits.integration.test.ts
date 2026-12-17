@@ -35,20 +35,7 @@ const createProjectWithApiKey = async ({ combinedStatusCheck = true } = {}) => {
   const projectId = addResult!.projectId;
   await dbClient.projects.updateProject(projectId, { combinedStatusCheck });
 
-  const [, keyResult] = await serverClient.apiKeys.createOrganizationKey({ name: "ci" });
-
-  return { projectId, apiKey: keyResult!.key };
-};
-
-const createProjectWithProjectKey = async () => {
-  const [, addResult] = await serverClient.projects.add({
-    projectName: "Test Project",
-    projectDescription: "A test project",
-    gitMainBranch: "main",
-  });
-  const projectId = addResult!.projectId;
-
-  const [, keyResult] = await serverClient.apiKeys.create({ projectId, name: "ci" });
+  const [, keyResult] = await serverClient.apiKeys.create({ name: "ci" });
 
   return { projectId, apiKey: keyResult!.key };
 };
@@ -210,23 +197,8 @@ describe("commits", () => {
       expect(error).toBeNull();
     });
 
-    test("should return NOT_FOUND when the key's project has no build on the commit", async ({
-      admin,
-    }) => {
-      const projectA = await createProjectWithProjectKey();
-      const projectB = await createProjectWithProjectKey();
-      await seedBuild(projectA.projectId, admin.id);
-      await seedBuild(projectB.projectId, admin.id, "e".repeat(40));
-      setApiKeyHeader(projectB.apiKey);
-
-      const [error] = await serverClient.commits.finalize({ commitSha: COMMIT_SHA });
-
-      expect(error?.code).toBe("NOT_FOUND");
-      expect(await findFinalization()).toBeUndefined();
-    });
-
-    test("should let an organization key finalize a commit with no build", async ({ admin: _ }) => {
-      const [, keyResult] = await serverClient.apiKeys.createOrganizationKey({ name: "ci" });
+    test("should finalize a commit with no build", async ({ admin: _ }) => {
+      const [, keyResult] = await serverClient.apiKeys.create({ name: "ci" });
       setApiKeyHeader(keyResult!.key);
 
       const [error, result] = await serverClient.commits.finalize({ commitSha: COMMIT_SHA });

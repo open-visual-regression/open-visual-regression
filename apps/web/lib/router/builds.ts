@@ -24,7 +24,6 @@ import { buildStatusHub } from "@/lib/events/buildStatusHub";
 import {
   callerMiddleware,
   apiKeyMiddleware,
-  type ApiKeyScope,
   authenticatedMiddleware,
   organizationBuildMiddleware,
   reviewerMiddleware,
@@ -42,27 +41,18 @@ import { getBuildTimings } from "./utils/buildTimings";
 const UPLOAD_URL_TTL_SECONDS = 3600;
 
 const resolveKeyProjectId = async (
-  keyScope: ApiKeyScope,
+  organizationId: string,
   requestedProjectId: string | undefined,
 ): Promise<string> => {
-  if (keyScope.kind === "project") {
-    if (requestedProjectId && requestedProjectId !== keyScope.projectId) {
-      throw new ORPCError("FORBIDDEN", { message: "this API key belongs to another project" });
-    }
-
-    return keyScope.projectId;
-  }
-
   if (!requestedProjectId) {
     throw new ORPCError("BAD_REQUEST", {
-      message:
-        "an organization API key needs a project: set `project` in ovr.config or pass --project",
+      message: "this upload needs a project: set `project` in ovr.config or pass --project",
     });
   }
 
   const project = await dbClient.projects.getProject({
     projectId: requestedProjectId,
-    organizationId: keyScope.organizationId,
+    organizationId,
   });
 
   if (!project) {
@@ -72,17 +62,13 @@ const resolveKeyProjectId = async (
   return project.id;
 };
 
-const canKeyAccessProject = async (keyScope: ApiKeyScope, projectId: string): Promise<boolean> =>
-  keyScope.kind === "project"
-    ? projectId === keyScope.projectId
-    : Boolean(
-        await dbClient.projects.getProject({ projectId, organizationId: keyScope.organizationId }),
-      );
+const canKeyAccessProject = async (organizationId: string, projectId: string): Promise<boolean> =>
+  Boolean(await dbClient.projects.getProject({ projectId, organizationId }));
 
 export const createBuild = os.builds.createBuild
   .use(apiKeyMiddleware)
   .handler(async ({ input, context }) => {
-    const projectId = await resolveKeyProjectId(context.keyScope, input.projectId);
+    const projectId = await resolveKeyProjectId(context.organizationId, input.projectId);
 
     // An API key outlives the user who created it. Once they're deleted, its builds have no
     // creator rather than failing on a user that no longer exists.
@@ -128,7 +114,7 @@ export const confirmUpload = os.builds.confirmUpload
   .handler(async ({ input, context }) => {
     const build = await dbClient.builds.findById(input.buildId);
 
-    if (!build || !(await canKeyAccessProject(context.keyScope, build.projectId))) {
+    if (!build || !(await canKeyAccessProject(context.organizationId, build.projectId))) {
       throw new ORPCError("NOT_FOUND");
     }
 
@@ -175,7 +161,7 @@ export const confirmUpload = os.builds.confirmUpload
 export const findAncestorBuild = os.builds.findAncestorBuild
   .use(apiKeyMiddleware)
   .handler(async ({ input, context }) => {
-    const projectId = await resolveKeyProjectId(context.keyScope, input.projectId);
+    const projectId = await resolveKeyProjectId(context.organizationId, input.projectId);
     const result = await findAncestorBuildService(projectId, input.commitShas);
 
     if (result.status === "error") {
@@ -195,7 +181,7 @@ export const getBuildStatus = os.builds.getBuildStatus
       throw new ORPCError("NOT_FOUND");
     }
 
-    if (!(await canKeyAccessProject(context.keyScope, build.projectId))) {
+    if (!(await canKeyAccessProject(context.organizationId, build.projectId))) {
       throw new ORPCError("FORBIDDEN");
     }
 
