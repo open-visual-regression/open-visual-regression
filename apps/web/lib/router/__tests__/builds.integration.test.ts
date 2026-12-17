@@ -156,7 +156,7 @@ describe("builds", () => {
 
   describe("createBuild with a key whose creator was deleted", () => {
     const createOrphanedKey = async () => {
-      const organization = await dbClient.organizations.getOrganization();
+      const org = await dbClient.organizations.getOrganization();
       const [creator] = await db
         .insert(user)
         .values({ id: uuidv7(), name: "Departed Admin", email: `${uuidv7()}@example.com` })
@@ -166,7 +166,7 @@ describe("builds", () => {
           name: "ci",
           prefix: API_KEY_PREFIX,
           userId: creator!.id,
-          metadata: { organizationId: organization!.id },
+          metadata: { organizationId: org!.id },
         },
       });
       await db.delete(user).where(eq(user.id, creator!.id));
@@ -248,7 +248,7 @@ describe("builds", () => {
       admin: _,
     }) => {
       const projectA = await createProjectWithApiKey();
-      const projectB = await createProjectWithApiKey();
+      const [, projectB] = await serverClient.projects.add(TEST_PROJECT);
       const input = { buildId: uuidv7(), branch: "main", commitSha: "a".repeat(40) };
 
       setApiKeyHeader(projectA.apiKey);
@@ -256,7 +256,7 @@ describe("builds", () => {
 
       const [error] = await serverClient.builds.createBuild({
         ...input,
-        projectId: projectB.projectId,
+        projectId: projectB!.projectId,
       });
 
       expect(error?.code).toBe("CONFLICT");
@@ -561,7 +561,7 @@ describe("builds", () => {
 
     test("finds the project's main build among the given commits", async ({ admin }) => {
       const { projectId, apiKey } = await createProjectWithApiKey();
-      const { projectId: otherProjectId } = await createProjectWithApiKey();
+      const [, otherProject] = await serverClient.projects.add(TEST_PROJECT);
       const project = await dbClient.projects.findById(projectId);
       const build = await dbClient.builds.create({
         projectId,
@@ -584,7 +584,7 @@ describe("builds", () => {
       });
 
       const [, otherResult] = await serverClient.builds.findAncestorBuild({
-        projectId: otherProjectId,
+        projectId: otherProject!.projectId,
         commitShas: ["c".repeat(40)],
       });
       expect(otherResult).toEqual({ build: null, mainBranch: "main" });
@@ -600,7 +600,7 @@ describe("builds", () => {
       expect(error?.code).toBe("UNAUTHORIZED");
     });
 
-    test("returns the build status for a build the key uploaded", async ({ admin: _ }) => {
+    test("returns the status of a build in the key's organization", async ({ admin: _ }) => {
       const { projectId, apiKey } = await createProjectWithApiKey();
       setApiKeyHeader(apiKey);
 
@@ -1892,23 +1892,6 @@ describe("builds", () => {
       });
     });
 
-    test("uploads main-branch builds", async ({ admin: _ }) => {
-      const { projectAId, apiKey } = await createApiKeyWithProjects();
-      setApiKeyHeader(apiKey);
-
-      const [error, result] = await serverClient.builds.createBuild({
-        projectId: projectAId,
-        branch: "main",
-        commitSha: "a".repeat(40),
-      });
-
-      expect(error).toBeNull();
-      expect(await dbClient.builds.findById(result!.buildId)).toMatchObject({
-        projectId: projectAId,
-        branch: "main",
-      });
-    });
-
     test("returns BAD_REQUEST when the request names no project", async ({ admin: _ }) => {
       const { apiKey } = await createApiKeyWithProjects();
       setApiKeyHeader(apiKey);
@@ -1938,51 +1921,6 @@ describe("builds", () => {
       });
 
       expect(error?.code).toBe("NOT_FOUND");
-    });
-
-    test("finds the named project's main build among the given commits", async ({ admin }) => {
-      const { projectAId, projectBId, apiKey } = await createApiKeyWithProjects();
-      const build = await dbClient.builds.create({
-        projectId: projectAId,
-        branch: "main",
-        commitSha: "c".repeat(40),
-        processingStatus: "success",
-        artifactPath: "builds/seed/artifact",
-        createdBy: admin.id,
-      });
-      setApiKeyHeader(apiKey);
-
-      const [, resultA] = await serverClient.builds.findAncestorBuild({
-        projectId: projectAId,
-        commitShas: ["c".repeat(40)],
-      });
-      const [, resultB] = await serverClient.builds.findAncestorBuild({
-        projectId: projectBId,
-        commitShas: ["c".repeat(40)],
-      });
-
-      expect(resultA).toEqual({
-        build: { id: build!.id, commitSha: "c".repeat(40) },
-        mainBranch: "main",
-      });
-      expect(resultB).toEqual({ build: null, mainBranch: "main" });
-    });
-
-    test("sees the status of builds in any project in its organization", async ({ admin }) => {
-      const { projectBId, apiKey } = await createApiKeyWithProjects();
-      const build = await dbClient.builds.create({
-        projectId: projectBId,
-        branch: "main",
-        commitSha: "a".repeat(40),
-        artifactPath: "builds/seed/artifact",
-        createdBy: admin.id,
-      });
-      setApiKeyHeader(apiKey);
-
-      const [error, result] = await serverClient.builds.getBuildStatus({ buildId: build!.id });
-
-      expect(error).toBeNull();
-      expect(result?.status).toBe("queued");
     });
 
     test("can't see or confirm builds in another organization", async ({ admin }) => {

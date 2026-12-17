@@ -9,6 +9,7 @@ Uploads a Storybook 8.5+ static build (the output of `storybook build`) as a new
 ovr upload storybook \
   --dir storybook-static \
   --server-url https://ovr.example.com \
+  --project "$OVR_PROJECT_ID" \
   --branch "$BRANCH" \
   --commit "$COMMIT_SHA" \
   --name "$(git log -1 --pretty=%s)" \

@@ -23,14 +23,19 @@ Open [http://localhost:3000](http://localhost:3000). The first time, OVR asks yo
 
 Click **new project**. Name it, and set **git main branch** to your repository's main branch, such as `main`.
 
+Open the project from **projects**. Its ID is the last part of its URL (`/projects/<project-id>`). Export it in your terminal:
+
+```sh
+export OVR_PROJECT_ID=...
+```
+
 </Step>
 <Step title="Create an API key">
 
-Open **Settings → Organization** and, under **api keys**, click **new api key**. Copy the key, which is only shown once, and export it in your terminal. Export the project's ID too, from its URL in OVR (`/projects/<project-id>`):
+Open **Settings → Organization** and, under **api keys**, click **new api key**. Copy the key, which is only shown once, and export it in your terminal:
 
 ```sh
 export OVR_API_KEY=...
-export OVR_PROJECT=...
 ```
 
 </Step>
@@ -44,7 +49,7 @@ npx storybook build
 npx @open-visual-regression/cli upload storybook \
   --dir storybook-static \
   --server-url http://localhost:3000 \
-  --project "$OVR_PROJECT" \
+  --project "$OVR_PROJECT_ID" \
   --branch main \
   --commit "$(git rev-parse HEAD)" \
   --name "$(git log -1 --pretty=%s)"
@@ -67,7 +72,7 @@ npx storybook build
 npx @open-visual-regression/cli upload storybook \
   --dir storybook-static \
   --server-url http://localhost:3000 \
-  --project "$OVR_PROJECT" \
+  --project "$OVR_PROJECT_ID" \
   --branch try-ovr \
   --commit "$(git rev-parse HEAD)" \
   --name "$(git log -1 --pretty=%s)"

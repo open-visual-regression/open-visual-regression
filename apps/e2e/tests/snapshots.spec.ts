@@ -5,11 +5,12 @@ import { seedReviewableSnapshot } from "./support/seedReviewableSnapshot";
 
 test.describe("Snapshots", () => {
   test("should approve, reject, and remove a review for a snapshot", async ({
+    seed,
     seedClient,
     smallStorybookDir,
     snapshotReviewPage,
   }) => {
-    const reviewable = await seedReviewableSnapshot(seedClient, smallStorybookDir);
+    const reviewable = await seedReviewableSnapshot(seedClient, seed.apiKey, smallStorybookDir);
     const goto = () =>
       snapshotReviewPage.goto(reviewable.projectId, reviewable.buildId, reviewable.snapshotId);
 

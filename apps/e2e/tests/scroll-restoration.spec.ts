@@ -30,14 +30,15 @@ test.describe("Scroll restoration", () => {
 
   // Flaky in CI: the restored offset sometimes lands short, even after #668.
   test.fixme("should keep the builds list where the user left off after approving a build and going back", async ({
+    seed,
     seedClient,
     buildsPage,
     buildPage,
     page,
   }) => {
-    const target = await seedReviewableSnapshot(seedClient, STORYBOOK_DIR);
-    await seedReviewableSnapshot(seedClient, STORYBOOK_DIR);
-    await seedReviewableSnapshot(seedClient, STORYBOOK_DIR);
+    const target = await seedReviewableSnapshot(seedClient, seed.apiKey, STORYBOOK_DIR);
+    await seedReviewableSnapshot(seedClient, seed.apiKey, STORYBOOK_DIR);
+    await seedReviewableSnapshot(seedClient, seed.apiKey, STORYBOOK_DIR);
 
     // Short enough for a few builds to scroll.
     await page.setViewportSize({ width: 1280, height: 420 });

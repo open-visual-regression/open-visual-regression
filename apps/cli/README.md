@@ -43,6 +43,7 @@ An `ovr.config.ts` (or `.js`/`.mjs`) file in the directory you run the CLI from 
 import { defineConfig } from "@open-visual-regression/cli/config";
 
 export default defineConfig({
+  project: "<project-id>",
   viewports: [
     { name: "desktop", width: 1280 },
     { name: "mobile", width: 375, browser: "webkit" },

@@ -21,6 +21,7 @@ const restyleStorybook = async (dir: string): Promise<string> => {
 
 test("a branch that's behind main only shows its own changes", async ({
   buildPage,
+  seed,
   seedClient,
   snapshotReviewPage,
 }) => {
@@ -31,9 +32,7 @@ test("a branch that's behind main only shows its own changes", async ({
     projectDescription: "Project used by the stale branch E2E test",
     gitMainBranch: "main",
   });
-  const { key: apiKey } = await seedClient.apiKeys.create({
-    name: "e2e-stale-branch",
-  });
+  const { apiKey } = seed;
 
   const repo = await mkdtemp(path.join(tmpdir(), "ovr-e2e-stale-branch-"));
   const git = (...args: string[]): string =>

@@ -26,7 +26,7 @@ const setApiKeyHeader = (key?: string) => {
   vi.mocked(headers).mockResolvedValue(new Headers(key ? { authorization: `Bearer ${key}` } : {}));
 };
 
-const createProjectWithApiKey = async ({ combinedStatusCheck = true } = {}) => {
+const createProject = async ({ combinedStatusCheck = true } = {}) => {
   const [, addResult] = await serverClient.projects.add({
     projectName: "Test Project",
     projectDescription: "A test project",
@@ -34,7 +34,11 @@ const createProjectWithApiKey = async ({ combinedStatusCheck = true } = {}) => {
   });
   const projectId = addResult!.projectId;
   await dbClient.projects.updateProject(projectId, { combinedStatusCheck });
+  return projectId;
+};
 
+const createProjectWithApiKey = async () => {
+  const projectId = await createProject();
   const [, keyResult] = await serverClient.apiKeys.create({ name: "ci" });
 
   return { projectId, apiKey: keyResult!.key };
@@ -97,15 +101,15 @@ describe("commits", () => {
     });
 
     test("should count builds from projects without a git integration", async ({ admin }) => {
-      const connected = await createProjectWithApiKey();
+      const connected = await createProject();
       const unconnected = await createProjectWithApiKey();
       await db.insert(gitIntegrations).values({
-        projectId: connected.projectId,
+        projectId: connected,
         provider: "github",
         repoIdentifier: "acme/web",
         encryptedToken: "encrypted",
       });
-      await seedBuild(connected.projectId, admin.id);
+      await seedBuild(connected, admin.id);
       await seedBuild(unconnected.projectId, admin.id);
       setApiKeyHeader(unconnected.apiKey);
 
@@ -116,13 +120,13 @@ describe("commits", () => {
 
     test("should count a repository once however many projects post to it", async ({ admin }) => {
       const web = await createProjectWithApiKey();
-      const docs = await createProjectWithApiKey();
-      const site = await createProjectWithApiKey();
+      const docs = await createProject();
+      const site = await createProject();
       await db.insert(gitIntegrations).values(
         [
           { projectId: web.projectId, repoIdentifier: "acme/monorepo" },
-          { projectId: docs.projectId, repoIdentifier: "acme/monorepo" },
-          { projectId: site.projectId, repoIdentifier: "acme/site" },
+          { projectId: docs, repoIdentifier: "acme/monorepo" },
+          { projectId: site, repoIdentifier: "acme/site" },
         ].map((values) => ({
           ...values,
           provider: "github" as const,
@@ -130,8 +134,8 @@ describe("commits", () => {
         })),
       );
       await seedBuild(web.projectId, admin.id);
-      await seedBuild(docs.projectId, admin.id);
-      await seedBuild(site.projectId, admin.id);
+      await seedBuild(docs, admin.id);
+      await seedBuild(site, admin.id);
       setApiKeyHeader(web.apiKey);
 
       const [, result] = await serverClient.commits.finalize({ commitSha: COMMIT_SHA });
@@ -160,7 +164,7 @@ describe("commits", () => {
 
     test("should not count builds from projects that post their own status", async ({ admin }) => {
       const combined = await createProjectWithApiKey();
-      const separate = await createProjectWithApiKey({ combinedStatusCheck: false });
+      const separate = await createProject({ combinedStatusCheck: false });
       await db.insert(gitIntegrations).values({
         projectId: combined.projectId,
         provider: "github",
@@ -168,7 +172,7 @@ describe("commits", () => {
         encryptedToken: "encrypted",
       });
       await seedBuild(combined.projectId, admin.id);
-      await seedBuild(separate.projectId, admin.id);
+      await seedBuild(separate, admin.id);
       setApiKeyHeader(combined.apiKey);
 
       const [, result] = await serverClient.commits.finalize({ commitSha: COMMIT_SHA });
