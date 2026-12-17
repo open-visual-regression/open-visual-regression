@@ -82,7 +82,7 @@ export const SnapshotCard = ({
             <Typography variant="caption">no preview</Typography>
           </div>
         )}
-        <div className="absolute bottom-2 right-2">
+        <div className="absolute inset-x-2 bottom-2">
           <SnapshotBadges>
             {snapshot.hasUncaughtPageError ? <WarningBadge /> : null}
             {snapshot.isFlaky ? <FlakyBadge filled /> : null}

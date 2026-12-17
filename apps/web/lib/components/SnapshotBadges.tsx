@@ -3,5 +3,5 @@ type SnapshotBadgesProps = {
 };
 
 export const SnapshotBadges = ({ children }: SnapshotBadgesProps) => (
-  <div className="inline-flex gap-1">{children}</div>
+  <div className="flex flex-wrap justify-end gap-1">{children}</div>
 );
