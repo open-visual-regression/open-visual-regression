@@ -59,6 +59,22 @@ describe("SnapshotHeader", () => {
     expect(screen.queryByText("flaky")).not.toBeInTheDocument();
   });
 
+  it("should show a new badge when the snapshot had no baseline to compare against", () => {
+    const build = mocks.build.generateBuild();
+    render(
+      <SnapshotHeader snapshot={{ ...snapshot, isNew: true }} build={build} storybookHref={null} />,
+    );
+
+    expect(screen.getByText("new")).toBeVisible();
+  });
+
+  it("should not show a new badge when the snapshot was compared against a baseline", () => {
+    const build = mocks.build.generateBuild();
+    render(<SnapshotHeader snapshot={snapshot} build={build} storybookHref={null} />);
+
+    expect(screen.queryByText("new")).not.toBeInTheDocument();
+  });
+
   it("should show the error alert when the snapshot failed to capture", () => {
     const build = mocks.build.generateBuild();
     render(

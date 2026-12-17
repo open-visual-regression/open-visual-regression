@@ -10,6 +10,7 @@ import { ExternalLink } from "@/lib/components/external-link/ExternalLink";
 import { FlakyBadge } from "@/lib/components/FlakyBadge";
 import { MetadataItem } from "@/lib/components/metadata-item/MetadataItem";
 import { MetadataList } from "@/lib/components/metadata-list/MetadataList";
+import { NewBadge } from "@/lib/components/NewBadge";
 import { SnapshotStatusBadge } from "@/lib/components/SnapshotStatusBadge";
 import { formatDuration } from "@/lib/utils/date";
 
@@ -34,6 +35,7 @@ export const SnapshotHeader = ({
       <MetadataList>
         <div className="inline-flex gap-1">
           <SnapshotStatusBadge status={snapshot.status} />
+          {snapshot.isNew ? <NewBadge /> : null}
           {snapshot.isFlaky ? <FlakyBadge /> : null}
         </div>
         {storybookHref ? <ExternalLink href={storybookHref}>view story</ExternalLink> : null}

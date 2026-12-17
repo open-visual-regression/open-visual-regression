@@ -1,7 +1,9 @@
-import { Badge } from "@ovr/ui/components/badge";
+import { Badge, type BadgeProps } from "@ovr/ui/components/badge";
 
-export const NewBadge = () => (
-  <Badge variant="solid" color="white">
+type NewBadgeProps = Pick<BadgeProps, "variant">;
+
+export const NewBadge = ({ variant }: NewBadgeProps) => (
+  <Badge variant={variant} color="white">
     new
   </Badge>
 );
