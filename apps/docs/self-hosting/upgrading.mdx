@@ -40,14 +40,16 @@ If you upgrade the CLI ahead of the server, a command the server doesn't have ye
 
 ## Changes that need action
 
-### 0.36: Projects post statuses as the GitHub App
+### 0.36: Git integrations post checks as the GitHub App
 
 Projects post GitHub checks in place of commit statuses, with the same names, and can no longer use an access token. Every project's git integration now uses the deployment's GitHub App, and stored tokens are deleted. `OVR_GIT_TOKEN_ENCRYPTION_KEY` and `auth.gitTokenEncryptionKey` are no longer read.
 
-1. If your deployment has no GitHub App, set one up and install it on every repository your projects post to. See [GitHub App](/self-hosting/github-app). Until then, projects don't post statuses.
+1. If your deployment has no GitHub App, set one up and install it on every repository your projects post to. See [GitHub App](/self-hosting/github-app). Until then, projects don't post checks.
 2. Give the App the **Checks: Read and write** permission, and approve it on each installation.
 3. If a branch protection rule or ruleset requires OVR's check from a specific source, change the source to your GitHub App.
-4. Remove `OVR_GIT_TOKEN_ENCRYPTION_KEY` from `.env` or your Secret, and `auth.gitTokenEncryptionKey` from your values file. OVR ignores them if you leave them.
+4. Once the upgrade has finished and you won't roll back, remove `OVR_GIT_TOKEN_ENCRYPTION_KEY` from `.env` or your Secret, and `auth.gitTokenEncryptionKey` from your values file. The previous release needs them to start.
+
+OVR doesn't update commit statuses it posted before the upgrade. A pull request opened before it can keep a pending status from OVR. Push a new commit to get a check in its place.
 
 ### 0.22: GitHub App private key is read from a file
 

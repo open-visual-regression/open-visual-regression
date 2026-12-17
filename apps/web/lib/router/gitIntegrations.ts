@@ -16,8 +16,7 @@ const toGitIntegration = (integration: GitIntegrationDbSchema): GitIntegrationSc
   repoIdentifier: integration.repoIdentifier,
   checkContext: integration.checkContext,
   statusChecksEnabled: integration.statusChecksEnabled,
-  // Integrations were moved off token auth; one saved by the previous release mid-upgrade reads the same way.
-  authType: integration.authType === "token" ? "github_app" : integration.authType,
+  authType: integration.authType,
 });
 
 export const get = os.gitIntegrations.get

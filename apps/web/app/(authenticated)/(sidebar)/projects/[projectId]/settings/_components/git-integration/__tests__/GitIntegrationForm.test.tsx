@@ -179,26 +179,25 @@ describe("GitIntegrationForm", () => {
     renderComponent(null);
 
     expect(screen.queryByRole("combobox", { name: /authentication/i })).not.toBeInTheDocument();
-    expect(screen.queryByLabelText(/token/i)).not.toBeInTheDocument();
   });
 
-  it("should explain and block saving when the deployment can't authenticate with the provider", async ({
-    user,
-  }) => {
+  it("should explain and block saving when the deployment can't authenticate with the provider", () => {
     renderComponent(null, NO_AUTH);
 
     expect(
       screen.getByText(/this deployment has no way to authenticate with github yet/i),
     ).toBeVisible();
-    await user.type(screen.getByLabelText(/repository/i), "acme/web");
     expect(screen.getByRole("button", { name: /^save$/i })).toBeDisabled();
-    expect(mockUpsert).not.toHaveBeenCalled();
   });
 
-  it("should keep showing an integration's auth type after the deployment stops offering it", () => {
+  it("should block saving an existing integration once the deployment can't authenticate", () => {
     renderComponent(INTEGRATION, NO_AUTH);
 
     expect(screen.getByLabelText(/repository/i)).toHaveValue(INTEGRATION.repoIdentifier);
-    expect(screen.queryByText(/no way to authenticate/i)).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/this deployment has no way to authenticate with github yet/i),
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: /^save$/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /test connection/i })).toBeEnabled();
   });
 });

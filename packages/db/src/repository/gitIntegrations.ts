@@ -1,18 +1,25 @@
 import { eq } from "drizzle-orm";
 
 import { db } from "../db";
-import { gitIntegrations } from "../schema";
+import { gitIntegrations, readAuthType, type GitAuthType } from "../schema";
 
-export const findByProject = (projectId: string) =>
-  db.query.gitIntegrations.findFirst({
-    where: (gitIntegrations, { eq }) => eq(gitIntegrations.projectId, projectId),
-  });
+type StoredIntegration = typeof gitIntegrations.$inferSelect;
+
+const toIntegration = <T extends StoredIntegration | undefined>(integration: T) =>
+  integration && { ...integration, authType: readAuthType(integration.authType) };
+
+export const findByProject = async (projectId: string) =>
+  toIntegration(
+    await db.query.gitIntegrations.findFirst({
+      where: (gitIntegrations, { eq }) => eq(gitIntegrations.projectId, projectId),
+    }),
+  );
 
 type UpsertInput = {
   projectId: string;
   provider: typeof gitIntegrations.$inferInsert.provider;
   repoIdentifier: string;
-  authType: typeof gitIntegrations.$inferInsert.authType & {};
+  authType: GitAuthType;
   checkContext: string;
 };
 
@@ -30,7 +37,7 @@ export const upsert = async (values: UpsertInput) => {
       },
     })
     .returning();
-  return integration;
+  return toIntegration(integration);
 };
 
 export const setStatusChecksEnabled = async (projectId: string, enabled: boolean) => {
@@ -39,7 +46,7 @@ export const setStatusChecksEnabled = async (projectId: string, enabled: boolean
     .set({ statusChecksEnabled: enabled })
     .where(eq(gitIntegrations.projectId, projectId))
     .returning();
-  return integration;
+  return toIntegration(integration);
 };
 
 export const remove = async (projectId: string) => {

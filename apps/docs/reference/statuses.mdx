@@ -50,7 +50,7 @@ With a [git integration](/manage/git-status-checks), each build posts a check on
 
 To block merging until visual changes are approved, make the check required in your branch protection rules.
 
-A [combined status check](/manage/git-status-checks#combine-status-checks) is `analyzing visual changes` while any of a commit's builds is still processing. After that, it takes the worst of these among the commit's builds, in this order: build failed to process, failure, in progress, success. Until CI finalizes the commit, a check that would pass stays in progress with the description `waiting for every build to upload`.
+A [combined status check](/manage/git-status-checks#combine-status-checks) is `analyzing visual changes` while any of a commit's builds is still processing. After that, it shows the worst of the commit's builds: a build that failed to process, then one that was rejected or canceled, then one in progress, then success. Until CI finalizes the commit, a check that would pass stays in progress with the description `waiting for every build to upload`.
 
 ## Flags
 

@@ -1151,8 +1151,8 @@
     },
     {
       "type": "timeseries",
-      "title": "Commit statuses sent",
-      "description": "Commit statuses sent to the git provider, by outcome.",
+      "title": "Checks sent",
+      "description": "Checks sent to the git provider, by outcome.",
       "targets": [
         {
           "datasource": {
