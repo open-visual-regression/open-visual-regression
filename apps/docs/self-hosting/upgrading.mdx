@@ -40,13 +40,6 @@ If you upgrade the CLI ahead of the server, a command the server doesn't have ye
 
 ## Changes that need action
 
-### 0.36: Every upload names its project, and project API keys stop working
-
-API keys belong to the organization, and each upload names the project with `project` in [`ovr.config`](/reference/ovr-config) or `--project`. Keys that were created on a project's settings page are deleted when you upgrade, and uploads with them fail with `401 Unauthorized`. Before you upgrade:
-
-1. Create a key under **Settings → Organization**, **api keys**, and put it in your CI's secrets in place of the old one.
-2. Set `project` in each repository's `ovr.config`, or pass `--project` to `ovr upload storybook`.
-
 ### 0.22: GitHub App private key is read from a file
 
 The web app and worker read the GitHub App's private key from a file named by `OVR_GITHUB_APP_PRIVATE_KEY_FILE`. `OVR_GITHUB_APP_PRIVATE_KEY` is no longer read. Until you move the key, either the web app and worker don't start, or projects set to **github app** fail to post statuses with "GitHub App authentication is not configured on this deployment".
