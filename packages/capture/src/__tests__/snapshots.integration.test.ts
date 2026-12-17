@@ -1337,6 +1337,7 @@ describe("snapshots", () => {
       expect(await dbClient.diffs.findById(diff!.id)).toMatchObject({
         processingStatus: "success",
         reviewStatus: "needs_review",
+        pixelDiffCount: null,
       });
 
       const worker = new Worker(QueueName.BUILD_FINALIZE, async (job) => job.data, { connection });
@@ -2088,6 +2089,7 @@ describe("snapshots", () => {
       expect(await dbClient.diffs.findById(diff!.id)).toMatchObject({
         processingStatus: "success",
         reviewStatus: "auto_approved",
+        pixelDiffCount: null,
       });
 
       const baseline = await dbClient.baselines.find({

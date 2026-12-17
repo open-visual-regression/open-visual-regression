@@ -3,7 +3,13 @@ import { v7 as uuidv7 } from "uuid";
 import { dbClient } from "../client";
 import { db } from "../db";
 import { type ListFilters, type SnapshotsCursor } from "../repository/snapshots";
-import { flakySnapshots, organization as organizationTable, projects } from "../schema";
+import {
+  type diffs,
+  flakySnapshots,
+  organization as organizationTable,
+  projects,
+  type SnapshotStatus,
+} from "../schema";
 import { describe, expect, test, type Viewport } from "./fixtures";
 
 const seedReviewQueue = async (
@@ -80,6 +86,40 @@ const flagStory = (projectId: string, captureConfiguration: Viewport, targetId: 
     revertCount: 6,
     sameCommitMismatchCount: 0,
   });
+
+type CaptureConfiguration = {
+  browser: string;
+  viewportWidth: number;
+  viewportHeight: number;
+  viewportName: string;
+};
+
+type ComparisonFields = Omit<typeof diffs.$inferInsert, "snapshotId">;
+
+const NO_BASELINE_IMAGE: ComparisonFields = {
+  processingStatus: "success",
+  reviewStatus: "needs_review",
+};
+
+const CHANGED: ComparisonFields = {
+  processingStatus: "success",
+  reviewStatus: "needs_review",
+  pixelDiffCount: 120,
+  diffPercent: 1.2,
+};
+
+const seedComparison = async (
+  buildId: string,
+  captureConfiguration: CaptureConfiguration,
+  targetId: string,
+  comparison: ComparisonFields,
+) => {
+  const [snapshot] = await dbClient.snapshots.createMany({
+    values: [{ buildId, ...captureConfiguration, targetId, status: "success" }],
+  });
+  await dbClient.diffs.create({ snapshotId: snapshot!.id, ...comparison });
+  return snapshot!;
+};
 
 const seedFlags = async (
   build: { id: string },
@@ -643,6 +683,39 @@ describe("snapshots", () => {
   });
 
   describe("list / count", () => {
+    test("filters to snapshots that had no baseline to compare against", async ({
+      build,
+      captureConfiguration,
+    }) => {
+      await seedComparison(build.id, captureConfiguration, "added", NO_BASELINE_IMAGE);
+      await seedComparison(build.id, captureConfiguration, "changed", CHANGED);
+      const filters = { buildId: build.id, flags: ["new" as const] };
+
+      const { snapshots } = await dbClient.snapshots.list({ ...filters, limit: 10 });
+
+      expect(snapshots.map(({ targetId, isNew }) => ({ targetId, isNew }))).toEqual([
+        { targetId: "added", isNew: true },
+      ]);
+      expect(await dbClient.snapshots.count(filters)).toBe(1);
+    });
+
+    test("doesn't count a snapshot as new outside its build", async ({
+      organization,
+      build,
+      captureConfiguration,
+    }) => {
+      await seedComparison(build.id, captureConfiguration, "added", NO_BASELINE_IMAGE);
+      const filters = { organizationId: organization.id };
+
+      const [{ snapshots: listed }, { snapshots: filtered }] = await Promise.all([
+        dbClient.snapshots.list({ ...filters, limit: 10 }),
+        dbClient.snapshots.list({ ...filters, flags: ["new"], limit: 10 }),
+      ]);
+
+      expect(listed.map(({ isNew }) => isNew)).toEqual([false]);
+      expect(filtered).toEqual([]);
+    });
+
     const seedHomeAndCheckout = async (
       build: { id: string },
       captureConfiguration: {
@@ -1577,54 +1650,88 @@ describe("snapshots", () => {
       build,
       captureConfiguration,
     }) => {
-      const [added, changed] = await dbClient.snapshots.createMany({
-        values: [
-          { buildId: build.id, ...captureConfiguration, targetId: "added", status: "success" },
-          { buildId: build.id, ...captureConfiguration, targetId: "changed", status: "success" },
-        ],
-      });
-      await dbClient.diffs.create({
-        snapshotId: added!.id,
-        processingStatus: "success",
-        reviewStatus: "needs_review",
-      });
-      await dbClient.diffs.create({
-        snapshotId: changed!.id,
-        processingStatus: "success",
-        reviewStatus: "needs_review",
-        pixelDiffCount: 120,
-        diffPercent: 1.2,
-      });
+      await seedComparison(build.id, captureConfiguration, "added", NO_BASELINE_IMAGE);
+      await seedComparison(build.id, captureConfiguration, "changed", CHANGED);
 
       expect(await dbClient.snapshots.findFlags({ buildId: build.id })).toEqual(["new"]);
-      const { snapshots: listed } = await dbClient.snapshots.list({
-        buildId: build.id,
-        flags: ["new"],
-        limit: 10,
-      });
-      expect(listed.map(({ targetId, isNew }) => ({ targetId, isNew }))).toEqual([
-        { targetId: "added", isNew: true },
-      ]);
-      expect(await dbClient.snapshots.findIsNew(added!.id)).toBe(true);
-      expect(await dbClient.snapshots.findIsNew(changed!.id)).toBe(false);
     });
 
-    test("doesn't return new for a snapshot still waiting for its comparison", async ({
+    test("doesn't return new across the current baselines", async ({
+      organization,
+      project,
       build,
+      user,
       captureConfiguration,
     }) => {
-      const [queued] = await dbClient.snapshots.createMany({
-        values: [{ buildId: build.id, ...captureConfiguration, targetId: "queued" }],
+      const added = await seedComparison(
+        build.id,
+        captureConfiguration,
+        "added",
+        NO_BASELINE_IMAGE,
+      );
+      await dbClient.baselines.upsert({
+        projectId: project.id,
+        ...captureConfiguration,
+        targetId: added.targetId,
+        snapshotId: added.id,
+        approvedBy: user.id,
       });
-      await dbClient.diffs.create({ snapshotId: queued!.id });
 
-      expect(await dbClient.snapshots.findFlags({ buildId: build.id })).toEqual([]);
-      expect(await dbClient.snapshots.findIsNew(queued!.id)).toBe(false);
+      expect(
+        await dbClient.snapshots.findFlags({ organizationId: organization.id, baseline: true }),
+      ).toEqual([]);
     });
 
     test("returns no flags for a build without snapshots", async ({ build }) => {
       expect(await dbClient.snapshots.findFlags({ buildId: build.id })).toEqual([]);
     });
+  });
+
+  describe("findIsNew", () => {
+    test.for<[boolean, string, SnapshotStatus, ComparisonFields | undefined]>([
+      [true, "needs review with no baseline image", "success", NO_BASELINE_IMAGE],
+      [
+        true,
+        "approved with no baseline image",
+        "success",
+        { ...NO_BASELINE_IMAGE, reviewStatus: "approved" },
+      ],
+      [
+        true,
+        "rejected with no baseline image",
+        "success",
+        { ...NO_BASELINE_IMAGE, reviewStatus: "rejected" },
+      ],
+      [
+        true,
+        "auto-approved with no baseline image",
+        "success",
+        { ...NO_BASELINE_IMAGE, reviewStatus: "auto_approved" },
+      ],
+      [false, "changed from its baseline", "success", CHANGED],
+      [
+        false,
+        "unchanged from its baseline",
+        "success",
+        { processingStatus: "success", reviewStatus: "unchanged", pixelDiffCount: 0 },
+      ],
+      [false, "waiting for its comparison", "success", { processingStatus: "pending" }],
+      [false, "whose comparison errored", "success", { processingStatus: "error" }],
+      [false, "whose comparison was canceled", "success", { processingStatus: "canceled" }],
+      [false, "skipped", "skipped", undefined],
+    ])(
+      "returns %s for a snapshot %s",
+      async ([isNew, , status, comparison], { build, captureConfiguration }) => {
+        const [snapshot] = await dbClient.snapshots.createMany({
+          values: [{ buildId: build.id, ...captureConfiguration, targetId: "story", status }],
+        });
+        if (comparison) {
+          await dbClient.diffs.create({ snapshotId: snapshot!.id, ...comparison });
+        }
+
+        expect(await dbClient.snapshots.findIsNew(snapshot!.id)).toBe(isNew);
+      },
+    );
   });
 
   describe("findStatuses", () => {

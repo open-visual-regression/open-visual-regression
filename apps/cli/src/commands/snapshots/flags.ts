@@ -25,7 +25,7 @@ export const getSnapshotFlags = (snapshot: SnapshotFlagFields): SnapshotFlag[] =
 
   const flags = snapshot.flags.map((flag) => (typeof flag === "string" ? flag : flag.flag));
 
-  return snapshot.isNew && !flags.includes("new") ? ["new", ...flags] : flags;
+  return snapshot.isNew ? ["new", ...flags] : flags;
 };
 
 export const formatFlags = (flags: SnapshotFlag[]): string =>

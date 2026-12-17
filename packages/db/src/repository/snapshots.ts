@@ -346,13 +346,16 @@ export const findIsNew = async (id: string): Promise<boolean> => {
   return row?.isNew ?? false;
 };
 
+const isNewInBuild = (buildId: string | undefined) =>
+  buildId ? isNew : sql<boolean>`false`.mapWith(Boolean);
+
 export type SnapshotFlag = "flaky" | "warning" | "new";
 
-const flagConditions: Record<SnapshotFlag, SQL> = {
+const flagConditions = (buildId: string | undefined): Record<SnapshotFlag, SQL> => ({
   flaky: isFlaky,
   warning: eq(snapshots.hasUncaughtPageError, true),
-  new: isNew,
-};
+  new: isNewInBuild(buildId),
+});
 
 const flagDisplayOrder: SnapshotFlag[] = ["new", "flaky", "warning"];
 
@@ -413,7 +416,7 @@ const listWhere = ({
     statuses?.length ? inArray(displayStatusExpr, statuses) : undefined,
     browsers?.length ? inArray(snapshots.browser, browsers) : undefined,
     viewports?.length ? inArray(snapshots.viewportName, viewports) : undefined,
-    flags?.length ? or(...flags.map((flag) => flagConditions[flag])) : undefined,
+    flags?.length ? or(...flags.map((flag) => flagConditions(buildId)[flag])) : undefined,
     search
       ? or(ilike(snapshots.targetTitle, `%${search}%`), ilike(snapshots.targetName, `%${search}%`))
       : undefined,
@@ -488,16 +491,14 @@ export const findFlags = async (scope: SnapshotScope): Promise<SnapshotFlag[]> =
     .where(and(listWhere(scope), eq(snapshots.hasUncaughtPageError, true)))
     .limit(1);
 
-  const newSnapshot = scope.buildId
-    ? db
-        .select({ id: snapshots.id })
-        .from(snapshots)
-        .innerJoin(builds, eq(builds.id, snapshots.buildId))
-        .innerJoin(projects, eq(projects.id, builds.projectId))
-        .leftJoinLateral(snapshotDiff, sql`true`)
-        .where(and(listWhere(scope), isNew))
-        .limit(1)
-    : [];
+  const newSnapshot = db
+    .select({ id: snapshots.id })
+    .from(snapshots)
+    .innerJoin(builds, eq(builds.id, snapshots.buildId))
+    .innerJoin(projects, eq(projects.id, builds.projectId))
+    .leftJoinLateral(snapshotDiff, sql`true`)
+    .where(and(listWhere(scope), isNewInBuild(scope.buildId)))
+    .limit(1);
 
   const [flakyRows, warningRows, newRows] = await Promise.all([flaky, warning, newSnapshot]);
   const present: Record<SnapshotFlag, boolean> = {
@@ -689,7 +690,7 @@ export const list = async ({
       baselineDiffImagePath: snapshotDiff.baselineDiffImagePath,
       diffPercent: snapshotDiff.diffPercent,
       isFlaky,
-      isNew,
+      isNew: isNewInBuild(filters.buildId),
     })
     .from(snapshots)
     .innerJoin(builds, eq(builds.id, snapshots.buildId))

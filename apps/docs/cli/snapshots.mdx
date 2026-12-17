@@ -47,7 +47,7 @@ SNAPSHOT                              STATUS        STORY                       
 
 `DIFF%` is the percentage of pixels that differ from the baseline. It's `-` when there was nothing to compare, because the snapshot is new or failed. A viewport that captures the full page shows its height as `full`.
 
-`--status` takes `unchanged`, `auto_approved`, `approved`, `needs_review`, `rejected`, `error`, `canceled`, `skipped`, `queued`, and `processing`. `--flag` takes `flaky` for [flaky snapshots](/flaky-snapshots) and `warning` for snapshots whose page threw an uncaught error.
+`--status` takes `unchanged`, `auto_approved`, `approved`, `needs_review`, `rejected`, `error`, `canceled`, `skipped`, `queued`, and `processing`. `--flag` takes `flaky` for [flaky snapshots](/flaky-snapshots), `warning` for snapshots whose page threw an uncaught error, and `new` for snapshots that had no baseline to compare against.
 
 Pages work like [`ovr builds list`](/cli/builds#pagination).
 
