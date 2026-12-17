@@ -33,7 +33,7 @@ Object storage grows with the number of builds and how long you keep them, which
 
 - CI and browsers reach the **web app** at `BASE_URL`.
 - CI and browsers also reach **object storage**, at its public address, to upload builds and load images. See `STORAGE_PUBLIC_ENDPOINT` in [Environment variables](/reference/environment-variables#object-storage).
-- The web app and worker reach **GitHub**, if projects post [commit statuses](/manage/git-status-checks).
+- The web app and worker reach **GitHub**, if projects post [status checks](/manage/git-status-checks).
 - The worker reaches any host your stories load content from, unless you [block external requests](/reference/ovr-config#blocking-external-requests).
 
 ### Reverse proxies

@@ -1,6 +1,12 @@
 import type { GitProvider } from "@ovr/db/schema";
 
-import type { Adapter, AdapterConfig, HttpRequest, PublishRequest } from "../publisher";
+import type {
+  Adapter,
+  AdapterConfig,
+  GitStatusState,
+  HttpRequest,
+  PublishRequest,
+} from "../publisher";
 
 const GITHUB_API_VERSION = "2022-11-28";
 
@@ -23,20 +29,34 @@ export type GitHubAppPermission = {
 };
 
 // Installation permissions a GitHub App needs for this adapter to publish.
-// Checks isn't used yet: it's required now so installations approve it ahead of the move to check runs.
-export const GITHUB_APP_PERMISSIONS: GitHubAppPermission[] = [
-  { key: "statuses", label: "Commit statuses" },
-  { key: "checks", label: "Checks" },
-];
+export const GITHUB_APP_PERMISSIONS: GitHubAppPermission[] = [{ key: "checks", label: "Checks" }];
+
+type CheckRunState =
+  | { status: "in_progress" }
+  | { status: "completed"; conclusion: "success" | "failure" };
+
+// GitHub shows a check run's latest run per name, so each publish creates a new one.
+const toCheckRun = (state: GitStatusState): CheckRunState => {
+  switch (state) {
+    case "pending":
+      return { status: "in_progress" };
+    case "success":
+      return { status: "completed", conclusion: "success" };
+    case "failure":
+    case "error":
+      return { status: "completed", conclusion: "failure" };
+  }
+};
 
 const buildRequest = (config: AdapterConfig, request: PublishRequest): HttpRequest => ({
-  url: `${githubApiBase(config.provider)}/repos/${config.repoIdentifier}/statuses/${request.sha}`,
+  url: `${githubApiBase(config.provider)}/repos/${config.repoIdentifier}/check-runs`,
   headers: headers(config.token),
   body: {
-    state: request.state,
-    context: request.context,
-    description: request.description,
-    target_url: request.targetUrl,
+    name: request.context,
+    head_sha: request.sha,
+    details_url: request.targetUrl,
+    ...toCheckRun(request.state),
+    output: { title: request.description, summary: request.description },
   },
 });
 
