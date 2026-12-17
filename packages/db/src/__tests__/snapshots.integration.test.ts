@@ -115,6 +115,8 @@ const seedFlags = async (
       snapshotId: snapshot!.id,
       processingStatus: "success",
       reviewStatus: "needs_review",
+      pixelDiffCount: 120,
+      diffPercent: 1.2,
       matchedVariantId: snapshot === matched ? variant!.id : undefined,
     });
   }
@@ -1569,6 +1571,55 @@ describe("snapshots", () => {
       });
 
       expect(await dbClient.snapshots.findFlags({ buildId: build.id })).toEqual(["warning"]);
+    });
+
+    test("returns new when a snapshot had no baseline to compare against", async ({
+      build,
+      captureConfiguration,
+    }) => {
+      const [added, changed] = await dbClient.snapshots.createMany({
+        values: [
+          { buildId: build.id, ...captureConfiguration, targetId: "added", status: "success" },
+          { buildId: build.id, ...captureConfiguration, targetId: "changed", status: "success" },
+        ],
+      });
+      await dbClient.diffs.create({
+        snapshotId: added!.id,
+        processingStatus: "success",
+        reviewStatus: "needs_review",
+      });
+      await dbClient.diffs.create({
+        snapshotId: changed!.id,
+        processingStatus: "success",
+        reviewStatus: "needs_review",
+        pixelDiffCount: 120,
+        diffPercent: 1.2,
+      });
+
+      expect(await dbClient.snapshots.findFlags({ buildId: build.id })).toEqual(["new"]);
+      const { snapshots: listed } = await dbClient.snapshots.list({
+        buildId: build.id,
+        flags: ["new"],
+        limit: 10,
+      });
+      expect(listed.map(({ targetId, isNew }) => ({ targetId, isNew }))).toEqual([
+        { targetId: "added", isNew: true },
+      ]);
+      expect(await dbClient.snapshots.findIsNew(added!.id)).toBe(true);
+      expect(await dbClient.snapshots.findIsNew(changed!.id)).toBe(false);
+    });
+
+    test("doesn't return new for a snapshot still waiting for its comparison", async ({
+      build,
+      captureConfiguration,
+    }) => {
+      const [queued] = await dbClient.snapshots.createMany({
+        values: [{ buildId: build.id, ...captureConfiguration, targetId: "queued" }],
+      });
+      await dbClient.diffs.create({ snapshotId: queued!.id });
+
+      expect(await dbClient.snapshots.findFlags({ buildId: build.id })).toEqual([]);
+      expect(await dbClient.snapshots.findIsNew(queued!.id)).toBe(false);
     });
 
     test("returns no flags for a build without snapshots", async ({ build }) => {

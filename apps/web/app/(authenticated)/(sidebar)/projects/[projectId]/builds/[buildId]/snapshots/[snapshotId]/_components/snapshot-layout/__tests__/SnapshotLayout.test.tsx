@@ -29,6 +29,7 @@ const snapshot: SnapshotSchema = {
   errorMessage: null,
   hasUncaughtPageError: false,
   isFlaky: false,
+  isNew: false,
   flags: [],
   isRebuildable: false,
   isReviewable: true,

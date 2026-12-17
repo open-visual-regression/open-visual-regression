@@ -32,7 +32,7 @@ export const getOne = os.snapshots.getOne
   .handler(async ({ context }) => {
     const { snapshot, build } = context;
 
-    const [errorLogs, diff, isLatestBuild, flakySnapshot, imageSize] = await Promise.all([
+    const [errorLogs, diff, isLatestBuild, flakySnapshot, imageSize, isNew] = await Promise.all([
       dbClient.snapshotLogs.findBySnapshot(snapshot.id),
       dbClient.diffs.findBySnapshot(snapshot.id),
       checkIsLatestBuild(build),
@@ -44,6 +44,7 @@ export const getOne = os.snapshots.getOne
         targetId: snapshot.targetId,
       }),
       getSnapshotImageSize(snapshot),
+      dbClient.snapshots.findIsNew(snapshot.id),
     ]);
     const [rebuildable, reviewable] = await Promise.all([
       checkSnapshotsRebuildable(build, [{ status: snapshot.status, diff }], { isLatestBuild }),
@@ -66,6 +67,7 @@ export const getOne = os.snapshots.getOne
         status: getSnapshotDisplayStatus(snapshot, diff),
         hasUncaughtPageError: snapshot.hasUncaughtPageError,
         isFlaky: flakySnapshot !== undefined,
+        isNew,
         flags: getSnapshotFlagDetails({
           flakySnapshot,
           hasUncaughtPageError: snapshot.hasUncaughtPageError,
@@ -188,9 +190,9 @@ export const getHistory = os.snapshots.getHistory
 
     return {
       branch,
-      snapshots: rows.map(({ hasUncaughtPageError, ...row }) => ({
+      snapshots: rows.map(({ hasUncaughtPageError, isNew, ...row }) => ({
         ...row,
-        flags: getSnapshotFlags({ isFlaky: false, hasUncaughtPageError }),
+        flags: getSnapshotFlags({ isFlaky: false, hasUncaughtPageError, isNew }),
       })),
       nextCursor,
       previousCursor,

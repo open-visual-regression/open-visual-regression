@@ -1,7 +1,7 @@
 import type { SnapshotFlagDetail, SnapshotSchema } from "@ovr/api/contracts/snapshots";
 
 import { formatKeyValueRows } from "../../table";
-import { formatFlagDetail, formatFlags, getSnapshotFlags } from "./flags";
+import { formatFlagDetail, formatFlags, getSnapshotFlags, NEW_FLAG_DETAIL } from "./flags";
 import { formatStory, formatViewport } from "./table";
 
 export type SnapshotDetailFields = {
@@ -16,6 +16,7 @@ export type SnapshotDetailFields = {
   imagePath: string | null;
   isFlaky: boolean;
   hasUncaughtPageError: boolean;
+  isNew?: boolean;
   flags?: SnapshotFlagDetail[];
   errorMessage: string | null;
   errorLogs: { id: string; level: string; message: string; timestamp: string }[];
@@ -46,10 +47,13 @@ export const formatSnapshotDetail = (snapshot: SnapshotDetailFields): string => 
 
   const sections = [formatKeyValueRows(rows)];
 
-  if (snapshot.flags && snapshot.flags.length > 0) {
-    sections.push(
-      `Flags:\n${snapshot.flags.map((flag) => `  ${formatFlagDetail(flag)}`).join("\n")}`,
-    );
+  const flagDetails = [
+    ...(snapshot.isNew ? [NEW_FLAG_DETAIL] : []),
+    ...(snapshot.flags ?? []).map(formatFlagDetail),
+  ];
+
+  if (flagDetails.length > 0) {
+    sections.push(`Flags:\n${flagDetails.map((detail) => `  ${detail}`).join("\n")}`);
   }
 
   if (snapshot.errorLogs.length > 0) {

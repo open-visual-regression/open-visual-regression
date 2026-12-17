@@ -53,6 +53,7 @@ const newSnapshot = {
   errorMessage: null,
   hasUncaughtPageError: false,
   isFlaky: false,
+  isNew: false,
   flags: [],
   isRebuildable: false,
   isReviewable: true,

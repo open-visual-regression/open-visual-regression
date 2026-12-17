@@ -4,6 +4,7 @@ type SnapshotFlagFields = {
   flags?: (SnapshotFlag | SnapshotFlagDetail)[];
   isFlaky: boolean;
   hasUncaughtPageError: boolean;
+  isNew?: boolean;
 };
 
 export const getSnapshotFlags = (snapshot: SnapshotFlagFields): SnapshotFlag[] => {
@@ -22,7 +23,9 @@ export const getSnapshotFlags = (snapshot: SnapshotFlagFields): SnapshotFlag[] =
     return flags;
   }
 
-  return snapshot.flags.map((flag) => (typeof flag === "string" ? flag : flag.flag));
+  const flags = snapshot.flags.map((flag) => (typeof flag === "string" ? flag : flag.flag));
+
+  return snapshot.isNew && !flags.includes("new") ? ["new", ...flags] : flags;
 };
 
 export const formatFlags = (flags: SnapshotFlag[]): string =>
@@ -48,6 +51,8 @@ const formatFlakyDetail = (detail: Extract<SnapshotFlagDetail, { flag: "flaky" }
 
   return `flaky: ${reasons.join("; ")}`;
 };
+
+export const NEW_FLAG_DETAIL = "new: there was no baseline to compare against";
 
 export const formatFlagDetail = (detail: SnapshotFlagDetail): string => {
   switch (detail.flag) {

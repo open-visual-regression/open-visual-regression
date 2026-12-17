@@ -20,6 +20,7 @@ const SNAPSHOT: SnapshotSchema = {
   status: "needs_review",
   hasUncaughtPageError: false,
   isFlaky: false,
+  isNew: false,
   flags: [],
   errorMessage: null,
   isRebuildable: false,

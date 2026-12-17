@@ -75,6 +75,19 @@ describe("formatSnapshotDetail", () => {
     );
   });
 
+  it("should list new first in the flags line when the snapshot is new", () => {
+    const output = formatSnapshotDetail({
+      ...SNAPSHOT,
+      isNew: true,
+      flags: [{ flag: "warning" }],
+    });
+
+    expect(output).toContain("Flags:    new, warning");
+    expect(output).toContain(
+      "Flags:\n  new: there was no baseline to compare against\n  warning: the page threw an uncaught error",
+    );
+  });
+
   it("should name a flag from a newer server instead of calling it flaky", () => {
     const output = formatSnapshotDetail({
       ...SNAPSHOT,
