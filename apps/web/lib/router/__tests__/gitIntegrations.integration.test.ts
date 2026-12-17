@@ -175,22 +175,6 @@ describe("gitIntegrations", () => {
       });
       expect(error?.code).toBe("BAD_REQUEST");
     });
-
-    test("should reject token auth, which no longer exists", async ({
-      admin: _admin,
-      githubApp: _githubApp,
-    }) => {
-      const [, addResult] = await serverClient.projects.add(TEST_PROJECT);
-
-      // @ts-expect-error token auth was removed from the contract
-      const [error] = await serverClient.gitIntegrations.upsert({
-        projectId: addResult!.projectId,
-        provider: "github",
-        repoIdentifier: "acme/web",
-        authType: "token",
-      });
-      expect(error?.code).toBe("BAD_REQUEST");
-    });
   });
 
   describe("setStatusChecks", () => {

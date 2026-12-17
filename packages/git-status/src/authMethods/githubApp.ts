@@ -1,4 +1,4 @@
-import { GITHUB_APP_PERMISSIONS, githubApiBase } from "../adapters/githubFamily";
+import { GITHUB_REQUIRED_PERMISSIONS, githubApiBase } from "../adapters/githubFamily";
 import {
   GITHUB_APP_NOT_CONFIGURED,
   GitHubAppConfigError,
@@ -57,7 +57,7 @@ export const createGitHubAppAuth = ({
     verify: async ({ repoIdentifier }) => {
       try {
         const installation = await findRepoInstallation(client, repoIdentifier);
-        const missing = GITHUB_APP_PERMISSIONS.filter(
+        const missing = GITHUB_REQUIRED_PERMISSIONS.filter(
           ({ key }) => installation.permissions[key] !== "write",
         );
         if (missing.length > 0) {

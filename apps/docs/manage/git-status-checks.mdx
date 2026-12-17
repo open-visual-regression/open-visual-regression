@@ -3,7 +3,7 @@ title: Git status checks
 description: Post build results to their commits on GitHub, so pull requests can wait for visual review.
 ---
 
-With a git integration, OVR posts a check on the commit of every build of a project, named `Open Visual Regression / <project name>`. If one commit has builds from many projects, they can [report to one combined check](#combine-status-checks) instead. It's in progress while the build runs and while changes wait for review, and passes once they're approved. It fails if changes are rejected, and is skipped if the build is canceled. See [Statuses](/reference/statuses#checks) for every state.
+With a git integration, OVR posts a check on the commit of every build of a project, named `Open Visual Regression / <project name>`. If one commit has builds from many projects, they can [report to one combined check](#combine-status-checks) instead. It's in progress while the build runs and while changes wait for review, and passes once they're approved. It fails if changes are rejected. If the build is canceled, it's skipped, which doesn't block merging even when the check is required. See [Statuses](/reference/statuses#checks) for every state.
 
 To block merging until visual changes are approved, make the check required in your repository's branch protection rules.
 

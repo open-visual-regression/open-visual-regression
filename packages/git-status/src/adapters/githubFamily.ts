@@ -23,19 +23,18 @@ export const githubApiBase = (provider: GitProvider): string => {
   }
 };
 
-export type GitHubAppPermission = {
-  key: string;
+export type GitHubPermission = {
+  key: "checks";
   label: string;
 };
 
-// Installation permissions a GitHub App needs for this adapter to publish.
-export const GITHUB_APP_PERMISSIONS: GitHubAppPermission[] = [{ key: "checks", label: "Checks" }];
+// What a token needs to be granted for this adapter to publish, with the names GitHub shows.
+export const GITHUB_REQUIRED_PERMISSIONS: GitHubPermission[] = [{ key: "checks", label: "Checks" }];
 
 type CheckRunState =
   | { status: "in_progress" }
   | { status: "completed"; conclusion: "success" | "failure" | "skipped" };
 
-// GitHub shows a check run's latest run per name, so each publish creates a new one.
 const toCheckRun = (state: GitStatusState): CheckRunState => {
   switch (state) {
     case "pending":
@@ -50,6 +49,8 @@ const toCheckRun = (state: GitStatusState): CheckRunState => {
   }
 };
 
+// GitHub shows the latest run for each name, so every update creates a new run.
+// Only GitHub App installation tokens can create check runs.
 const buildRequest = (config: AdapterConfig, request: PublishRequest): HttpRequest => ({
   url: `${githubApiBase(config.provider)}/repos/${config.repoIdentifier}/check-runs`,
   headers: headers(config.token),

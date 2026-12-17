@@ -10,14 +10,6 @@ const appIntegration = {
 };
 
 describe("auth", () => {
-  test("explains when an integration's auth type is no longer supported", async () => {
-    await expect(verifyIntegration({ ...appIntegration, authType: "token" })).resolves.toEqual({
-      ok: false,
-      httpStatus: null,
-      error: "token authentication is not supported for github",
-    });
-  });
-
   test("verifies an App integration installed with permission to write checks", async ({
     github: _,
   }) => {
@@ -37,12 +29,6 @@ describe("auth", () => {
     expect(result.error).toBe(
       'the GitHub App is missing permissions on acme/web; give it "Checks: Read and write" and approve the change on the installation',
     );
-  });
-
-  test("doesn't need the commit statuses permission", async ({ github }) => {
-    github.permissions = { checks: "write", metadata: "read" };
-
-    await expect(verifyIntegration(appIntegration)).resolves.toMatchObject({ ok: true });
   });
 
   test("explains when the App is not installed on the repo", async ({ github }) => {

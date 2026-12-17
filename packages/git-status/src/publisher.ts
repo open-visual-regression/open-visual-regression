@@ -51,7 +51,6 @@ export const mapBuildStatus = (build: BuildStatusInput): MappedStatus => {
   }
 };
 
-// A canceled build is skipped: it outranks passing builds, but not one that failed or still waits.
 const STATE_SEVERITY: GitStatusState[] = ["error", "failure", "pending", "skipped", "success"];
 
 // Breaks ties within a state, most severe first. A description missing here sorts last in its state.
@@ -85,7 +84,6 @@ export type CommitStatusInput = {
   builds: BuildStatusInput[];
 };
 
-// States that don't block a merge, so they can't be shown before every build has uploaded.
 const isPassing = ({ state }: MappedStatus): boolean => state === "success" || state === "skipped";
 
 export const WAITING_FOR_BUILDS: MappedStatus = {
