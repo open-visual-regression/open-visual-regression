@@ -79,6 +79,31 @@ const seedFlags = async (projectId: string, buildId: string) => {
   return { a: a!, b: b!, c: c!, d: d! };
 };
 
+const seedSnapshotsWithAndWithoutBaseline = async (buildId: string) => {
+  const [added, changed] = await dbClient.snapshots.createMany({
+    values: [
+      { targetId: "added", targetTitle: "A", targetName: "added", status: "success" as const },
+      { targetId: "changed", targetTitle: "B", targetName: "changed", status: "success" as const },
+    ].map((story) => ({ buildId, ...VIEWPORT, ...story })),
+  });
+  await Promise.all([
+    dbClient.diffs.create({
+      snapshotId: added!.id,
+      processingStatus: "success",
+      reviewStatus: "needs_review",
+    }),
+    dbClient.diffs.create({
+      snapshotId: changed!.id,
+      processingStatus: "success",
+      reviewStatus: "needs_review",
+      pixelDiffCount: 120,
+      diffPercent: 1.2,
+    }),
+  ]);
+
+  return { added: added!, changed: changed! };
+};
+
 const makeBaseline = (admin: User, projectId: string, snapshot: SnapshotDbSchema) =>
   dbClient.baselines.upsert({
     projectId,
@@ -150,6 +175,19 @@ describe("snapshots", () => {
 
       expect(error).toBeNull();
       expect(result?.snapshot.id).toBe(snapshot!.id);
+    });
+
+    test("returns whether the snapshot had a baseline to compare against", async ({ admin }) => {
+      const { build } = await createProjectAndBuild(admin);
+      const { added, changed } = await seedSnapshotsWithAndWithoutBaseline(build.id);
+
+      const [[, addedResult], [, changedResult]] = await Promise.all([
+        serverClient.snapshots.getOne({ snapshotId: added.id }),
+        serverClient.snapshots.getOne({ snapshotId: changed.id }),
+      ]);
+
+      expect(addedResult?.snapshot.isNew).toBe(true);
+      expect(changedResult?.snapshot.isNew).toBe(false);
     });
 
     test("returns the device scale factor the snapshot was captured at", async ({ admin }) => {
@@ -569,6 +607,8 @@ describe("snapshots", () => {
         snapshotId: snapshot!.id,
         processingStatus: "success",
         reviewStatus: "needs_review",
+        pixelDiffCount: 120,
+        diffPercent: 1.2,
         matchedVariantId: variant!.id,
       });
 
@@ -1267,6 +1307,25 @@ describe("snapshots", () => {
       );
     });
 
+    test("flags and filters snapshots that had no baseline to compare against as new", async ({
+      admin,
+    }) => {
+      const { build } = await createProjectAndBuild(admin);
+      await seedSnapshotsWithAndWithoutBaseline(build.id);
+
+      const [[listError, listed], [filterError, filtered]] = await Promise.all([
+        serverClient.snapshots.list({ buildId: build.id }),
+        serverClient.snapshots.list({ buildId: build.id, flags: ["new"] }),
+      ]);
+
+      expect(listError).toBeNull();
+      expect(
+        Object.fromEntries(listed!.snapshots.map(({ targetId, flags }) => [targetId, flags])),
+      ).toEqual({ added: ["new"], changed: [] });
+      expect(filterError).toBeNull();
+      expect(filtered?.snapshots.map((snapshot) => snapshot.targetId)).toEqual(["added"]);
+    });
+
     test("pages through every snapshot exactly once", async ({ admin }) => {
       const { build } = await createProjectAndBuild(admin);
 
@@ -1775,6 +1834,38 @@ describe("snapshots", () => {
       ]);
     });
 
+    test("flags the snapshots that had no baseline to compare against as new", async ({
+      admin,
+    }) => {
+      const [, addResult] = await serverClient.projects.add(TEST_PROJECT);
+      const projectId = addResult!.projectId;
+      const first = await createBuildWithStory(projectId, admin, "main", "story-a", {
+        status: "success",
+      });
+      const second = await createBuildWithStory(projectId, admin, "main", "story-a", {
+        status: "success",
+      });
+      await dbClient.diffs.create({
+        snapshotId: first.snapshot.id,
+        processingStatus: "success",
+        reviewStatus: "auto_approved",
+      });
+      await dbClient.diffs.create({
+        snapshotId: second.snapshot.id,
+        processingStatus: "success",
+        reviewStatus: "unchanged",
+        pixelDiffCount: 0,
+        diffPercent: 0,
+      });
+
+      const [error, result] = await serverClient.snapshots.getHistory({
+        snapshotId: second.snapshot.id,
+      });
+
+      expect(error).toBeNull();
+      expect(result?.snapshots.map(({ flags }) => flags)).toEqual([[], ["new"]]);
+    });
+
     test("should not find a snapshot that does not exist", async ({ admin: _ }) => {
       const [error] = await serverClient.snapshots.getHistory({
         snapshotId: "01900000-0000-7000-8000-000000000000",
@@ -2041,6 +2132,16 @@ describe("snapshots", () => {
 
       expect(error).toBeNull();
       expect(result).toEqual({ flags: ["flaky", "warning"] });
+    });
+
+    test("lists new when the build has a new snapshot", async ({ admin }) => {
+      const { build } = await createProjectAndBuild(admin);
+      await seedSnapshotsWithAndWithoutBaseline(build.id);
+
+      const [error, result] = await serverClient.snapshots.listFlags({ buildId: build.id });
+
+      expect(error).toBeNull();
+      expect(result).toEqual({ flags: ["new"] });
     });
 
     test("lists no flags when no snapshot carries one", async ({ admin }) => {

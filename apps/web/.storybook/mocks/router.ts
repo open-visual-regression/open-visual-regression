@@ -186,6 +186,7 @@ export const serverClient: typeof RealServerClient = {
           errorMessage: null,
           hasUncaughtPageError: false,
           isFlaky: false,
+          isNew: false,
           errorLogs: [],
           queuedMs: null,
           processingMs: null,

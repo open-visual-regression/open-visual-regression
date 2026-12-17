@@ -4,6 +4,7 @@ import type { FlakySnapshotDbSchema } from "@ovr/db/repository/flakySnapshots";
 export type SnapshotFlagFields = {
   isFlaky: boolean;
   hasUncaughtPageError: boolean;
+  isNew: boolean;
 };
 
 export type SnapshotFlagDetailFields = {
@@ -14,8 +15,13 @@ export type SnapshotFlagDetailFields = {
 export const getSnapshotFlags = ({
   isFlaky,
   hasUncaughtPageError,
+  isNew,
 }: SnapshotFlagFields): SnapshotFlag[] => {
   const flags: SnapshotFlag[] = [];
+
+  if (isNew) {
+    flags.push("new");
+  }
 
   if (isFlaky) {
     flags.push("flaky");
