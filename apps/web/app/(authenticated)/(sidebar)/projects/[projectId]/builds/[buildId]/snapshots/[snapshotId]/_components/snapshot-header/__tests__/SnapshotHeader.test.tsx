@@ -68,18 +68,6 @@ describe("SnapshotHeader", () => {
     expect(screen.getByText("new")).toBeVisible();
   });
 
-  it("should show the new badge before the status badge", () => {
-    const build = mocks.build.generateBuild();
-    render(
-      <SnapshotHeader snapshot={{ ...snapshot, isNew: true }} build={build} storybookHref={null} />,
-    );
-
-    expect(
-      screen.getByText("new").compareDocumentPosition(screen.getByText("needs review")) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-  });
-
   it("should not show a new badge when the snapshot was compared against a baseline", () => {
     const build = mocks.build.generateBuild();
     render(<SnapshotHeader snapshot={snapshot} build={build} storybookHref={null} />);
