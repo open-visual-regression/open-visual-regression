@@ -662,7 +662,7 @@ describe("builds", () => {
     }) => {
       await dbClient.builds.create({
         projectId: project.id,
-        branch: "main",
+        branch: "release",
         commitSha: "a".repeat(40),
         artifactPath: "builds/a/artifact",
         createdBy: user.id,
@@ -687,7 +687,7 @@ describe("builds", () => {
         { limit: 20 },
       );
 
-      expect(branches).toEqual(["develop", "main"]);
+      expect(branches).toEqual(["develop", "release"]);
     });
 
     test("should only return branches matching the search term", async ({
@@ -746,6 +746,90 @@ describe("builds", () => {
       );
 
       expect(branches).toEqual(["main", "a-0-main", "a-1-main"]);
+    });
+
+    test("should list the project's default branch first, even past the limit", async ({
+      organization,
+      project,
+      user,
+    }) => {
+      for (const branch of ["develop", "feature/a", "main"]) {
+        await dbClient.builds.create({
+          projectId: project.id,
+          branch,
+          commitSha: uuidv7().replaceAll("-", ""),
+          artifactPath: `builds/${branch}/artifact`,
+          createdBy: user.id,
+        });
+      }
+
+      const branches = await dbClient.builds.findBranches(
+        { organizationId: organization.id, projectId: project.id },
+        { limit: 2 },
+      );
+
+      expect(branches).toEqual(["main", "develop"]);
+    });
+
+    test("should list a branch that exactly matches the search ahead of the default branch", async ({
+      organization,
+      project,
+      user,
+    }) => {
+      for (const branch of ["admin", "in", "main"]) {
+        await dbClient.builds.create({
+          projectId: project.id,
+          branch,
+          commitSha: uuidv7().replaceAll("-", ""),
+          artifactPath: `builds/${branch}/artifact`,
+          createdBy: user.id,
+        });
+      }
+
+      const branches = await dbClient.builds.findBranches(
+        { organizationId: organization.id, projectId: project.id },
+        { search: "in", limit: 20 },
+      );
+
+      expect(branches).toEqual(["in", "main", "admin"]);
+    });
+
+    test("should list every project's default branch first across an organization", async ({
+      organization,
+      project,
+      user,
+    }) => {
+      const [otherProject] = await db
+        .insert(projects)
+        .values({
+          name: "Other Project",
+          gitMainBranch: "trunk",
+          organizationId: organization.id,
+          creatorId: user.id,
+        })
+        .returning();
+
+      for (const [projectId, branch] of [
+        [project.id, "develop"],
+        [project.id, "main"],
+        [otherProject!.id, "feature/a"],
+        [otherProject!.id, "trunk"],
+      ] as const) {
+        await dbClient.builds.create({
+          projectId,
+          branch,
+          commitSha: uuidv7().replaceAll("-", ""),
+          artifactPath: `builds/${branch}/artifact`,
+          createdBy: user.id,
+        });
+      }
+
+      const branches = await dbClient.builds.findBranches(
+        { organizationId: organization.id },
+        { limit: 20 },
+      );
+
+      expect(branches).toEqual(["main", "trunk", "develop", "feature/a"]);
     });
 
     test("should cap the number of branches at the given limit", async ({

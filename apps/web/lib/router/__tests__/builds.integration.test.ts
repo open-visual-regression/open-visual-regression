@@ -1218,7 +1218,7 @@ describe("builds", () => {
       const [error, result] = await serverClient.builds.listBranches({});
 
       expect(error).toBeNull();
-      expect(result?.branches).toEqual(["develop", "main"]);
+      expect(result?.branches).toEqual(["main", "develop"]);
     });
 
     test("should only return branches for the given project", async ({ admin }) => {

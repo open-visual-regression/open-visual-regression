@@ -372,6 +372,17 @@ type SearchOptions = {
   limit: number;
 };
 
+const defaultBranchesQuery = ({ organizationId, projectId }: BuildOptionsScope) =>
+  db
+    .select({ branch: projects.gitMainBranch })
+    .from(projects)
+    .where(
+      and(
+        eq(projects.organizationId, organizationId),
+        projectId ? eq(projects.id, projectId) : undefined,
+      ),
+    );
+
 export const findBranches = async (
   scope: BuildOptionsScope,
   { search, limit }: SearchOptions,
@@ -386,6 +397,8 @@ export const findBranches = async (
       // An exact match (ignoring case) comes first, so the limit can't cut it off when many
       // branches contain the search.
       ...(search ? [desc(ilike(builds.branch, search))] : []),
+      // Default branches come next: the project's, or across an organization, any project's.
+      desc(inArray(builds.branch, defaultBranchesQuery(scope))),
       asc(builds.branch),
     )
     .limit(limit);
