@@ -388,7 +388,12 @@ export const findBranches = async (
     .innerJoin(projects, eq(builds.projectId, projects.id))
     .where(and(getScopeFilter(scope), search ? ilike(builds.branch, `%${search}%`) : undefined))
     .groupBy(builds.branch)
-    .orderBy(...exactMatchFirst(builds.branch, search), asc(builds.branch))
+    .orderBy(
+      ...exactMatchFirst(builds.branch, search),
+      // A project's default branch comes next. Across an organization, that's any project's.
+      desc(sql`bool_or(${builds.branch} = ${projects.gitMainBranch})`),
+      asc(builds.branch),
+    )
     .limit(limit);
 
   return rows.map((row) => row.branch);
