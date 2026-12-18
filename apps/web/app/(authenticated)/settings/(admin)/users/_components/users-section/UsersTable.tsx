@@ -7,6 +7,7 @@ import {
   rowSelectionFeature,
 } from "@tanstack/react-table";
 import { useTanStackTableDevtools } from "@tanstack/react-table-devtools";
+import { useVirtualizer, type VirtualItem } from "@tanstack/react-virtual";
 import { useEffect, useMemo, useState } from "react";
 import { useInView } from "react-intersection-observer";
 
@@ -33,6 +34,9 @@ import { CopyButton } from "@/lib/components/copy-button/CopyButton";
 import { toRole } from "./role";
 import { RoleActions } from "./RoleActions";
 import { UsersTableBulkActions } from "./UsersTableBulkActions";
+
+const ESTIMATED_ROW_HEIGHT = 41;
+const OVERSCAN_ROWS = 10;
 
 const features = tableFeatures({ rowSelectionFeature });
 const columnHelper = createColumnHelper<typeof features, UserSchema>();
@@ -78,7 +82,7 @@ export const UsersTable = ({
         columnHelper.display({
           id: "select",
           meta: {
-            className: "w-px",
+            className: "w-7",
             skeleton: <Skeleton className="size-3.5 rounded-lg" />,
           },
           cell: ({ row }) =>
@@ -92,15 +96,18 @@ export const UsersTable = ({
         }),
         columnHelper.accessor("name", {
           header: "Name",
-          meta: { skeleton: <Skeleton className="h-4 w-24" /> },
+          meta: { className: "truncate", skeleton: <Skeleton className="h-4 w-24" /> },
+          cell: ({ getValue }) => <span title={getValue()}>{getValue()}</span>,
         }),
         columnHelper.accessor("email", {
           header: "Email",
-          meta: { skeleton: <Skeleton className="h-4 w-40" /> },
+          meta: { className: "truncate", skeleton: <Skeleton className="h-4 w-40" /> },
+          cell: ({ getValue }) => <span title={getValue()}>{getValue()}</span>,
         }),
         columnHelper.accessor("role", {
           header: "Role",
           meta: {
+            className: "w-36",
             skeleton: (
               <ButtonSkeleton size="sm" className="w-full justify-between">
                 member
@@ -121,7 +128,7 @@ export const UsersTable = ({
         }),
         columnHelper.accessor("status", {
           header: "Status",
-          meta: { className: "text-center", skeleton: <BadgeSkeleton className="w-14" /> },
+          meta: { className: "w-28 text-center", skeleton: <BadgeSkeleton className="w-14" /> },
           cell: ({ getValue }) =>
             getValue() === "invited" ? (
               <Badge color="gray">invited</Badge>
@@ -131,7 +138,7 @@ export const UsersTable = ({
         }),
         columnHelper.display({
           id: "actions",
-          meta: { className: "w-px text-center" },
+          meta: { className: "w-36 text-center" },
           cell: ({ row }) =>
             row.original.status === "invited" ? (
               <CopyButton text={row.original.invitationUrl}>copy invite</CopyButton>
@@ -154,6 +161,105 @@ export const UsersTable = ({
 
   const selectedUsers = table.getSelectedRowModel().rows.map((row) => row.original);
   const columnCount = table.getAllLeafColumns().length;
+  const rows = table.getRowModel().rows;
+
+  const [bodyElement, setBodyElement] = useState<HTMLTableSectionElement | null>(null);
+  // Until the scroll container has a height (before layout, or with no layout at all, as in
+  // tests), every row renders.
+  const virtualized = Boolean(scrollElement?.clientHeight) && !loading && rows.length > 0;
+
+  // Where the table body starts inside the scroll container, below the sticky header. The body's
+  // own offsetTop is relative to the table, so measure it against the scroll container instead.
+  const scrollMargin =
+    scrollElement && bodyElement
+      ? bodyElement.getBoundingClientRect().top -
+        scrollElement.getBoundingClientRect().top +
+        scrollElement.scrollTop
+      : 0;
+
+  const virtualizer = useVirtualizer({
+    count: virtualized ? rows.length + (hasNextPage ? 1 : 0) : 0,
+    getScrollElement: () => scrollElement,
+    estimateSize: () => ESTIMATED_ROW_HEIGHT,
+    getItemKey: (index) => rows[index]?.id ?? "loading",
+    scrollMargin,
+    overscan: OVERSCAN_ROWS,
+  });
+
+  const virtualItems = virtualizer.getVirtualItems();
+  const firstVirtualItem = virtualItems[0];
+  const lastVirtualItem = virtualItems.at(-1);
+  const paddingTop = firstVirtualItem ? firstVirtualItem.start - scrollMargin : 0;
+  const paddingBottom = lastVirtualItem
+    ? virtualizer.getTotalSize() - (lastVirtualItem.end - scrollMargin)
+    : 0;
+
+  const renderRow = (row: (typeof rows)[number], virtualItem?: VirtualItem) => (
+    <TableRow
+      key={row.id}
+      data-index={virtualItem?.index}
+      ref={virtualItem ? virtualizer.measureElement : undefined}
+      data-state={row.getIsSelected() ? "selected" : undefined}
+    >
+      {row.getAllCells().map((cell) => (
+        <TableCell key={cell.id} className={cell.column.columnDef.meta?.className}>
+          {loading ? cell.column.columnDef.meta?.skeleton : <table.FlexRender cell={cell} />}
+        </TableCell>
+      ))}
+    </TableRow>
+  );
+
+  const renderLoadingRow = (virtualItem?: VirtualItem) => (
+    <TableRow
+      key="loading"
+      data-index={virtualItem?.index}
+      ref={(node) => {
+        sentinelRef(node);
+        if (virtualItem) {
+          virtualizer.measureElement(node);
+        }
+      }}
+      aria-hidden
+    >
+      {table.getAllLeafColumns().map((column) => (
+        <TableCell key={column.id} className={column.columnDef.meta?.className}>
+          {column.columnDef.meta?.skeleton}
+        </TableCell>
+      ))}
+    </TableRow>
+  );
+
+  const renderBody = () => {
+    if (rows.length === 0) {
+      return (
+        <TableEmpty colSpan={columnCount}>
+          {search ? `no users found matching "${search}"` : "no users found"}
+        </TableEmpty>
+      );
+    }
+
+    if (!virtualized) {
+      return (
+        <>
+          {rows.map((row) => renderRow(row))}
+          {!loading && hasNextPage ? renderLoadingRow() : null}
+        </>
+      );
+    }
+
+    // Spacer rows stand in for the rows scrolled out of view, so the table keeps its full height
+    // and the browser still lays out its columns.
+    return (
+      <>
+        {paddingTop > 0 ? <tr aria-hidden style={{ height: paddingTop }} /> : null}
+        {virtualItems.map((virtualItem) => {
+          const row = rows[virtualItem.index];
+          return row ? renderRow(row, virtualItem) : renderLoadingRow(virtualItem);
+        })}
+        {paddingBottom > 0 ? <tr aria-hidden style={{ height: paddingBottom }} /> : null}
+      </>
+    );
+  };
 
   return (
     <TableContainer
@@ -162,7 +268,8 @@ export const UsersTable = ({
       data-scroll-restoration-id="users-table"
       className="min-h-0 overflow-auto"
     >
-      <Table>
+      {/* A fixed layout keeps the columns from resizing as rows scroll in and out of view. */}
+      <Table className="min-w-208 table-fixed">
         <TableHeader className="sticky top-0 z-10">
           {table.getHeaderGroups().map((headerGroup) => (
             <TableRow key={headerGroup.id}>
@@ -178,36 +285,7 @@ export const UsersTable = ({
             </TableRow>
           ))}
         </TableHeader>
-        <TableBody>
-          {table.getRowModel().rows.length === 0 ? (
-            <TableEmpty colSpan={columnCount}>
-              {search ? `no users found matching "${search}"` : "no users found"}
-            </TableEmpty>
-          ) : (
-            table.getRowModel().rows.map((row) => (
-              <TableRow key={row.id} data-state={row.getIsSelected() ? "selected" : undefined}>
-                {row.getAllCells().map((cell) => (
-                  <TableCell key={cell.id} className={cell.column.columnDef.meta?.className}>
-                    {loading ? (
-                      cell.column.columnDef.meta?.skeleton
-                    ) : (
-                      <table.FlexRender cell={cell} />
-                    )}
-                  </TableCell>
-                ))}
-              </TableRow>
-            ))
-          )}
-          {!loading && hasNextPage ? (
-            <TableRow ref={sentinelRef} aria-hidden>
-              {table.getAllLeafColumns().map((column) => (
-                <TableCell key={column.id} className={column.columnDef.meta?.className}>
-                  {column.columnDef.meta?.skeleton}
-                </TableCell>
-              ))}
-            </TableRow>
-          ) : null}
-        </TableBody>
+        <TableBody ref={setBodyElement}>{renderBody()}</TableBody>
         {selectedUsers.length > 0 && (
           <TableFooter className="sticky bottom-0 z-10">
             <TableRow className="h-auto">
