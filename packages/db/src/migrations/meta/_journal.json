@@ -603,6 +603,13 @@
       "when": 1797464956261,
       "tag": "0085_git_integrations_github_app_only",
       "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1797465627662,
+      "tag": "0086_git_status_skipped",
+      "breakpoints": true
     }
   ]
 }

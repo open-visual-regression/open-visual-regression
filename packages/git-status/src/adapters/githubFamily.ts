@@ -33,7 +33,7 @@ export const GITHUB_REQUIRED_PERMISSIONS: GitHubPermission[] = [{ key: "checks",
 
 type CheckRunState =
   | { status: "in_progress" }
-  | { status: "completed"; conclusion: "success" | "failure" };
+  | { status: "completed"; conclusion: "success" | "failure" | "skipped" };
 
 const toCheckRun = (state: GitStatusState): CheckRunState => {
   switch (state) {
@@ -44,6 +44,8 @@ const toCheckRun = (state: GitStatusState): CheckRunState => {
     case "failure":
     case "error":
       return { status: "completed", conclusion: "failure" };
+    case "skipped":
+      return { status: "completed", conclusion: "skipped" };
   }
 };
 

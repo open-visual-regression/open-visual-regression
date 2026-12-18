@@ -1,0 +1,1 @@
+ALTER TYPE "public"."git_status_state" ADD VALUE 'skipped' AFTER 'error';

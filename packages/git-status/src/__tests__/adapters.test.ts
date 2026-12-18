@@ -37,6 +37,7 @@ describe("github-family adapter", () => {
     ["success", { status: "completed", conclusion: "success" }],
     ["failure", { status: "completed", conclusion: "failure" }],
     ["error", { status: "completed", conclusion: "failure" }],
+    ["skipped", { status: "completed", conclusion: "skipped" }],
   ])("reports %s as %o", (state, expected) => {
     const { body } = resolveAdapter("github").buildRequest(config, { ...request, state });
 

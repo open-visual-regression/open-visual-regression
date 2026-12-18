@@ -36,6 +36,12 @@ describe("publisher", () => {
       ).toEqual(mapBuildStatus({ processingStatus: "success", reviewStatus: "unchanged" }));
     });
 
+    it("maps a canceled build to skipped", () => {
+      expect(
+        mapBuildStatus({ processingStatus: "canceled", reviewStatus: "not_required" }),
+      ).toEqual({ state: "skipped", description: "build canceled" });
+    });
+
     it("maps approved/auto_approved/unchanged to success", () => {
       expect(mapBuildStatus({ processingStatus: "success", reviewStatus: "approved" }).state).toBe(
         "success",
@@ -58,6 +64,8 @@ describe("publisher", () => {
     const processing = { processingStatus: "processing", reviewStatus: "not_required" } as const;
     const rejected = { processingStatus: "success", reviewStatus: "rejected" } as const;
     const failed = { processingStatus: "error", reviewStatus: "not_required" } as const;
+    const canceled = { processingStatus: "canceled", reviewStatus: "not_required" } as const;
+    const skipped = { state: "skipped", description: "build canceled" };
 
     it("keeps waiting while the commit isn't finalized, even when every build passed", () => {
       expect(mapCommitStatus({ finalized: false, builds: [passed, approved] })).toEqual(
@@ -94,6 +102,29 @@ describe("publisher", () => {
         state: "failure",
         description: "visual changes rejected",
       });
+    });
+
+    it("shows a canceled build over builds that passed", () => {
+      expect(mapCommitStatus({ finalized: true, builds: [passed, canceled, approved] })).toEqual(
+        skipped,
+      );
+    });
+
+    it("shows a build that needs review or was rejected over a canceled one", () => {
+      expect(mapCommitStatus({ finalized: true, builds: [canceled, needsReview] })).toEqual({
+        state: "pending",
+        description: "visual changes need review",
+      });
+      expect(mapCommitStatus({ finalized: true, builds: [canceled, rejected] })).toEqual({
+        state: "failure",
+        description: "visual changes rejected",
+      });
+    });
+
+    it("keeps waiting while the commit isn't finalized, even when a build was canceled", () => {
+      expect(mapCommitStatus({ finalized: false, builds: [passed, canceled] })).toEqual(
+        WAITING_FOR_BUILDS,
+      );
     });
 
     it("shows a build that failed to process over everything else", () => {
