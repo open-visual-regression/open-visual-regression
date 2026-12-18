@@ -1,5 +1,4 @@
 import {
-  type AnyColumn,
   and,
   asc,
   count,
@@ -373,10 +372,16 @@ type SearchOptions = {
   limit: number;
 };
 
-// Sorts an option that equals the search term (ignoring case) ahead of the other matches, so
-// it can't be cut off by the limit when many options contain the term.
-const exactMatchFirst = (column: AnyColumn, search: string | undefined) =>
-  search ? [desc(sql`lower(${column}) = lower(${search})`)] : [];
+const defaultBranchesQuery = ({ organizationId, projectId }: BuildOptionsScope) =>
+  db
+    .select({ branch: projects.gitMainBranch })
+    .from(projects)
+    .where(
+      and(
+        eq(projects.organizationId, organizationId),
+        projectId ? eq(projects.id, projectId) : undefined,
+      ),
+    );
 
 export const findBranches = async (
   scope: BuildOptionsScope,
@@ -389,9 +394,11 @@ export const findBranches = async (
     .where(and(getScopeFilter(scope), search ? ilike(builds.branch, `%${search}%`) : undefined))
     .groupBy(builds.branch)
     .orderBy(
-      ...exactMatchFirst(builds.branch, search),
-      // A project's default branch comes next. Across an organization, that's any project's.
-      desc(sql`bool_or(${builds.branch} = ${projects.gitMainBranch})`),
+      // An exact match comes first, so the limit can't cut it off when many branches contain the
+      // search. Git branch names are case-sensitive, so the match is too.
+      ...(search ? [desc(eq(builds.branch, search))] : []),
+      // Default branches come next: the project's, or across an organization, any project's.
+      desc(inArray(builds.branch, defaultBranchesQuery(scope))),
       asc(builds.branch),
     )
     .limit(limit);
@@ -415,7 +422,12 @@ export const findAuthors = async (
       ),
     )
     .groupBy(builds.author)
-    .orderBy(...exactMatchFirst(builds.author, search), asc(builds.author))
+    .orderBy(
+      // An exact match (ignoring case) comes first, so the limit can't cut it off when many
+      // authors contain the search.
+      ...(search ? [desc(ilike(builds.author, search))] : []),
+      asc(builds.author),
+    )
     .limit(limit);
 
   return rows.map((row) => row.author!);

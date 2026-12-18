@@ -742,7 +742,7 @@ describe("builds", () => {
 
       const branches = await dbClient.builds.findBranches(
         { organizationId: organization.id, projectId: project.id },
-        { search: "MAIN", limit: 3 },
+        { search: "main", limit: 3 },
       );
 
       expect(branches).toEqual(["main", "a-0-main", "a-1-main"]);
