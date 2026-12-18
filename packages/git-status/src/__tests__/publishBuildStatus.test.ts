@@ -17,6 +17,7 @@ const build = {
   id: "build-1",
   projectId: "project-1",
   commitSha: "abc123",
+  createdAt: "2026-12-18T10:00:00.000Z",
   processingStatus: "success" as const,
   reviewStatus: "needs_review" as const,
 };
@@ -34,6 +35,9 @@ const makeDeps = (overrides: Partial<PublishBuildStatusDeps> = {}): PublishBuild
   findIntegration: vi
     .fn<PublishBuildStatusDeps["findIntegration"]>()
     .mockResolvedValue(integration),
+  hasNewerBuildForCommit: vi
+    .fn<PublishBuildStatusDeps["hasNewerBuildForCommit"]>()
+    .mockResolvedValue(false),
   recordPublication: vi
     .fn<PublishBuildStatusDeps["recordPublication"]>()
     .mockResolvedValue(undefined),
@@ -77,6 +81,19 @@ describe("publishBuildStatus", () => {
     });
     await publishBuildStatus("build-1", deps);
 
+    expect(deps.send).not.toHaveBeenCalled();
+    expect(deps.recordPublication).not.toHaveBeenCalled();
+  });
+
+  it("skips a build that a newer build for the same commit superseded", async () => {
+    const deps = makeDeps({
+      hasNewerBuildForCommit: vi
+        .fn<PublishBuildStatusDeps["hasNewerBuildForCommit"]>()
+        .mockResolvedValue(true),
+    });
+    await publishBuildStatus("build-1", deps);
+
+    expect(deps.hasNewerBuildForCommit).toHaveBeenCalledWith(build);
     expect(deps.send).not.toHaveBeenCalled();
     expect(deps.recordPublication).not.toHaveBeenCalled();
   });
