@@ -17,6 +17,7 @@ type BuildForPublish = {
   id: string;
   projectId: string;
   commitSha: string;
+  createdAt: string;
   processingStatus: BuildProcessingStatus;
   reviewStatus: BuildReviewStatus;
 };
@@ -32,12 +33,24 @@ type IntegrationForPublish = {
 export type PublishBuildStatusDeps = SendStatusDeps & {
   findBuild: (buildId: string) => Promise<BuildForPublish | undefined>;
   findIntegration: (projectId: string) => Promise<IntegrationForPublish | undefined>;
+  hasNewerBuildForCommit: (build: BuildForPublish) => Promise<boolean>;
   baseUrl: string;
 };
 
 const defaultDeps = (): PublishBuildStatusDeps => ({
   findBuild: dbClient.builds.findById,
   findIntegration: dbClient.gitIntegrations.findByProject,
+  hasNewerBuildForCommit: async (build) => {
+    const [newer] = await dbClient.builds.findMany(
+      {
+        projectIds: [build.projectId],
+        commitShas: [build.commitSha],
+        createdAfter: { createdAt: build.createdAt, id: build.id },
+      },
+      { limit: 1 },
+    );
+    return newer !== undefined;
+  },
   recordPublication: dbClient.gitStatusPublications.record,
   resolveAdapter,
   resolveToken,
@@ -56,6 +69,11 @@ export const publishBuildStatus = async (
 
   const integration = await deps.findIntegration(build.projectId);
   if (!integration?.statusChecksEnabled) {
+    return;
+  }
+
+  // The check shows the latest run, so a superseded build's late update would hide the newer build's.
+  if (await deps.hasNewerBuildForCommit(build)) {
     return;
   }
 
