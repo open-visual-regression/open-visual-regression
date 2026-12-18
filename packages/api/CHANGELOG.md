@@ -1,5 +1,24 @@
 # @ovr/api
 
+## 0.5.20
+
+### Patch Changes
+
+- [#739](https://github.com/open-visual-regression/open-visual-regression/pull/739) [`6e0ed81`](https://github.com/open-visual-regression/open-visual-regression/commit/6e0ed8103277260a1d59e3e55ac4562ca52da003) Thanks [@tgfischer](https://github.com/tgfischer)! - **Breaking:** git integrations post GitHub checks, under the same names as the old commit statuses, as the deployment's GitHub App. Access tokens are no longer supported, and stored tokens are deleted.
+  - Set up a [GitHub App](https://docs.openvisualregression.com/self-hosting/github-app) with the **Checks: Read and write** permission, and install it on your repositories.
+  - If branch protection requires OVR's check from a specific source, change it to the App.
+  - Once the upgrade has finished, remove `OVR_GIT_TOKEN_ENCRYPTION_KEY` and `auth.gitTokenEncryptionKey`.
+
+- [#734](https://github.com/open-visual-regression/open-visual-regression/pull/734) [`2f7dce8`](https://github.com/open-visual-regression/open-visual-regression/commit/2f7dce800370e01bca8da8beef143fae4e28ea44) Thanks [@tgfischer](https://github.com/tgfischer)! - Snapshots with no baseline to compare against are flagged `new`, so you can filter a build's snapshots to them in the app or with `ovr snapshots list --flag new`.
+
+- [#753](https://github.com/open-visual-regression/open-visual-regression/pull/753) [`28ee9c4`](https://github.com/open-visual-regression/open-visual-regression/commit/28ee9c4e77d20ecc2aaf50c0fc4ad263f09406ea) Thanks [@tgfischer](https://github.com/tgfischer)! - The project filter on the builds and snapshots pages has a search field that finds any project in the organization by name, including ones beyond the first 100 it lists.
+
+- [#732](https://github.com/open-visual-regression/open-visual-regression/pull/732) [`e44e868`](https://github.com/open-visual-regression/open-visual-regression/commit/e44e868d69904e015ca74696028d9a6b9b11f1c8) Thanks [@tgfischer](https://github.com/tgfischer)! - Set `reducedMotion: true` in `ovr.config` or a story's `parameters.ovr` to capture with `prefers-reduced-motion: reduce`, so components that honor it no longer differ between captures because of their animations.
+
+- [#745](https://github.com/open-visual-regression/open-visual-regression/pull/745) [`03dcfa1`](https://github.com/open-visual-regression/open-visual-regression/commit/03dcfa1ac0b46df7afa82c25b39972b00fa8e415) Thanks [@tgfischer](https://github.com/tgfischer)! - The users page loads more users as you scroll, so organizations with more than 50 users and invitations no longer have everyone after the first 50 missing.
+- Updated dependencies [[`e44e868`](https://github.com/open-visual-regression/open-visual-regression/commit/e44e868d69904e015ca74696028d9a6b9b11f1c8)]:
+  - @ovr/storybook-compat@0.4.4
+
 ## 0.5.19
 
 ### Patch Changes

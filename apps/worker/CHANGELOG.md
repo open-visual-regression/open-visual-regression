@@ -1,5 +1,45 @@
 # @ovr/worker
 
+## 0.36.0
+
+### Minor Changes
+
+- [#741](https://github.com/open-visual-regression/open-visual-regression/pull/741) [`c963c22`](https://github.com/open-visual-regression/open-visual-regression/commit/c963c2283785585c1c09d2a6d624038c329e8966) Thanks [@tgfischer](https://github.com/tgfischer)! - A canceled build's check on GitHub is skipped instead of failed, so it no longer blocks merging. A combined check shows skipped when a build was canceled and the rest passed.
+
+- [#739](https://github.com/open-visual-regression/open-visual-regression/pull/739) [`6e0ed81`](https://github.com/open-visual-regression/open-visual-regression/commit/6e0ed8103277260a1d59e3e55ac4562ca52da003) Thanks [@tgfischer](https://github.com/tgfischer)! - **Breaking:** git integrations post GitHub checks, under the same names as the old commit statuses, as the deployment's GitHub App. Access tokens are no longer supported, and stored tokens are deleted.
+  - Set up a [GitHub App](https://docs.openvisualregression.com/self-hosting/github-app) with the **Checks: Read and write** permission, and install it on your repositories.
+  - If branch protection requires OVR's check from a specific source, change it to the App.
+  - Once the upgrade has finished, remove `OVR_GIT_TOKEN_ENCRYPTION_KEY` and `auth.gitTokenEncryptionKey`.
+
+- [#735](https://github.com/open-visual-regression/open-visual-regression/pull/735) [`f7978a3`](https://github.com/open-visual-regression/open-visual-regression/commit/f7978a369d94a0bf1c226a4d0cdeb086f9b17e69) Thanks [@tgfischer](https://github.com/tgfischer)! - Snapshot cards on a build page show a NEW badge when the snapshot had no baseline to compare against.
+
+- [#734](https://github.com/open-visual-regression/open-visual-regression/pull/734) [`2f7dce8`](https://github.com/open-visual-regression/open-visual-regression/commit/2f7dce800370e01bca8da8beef143fae4e28ea44) Thanks [@tgfischer](https://github.com/tgfischer)! - Snapshots with no baseline to compare against are flagged `new`, so you can filter a build's snapshots to them in the app or with `ovr snapshots list --flag new`.
+
+- [#732](https://github.com/open-visual-regression/open-visual-regression/pull/732) [`e44e868`](https://github.com/open-visual-regression/open-visual-regression/commit/e44e868d69904e015ca74696028d9a6b9b11f1c8) Thanks [@tgfischer](https://github.com/tgfischer)! - Set `reducedMotion: true` in `ovr.config` or a story's `parameters.ovr` to capture with `prefers-reduced-motion: reduce`, so components that honor it no longer differ between captures because of their animations.
+
+- [#731](https://github.com/open-visual-regression/open-visual-regression/pull/731) [`3213be9`](https://github.com/open-visual-regression/open-visual-regression/commit/3213be94e418b84d600ee9d01e1f09700c1c8a24) Thanks [@tgfischer](https://github.com/tgfischer)! - The `ovr_review_votes_total` metric counts approve and reject votes on snapshots, labelled by whether they were cast on one snapshot or a whole build.
+
+- [#730](https://github.com/open-visual-regression/open-visual-regression/pull/730) [`2f353ba`](https://github.com/open-visual-regression/open-visual-regression/commit/2f353baf7cdc7a70e2df112e40b14e0568d162dc) Thanks [@tgfischer](https://github.com/tgfischer)! - The `ovr_snapshots_rebuilt_total` metric counts snapshots rebuilt in an existing build, so you can see how often people recapture snapshots.
+
+### Patch Changes
+
+- [#728](https://github.com/open-visual-regression/open-visual-regression/pull/728) [`a0573e4`](https://github.com/open-visual-regression/open-visual-regression/commit/a0573e4e616a2e55b0adbd7a7ad8b16fdfff5704) Thanks [@tgfischer](https://github.com/tgfischer)! - The new project form starts empty again after you create a project, instead of showing the previous project's name, description, and branch.
+
+- [#748](https://github.com/open-visual-regression/open-visual-regression/pull/748) [`2e84557`](https://github.com/open-visual-regression/open-visual-regression/commit/2e8455749c3405335faf7cb914f6fadb0f84691f) Thanks [@tgfischer](https://github.com/tgfischer)! - Docker images run Node.js 26.15.1, the latest LTS with its security fixes. The worker image now uses this version too, instead of the older Node.js bundled with Playwright.
+
+- [#751](https://github.com/open-visual-regression/open-visual-regression/pull/751) [`72e0c52`](https://github.com/open-visual-regression/open-visual-regression/commit/72e0c52396b4954a3483b40c4da0c8dc9a4ca692) Thanks [@tgfischer](https://github.com/tgfischer)! - The first `docker compose up` on a new database no longer sometimes fails with migrations getting "connection refused", because Postgres now counts as ready only once it accepts network connections.
+
+- [#745](https://github.com/open-visual-regression/open-visual-regression/pull/745) [`03dcfa1`](https://github.com/open-visual-regression/open-visual-regression/commit/03dcfa1ac0b46df7afa82c25b39972b00fa8e415) Thanks [@tgfischer](https://github.com/tgfischer)! - The users page loads more users as you scroll, so organizations with more than 50 users and invitations no longer have everyone after the first 50 missing.
+
+- [#746](https://github.com/open-visual-regression/open-visual-regression/pull/746) [`da1e07f`](https://github.com/open-visual-regression/open-visual-regression/commit/da1e07f961c4ad7f73c427673819fd6a6dc515c8) Thanks [@tgfischer](https://github.com/tgfischer)! - The users page only renders the rows in view, so it stays responsive with thousands of users. Long names and emails are cut off, with the full value shown on hover.
+- Updated dependencies [[`9dd35df`](https://github.com/open-visual-regression/open-visual-regression/commit/9dd35df7a567610121a077732036e1e990debc0c), [`c963c22`](https://github.com/open-visual-regression/open-visual-regression/commit/c963c2283785585c1c09d2a6d624038c329e8966), [`f6b781d`](https://github.com/open-visual-regression/open-visual-regression/commit/f6b781db562a75c48db4769b1fda33c122edc135), [`6e0ed81`](https://github.com/open-visual-regression/open-visual-regression/commit/6e0ed8103277260a1d59e3e55ac4562ca52da003), [`2f7dce8`](https://github.com/open-visual-regression/open-visual-regression/commit/2f7dce800370e01bca8da8beef143fae4e28ea44), [`28ee9c4`](https://github.com/open-visual-regression/open-visual-regression/commit/28ee9c4e77d20ecc2aaf50c0fc4ad263f09406ea), [`e44e868`](https://github.com/open-visual-regression/open-visual-regression/commit/e44e868d69904e015ca74696028d9a6b9b11f1c8), [`2f353ba`](https://github.com/open-visual-regression/open-visual-regression/commit/2f353baf7cdc7a70e2df112e40b14e0568d162dc), [`03dcfa1`](https://github.com/open-visual-regression/open-visual-regression/commit/03dcfa1ac0b46df7afa82c25b39972b00fa8e415)]:
+  - @ovr/db@0.4.24
+  - @ovr/git-status@0.1.37
+  - @ovr/capture@0.3.40
+  - @ovr/capture-browser@0.0.15
+  - @ovr/builds@0.2.30
+  - @ovr/queue@0.4.14
+
 ## 0.35.3
 
 ### Patch Changes

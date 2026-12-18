@@ -1,5 +1,13 @@
 # @ovr/bull-board
 
+## 0.1.39
+
+### Patch Changes
+
+- [#748](https://github.com/open-visual-regression/open-visual-regression/pull/748) [`2e84557`](https://github.com/open-visual-regression/open-visual-regression/commit/2e8455749c3405335faf7cb914f6fadb0f84691f) Thanks [@tgfischer](https://github.com/tgfischer)! - Docker images run Node.js 26.15.1, the latest LTS with its security fixes. The worker image now uses this version too, instead of the older Node.js bundled with Playwright.
+- Updated dependencies []:
+  - @ovr/queue@0.4.14
+
 ## 0.1.38
 
 ### Patch Changes
