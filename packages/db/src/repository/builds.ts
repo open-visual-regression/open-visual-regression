@@ -236,6 +236,7 @@ export const findLatestForCommit = async ({
     .selectDistinctOn([builds.projectId], {
       id: builds.id,
       projectId: builds.projectId,
+      projectName: projects.name,
       combinedStatusCheck: builds.combinedStatusCheck,
       branch: builds.branch,
       commitSha: builds.commitSha,
