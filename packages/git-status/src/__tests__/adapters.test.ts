@@ -32,6 +32,13 @@ describe("github-family adapter", () => {
     });
   });
 
+  it("sends the request's details as the check run output", () => {
+    const details = { title: "Visual changes need review", summary: "### Summary" };
+    const { body } = resolveAdapter("github").buildRequest(config, { ...request, details });
+
+    expect(body.output).toEqual(details);
+  });
+
   it.each<[GitStatusState, Record<string, string>]>([
     ["pending", { status: "in_progress" }],
     ["success", { status: "completed", conclusion: "success" }],

@@ -59,7 +59,7 @@ const buildRequest = (config: AdapterConfig, request: PublishRequest): HttpReque
     head_sha: request.sha,
     details_url: request.targetUrl,
     ...toCheckRun(request.state),
-    output: { title: request.description, summary: request.description },
+    output: request.details ?? { title: request.description, summary: request.description },
   },
 });
 

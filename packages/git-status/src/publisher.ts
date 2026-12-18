@@ -118,6 +118,8 @@ export type PublishRequest = {
   context: string;
   description: string;
   targetUrl: string;
+  // Markdown for providers that show more than the description, such as GitHub's checks page.
+  details?: { title: string; summary: string };
 };
 
 export type HttpRequest = {
