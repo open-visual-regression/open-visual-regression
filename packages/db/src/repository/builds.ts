@@ -394,9 +394,9 @@ export const findBranches = async (
     .where(and(getScopeFilter(scope), search ? ilike(builds.branch, `%${search}%`) : undefined))
     .groupBy(builds.branch)
     .orderBy(
-      // An exact match comes first, so the limit can't cut it off when many branches contain the
-      // search. Git branch names are case-sensitive, so the match is too.
-      ...(search ? [desc(eq(builds.branch, search))] : []),
+      // An exact match (ignoring case) comes first, so the limit can't cut it off when many
+      // branches contain the search.
+      ...(search ? [desc(ilike(builds.branch, search))] : []),
       // Default branches come next: the project's, or across an organization, any project's.
       desc(inArray(builds.branch, defaultBranchesQuery(scope))),
       asc(builds.branch),
