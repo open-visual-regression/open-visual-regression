@@ -23,6 +23,17 @@ export const githubApiBase = (provider: GitProvider): string => {
   }
 };
 
+export type GitHubPermission = {
+  key: "statuses" | "checks";
+  label: string;
+};
+
+// What a token needs to be granted for this adapter to publish, with the names GitHub shows.
+export const GITHUB_REQUIRED_PERMISSIONS: GitHubPermission[] = [
+  { key: "statuses", label: "Commit statuses" },
+  { key: "checks", label: "Checks" },
+];
+
 const buildRequest = (config: AdapterConfig, request: PublishRequest): HttpRequest => ({
   url: `${githubApiBase(config.provider)}/repos/${config.repoIdentifier}/statuses/${request.sha}`,
   headers: headers(config.token),

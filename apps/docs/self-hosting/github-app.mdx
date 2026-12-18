@@ -13,6 +13,7 @@ You create one App for your OVR deployment, install it on the repositories you w
 2. Give it a name, such as `OVR`, and set the **Homepage URL** to your OVR address.
 3. Under **Webhook**, clear **Active**. OVR doesn't receive webhooks.
 4. Under **Repository permissions**, set:
+   - **Checks**: Read and write
    - **Commit statuses**: Read and write
    - **Metadata**: Read-only (GitHub requires this for every App)
 
@@ -100,7 +101,7 @@ Generate a new key on the App's settings page, replace the file or the key in yo
 1. Open the project's **settings** page.
 2. Under **git integration**, set **authentication** to **github app**. The choice only appears once the App is configured.
 3. Enter the repository as `owner/repo` and click **save**.
-4. Click **test connection**. It checks that the App is installed on the repository and has permission to write commit statuses.
+4. Click **test connection**. It checks that the App is installed on the repository and has the permissions above.
 
 Switching a project to the App deletes its stored token. To switch back, choose **access token** and enter a new one.
 
@@ -108,7 +109,7 @@ Switching a project to the App deletes its stored token. To switch back, choose 
 
 **the GitHub App is not installed on owner/repo**: install the App on that repository, or add the repository to its installation. Check the repository name in the project's settings.
 
-**the GitHub App cannot write commit statuses**: give the App the **Commit statuses: Read and write** permission. After changing an App's permissions, the account or organization that installed it has to approve the change on the installation before it takes effect.
+**the GitHub App is missing permissions on owner/repo**: give the App the permissions the message names, from [Create the App](#create-the-app). After changing an App's permissions, the account or organization that installed it has to approve the change on the installation before it takes effect.
 
 **GitHub rejected the App's credentials**: the App ID and the key in `OVR_GITHUB_APP_PRIVATE_KEY_FILE` don't match, or the key was revoked. Check both, and generate a new key if needed.
 

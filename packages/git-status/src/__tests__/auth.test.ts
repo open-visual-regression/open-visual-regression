@@ -51,7 +51,7 @@ describe("auth", () => {
     });
   });
 
-  test("verifies an App integration installed with permission to write statuses", async ({
+  test("verifies an App integration installed with permission to write statuses and checks", async ({
     github: _,
   }) => {
     await expect(verifyIntegration(appIntegration)).resolves.toEqual({
@@ -62,12 +62,33 @@ describe("auth", () => {
   });
 
   test("explains when the App can only read statuses", async ({ github }) => {
-    github.permissions = { statuses: "read", metadata: "read" };
+    github.permissions = { statuses: "read", checks: "write", metadata: "read" };
 
     const result = await verifyIntegration(appIntegration);
 
     expect(result.ok).toBe(false);
-    expect(result.error).toMatch(/"Commit statuses: Read and write"/);
+    expect(result.error).toBe(
+      'the GitHub App is missing permissions on acme/web; give it "Commit statuses: Read and write" and approve the change on the installation',
+    );
+  });
+
+  test("explains when the App hasn't been granted checks", async ({ github }) => {
+    github.permissions = { statuses: "write", metadata: "read" };
+
+    const result = await verifyIntegration(appIntegration);
+
+    expect(result.ok).toBe(false);
+    expect(result.error).toBe(
+      'the GitHub App is missing permissions on acme/web; give it "Checks: Read and write" and approve the change on the installation',
+    );
+  });
+
+  test("names every missing permission at once", async ({ github }) => {
+    github.permissions = { metadata: "read" };
+
+    const result = await verifyIntegration(appIntegration);
+
+    expect(result.error).toMatch(/"Commit statuses: Read and write" and "Checks: Read and write"/);
   });
 
   test("explains when the App is not installed on the repo", async ({ github }) => {
