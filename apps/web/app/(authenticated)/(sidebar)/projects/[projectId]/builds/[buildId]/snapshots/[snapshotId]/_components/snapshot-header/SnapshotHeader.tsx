@@ -34,8 +34,8 @@ export const SnapshotHeader = ({
       </Typography>
       <MetadataList>
         <div className="inline-flex gap-1">
-          <SnapshotStatusBadge status={snapshot.status} />
           {snapshot.isNew ? <NewBadge /> : null}
+          <SnapshotStatusBadge status={snapshot.status} />
           {snapshot.isFlaky ? <FlakyBadge /> : null}
         </div>
         {storybookHref ? <ExternalLink href={storybookHref}>view story</ExternalLink> : null}
