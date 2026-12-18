@@ -2,7 +2,6 @@
 
 import { onError, onSuccess } from "@orpc/client";
 import { useServerAction } from "@orpc/react/hooks";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { type UserSchema, type RemoveUserInputSchema } from "@ovr/api/contracts/users";
@@ -19,6 +18,7 @@ import {
 import { FieldError } from "@ovr/ui/components/field";
 import { Typography } from "@ovr/ui/components/typography";
 
+import { useUsersRefresh } from "@/lib/orpc/useUsersRefresh";
 import { serverClient } from "@/lib/router";
 
 const toRemoveUserInput = (user: UserSchema): RemoveUserInputSchema =>
@@ -33,7 +33,7 @@ type RemoveUsersModalProps = {
 };
 
 export const RemoveUsersModal = ({ trigger, users, onRemovedAction }: RemoveUsersModalProps) => {
-  const router = useRouter();
+  const refreshUsers = useUsersRefresh();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<{ message: string } | null>(null);
 
@@ -42,7 +42,7 @@ export const RemoveUsersModal = ({ trigger, users, onRemovedAction }: RemoveUser
       onSuccess(() => {
         setOpen(false);
         onRemovedAction();
-        router.refresh();
+        refreshUsers();
       }),
       onError((err) => setError({ message: err.message })),
     ],

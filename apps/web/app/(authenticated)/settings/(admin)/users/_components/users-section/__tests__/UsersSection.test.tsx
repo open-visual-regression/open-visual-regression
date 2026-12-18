@@ -1,8 +1,11 @@
-import { useRouter } from "next/navigation";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { vi } from "vitest";
 
+import { type UserSchema } from "@ovr/api/contracts/users";
 import { mocks } from "@ovr/mocks";
 
+import { orpc } from "@/lib/orpc/client";
+import { usersListInfiniteOptions } from "@/lib/orpc/users-query";
 import { serverClient } from "@/lib/router";
 import { describe, expect, it, render, screen, waitFor } from "@/test-utils";
 
@@ -12,25 +15,47 @@ vi.mock("@/lib/router");
 vi.mock("next/navigation");
 
 const mockRemove = vi.mocked(serverClient.users.remove);
-const mockRefresh = vi.mocked(useRouter)().refresh;
 
 const CURRENT_USER_ID = "current-user-id";
 
+const renderSection = (
+  users: UserSchema[],
+  props: Partial<React.ComponentProps<typeof UsersSection>> = {},
+) => {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+  });
+
+  const options = usersListInfiniteOptions({ search: props.search });
+  queryClient.setQueryData(orpc.users.list.infiniteKey(options), {
+    pages: [{ users, total: users.length, nextCursor: null }],
+    pageParams: [options.initialPageParam],
+  });
+
+  const result = render(<UsersSection currentUserId={CURRENT_USER_ID} {...props} />, {
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    ),
+  });
+
+  return { ...result, queryClient };
+};
+
 describe("UsersSection", () => {
   it("should show a search field for users", () => {
-    render(<UsersSection users={[]} currentUserId={CURRENT_USER_ID} />);
+    renderSection([]);
 
     expect(screen.getByLabelText("search users")).toBeVisible();
   });
 
   it("should show an empty state when there are no users", () => {
-    render(<UsersSection users={[]} currentUserId={CURRENT_USER_ID} />);
+    renderSection([]);
 
     expect(screen.getByRole("cell", { name: "no users found" })).toBeVisible();
   });
 
   it("should show a search-specific empty state when a search has no results", () => {
-    render(<UsersSection users={[]} currentUserId={CURRENT_USER_ID} search="ari" />);
+    renderSection([], { search: "ari" });
 
     expect(screen.getByRole("cell", { name: 'no users found matching "ari"' })).toBeVisible();
   });
@@ -38,7 +63,7 @@ describe("UsersSection", () => {
   it("should render a row for each user", () => {
     const admin = mocks.user.generateUser({ name: "ari shapiro", role: "admin" });
     const user = mocks.user.generateUser({ name: "sam chen", role: "reviewer" });
-    render(<UsersSection users={[admin, user]} currentUserId={CURRENT_USER_ID} />);
+    renderSection([admin, user]);
 
     expect(screen.getByRole("cell", { name: admin.name })).toBeVisible();
     expect(screen.getByRole("cell", { name: user.name })).toBeVisible();
@@ -47,7 +72,7 @@ describe("UsersSection", () => {
   it("should show the role for each user", () => {
     const admin = mocks.user.generateUser({ name: "ari shapiro", role: "admin" });
     const reviewer = mocks.user.generateUser({ name: "sam chen", role: "reviewer" });
-    render(<UsersSection users={[admin, reviewer]} currentUserId={CURRENT_USER_ID} />);
+    renderSection([admin, reviewer]);
 
     expect(screen.getByRole("button", { name: "change role for ari shapiro" })).toHaveTextContent(
       "admin",
@@ -59,7 +84,7 @@ describe("UsersSection", () => {
 
   it("should not allow managing users when the identity provider manages them", () => {
     const reviewer = mocks.user.generateUser({ name: "sam chen", role: "reviewer" });
-    render(<UsersSection users={[reviewer]} currentUserId={CURRENT_USER_ID} readOnly />);
+    renderSection([reviewer], { readOnly: true });
 
     expect(screen.queryByRole("button", { name: /invite user/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("checkbox", { name: "select sam chen" })).not.toBeInTheDocument();
@@ -68,7 +93,7 @@ describe("UsersSection", () => {
 
   it("should treat a null role as a reviewer", () => {
     const user = mocks.user.generateUser({ name: "sam chen", role: null });
-    render(<UsersSection users={[user]} currentUserId={CURRENT_USER_ID} />);
+    renderSection([user]);
 
     expect(screen.getByRole("button", { name: "change role for sam chen" })).toHaveTextContent(
       "reviewer",
@@ -77,42 +102,42 @@ describe("UsersSection", () => {
 
   it("should render an enabled role switcher for other active users", () => {
     const user = mocks.user.generateUser({ name: "sam chen", status: "active" });
-    render(<UsersSection users={[user]} currentUserId={CURRENT_USER_ID} />);
+    renderSection([user]);
 
     expect(screen.getByRole("button", { name: "change role for sam chen" })).toBeEnabled();
   });
 
   it("should render a disabled role switcher for your own row", () => {
     const admin = mocks.user.generateUser({ name: "ari shapiro", role: "admin", status: "active" });
-    render(<UsersSection users={[admin]} currentUserId={admin.id} />);
+    renderSection([admin], { currentUserId: admin.id });
 
     expect(screen.getByRole("button", { name: `change role for ${admin.name}` })).toBeDisabled();
   });
 
   it("should render a disabled role switcher for invited users", () => {
     const invited = mocks.user.generateUser({ name: "kira vance", status: "invited" });
-    render(<UsersSection users={[invited]} currentUserId={CURRENT_USER_ID} />);
+    renderSection([invited]);
 
     expect(screen.getByRole("button", { name: `change role for ${invited.name}` })).toBeDisabled();
   });
 
   it("should show an active status badge for active users", () => {
     const user = mocks.user.generateUser({ status: "active" });
-    render(<UsersSection users={[user]} currentUserId={CURRENT_USER_ID} />);
+    renderSection([user]);
 
     expect(screen.getByRole("cell", { name: "active" })).toBeVisible();
   });
 
   it("should show an invited status badge for invited users", () => {
     const user = mocks.user.generateUser({ status: "invited" });
-    render(<UsersSection users={[user]} currentUserId={CURRENT_USER_ID} />);
+    renderSection([user]);
 
     expect(screen.getByRole("cell", { name: "invited" })).toBeVisible();
   });
 
   it("should not show a copy invite button for active users", () => {
     const user = mocks.user.generateUser({ status: "active" });
-    render(<UsersSection users={[user]} currentUserId={CURRENT_USER_ID} />);
+    renderSection([user]);
 
     expect(screen.queryByRole("button", { name: /copy invite/i })).not.toBeInTheDocument();
   });
@@ -120,7 +145,7 @@ describe("UsersSection", () => {
   it("should copy the invitation link to clipboard when clicked", async ({ user }) => {
     const invitationUrl = "http://localhost:3000/invitations/test-invitation-id";
     const invitedUser = mocks.user.generateUser({ status: "invited", invitationUrl });
-    render(<UsersSection users={[invitedUser]} currentUserId={CURRENT_USER_ID} />);
+    renderSection([invitedUser]);
 
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", {
@@ -137,7 +162,7 @@ describe("UsersSection", () => {
   it("should not allow selecting your own row", () => {
     const admin = mocks.user.generateUser({ name: "ari shapiro" });
     const user = mocks.user.generateUser({ name: "sam chen" });
-    render(<UsersSection users={[admin, user]} currentUserId={admin.id} />);
+    renderSection([admin, user], { currentUserId: admin.id });
 
     expect(
       screen.queryByRole("checkbox", { name: `select ${admin.name}` }),
@@ -148,7 +173,8 @@ describe("UsersSection", () => {
   it("should remove selected users when confirmed", async ({ user }) => {
     mockRemove.mockResolvedValue([null, undefined]);
     const activeUser = mocks.user.generateUser({ name: "sam chen", status: "active" });
-    render(<UsersSection users={[activeUser]} currentUserId={CURRENT_USER_ID} />);
+    const { queryClient } = renderSection([activeUser]);
+    const invalidateQueries = vi.spyOn(queryClient, "invalidateQueries").mockResolvedValue();
 
     await user.click(screen.getByRole("checkbox", { name: `select ${activeUser.name}` }));
     expect(screen.getByText("1 user selected")).toBeVisible();
@@ -161,7 +187,9 @@ describe("UsersSection", () => {
     expect(mockRemove).toHaveBeenCalledWith({
       users: [{ status: "active", email: activeUser.email }],
     });
-    await waitFor(() => expect(mockRefresh).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: orpc.users.key() }),
+    );
     await waitFor(() => expect(screen.queryByText("1 user selected")).not.toBeInTheDocument());
   });
 });

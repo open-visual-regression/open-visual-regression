@@ -1,8 +1,11 @@
+import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
 import { notFound } from "next/navigation";
 
 import { usesTrustedProxy } from "@/lib/auth/config";
 import { getCachedSession } from "@/lib/auth/session";
-import { serverClient } from "@/lib/router";
+import { getQueryClient } from "@/lib/orpc/query-client";
+import { orpcServer } from "@/lib/orpc/server";
+import { usersListInfiniteOptions } from "@/lib/orpc/users-query";
 import { verifyRole } from "@/lib/utils/authorization";
 import { serverError } from "@/lib/utils/errors";
 
@@ -25,21 +28,22 @@ export default async function SettingsUsersPage({ searchParams }: SettingsUsersP
 
   const { search } = await searchParams;
 
-  const [[error, listResult], session] = await Promise.all([
-    serverClient.users.list({ search }),
+  const queryClient = getQueryClient();
+
+  const [session] = await Promise.all([
     getCachedSession(),
+    queryClient.prefetchInfiniteQuery(
+      orpcServer.users.list.infiniteOptions(usersListInfiniteOptions({ search })),
+    ),
   ]);
 
-  if (error || !session) {
-    serverError(error ?? "session missing after users list fetch");
+  if (!session) {
+    serverError("session missing on the users page");
   }
 
   return (
-    <UsersSection
-      users={listResult.users}
-      currentUserId={session.user.id}
-      search={search}
-      readOnly={usesTrustedProxy()}
-    />
+    <HydrationBoundary state={dehydrate(queryClient)}>
+      <UsersSection currentUserId={session.user.id} search={search} readOnly={usesTrustedProxy()} />
+    </HydrationBoundary>
   );
 }

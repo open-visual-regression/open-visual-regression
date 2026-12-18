@@ -7,7 +7,8 @@ import {
   rowSelectionFeature,
 } from "@tanstack/react-table";
 import { useTanStackTableDevtools } from "@tanstack/react-table-devtools";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useInView } from "react-intersection-observer";
 
 import { type UserSchema } from "@ovr/api/contracts/users";
 import { Badge, BadgeSkeleton } from "@ovr/ui/components/badge";
@@ -43,6 +44,9 @@ type UsersTableProps = {
   readOnly?: boolean;
   // Renders each column's skeleton in place of its cells, for the loading state.
   loading?: boolean;
+  hasNextPage: boolean;
+  isFetchingNextPage: boolean;
+  onLoadMore: () => void;
 };
 
 export const UsersTable = ({
@@ -51,7 +55,23 @@ export const UsersTable = ({
   search,
   readOnly = false,
   loading = false,
+  hasNextPage,
+  isFetchingNextPage,
+  onLoadMore,
 }: UsersTableProps) => {
+  const [scrollElement, setScrollElement] = useState<HTMLDivElement | null>(null);
+  const { ref: sentinelRef, inView } = useInView({
+    root: scrollElement,
+    rootMargin: "200px",
+    skip: !hasNextPage,
+  });
+
+  useEffect(() => {
+    if (inView && hasNextPage && !isFetchingNextPage) {
+      onLoadMore();
+    }
+  }, [inView, hasNextPage, isFetchingNextPage, onLoadMore]);
+
   const columns = useMemo(
     () =>
       columnHelper.columns([
@@ -136,9 +156,14 @@ export const UsersTable = ({
   const columnCount = table.getAllLeafColumns().length;
 
   return (
-    <TableContainer aria-hidden={loading || undefined}>
+    <TableContainer
+      ref={setScrollElement}
+      aria-hidden={loading || undefined}
+      data-scroll-restoration-id="users-table"
+      className="min-h-0 overflow-auto"
+    >
       <Table>
-        <TableHeader>
+        <TableHeader className="sticky top-0 z-10">
           {table.getHeaderGroups().map((headerGroup) => (
             <TableRow key={headerGroup.id}>
               {headerGroup.headers.map((header) => (
@@ -173,9 +198,18 @@ export const UsersTable = ({
               </TableRow>
             ))
           )}
+          {!loading && hasNextPage ? (
+            <TableRow ref={sentinelRef} aria-hidden>
+              {table.getAllLeafColumns().map((column) => (
+                <TableCell key={column.id} className={column.columnDef.meta?.className}>
+                  {column.columnDef.meta?.skeleton}
+                </TableCell>
+              ))}
+            </TableRow>
+          ) : null}
         </TableBody>
         {selectedUsers.length > 0 && (
-          <TableFooter>
+          <TableFooter className="sticky bottom-0 z-10">
             <TableRow className="h-auto">
               <TableCell colSpan={columnCount} className="py-2">
                 <UsersTableBulkActions
@@ -196,6 +230,16 @@ const SKELETON_ROWS = Array.from({ length: 3 }, (_, index) => ({
   id: `skeleton-${index}`,
 })) as UserSchema[];
 
+const noop = () => {};
+
 export const UsersTableSkeleton = () => (
-  <UsersTable data={SKELETON_ROWS} currentUserId="" readOnly loading />
+  <UsersTable
+    data={SKELETON_ROWS}
+    currentUserId=""
+    readOnly
+    loading
+    hasNextPage={false}
+    isFetchingNextPage={false}
+    onLoadMore={noop}
+  />
 );
