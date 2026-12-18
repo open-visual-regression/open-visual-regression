@@ -5,6 +5,7 @@ import { Typography } from "@ovr/ui/components/typography";
 import { SnapshotFilters } from "@/lib/components/snapshot-grid/SnapshotFilters";
 import { SnapshotsSearchField } from "@/lib/components/snapshot-grid/SnapshotsSearchField";
 import { SnapshotsSection } from "@/lib/components/snapshot-grid/SnapshotsSection";
+import { toProjectOptions } from "@/lib/orpc/project-options";
 import { getQueryClient } from "@/lib/orpc/query-client";
 import { orpcServer } from "@/lib/orpc/server";
 import { snapshotsListInfiniteOptions } from "@/lib/orpc/snapshots-query";
@@ -37,10 +38,7 @@ export default async function SnapshotsPage(props: SnapshotsPageProps) {
     ),
   ]);
 
-  const projectOptions = projectsResult.projects.map((project) => ({
-    value: project.id,
-    label: project.name,
-  }));
+  const projectOptions = await toProjectOptions(projectsResult.projects, projectIds);
   const browserOptions = browsersResult.browsers.map((browser) => ({
     value: browser,
     label: browser,

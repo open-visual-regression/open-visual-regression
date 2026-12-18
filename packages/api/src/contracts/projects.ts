@@ -34,6 +34,7 @@ export const projectsCursorSchema = z.object({
 export type ProjectsCursor = z.infer<typeof projectsCursorSchema>;
 
 export const listProjectsInputSchema = z.object({
+  search: z.string().optional(),
   limit: z.number().int().min(1).max(100).default(20),
   cursor: projectsCursorSchema.optional(),
 });

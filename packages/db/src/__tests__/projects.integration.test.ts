@@ -143,6 +143,28 @@ describe("projects", () => {
       expect(found.map((p) => p.id)).toEqual([project.id]);
     });
 
+    test("should only return projects whose name contains the search, ignoring case", async ({
+      organization,
+      user,
+    }) => {
+      await db.insert(projects).values(
+        ["Design System", "Marketing Site", "System Docs"].map((name) => ({
+          name,
+          gitMainBranch: "main",
+          organizationId: organization.id,
+          creatorId: user.id,
+        })),
+      );
+
+      const { projects: found } = await dbClient.projects.findAll({
+        organizationId: organization.id,
+        search: "SYSTEM",
+        limit: 10,
+      });
+
+      expect(found.map((p) => p.name)).toEqual(["Design System", "System Docs"]);
+    });
+
     test("should sort projects with the same build count alphabetically", async ({
       organization,
       user,

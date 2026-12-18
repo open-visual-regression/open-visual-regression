@@ -18,6 +18,7 @@ const listBranches = vi.mocked(orpcServerClient.builds.listBranches);
 const listAuthors = vi.mocked(orpcServerClient.builds.listAuthors);
 const listCommitShas = vi.mocked(orpcServerClient.builds.listCommitShas);
 const listProjects = vi.mocked(orpcServerClient.projects.list);
+const getProject = vi.mocked(orpcServerClient.projects.getOne);
 
 const PROJECTS = [
   mocks.project.generateProject({ id: "018f0000-0000-7000-8000-000000000001", name: "Acme Web" }),
@@ -151,6 +152,20 @@ describe("BuildsPage", () => {
       expect.objectContaining({ projectIds: [PROJECTS[1]!.id] }),
       expect.anything(),
     );
+  });
+
+  it("should name a project from the url that is outside the loaded projects on the facet trigger", async () => {
+    const project = mocks.project.generateProject({
+      id: "018f0000-0000-7000-8000-000000000003",
+      name: "Acme Docs",
+    });
+    listBuilds.mockResolvedValue({ builds: [], total: 0, nextCursor: null });
+    getProject.mockResolvedValue({ project });
+
+    await renderPage({ project: project.id });
+
+    expect(screen.getByRole("button", { name: /^project\s+Acme Docs$/i })).toBeVisible();
+    expect(getProject).toHaveBeenCalledWith({ projectId: project.id });
   });
 
   it("should ignore a project in the url that is not a valid id", async () => {

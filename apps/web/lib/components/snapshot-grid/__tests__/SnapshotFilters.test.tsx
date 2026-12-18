@@ -1,11 +1,14 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { vi } from "vitest";
 
 import { type SnapshotDisplayStatus } from "@ovr/api/contracts/builds";
+import { type ListProjectsDto } from "@ovr/api/contracts/projects";
 import { type SnapshotFlag } from "@ovr/api/contracts/snapshots";
 
 import { type FacetOption } from "@/lib/components/facet/FacetOptionsList";
-import { describe, expect, it, render, screen, waitForElementToBeRemoved } from "@/test-utils";
+import { orpc } from "@/lib/orpc/client";
+import { describe, expect, it, render, screen } from "@/test-utils";
 
 import { SnapshotFilters } from "../SnapshotFilters";
 
@@ -31,11 +34,6 @@ const VIEWPORT_OPTIONS: FacetOption<string>[] = [
 const FLAG_OPTIONS: FacetOption<SnapshotFlag>[] = [
   { value: "flaky", label: "flaky" },
   { value: "warning", label: "warning" },
-];
-
-const PROJECT_OPTIONS: FacetOption<string>[] = [
-  { value: "018f0000-0000-7000-8000-000000000001", label: "Web App" },
-  { value: "018f0000-0000-7000-8000-000000000002", label: "Design System" },
 ];
 
 const renderComponent = () =>
@@ -111,28 +109,6 @@ describe("SnapshotFilters", () => {
     await user.click(screen.getByRole("button", { name: /^apply$/i }));
 
     expect(mockPush).toHaveBeenCalledWith("/?flag=flaky&flag=warning");
-  });
-
-  it("should filter the project facet's options by the search", async ({ user }) => {
-    render(
-      <SnapshotFilters
-        statuses={[]}
-        browsers={[]}
-        viewports={[]}
-        flags={[]}
-        statusOptions={STATUS_OPTIONS}
-        browserOptions={BROWSER_OPTIONS}
-        viewportOptions={VIEWPORT_OPTIONS}
-        flagOptions={FLAG_OPTIONS}
-        projectOptions={PROJECT_OPTIONS}
-      />,
-    );
-
-    await user.click(screen.getByRole("button", { name: /^project\s+any$/i }));
-    await user.type(await screen.findByRole("textbox", { name: "search options" }), "design");
-
-    await waitForElementToBeRemoved(() => screen.queryByRole("checkbox", { name: "Web App" }));
-    expect(screen.getByRole("checkbox", { name: "Design System" })).toBeVisible();
   });
 
   it("should reflect the applied flag on the flags facet trigger", () => {
@@ -265,6 +241,20 @@ describe("SnapshotFilters", () => {
   it("should navigate with the selected projects when the project facet is applied", async ({
     user,
   }) => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+    });
+    queryClient.setQueryData(
+      orpc.projects.list.queryKey({ input: { search: undefined, limit: 100 } }),
+      {
+        projects: [
+          { id: "project-1", name: "Storefront" },
+          { id: "project-2", name: "Admin" },
+        ],
+        nextCursor: null,
+      } as unknown as ListProjectsDto,
+    );
+
     render(
       <SnapshotFilters
         statuses={[]}
@@ -280,6 +270,11 @@ describe("SnapshotFilters", () => {
           { value: "project-2", label: "Admin" },
         ]}
       />,
+      {
+        wrapper: ({ children }) => (
+          <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+        ),
+      },
     );
 
     await user.click(screen.getByRole("button", { name: /^project\s+any$/i }));

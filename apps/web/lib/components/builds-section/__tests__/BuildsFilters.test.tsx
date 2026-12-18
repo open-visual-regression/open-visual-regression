@@ -6,7 +6,7 @@ import { type BuildStatus } from "@ovr/api/contracts/builds";
 
 import { type FacetOption } from "@/lib/components/facet/FacetOptionsList";
 import { orpc } from "@/lib/orpc/client";
-import { describe, expect, it, render, screen, waitForElementToBeRemoved } from "@/test-utils";
+import { describe, expect, it, render, screen } from "@/test-utils";
 
 import { BuildsFilters } from "../BuildsFilters";
 
@@ -34,11 +34,6 @@ const AUTHOR_OPTIONS: FacetOption<string>[] = [
 const COMMIT_SHA_OPTIONS: FacetOption<string>[] = [
   { value: "4f2a91e1234567890", label: "4f2a91e" },
   { value: "7c3b82f1234567890", label: "7c3b82f" },
-];
-
-const PROJECT_OPTIONS: FacetOption<string>[] = [
-  { value: "018f0000-0000-7000-8000-000000000001", label: "Web App" },
-  { value: "018f0000-0000-7000-8000-000000000002", label: "Design System" },
 ];
 
 const renderComponent = () =>
@@ -77,28 +72,6 @@ describe("BuildsFilters", () => {
     await user.click(screen.getByRole("button", { name: /^apply$/i }));
 
     expect(mockPush).toHaveBeenCalledWith("/?status=queued&status=error");
-  });
-
-  it("should filter the project facet's options by the search", async ({ user }) => {
-    render(
-      <BuildsFilters
-        statuses={[]}
-        branches={[]}
-        authors={[]}
-        commitShas={[]}
-        statusOptions={STATUS_OPTIONS}
-        branchOptions={BRANCH_OPTIONS}
-        authorOptions={AUTHOR_OPTIONS}
-        commitShaOptions={COMMIT_SHA_OPTIONS}
-        projectOptions={PROJECT_OPTIONS}
-      />,
-    );
-
-    await user.click(screen.getByRole("button", { name: /^project\s+any$/i }));
-    await user.type(await screen.findByRole("textbox", { name: "search options" }), "design");
-
-    await waitForElementToBeRemoved(() => screen.queryByRole("checkbox", { name: "Web App" }));
-    expect(screen.getByRole("checkbox", { name: "Design System" })).toBeVisible();
   });
 
   it("should search branches against the server when the branch facet is opened", async ({
