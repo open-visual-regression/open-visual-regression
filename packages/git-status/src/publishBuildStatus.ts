@@ -8,6 +8,7 @@ import type {
 
 import { resolveAdapter } from "./adapters";
 import { resolveToken } from "./auth";
+import { type SnapshotTotals, toSnapshotTotals } from "./checkSummary";
 import { mapBuildStatus, send } from "./publisher";
 import { sendStatus, type SendStatusDeps } from "./sendStatus";
 
@@ -34,6 +35,8 @@ export type PublishBuildStatusDeps = SendStatusDeps & {
   findBuild: (buildId: string) => Promise<BuildForPublish | undefined>;
   findIntegration: (projectId: string) => Promise<IntegrationForPublish | undefined>;
   hasNewerBuildForCommit: (build: BuildForPublish) => Promise<boolean>;
+  findProjectName: (projectId: string) => Promise<string | undefined>;
+  findSnapshotTotals: (buildId: string) => Promise<SnapshotTotals>;
   baseUrl: string;
 };
 
@@ -51,12 +54,32 @@ const defaultDeps = (): PublishBuildStatusDeps => ({
     );
     return newer !== undefined;
   },
+  findProjectName: async (projectId) => (await dbClient.projects.findById(projectId))?.name,
+  findSnapshotTotals: async (buildId) =>
+    toSnapshotTotals(await dbClient.snapshots.getDisplayStatusCounts(buildId)),
   recordPublication: dbClient.gitStatusPublications.record,
   resolveAdapter,
   resolveToken,
   send,
   baseUrl: process.env.BASE_URL ?? "http://localhost:3000",
 });
+
+// Opens the build on the snapshots the check is waiting on, when there are some.
+const withStatusFilter = (
+  buildUrl: string,
+  { processingStatus, reviewStatus }: Pick<BuildForPublish, "processingStatus" | "reviewStatus">,
+): string => {
+  if (processingStatus !== "success") {
+    return buildUrl;
+  }
+  switch (reviewStatus) {
+    case "needs_review":
+    case "rejected":
+      return `${buildUrl}?status=${reviewStatus}`;
+    default:
+      return buildUrl;
+  }
+};
 
 export const publishBuildStatus = async (
   buildId: string,
@@ -77,7 +100,23 @@ export const publishBuildStatus = async (
     return;
   }
 
-  const { state, description } = mapBuildStatus(build);
+  const status = mapBuildStatus(build);
+  const { state, description } = status;
+  const buildUrl = `${deps.baseUrl}/projects/${build.projectId}/builds/${build.id}`;
+  const isCapturing =
+    build.processingStatus === "queued" || build.processingStatus === "processing";
+  const [projectName, totals] = await Promise.all([
+    deps.findProjectName(build.projectId),
+    isCapturing ? null : deps.findSnapshotTotals(build.id),
+  ]);
+  const builds = [
+    {
+      projectName: projectName ?? "Unknown project",
+      status,
+      totals,
+      url: withStatusFilter(buildUrl, build),
+    },
+  ];
 
   await sendStatus(
     {
@@ -87,7 +126,8 @@ export const publishBuildStatus = async (
         state,
         context: integration.checkContext,
         description,
-        targetUrl: `${deps.baseUrl}/projects/${build.projectId}/builds/${build.id}`,
+        targetUrl: buildUrl,
+        summary: { url: buildUrl, totals, builds },
       },
       buildId: build.id,
       logContext: { buildId: build.id },

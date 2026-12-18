@@ -32,6 +32,19 @@ describe("github-family adapter", () => {
     });
   });
 
+  it("renders the request's summary as the check run output", () => {
+    const url = "https://ovr.example.com/projects/p/builds/b";
+    const { body } = resolveAdapter("github").buildRequest(config, {
+      ...request,
+      summary: { url, totals: null, builds: [] },
+    });
+
+    expect(body.output).toEqual({
+      title: "Visual changes need review",
+      summary: expect.stringContaining(`### [View in Open Visual Regression](${url})`),
+    });
+  });
+
   it.each<[GitStatusState, Record<string, string>]>([
     ["pending", { status: "in_progress" }],
     ["success", { status: "completed", conclusion: "success" }],

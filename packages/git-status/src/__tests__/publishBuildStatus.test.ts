@@ -38,6 +38,10 @@ const makeDeps = (overrides: Partial<PublishBuildStatusDeps> = {}): PublishBuild
   hasNewerBuildForCommit: vi
     .fn<PublishBuildStatusDeps["hasNewerBuildForCommit"]>()
     .mockResolvedValue(false),
+  findProjectName: vi.fn<PublishBuildStatusDeps["findProjectName"]>().mockResolvedValue("web"),
+  findSnapshotTotals: vi
+    .fn<PublishBuildStatusDeps["findSnapshotTotals"]>()
+    .mockResolvedValue({ total: 12, changed: 3, errors: 1 }),
   recordPublication: vi
     .fn<PublishBuildStatusDeps["recordPublication"]>()
     .mockResolvedValue(undefined),
@@ -83,6 +87,50 @@ describe("publishBuildStatus", () => {
 
     expect(deps.send).not.toHaveBeenCalled();
     expect(deps.recordPublication).not.toHaveBeenCalled();
+  });
+
+  it("describes the build on the checks page", async () => {
+    const deps = makeDeps();
+    await publishBuildStatus("build-1", deps);
+
+    const buildUrl = "https://ovr.example.com/projects/project-1/builds/build-1";
+    expect(deps.send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        body: expect.objectContaining({
+          output: {
+            title: "Visual changes need review: 3 of 12 snapshots changed",
+            summary: [
+              `### [View in Open Visual Regression](${buildUrl})`,
+              "",
+              "| Project | Status | Total | Changed | Errors | |",
+              "| --- | --- | ---: | ---: | ---: | --- |",
+              `| web | ⏳ Visual changes need review | 12 | 3 | 1 | [View](${buildUrl}?status=needs_review) |`,
+            ].join("\n"),
+          },
+        }),
+      }),
+    );
+  });
+
+  it("leaves the totals out while the build is being captured", async () => {
+    const deps = makeDeps({
+      findBuild: vi
+        .fn<PublishBuildStatusDeps["findBuild"]>()
+        .mockResolvedValue({ ...build, processingStatus: "processing" }),
+    });
+    await publishBuildStatus("build-1", deps);
+
+    expect(deps.findSnapshotTotals).not.toHaveBeenCalled();
+    expect(deps.send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        body: expect.objectContaining({
+          output: expect.objectContaining({
+            title: "Analyzing visual changes",
+            summary: expect.stringContaining("| web | ⏳ Analyzing visual changes | – | – | – |"),
+          }),
+        }),
+      }),
+    );
   });
 
   it("skips a build that a newer build for the same commit superseded", async () => {

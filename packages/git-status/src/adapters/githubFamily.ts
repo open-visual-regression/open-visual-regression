@@ -7,6 +7,7 @@ import type {
   HttpRequest,
   PublishRequest,
 } from "../publisher";
+import { renderCheckRunOutput } from "./githubCheckRunOutput";
 
 const GITHUB_API_VERSION = "2022-11-28";
 
@@ -59,7 +60,7 @@ const buildRequest = (config: AdapterConfig, request: PublishRequest): HttpReque
     head_sha: request.sha,
     details_url: request.targetUrl,
     ...toCheckRun(request.state),
-    output: { title: request.description, summary: request.description },
+    output: renderCheckRunOutput(request),
   },
 });
 
