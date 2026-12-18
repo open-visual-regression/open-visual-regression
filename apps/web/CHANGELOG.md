@@ -1,5 +1,27 @@
 # @ovr/web
 
+## 0.37.0
+
+### Minor Changes
+
+- [#757](https://github.com/open-visual-regression/open-visual-regression/pull/757) [`1ae2aac`](https://github.com/open-visual-regression/open-visual-regression/commit/1ae2aaca764d3141be4b14bc5fa803ecc237a0d8) Thanks [@tgfischer](https://github.com/tgfischer)! - A project's check on GitHub links to its build and shows a table of the build's status, how many snapshots it captured, how many changed, and how many failed, so you can open the build straight from the checks page.
+
+- [#758](https://github.com/open-visual-regression/open-visual-regression/pull/758) [`08ec634`](https://github.com/open-visual-regression/open-visual-regression/commit/08ec634ccf203139af21146b56431a1a2960ab60) Thanks [@tgfischer](https://github.com/tgfischer)! - The combined `Open Visual Regression` check on GitHub shows a table of the commit's latest build for each project, with its status, snapshot counts, and a link to the build.
+
+### Patch Changes
+
+- [#759](https://github.com/open-visual-regression/open-visual-regression/pull/759) [`75a9432`](https://github.com/open-visual-regression/open-visual-regression/commit/75a94324f772fda80c9a623c1d7ffa7238d84220) Thanks [@tgfischer](https://github.com/tgfischer)! - A story that fails to capture or render keeps showing the baseline it was compared against, instead of showing as new once a later build replaces that baseline.
+
+- [#755](https://github.com/open-visual-regression/open-visual-regression/pull/755) [`ddfcbbf`](https://github.com/open-visual-regression/open-visual-regression/commit/ddfcbbf74c2ae7c96cd0b81b4b3d9806c218c51a) Thanks [@tgfischer](https://github.com/tgfischer)! - The snapshot page shows the new badge before the status badge, matching the order on snapshot cards.
+
+- [#756](https://github.com/open-visual-regression/open-visual-regression/pull/756) [`9338770`](https://github.com/open-visual-regression/open-visual-regression/commit/93387701c49afcece25a96f54945d9ece84d0dce) Thanks [@tgfischer](https://github.com/tgfischer)! - A build's GitHub check no longer briefly shows the result of an older build for the same commit, such as "build canceled", while the newer build is still running.
+- Updated dependencies [[`1ae2aac`](https://github.com/open-visual-regression/open-visual-regression/commit/1ae2aaca764d3141be4b14bc5fa803ecc237a0d8), [`08ec634`](https://github.com/open-visual-regression/open-visual-regression/commit/08ec634ccf203139af21146b56431a1a2960ab60), [`9338770`](https://github.com/open-visual-regression/open-visual-regression/commit/93387701c49afcece25a96f54945d9ece84d0dce)]:
+  - @ovr/git-status@0.1.38
+  - @ovr/db@0.4.25
+  - @ovr/builds@0.2.31
+  - @ovr/queue@0.4.15
+  - @ovr/reviews@0.1.46
+
 ## 0.36.0
 
 ### Minor Changes

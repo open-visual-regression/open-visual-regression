@@ -1,5 +1,11 @@
 # @ovr/db
 
+## 0.4.25
+
+### Patch Changes
+
+- [#758](https://github.com/open-visual-regression/open-visual-regression/pull/758) [`08ec634`](https://github.com/open-visual-regression/open-visual-regression/commit/08ec634ccf203139af21146b56431a1a2960ab60) Thanks [@tgfischer](https://github.com/tgfischer)! - The combined `Open Visual Regression` check on GitHub shows a table of the commit's latest build for each project, with its status, snapshot counts, and a link to the build.
+
 ## 0.4.24
 
 ### Patch Changes

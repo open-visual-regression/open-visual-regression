@@ -1,5 +1,17 @@
 # @ovr/git-status
 
+## 0.1.38
+
+### Patch Changes
+
+- [#757](https://github.com/open-visual-regression/open-visual-regression/pull/757) [`1ae2aac`](https://github.com/open-visual-regression/open-visual-regression/commit/1ae2aaca764d3141be4b14bc5fa803ecc237a0d8) Thanks [@tgfischer](https://github.com/tgfischer)! - A project's check on GitHub links to its build and shows a table of the build's status, how many snapshots it captured, how many changed, and how many failed, so you can open the build straight from the checks page.
+
+- [#758](https://github.com/open-visual-regression/open-visual-regression/pull/758) [`08ec634`](https://github.com/open-visual-regression/open-visual-regression/commit/08ec634ccf203139af21146b56431a1a2960ab60) Thanks [@tgfischer](https://github.com/tgfischer)! - The combined `Open Visual Regression` check on GitHub shows a table of the commit's latest build for each project, with its status, snapshot counts, and a link to the build.
+
+- [#756](https://github.com/open-visual-regression/open-visual-regression/pull/756) [`9338770`](https://github.com/open-visual-regression/open-visual-regression/commit/93387701c49afcece25a96f54945d9ece84d0dce) Thanks [@tgfischer](https://github.com/tgfischer)! - A build's GitHub check no longer briefly shows the result of an older build for the same commit, such as "build canceled", while the newer build is still running.
+- Updated dependencies [[`08ec634`](https://github.com/open-visual-regression/open-visual-regression/commit/08ec634ccf203139af21146b56431a1a2960ab60)]:
+  - @ovr/db@0.4.25
+
 ## 0.1.37
 
 ### Patch Changes

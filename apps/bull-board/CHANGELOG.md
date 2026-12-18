@@ -1,5 +1,12 @@
 # @ovr/bull-board
 
+## 0.1.40
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @ovr/queue@0.4.15
+
 ## 0.1.39
 
 ### Patch Changes

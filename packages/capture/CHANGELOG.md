@@ -1,5 +1,16 @@
 # @ovr/capture
 
+## 0.3.41
+
+### Patch Changes
+
+- [#759](https://github.com/open-visual-regression/open-visual-regression/pull/759) [`75a9432`](https://github.com/open-visual-regression/open-visual-regression/commit/75a94324f772fda80c9a623c1d7ffa7238d84220) Thanks [@tgfischer](https://github.com/tgfischer)! - A story that fails to capture or render keeps showing the baseline it was compared against, instead of showing as new once a later build replaces that baseline.
+- Updated dependencies [[`08ec634`](https://github.com/open-visual-regression/open-visual-regression/commit/08ec634ccf203139af21146b56431a1a2960ab60)]:
+  - @ovr/db@0.4.25
+  - @ovr/builds@0.2.31
+  - @ovr/queue@0.4.15
+  - @ovr/reviews@0.1.46
+
 ## 0.3.40
 
 ### Patch Changes
