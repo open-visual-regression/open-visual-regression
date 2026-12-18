@@ -1,5 +1,15 @@
 # @ovr/reviews
 
+## 0.1.45
+
+### Patch Changes
+
+- [#731](https://github.com/open-visual-regression/open-visual-regression/pull/731) [`3213be9`](https://github.com/open-visual-regression/open-visual-regression/commit/3213be94e418b84d600ee9d01e1f09700c1c8a24) Thanks [@tgfischer](https://github.com/tgfischer)! - The `ovr_review_votes_total` metric counts approve and reject votes on snapshots, labelled by whether they were cast on one snapshot or a whole build.
+- Updated dependencies [[`9dd35df`](https://github.com/open-visual-regression/open-visual-regression/commit/9dd35df7a567610121a077732036e1e990debc0c), [`c963c22`](https://github.com/open-visual-regression/open-visual-regression/commit/c963c2283785585c1c09d2a6d624038c329e8966), [`f6b781d`](https://github.com/open-visual-regression/open-visual-regression/commit/f6b781db562a75c48db4769b1fda33c122edc135), [`6e0ed81`](https://github.com/open-visual-regression/open-visual-regression/commit/6e0ed8103277260a1d59e3e55ac4562ca52da003), [`2f7dce8`](https://github.com/open-visual-regression/open-visual-regression/commit/2f7dce800370e01bca8da8beef143fae4e28ea44), [`28ee9c4`](https://github.com/open-visual-regression/open-visual-regression/commit/28ee9c4e77d20ecc2aaf50c0fc4ad263f09406ea), [`e44e868`](https://github.com/open-visual-regression/open-visual-regression/commit/e44e868d69904e015ca74696028d9a6b9b11f1c8), [`2f353ba`](https://github.com/open-visual-regression/open-visual-regression/commit/2f353baf7cdc7a70e2df112e40b14e0568d162dc), [`03dcfa1`](https://github.com/open-visual-regression/open-visual-regression/commit/03dcfa1ac0b46df7afa82c25b39972b00fa8e415)]:
+  - @ovr/db@0.4.24
+  - @ovr/api@0.5.20
+  - @ovr/builds@0.2.30
+
 ## 0.1.44
 
 ### Patch Changes

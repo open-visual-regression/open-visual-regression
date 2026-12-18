@@ -1,5 +1,17 @@
 # @open-visual-regression/cli
 
+## 0.20.0
+
+### Minor Changes
+
+- [#734](https://github.com/open-visual-regression/open-visual-regression/pull/734) [`2f7dce8`](https://github.com/open-visual-regression/open-visual-regression/commit/2f7dce800370e01bca8da8beef143fae4e28ea44) Thanks [@tgfischer](https://github.com/tgfischer)! - Snapshots with no baseline to compare against are flagged `new`, so you can filter a build's snapshots to them in the app or with `ovr snapshots list --flag new`.
+
+- [#732](https://github.com/open-visual-regression/open-visual-regression/pull/732) [`e44e868`](https://github.com/open-visual-regression/open-visual-regression/commit/e44e868d69904e015ca74696028d9a6b9b11f1c8) Thanks [@tgfischer](https://github.com/tgfischer)! - Set `reducedMotion: true` in `ovr.config` or a story's `parameters.ovr` to capture with `prefers-reduced-motion: reduce`, so components that honor it no longer differ between captures because of their animations.
+
+### Patch Changes
+
+- [#737](https://github.com/open-visual-regression/open-visual-regression/pull/737) [`984f963`](https://github.com/open-visual-regression/open-visual-regression/commit/984f9631a7c7616fb4fb164546efb9adb94c5cf8) Thanks [@tgfischer](https://github.com/tgfischer)! - `ovr snapshots get` shows a flag it doesn't recognize by its name instead of as `flaky:`.
+
 ## 0.19.2
 
 ### Patch Changes

@@ -1,5 +1,11 @@
 # @ovr/ui
 
+## 0.1.8
+
+### Patch Changes
+
+- [#735](https://github.com/open-visual-regression/open-visual-regression/pull/735) [`f7978a3`](https://github.com/open-visual-regression/open-visual-regression/commit/f7978a369d94a0bf1c226a4d0cdeb086f9b17e69) Thanks [@tgfischer](https://github.com/tgfischer)! - Snapshot cards on a build page show a NEW badge when the snapshot had no baseline to compare against.
+
 ## 0.1.7
 
 ### Patch Changes
