@@ -32,11 +32,17 @@ describe("github-family adapter", () => {
     });
   });
 
-  it("sends the request's details as the check run output", () => {
-    const details = { title: "Visual changes need review", summary: "### Summary" };
-    const { body } = resolveAdapter("github").buildRequest(config, { ...request, details });
+  it("renders the request's summary as the check run output", () => {
+    const url = "https://ovr.example.com/projects/p/builds/b";
+    const { body } = resolveAdapter("github").buildRequest(config, {
+      ...request,
+      summary: { url, totals: null, builds: [] },
+    });
 
-    expect(body.output).toEqual(details);
+    expect(body.output).toEqual({
+      title: "Visual changes need review",
+      summary: expect.stringContaining(`### [View in Open Visual Regression](${url})`),
+    });
   });
 
   it.each<[GitStatusState, Record<string, string>]>([

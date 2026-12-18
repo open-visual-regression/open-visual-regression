@@ -8,16 +8,14 @@ import type {
 
 import { resolveAdapter } from "./adapters";
 import { resolveToken } from "./auth";
-import { mapBuildStatus, send } from "./publisher";
-import { sendStatus, type SendStatusDeps } from "./sendStatus";
 import {
   isCapturing,
-  renderSummary,
-  renderTitle,
   type SnapshotTotals,
   toSnapshotTotals,
   withStatusFilter,
-} from "./summary";
+} from "./checkSummary";
+import { mapBuildStatus, send } from "./publisher";
+import { sendStatus, type SendStatusDeps } from "./sendStatus";
 
 export { GitStatusPublishError } from "./sendStatus";
 
@@ -98,7 +96,7 @@ export const publishBuildStatus = async (
     deps.findProjectName(build.projectId),
     capturing ? null : deps.findSnapshotTotals(build.id),
   ]);
-  const rows = [
+  const builds = [
     {
       projectName: projectName ?? "Unknown project",
       status,
@@ -116,10 +114,7 @@ export const publishBuildStatus = async (
         context: integration.checkContext,
         description,
         targetUrl: buildUrl,
-        details: {
-          title: renderTitle(status, totals),
-          summary: renderSummary({ url: buildUrl, rows }),
-        },
+        summary: { url: buildUrl, totals, builds },
       },
       buildId: build.id,
       logContext: { buildId: build.id },

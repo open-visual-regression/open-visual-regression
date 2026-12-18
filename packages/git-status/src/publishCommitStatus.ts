@@ -9,18 +9,16 @@ import type {
 import { resolveAdapter } from "./adapters";
 import { resolveToken } from "./auth";
 import { COMBINED_CHECK_CONTEXT } from "./checkContext";
-import { mapBuildStatus, mapCommitStatus, send } from "./publisher";
-import { sendStatus, type SendStatusDeps } from "./sendStatus";
 import {
-  type BuildSummaryRow,
+  type BuildSummary,
   isCapturing,
-  renderSummary,
-  renderTitle,
   type SnapshotTotals,
   sumSnapshotTotals,
   toSnapshotTotals,
   withStatusFilter,
-} from "./summary";
+} from "./checkSummary";
+import { mapBuildStatus, mapCommitStatus, send } from "./publisher";
+import { sendStatus, type SendStatusDeps } from "./sendStatus";
 
 type CommitKey = {
   organizationId: string;
@@ -84,7 +82,7 @@ const byProjectName = (a: CommitBuild, b: CommitBuild): number =>
 const describeBuilds = async (
   builds: CommitBuild[],
   deps: PublishCommitStatusDeps,
-): Promise<BuildSummaryRow[]> =>
+): Promise<BuildSummary[]> =>
   Promise.all(
     [...builds].sort(byProjectName).map(async (build) => {
       const buildUrl = `${deps.baseUrl}/projects/${build.projectId}/builds/${build.id}`;
@@ -115,15 +113,12 @@ export const publishCommitStatus = async (
   const targetUrl = `${deps.baseUrl}/commits/${encodeURIComponent(commit.commitSha)}`;
   const connected = builds.filter(postsStatuses);
   // Only read the totals when there's a repository to post them to.
-  const rows = connected.length > 0 ? await describeBuilds(builds, deps) : [];
-  const allTotals = rows.map((row) => row.totals);
-  const totals = allTotals.every((rowTotals) => rowTotals !== null)
+  const summaryBuilds = connected.length > 0 ? await describeBuilds(builds, deps) : [];
+  const allTotals = summaryBuilds.map((build) => build.totals);
+  const totals = allTotals.every((buildTotals) => buildTotals !== null)
     ? sumSnapshotTotals(allTotals)
     : null;
-  const details = {
-    title: renderTitle({ state, description }, totals),
-    summary: renderSummary({ url: targetUrl, rows }),
-  };
+  const summary = { url: targetUrl, totals, builds: summaryBuilds };
   let retryableError: unknown;
 
   for (const repoBuilds of groupByRepo(connected)) {
@@ -140,7 +135,7 @@ export const publishCommitStatus = async (
             context: COMBINED_CHECK_CONTEXT,
             description,
             targetUrl,
-            details,
+            summary,
           },
           buildId: null,
           logContext: { commitSha: commit.commitSha, repo: latest.integration.repoIdentifier },

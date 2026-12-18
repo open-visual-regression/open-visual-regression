@@ -5,6 +5,8 @@ import type {
   GitStatusState,
 } from "@ovr/db/schema";
 
+import type { CheckSummary } from "./checkSummary";
+
 export type { GitStatusState };
 
 export type BuildStatusInput = {
@@ -118,8 +120,7 @@ export type PublishRequest = {
   context: string;
   description: string;
   targetUrl: string;
-  // Markdown for providers that show more than the description, such as GitHub's checks page.
-  details?: { title: string; summary: string };
+  summary?: CheckSummary;
 };
 
 export type HttpRequest = {
