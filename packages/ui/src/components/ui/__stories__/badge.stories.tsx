@@ -87,3 +87,28 @@ export const Skeletons: Story = {
     </div>
   ),
 };
+
+export const InContext: Story = {
+  render: () => (
+    <div className="space-y-3 p-4 text-sm">
+      <div className="flex items-center gap-2">
+        <span>Button / Primary</span>
+        <Badge color="blue" size="sm">
+          new
+        </Badge>
+      </div>
+      <div className="flex items-center gap-2">
+        <span>Dialog / Confirm</span>
+        <Badge color="amber" size="sm">
+          changed
+        </Badge>
+      </div>
+      <div className="flex items-center gap-2">
+        <span>Card / Default</span>
+        <Badge color="green" size="sm">
+          approved
+        </Badge>
+      </div>
+    </div>
+  ),
+};
