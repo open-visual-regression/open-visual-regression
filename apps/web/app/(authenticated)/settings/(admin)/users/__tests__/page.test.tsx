@@ -34,7 +34,7 @@ describe("SettingsUsersPage", () => {
       user: mocks.user.generateAuthUser({ role: "admin" }),
       session: mocks.session.generateSession(),
     });
-    mockListUsers.mockResolvedValue([null, { users, total: users.length }]);
+    mockListUsers.mockResolvedValue([null, { users, total: users.length, nextCursor: null }]);
 
     render(await SettingsUsersPage(pageProps));
 
@@ -48,7 +48,7 @@ describe("SettingsUsersPage", () => {
       user: mocks.user.generateAuthUser({ role: "admin" }),
       session: mocks.session.generateSession(),
     });
-    mockListUsers.mockResolvedValue([null, { users: [], total: 0 }]);
+    mockListUsers.mockResolvedValue([null, { users: [], total: 0, nextCursor: null }]);
 
     render(await SettingsUsersPage({ searchParams: Promise.resolve({ search: "ari" }) }));
 

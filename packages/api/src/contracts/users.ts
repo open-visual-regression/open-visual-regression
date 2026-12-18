@@ -26,12 +26,19 @@ export const userSchema = z.discriminatedUnion("status", [activeUserSchema, invi
 
 export type UserSchema = z.infer<typeof userSchema>;
 
+export const usersCursorSchema = z.object({
+  sortKey: z.string(),
+  id: z.string().min(1),
+});
+
+export type UsersCursor = z.infer<typeof usersCursorSchema>;
+
 export const listUsersInputSchema = z.object({
   search: z.string().optional(),
   sortBy: z.enum(["name", "email", "createdAt", "status"]).default("name"),
   sortDirection: z.enum(["asc", "desc"]).default("asc"),
   limit: z.number().int().min(1).max(100).default(50),
-  offset: z.number().int().min(0).default(0),
+  cursor: usersCursorSchema.optional(),
 });
 
 export type ListUsersInputSchema = z.infer<typeof listUsersInputSchema>;
@@ -39,6 +46,7 @@ export type ListUsersInputSchema = z.infer<typeof listUsersInputSchema>;
 export const listUsersOutputSchema = z.object({
   users: z.array(userSchema),
   total: z.number().int().nonnegative(),
+  nextCursor: usersCursorSchema.nullable(),
 });
 
 export const inviteUserInputSchema = z.object({

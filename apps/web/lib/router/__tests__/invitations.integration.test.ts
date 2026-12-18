@@ -31,7 +31,6 @@ const findOrganizationUsers = async () => {
   const { rows } = await dbClient.users.findAllUsers({
     organizationId: organization!.id,
     limit: 50,
-    offset: 0,
   });
 
   return rows;

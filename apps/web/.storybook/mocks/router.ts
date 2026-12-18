@@ -117,7 +117,7 @@ export const serverClient: typeof RealServerClient = {
     updatePassword: os.account.updatePassword.handler(() => undefined).actionable(),
   },
   users: {
-    list: os.users.list.handler(() => ({ users: [], total: 0 })).actionable(),
+    list: os.users.list.handler(() => ({ users: [], total: 0, nextCursor: null })).actionable(),
     invite: os.users.invite.handler(() => ({ invitationUrl: "" })).actionable(),
     remove: os.users.remove.handler(() => undefined).actionable(),
   },
