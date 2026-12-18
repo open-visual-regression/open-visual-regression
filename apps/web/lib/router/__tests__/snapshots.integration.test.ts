@@ -779,9 +779,9 @@ describe("snapshots", () => {
     test("returns the baseline an errored snapshot had, even after main moves on", async ({
       admin,
     }) => {
-      // A story that fails capture never reaches the comparison, so it never records a baseline.
+      // The worker records the baseline even when the story fails.
       const { projectId, build: baselineBuild } = await createProjectAndBuild(admin, "main");
-      await createBaseline(admin, projectId, baselineBuild.id, "story-a");
+      const kept = await createBaseline(admin, projectId, baselineBuild.id, "story-a");
       const failedBuild = await createLaterBuild(projectId, admin);
       const [snapshot] = await dbClient.snapshots.createMany({
         values: [
@@ -791,6 +791,7 @@ describe("snapshots", () => {
             targetId: "story-a",
             status: "error",
             errorMessage: "Story threw",
+            baselineSnapshotId: kept.id,
           },
         ],
       });

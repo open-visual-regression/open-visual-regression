@@ -2279,6 +2279,55 @@ describe("snapshots", () => {
       expect(body).toContain('ovr_diffs_compared_total{result="error"} 1');
       expect(body).not.toContain('ovr_diffs_compared_total{result="render_error"}');
     });
+    test.for([
+      { kind: "capture", failure: { status: "error" as const } },
+      {
+        kind: "render",
+        failure: {
+          status: "success" as const,
+          imagePath: "builds/b/snapshots/render-error.png",
+          hasRenderError: true,
+        },
+      },
+    ])(
+      "records the baseline a snapshot that failed to $kind was compared against",
+      async ({ failure }, { featureBuild, captureConfiguration, project }) => {
+        const [baselineSnapshot, failed] = await dbClient.snapshots.createMany({
+          values: [
+            {
+              buildId: featureBuild.id,
+              ...captureConfiguration,
+              targetId: "story-failed",
+              status: "success",
+              imagePath: `builds/${featureBuild.id}/snapshots/baseline.png`,
+            },
+            {
+              buildId: featureBuild.id,
+              ...captureConfiguration,
+              targetId: "story-failed",
+              ...failure,
+            },
+          ],
+        });
+        await dbClient.baselines.upsert({
+          projectId: project.id,
+          ...captureConfiguration,
+          targetId: "story-failed",
+          snapshotId: baselineSnapshot!.id,
+          approvedBy: featureBuild.createdBy,
+        });
+        const diff = await dbClient.diffs.create({ snapshotId: failed!.id });
+
+        await diffSnapshot(failed!.id, diff!.id);
+
+        expect(await dbClient.diffs.findById(diff!.id)).toMatchObject({
+          processingStatus: "error",
+        });
+        expect(await dbClient.snapshots.findById(failed!.id)).toMatchObject({
+          baselineSnapshotId: baselineSnapshot!.id,
+        });
+      },
+    );
   });
 
   describe("snapshot variants", () => {
