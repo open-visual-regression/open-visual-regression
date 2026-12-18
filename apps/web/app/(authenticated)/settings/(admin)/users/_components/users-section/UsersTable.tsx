@@ -7,7 +7,8 @@ import {
   rowSelectionFeature,
 } from "@tanstack/react-table";
 import { useTanStackTableDevtools } from "@tanstack/react-table-devtools";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
+import { useInView } from "react-intersection-observer";
 
 import { type UserSchema } from "@ovr/api/contracts/users";
 import { Badge, BadgeSkeleton } from "@ovr/ui/components/badge";
@@ -43,6 +44,9 @@ type UsersTableProps = {
   readOnly?: boolean;
   // Renders each column's skeleton in place of its cells, for the loading state.
   loading?: boolean;
+  hasNextPage: boolean;
+  isFetchingNextPage: boolean;
+  onLoadMore: () => void;
 };
 
 export const UsersTable = ({
@@ -51,7 +55,21 @@ export const UsersTable = ({
   search,
   readOnly = false,
   loading = false,
+  hasNextPage,
+  isFetchingNextPage,
+  onLoadMore,
 }: UsersTableProps) => {
+  const { ref: sentinelRef, inView } = useInView({
+    rootMargin: "200px",
+    skip: !hasNextPage,
+  });
+
+  useEffect(() => {
+    if (inView && hasNextPage && !isFetchingNextPage) {
+      onLoadMore();
+    }
+  }, [inView, hasNextPage, isFetchingNextPage, onLoadMore]);
+
   const columns = useMemo(
     () =>
       columnHelper.columns([
@@ -173,6 +191,15 @@ export const UsersTable = ({
               </TableRow>
             ))
           )}
+          {!loading && hasNextPage ? (
+            <TableRow ref={sentinelRef} aria-hidden>
+              {table.getAllLeafColumns().map((column) => (
+                <TableCell key={column.id} className={column.columnDef.meta?.className}>
+                  {column.columnDef.meta?.skeleton}
+                </TableCell>
+              ))}
+            </TableRow>
+          ) : null}
         </TableBody>
         {selectedUsers.length > 0 && (
           <TableFooter>
@@ -196,6 +223,16 @@ const SKELETON_ROWS = Array.from({ length: 3 }, (_, index) => ({
   id: `skeleton-${index}`,
 })) as UserSchema[];
 
+const noop = () => {};
+
 export const UsersTableSkeleton = () => (
-  <UsersTable data={SKELETON_ROWS} currentUserId="" readOnly loading />
+  <UsersTable
+    data={SKELETON_ROWS}
+    currentUserId=""
+    readOnly
+    loading
+    hasNextPage={false}
+    isFetchingNextPage={false}
+    onLoadMore={noop}
+  />
 );

@@ -2,7 +2,6 @@
 
 import { onError, onSuccess } from "@orpc/client";
 import { useServerAction } from "@orpc/react/hooks";
-import { useRouter } from "next/navigation";
 
 import { Button } from "@ovr/ui/components/button";
 import {
@@ -16,6 +15,7 @@ import { ChevronDownIcon, Icon } from "@ovr/ui/components/icon";
 import { toast } from "@ovr/ui/components/toast";
 
 import { ROLES, type Role } from "@/lib/auth/roles";
+import { useUsersRefresh } from "@/lib/orpc/useUsersRefresh";
 import { serverClient } from "@/lib/router";
 
 const roles: readonly Role[] = ROLES;
@@ -28,11 +28,11 @@ type RoleActionsProps = {
 };
 
 export const RoleActions = ({ userId, name, role, disabled = false }: RoleActionsProps) => {
-  const router = useRouter();
+  const refreshUsers = useUsersRefresh();
 
   const { execute, status } = useServerAction(serverClient.users.changeRole, {
     interceptors: [
-      onSuccess(() => router.refresh()),
+      onSuccess(() => refreshUsers()),
       onError((err) => {
         toast.error(err.message);
       }),

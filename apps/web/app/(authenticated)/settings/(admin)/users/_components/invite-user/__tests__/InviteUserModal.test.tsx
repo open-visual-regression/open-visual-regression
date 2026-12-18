@@ -1,5 +1,7 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { vi } from "vitest";
 
+import { orpc } from "@/lib/orpc/client";
 import { serverClient } from "@/lib/router";
 import { createORPCError } from "@/lib/testing/orpc";
 import { describe, expect, it, render, screen, waitFor } from "@/test-utils";
@@ -14,8 +16,18 @@ const mockInvite = vi.mocked(serverClient.users.invite);
 
 const INVITATION_URL = "http://localhost:3000/accept-invitation/test-invitation-id";
 
-const renderComponent = () =>
-  render(<InviteUserModal trigger={<InviteUserModalButton>invite user</InviteUserModalButton>} />);
+const renderComponent = () => {
+  const queryClient = new QueryClient();
+  const invalidateQueries = vi.spyOn(queryClient, "invalidateQueries").mockResolvedValue();
+
+  render(<InviteUserModal trigger={<InviteUserModalButton>invite user</InviteUserModalButton>} />, {
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    ),
+  });
+
+  return { invalidateQueries };
+};
 
 describe("InviteUserModal", () => {
   it("should show a validation error when the email is empty", async ({ user }) => {
@@ -32,7 +44,7 @@ describe("InviteUserModal", () => {
     user,
   }) => {
     mockInvite.mockResolvedValue([null, { invitationUrl: INVITATION_URL }]);
-    renderComponent();
+    const { invalidateQueries } = renderComponent();
 
     await user.click(screen.getByRole("button", { name: /invite user/i }));
     await user.type(screen.getByLabelText(/email/i), "new.user@example.com");
@@ -41,6 +53,7 @@ describe("InviteUserModal", () => {
     expect(await screen.findByRole("heading", { name: /invitation created/i })).toBeVisible();
     expect(screen.getByText(INVITATION_URL)).toBeVisible();
     expect(mockInvite).toHaveBeenCalledWith({ email: "new.user@example.com" });
+    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: orpc.users.key() });
   });
 
   it("should copy the invitation link to clipboard", async ({ user }) => {

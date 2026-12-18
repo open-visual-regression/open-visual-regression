@@ -3,7 +3,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { onError, onSuccess } from "@orpc/client";
 import { useServerAction } from "@orpc/react/hooks";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 
@@ -17,13 +16,14 @@ import {
 import { Field, FieldError, FieldGroup, FieldLabel } from "@ovr/ui/components/field";
 import { Input } from "@ovr/ui/components/input";
 
+import { useUsersRefresh } from "@/lib/orpc/useUsersRefresh";
 import { serverClient } from "@/lib/router";
 
 import { InviteUserModalReveal } from "./InviteUserModalReveal";
 import { inviteUserFormSchema, type InviteUserFormValues } from "./schema";
 
 export const InviteUserModalForm = () => {
-  const router = useRouter();
+  const refreshUsers = useUsersRefresh();
   const [invitationUrl, setInvitationUrl] = useState<string | null>(null);
   const {
     register,
@@ -39,7 +39,7 @@ export const InviteUserModalForm = () => {
     interceptors: [
       onSuccess(({ invitationUrl }) => {
         setInvitationUrl(invitationUrl);
-        router.refresh();
+        refreshUsers();
       }),
       onError((err) => setError("root", { message: err.message })),
     ],

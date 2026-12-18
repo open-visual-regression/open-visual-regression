@@ -27,6 +27,9 @@ export const orpcServerClient = {
     listViewports: vi.fn(),
     listFlags: vi.fn(),
   },
+  users: {
+    list: vi.fn(),
+  },
 } satisfies PartialClient<typeof OrpcServerClient>;
 
 export const orpcServer = createTanstackQueryUtils(orpcServerClient);
