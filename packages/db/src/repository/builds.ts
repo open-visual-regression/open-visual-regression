@@ -377,11 +377,17 @@ export const findBranches = async (
   { search, limit }: SearchOptions,
 ): Promise<string[]> => {
   const rows = await db
-    .selectDistinct({ branch: builds.branch })
+    .select({ branch: builds.branch })
     .from(builds)
     .innerJoin(projects, eq(builds.projectId, projects.id))
     .where(and(getScopeFilter(scope), search ? ilike(builds.branch, `%${search}%`) : undefined))
-    .orderBy(asc(builds.branch))
+    .groupBy(builds.branch)
+    .orderBy(
+      // An exact match (ignoring case) comes first, so the limit can't cut it off when many
+      // branches contain the search.
+      ...(search ? [desc(ilike(builds.branch, search))] : []),
+      asc(builds.branch),
+    )
     .limit(limit);
 
   return rows.map((row) => row.branch);
@@ -392,7 +398,7 @@ export const findAuthors = async (
   { search, limit }: SearchOptions,
 ): Promise<string[]> => {
   const rows = await db
-    .selectDistinct({ author: builds.author })
+    .select({ author: builds.author })
     .from(builds)
     .innerJoin(projects, eq(builds.projectId, projects.id))
     .where(
@@ -402,7 +408,13 @@ export const findAuthors = async (
         search ? ilike(builds.author, `%${search}%`) : undefined,
       ),
     )
-    .orderBy(asc(builds.author))
+    .groupBy(builds.author)
+    .orderBy(
+      // An exact match (ignoring case) comes first, so the limit can't cut it off when many
+      // authors contain the search.
+      ...(search ? [desc(ilike(builds.author, search))] : []),
+      asc(builds.author),
+    )
     .limit(limit);
 
   return rows.map((row) => row.author!);
