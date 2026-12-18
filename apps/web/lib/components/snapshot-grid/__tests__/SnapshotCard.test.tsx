@@ -63,6 +63,17 @@ describe("SnapshotCard", () => {
     expect(screen.getByText("no preview")).toBeInTheDocument();
   });
 
+  it("should not show the baseline as the preview of a snapshot that failed to capture", () => {
+    const snapshot = mocks.build.generateBuildSnapshot({
+      status: "error",
+      imagePath: null,
+      baselineImagePath: "projects/p/builds/b/snapshots/baseline.png",
+    });
+    render(<SnapshotCard snapshot={snapshot} />);
+
+    expect(screen.getByText("no preview")).toBeInTheDocument();
+  });
+
   it("should show the processing time when the snapshot has one", () => {
     const snapshot = mocks.build.generateBuildSnapshot({ processingMs: 2500 });
     render(<SnapshotCard snapshot={snapshot} />);

@@ -776,6 +776,50 @@ describe("snapshots", () => {
       });
     });
 
+    test("returns the baseline an errored snapshot had, even after main moves on", async ({
+      admin,
+    }) => {
+      const { projectId, build: baselineBuild } = await createProjectAndBuild(admin, "main");
+      const kept = await createBaseline(admin, projectId, baselineBuild.id, "story-a");
+      const failedBuild = await createLaterBuild(projectId, admin);
+      const [snapshot] = await dbClient.snapshots.createMany({
+        values: [
+          {
+            buildId: failedBuild!.id,
+            ...VIEWPORT,
+            targetId: "story-a",
+            status: "error",
+            errorMessage: "Story threw",
+            baselineSnapshotId: kept.id,
+          },
+        ],
+      });
+      await dbClient.diffs.create({
+        snapshotId: snapshot!.id,
+        processingStatus: "error",
+      });
+
+      const [, before] = await serverClient.snapshots.getBaseline({ snapshotId: snapshot!.id });
+      expect(before?.baseline).toMatchObject({ commitSha: "a".repeat(40) });
+
+      const newerBuild = await dbClient.builds.create({
+        projectId,
+        branch: "main",
+        commitSha: "c".repeat(40),
+        artifactPath: "builds/seed/newer",
+        createdBy: admin.id,
+        createdAt: new Date(Date.now() + 120_000).toISOString(),
+      });
+      await createBaseline(admin, projectId, newerBuild!.id, "story-a");
+
+      const [error, result] = await serverClient.snapshots.getBaseline({
+        snapshotId: snapshot!.id,
+      });
+
+      expect(error).toBeNull();
+      expect(result?.baseline).toMatchObject({ commitSha: "a".repeat(40) });
+    });
+
     test("returns the project baseline for a skipped snapshot with no diff", async ({ admin }) => {
       const { projectId, build } = await createProjectAndBuild(admin);
       await createBaseline(admin, projectId, build.id, "story-a");

@@ -908,13 +908,6 @@ export const diffSnapshot = async (snapshotId: string, diffId: string): Promise<
     throw new Error(`Project not found for build: ${build.id}`);
   }
 
-  if (snapshot.status === "error" || snapshot.hasRenderError) {
-    await dbClient.diffs.updateProcessingStatus(diffId, "error");
-    diffsCompared.add(1, { result: snapshot.status === "error" ? "error" : "render_error" });
-    await checkAllDoneAndFinalize(build.id);
-    return;
-  }
-
   const isMainBranch = build.branch === project.gitMainBranch;
 
   const baseline = await findComparisonBaseline(
@@ -935,12 +928,21 @@ export const diffSnapshot = async (snapshotId: string, diffId: string): Promise<
     );
   }
 
+  // Before the failure check: the snapshot page shows failed snapshots' baselines too.
+  const baselineSnapshot = await findBaselineSnapshot(build, baseline.snapshotId, isMainBranch);
+  await dbClient.snapshots.setBaseline(snapshotId, baselineSnapshot?.id ?? null);
+
+  if (snapshot.status === "error" || snapshot.hasRenderError) {
+    await dbClient.diffs.updateProcessingStatus(diffId, "error");
+    diffsCompared.add(1, { result: snapshot.status === "error" ? "error" : "render_error" });
+    await checkAllDoneAndFinalize(build.id);
+    return;
+  }
+
   if (!snapshot.imagePath) {
     throw new Error(`Snapshot has no captured image: ${snapshotId}`);
   }
 
-  const baselineSnapshot = await findBaselineSnapshot(build, baseline.snapshotId, isMainBranch);
-  await dbClient.snapshots.setBaseline(snapshotId, baselineSnapshot?.id ?? null);
   const diff = await diffAgainstBaselineSnapshot(
     snapshotId,
     snapshot.imagePath,

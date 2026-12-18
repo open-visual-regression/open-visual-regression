@@ -52,7 +52,9 @@ export const SnapshotCard = ({
   showProject = false,
   showStatus = true,
 }: SnapshotCardProps) => {
-  const imagePath = getStoragePath(snapshot.imagePath ?? snapshot.baselineImagePath);
+  const imagePath = getStoragePath(
+    snapshot.imagePath ?? (snapshot.status === "skipped" ? snapshot.baselineImagePath : null),
+  );
   const isNew = snapshot.flags.includes("new");
   const label = `snapshot of ${snapshot.targetTitle} ${snapshot.targetName}, ${showProject ? `${snapshot.project.name}, ` : ""}${snapshot.browser} ${snapshot.viewportName}${showStatus ? `, ${getSnapshotStatusLabel(snapshot.status)}` : ""}${isNew ? ", new" : ""}${snapshot.hasUncaughtPageError ? ", has warnings" : ""}${snapshot.isFlaky ? ", flaky" : ""}`;
 
