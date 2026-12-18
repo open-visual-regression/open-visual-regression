@@ -41,7 +41,7 @@ export type FakeGitHub = {
   rejectedTokens: Set<string>;
   lookups: number;
   mintedTokens: string[];
-  statusTokens: string[];
+  checkRunTokens: string[];
 };
 
 const bearer = (request: Request) =>
@@ -50,11 +50,11 @@ const bearer = (request: Request) =>
 export const startFakeGitHub = (app: GitHubAppConfig): FakeGitHub => {
   const github: FakeGitHub = {
     installedOn: "acme",
-    permissions: { statuses: "write", checks: "write", metadata: "read" },
+    permissions: { checks: "write", metadata: "read" },
     rejectedTokens: new Set(),
     lookups: 0,
     mintedTokens: [],
-    statusTokens: [],
+    checkRunTokens: [],
   };
   const signedByApp = (request: Request) => decodeJwt(bearer(request), app).valid;
 
@@ -80,9 +80,9 @@ export const startFakeGitHub = (app: GitHubAppConfig): FakeGitHub => {
         { status: 201 },
       );
     }),
-    http.post(`${API}/repos/:owner/:repo/statuses/:sha`, ({ request }) => {
+    http.post(`${API}/repos/:owner/:repo/check-runs`, ({ request }) => {
       const token = bearer(request);
-      github.statusTokens.push(token);
+      github.checkRunTokens.push(token);
       return new HttpResponse(null, { status: github.rejectedTokens.has(token) ? 401 : 201 });
     }),
   );

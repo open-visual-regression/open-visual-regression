@@ -1,11 +1,11 @@
 ---
 title: GitHub App
-description: Set up the GitHub App OVR posts commit statuses with.
+description: Set up the GitHub App OVR posts status checks with.
 ---
 
-OVR posts a commit status to GitHub for each build, as a GitHub App. The statuses come from the App, and the App's private key is the only credential you look after.
+OVR posts a check to GitHub for each build, as a GitHub App. The checks come from the App, and the App's private key is the only credential you look after.
 
-You create one App for your OVR deployment, install it on the repositories you want statuses on, and then connect each project to its repository.
+You create one App for your OVR deployment, install it on the repositories you want checks on, and then connect each project to its repository.
 
 ## Create the App
 
@@ -14,7 +14,6 @@ You create one App for your OVR deployment, install it on the repositories you w
 3. Under **Webhook**, clear **Active**. OVR doesn't receive webhooks.
 4. Under **Repository permissions**, set:
    - **Checks**: Read and write
-   - **Commit statuses**: Read and write
    - **Metadata**: Read-only (GitHub requires this for every App)
 
    Leave every other permission at **No access**.

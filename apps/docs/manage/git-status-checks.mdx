@@ -3,9 +3,9 @@ title: Git status checks
 description: Post build results to their commits on GitHub, so pull requests can wait for visual review.
 ---
 
-With a git integration, OVR posts a commit status for every build of a project, named `Open Visual Regression / <project name>`. If one commit has builds from many projects, they can [report to one combined status](#combine-status-checks) instead. It's pending while the build runs and while changes wait for review, and passes once they're approved. It fails if changes are rejected. See [Statuses](/reference/statuses#commit-statuses) for every state.
+With a git integration, OVR posts a check on the commit of every build of a project, named `Open Visual Regression / <project name>`. If one commit has builds from many projects, they can [report to one combined check](#combine-status-checks) instead. It's in progress while the build runs and while changes wait for review, and passes once they're approved. It fails if changes are rejected. See [Statuses](/reference/statuses#checks) for every state.
 
-To block merging until visual changes are approved, make the status required in your repository's branch protection rules.
+To block merging until visual changes are approved, make the check required in your repository's branch protection rules.
 
 OVR supports GitHub. GitHub Enterprise Server isn't supported.
 
@@ -14,34 +14,34 @@ OVR supports GitHub. GitHub Enterprise Server isn't supported.
 An admin sets up the git integration on the project's **settings** page, under **git integration**:
 
 1. Set **repository** to the repository's `owner/repo`.
-2. Click **save**, then **test connection** to check that OVR can post statuses.
+2. Click **save**, then **test connection** to check that OVR can post checks.
 
-OVR posts statuses as the GitHub App your operator set up, so the App has to be installed on the repository. See [GitHub App](/self-hosting/github-app). Until the deployment has an App, the form says it has no way to authenticate with github.
+OVR posts checks as the GitHub App your operator set up, so the App has to be installed on the repository. See [GitHub App](/self-hosting/github-app). Until the deployment has an App, the form says it has no way to authenticate with github.
 
 The integration also links each build's commit and branch to GitHub.
 
 ## Combine status checks
 
-A combined status check reports the builds of several projects for a commit as one status, named `Open Visual Regression`, and links to the commit's builds. Each project opts in on its own, so projects from unrelated repositories can keep their own statuses:
+A combined status check reports the builds of several projects for a commit as one check, named `Open Visual Regression`, and links to the commit's builds. Each project opts in on its own, so projects from unrelated repositories can keep their own checks:
 
 <Steps>
   <Step title="Finalize each commit in CI">
     Add a step that runs [`ovr commits finalize`](/cli/commits#ovr-commits-finalize) once every build for the commit has uploaded. See [Run OVR in CI](/run-in-ci#combine-status-checks).
   </Step>
   <Step title="Turn it on for each project">
-    On each project's **settings** page, switch on **combined status check**, then click **save changes**. Builds uploaded before you switch it on keep posting the project's own status.
+    On each project's **settings** page, switch on **combined status check**, then click **save changes**. Builds uploaded before you switch it on keep posting the project's own check.
   </Step>
   <Step title="Update branch protection">
-    Require `Open Visual Regression` in your branch protection rules, in place of the per-project statuses.
+    Require `Open Visual Regression` in your branch protection rules, in place of the per-project checks.
   </Step>
 </Steps>
 
-The combined status stays pending as `analyzing visual changes` until every one of the commit's builds from those projects has finished processing, so you see the whole result at once. Then it shows the worst one: it fails if a build failed or was rejected, and it's pending while any build needs review. Until CI finalizes the commit, it stays pending as `waiting for every build to upload`, so it can't pass while a project's build is still on its way. Finalize every commit you want checked, or its status stays pending.
+The combined check stays in progress as `analyzing visual changes` until every one of the commit's builds from those projects has finished processing, so you see the whole result at once. Then it shows the worst one: it fails if a build failed or was rejected, and it's in progress while any build needs review. Until CI finalizes the commit, it stays in progress as `waiting for every build to upload`, so it can't pass while a project's build is still on its way. Finalize every commit you want checked, or its check stays in progress.
 
-A project's build counts once the project reports to the combined status check, even if the project has no git integration or its status checks are disabled. The status is posted to the repository of each of those projects whose status checks are enabled.
+A project's build counts once the project reports to the combined status check, even if the project has no git integration or its status checks are disabled. The check is posted to the repository of each of those projects whose status checks are enabled.
 
 ## Turn status checks off
 
-**disable** stops OVR from posting statuses to the project's repository, including the combined status, and keeps the commit and branch links. **enable** turns them back on. **disconnect** removes the integration.
+**disable** stops OVR from posting checks to the project's repository, including the combined check, and keeps the commit and branch links. **enable** turns them back on. **disconnect** removes the integration.
 
-To post a project's own status again, switch off **combined status check** in its settings. Builds uploaded before you switch it off keep reporting to the combined status check.
+To post a project's own check again, switch off **combined status check** in its settings. Builds uploaded before you switch it off keep reporting to the combined check.

@@ -23,7 +23,7 @@ A **review** is people approving or rejecting the diffs that changed.
 flowchart LR
   CI["CI runs the CLI"] -->|uploads a build| Web["Web app"]
   Web -->|queues capture| Worker
-  Worker -->|captures, compares, and reports| Git["Commit status on GitHub"]
+  Worker -->|captures, compares, and reports| Git["Check on GitHub"]
   Reviewers -->|approve or reject| Web
   Web -->|updated status| Git
 ```
@@ -31,7 +31,7 @@ flowchart LR
 1. CI builds your UI and uploads it with the [CLI](/cli/overview). The upload names the branch and commit.
 2. A worker opens the build in a browser and captures a snapshot at each viewport.
 3. The worker compares each snapshot with its baseline. A snapshot is unchanged when the share of pixels that differ is at or below the diff threshold, 5% by default. Above that, it has changed.
-4. The build gets a [status](/reference/statuses), and OVR posts it as a commit status when the project has a [git integration](/manage/git-status-checks).
+4. The build gets a [status](/reference/statuses), and OVR posts it as a check when the project has a [git integration](/manage/git-status-checks).
 5. If anything changed, reviewers approve or reject it, and the status updates.
 
 ## The main branch and other branches

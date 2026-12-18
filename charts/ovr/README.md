@@ -14,7 +14,7 @@ Copy `values.yaml`, or pass `--set`, filling in:
 - `auth.betterAuthSecret` — `openssl rand -base64 32`
 - `env.baseUrl` — public URL the app will be served at
 
-To publish commit statuses, set `githubApp.appId` and `githubApp.privateKey`.
+To post status checks, set `githubApp.appId` and `githubApp.privateKey`.
 Projects publish as that GitHub App. The key is mounted into the pods as a file.
 
 Or set `existingSecret` to the name of a Secret you manage yourself with keys:

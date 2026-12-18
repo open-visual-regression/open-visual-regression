@@ -12,7 +12,7 @@ const publications = createCounter<{
   state: PublishRequest["state"];
   outcome: PublishOutcome["outcome"];
 }>("ovr.git.status.publications", {
-  description: "Commit statuses sent to the git provider, by the state sent and the outcome.",
+  description: "Statuses sent to the git provider, by the state sent and the outcome.",
 });
 
 type PublicationRecord = {
@@ -75,7 +75,7 @@ export const sendStatus = async (
         retryable: resolved.retryable,
         error: resolved.error,
       },
-      "could not get a token to publish the commit status",
+      "could not get a token to publish the status",
     );
 
     if (resolved.retryable) {
@@ -124,11 +124,11 @@ export const sendStatus = async (
         httpStatus: result.httpStatus,
         retryable: result.retryable,
       },
-      "failed to publish commit status",
+      "failed to publish status",
     );
 
     if (result.retryable) {
-      throw new GitStatusPublishError(result.error ?? "failed to publish commit status");
+      throw new GitStatusPublishError(result.error ?? "failed to publish status");
     }
 
     return;
@@ -136,6 +136,6 @@ export const sendStatus = async (
 
   logger.info(
     { ...logContext, provider, state, httpStatus: result.httpStatus },
-    "published commit status",
+    "published status",
   );
 };

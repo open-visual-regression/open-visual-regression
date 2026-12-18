@@ -55,10 +55,12 @@ describe("publishBuildStatus", () => {
 
     expect(deps.send).toHaveBeenCalledWith(
       expect.objectContaining({
-        url: "https://api.github.com/repos/acme/web/statuses/abc123",
+        url: "https://api.github.com/repos/acme/web/check-runs",
         body: expect.objectContaining({
-          state: "pending",
-          target_url: "https://ovr.example.com/projects/project-1/builds/build-1",
+          name: "ovr/visual-review",
+          head_sha: "abc123",
+          status: "in_progress",
+          details_url: "https://ovr.example.com/projects/project-1/builds/build-1",
         }),
       }),
     );
@@ -144,7 +146,7 @@ describe("publishBuildStatus", () => {
 
     await publishBuildStatus("build-1", deps);
 
-    expect(github.statusTokens).toEqual(["ghs_1"]);
+    expect(github.checkRunTokens).toEqual(["ghs_1"]);
     expect(deps.recordPublication).toHaveBeenCalledWith(
       expect.objectContaining({ outcome: "ok", httpStatus: 201 }),
     );
@@ -165,7 +167,7 @@ describe("publishBuildStatus", () => {
 
     await publishBuildStatus("build-1", deps);
 
-    expect(github.statusTokens).toEqual(["ghs_1", "ghs_2"]);
+    expect(github.checkRunTokens).toEqual(["ghs_1", "ghs_2"]);
     expect(deps.recordPublication).toHaveBeenCalledOnce();
     expect(deps.recordPublication).toHaveBeenCalledWith(
       expect.objectContaining({ outcome: "ok", httpStatus: 201 }),
@@ -187,7 +189,7 @@ describe("publishBuildStatus", () => {
 
     await expect(publishBuildStatus("build-1", deps)).resolves.toBeUndefined();
 
-    expect(github.statusTokens).toEqual(["ghs_1", "ghs_2"]);
+    expect(github.checkRunTokens).toEqual(["ghs_1", "ghs_2"]);
     expect(deps.recordPublication).toHaveBeenCalledWith(
       expect.objectContaining({ outcome: "error", httpStatus: 401 }),
     );
@@ -204,7 +206,7 @@ describe("publishBuildStatus", () => {
 
     await publishBuildStatus("build-1", deps);
 
-    expect(github.statusTokens).toEqual(["ghs_static"]);
+    expect(github.checkRunTokens).toEqual(["ghs_static"]);
     expect(deps.resolveToken).toHaveBeenCalledOnce();
   });
 
@@ -246,7 +248,7 @@ describe("publishBuildStatus", () => {
 
     await expect(publishBuildStatus("build-1", deps)).resolves.toBeUndefined();
 
-    expect(github.statusTokens).toEqual([]);
+    expect(github.checkRunTokens).toEqual([]);
     expect(deps.recordPublication).toHaveBeenCalledWith(
       expect.objectContaining({
         outcome: "error",

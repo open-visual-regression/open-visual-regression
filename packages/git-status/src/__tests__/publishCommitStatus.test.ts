@@ -45,12 +45,14 @@ describe("publishCommitStatus", () => {
     expect(deps.send).toHaveBeenCalledOnce();
     expect(deps.send).toHaveBeenCalledWith(
       expect.objectContaining({
-        url: "https://api.github.com/repos/acme/web/statuses/abc123",
+        url: "https://api.github.com/repos/acme/web/check-runs",
         body: {
-          state: "success",
-          context: "Open Visual Regression",
-          description: "no visible changes",
-          target_url: "https://ovr.example.com/commits/abc123",
+          name: "Open Visual Regression",
+          head_sha: "abc123",
+          details_url: "https://ovr.example.com/commits/abc123",
+          status: "completed",
+          conclusion: "success",
+          output: { title: "no visible changes", summary: "no visible changes" },
         },
       }),
     );
@@ -74,8 +76,8 @@ describe("publishCommitStatus", () => {
     expect(deps.send).toHaveBeenCalledWith(
       expect.objectContaining({
         body: expect.objectContaining({
-          state: "pending",
-          description: "waiting for every build to upload",
+          status: "in_progress",
+          output: expect.objectContaining({ title: "waiting for every build to upload" }),
         }),
       }),
     );
@@ -95,7 +97,10 @@ describe("publishCommitStatus", () => {
     expect(deps.send).toHaveBeenCalledOnce();
     expect(deps.send).toHaveBeenCalledWith(
       expect.objectContaining({
-        body: expect.objectContaining({ state: "failure", description: "visual changes rejected" }),
+        body: expect.objectContaining({
+          conclusion: "failure",
+          output: expect.objectContaining({ title: "visual changes rejected" }),
+        }),
       }),
     );
   });
@@ -130,8 +135,8 @@ describe("publishCommitStatus", () => {
     expect(deps.send).toHaveBeenCalledOnce();
     expect(deps.send).toHaveBeenCalledWith(
       expect.objectContaining({
-        url: "https://api.github.com/repos/acme/web/statuses/abc123",
-        body: expect.objectContaining({ state: "failure" }),
+        url: "https://api.github.com/repos/acme/web/check-runs",
+        body: expect.objectContaining({ conclusion: "failure" }),
       }),
     );
   });
@@ -151,14 +156,14 @@ describe("publishCommitStatus", () => {
     expect(deps.send).toHaveBeenCalledTimes(2);
     expect(deps.send).toHaveBeenCalledWith(
       expect.objectContaining({
-        url: "https://api.github.com/repos/acme/web/statuses/abc123",
-        body: expect.objectContaining({ state: "pending" }),
+        url: "https://api.github.com/repos/acme/web/check-runs",
+        body: expect.objectContaining({ status: "in_progress" }),
       }),
     );
     expect(deps.send).toHaveBeenCalledWith(
       expect.objectContaining({
-        url: "https://api.github.com/repos/acme/docs/statuses/abc123",
-        body: expect.objectContaining({ state: "pending" }),
+        url: "https://api.github.com/repos/acme/docs/check-runs",
+        body: expect.objectContaining({ status: "in_progress" }),
       }),
     );
   });
@@ -175,7 +180,7 @@ describe("publishCommitStatus", () => {
     await publishCommitStatus(COMMIT, deps);
 
     expect(deps.send).toHaveBeenCalledWith(
-      expect.objectContaining({ body: expect.objectContaining({ state: "success" }) }),
+      expect.objectContaining({ body: expect.objectContaining({ conclusion: "success" }) }),
     );
   });
 
@@ -231,7 +236,7 @@ describe("publishCommitStatus", () => {
 
     await publishCommitStatus(COMMIT, deps);
 
-    expect(github.statusTokens).toEqual(["ghs_1"]);
+    expect(github.checkRunTokens).toEqual(["ghs_1"]);
     expect(deps.recordPublication).toHaveBeenCalledWith(
       expect.objectContaining({ buildId: null, outcome: "ok", httpStatus: 201 }),
     );
