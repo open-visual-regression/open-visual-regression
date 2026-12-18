@@ -1,30 +1,12 @@
-import type { SnapshotDisplayStatusCounts } from "@ovr/db/repository/snapshots";
-
-import type { GitStatusState, MappedStatus } from "./publisher";
+import type { BuildSummary, CheckSummary, SnapshotTotals } from "../checkSummary";
+import type { GitStatusState, MappedStatus, PublishRequest } from "../publisher";
 
 // GitHub rejects check run output longer than this.
 export const MAX_SUMMARY_LENGTH = 65_535;
 
-export type SnapshotTotals = {
-  total: number;
-  changed: number;
-  errors: number;
-};
-
-// Votes move a snapshot between needs review, approved and rejected, so these totals stay the
-// same while a build is reviewed and the check doesn't need republishing for each vote.
-export const toSnapshotTotals = (counts: SnapshotDisplayStatusCounts): SnapshotTotals => ({
-  total: Object.values(counts).reduce((sum, count) => sum + count, 0),
-  changed: counts.needs_review + counts.approved + counts.rejected,
-  errors: counts.error,
-});
-
-export type BuildSummaryRow = {
-  projectName: string;
-  status: MappedStatus;
-  // Null while the build is still being captured, when the totals would be partial.
-  totals: SnapshotTotals | null;
-  url: string;
+export type CheckRunOutput = {
+  title: string;
+  summary: string;
 };
 
 const STATE_ICONS: Record<GitStatusState, string> = {
@@ -44,7 +26,7 @@ const escapeCell = (text: string): string =>
 const formatCount = (count: number | undefined): string =>
   count === undefined ? "–" : count.toLocaleString("en-US");
 
-const renderRow = ({ projectName, status, totals, url }: BuildSummaryRow): string =>
+const renderRow = ({ projectName, status, totals, url }: BuildSummary): string =>
   [
     escapeCell(projectName),
     `${STATE_ICONS[status.state]} ${capitalize(status.description)}`,
@@ -54,21 +36,16 @@ const renderRow = ({ projectName, status, totals, url }: BuildSummaryRow): strin
     `[View](${url})`,
   ].join(" | ");
 
-export const renderBuildTable = (rows: BuildSummaryRow[]): string =>
+export const renderBuildTable = (builds: BuildSummary[]): string =>
   [
     "| Project | Status | Total | Changed | Errors | |",
     "| --- | --- | ---: | ---: | ---: | --- |",
-    ...rows.map((row) => `| ${renderRow(row)} |`),
+    ...builds.map((build) => `| ${renderRow(build)} |`),
   ].join("\n");
 
-type SummaryInput = {
-  url: string;
-  rows: BuildSummaryRow[];
-};
-
-export const renderSummary = ({ url, rows }: SummaryInput): string => {
+const renderSummary = ({ url, builds }: CheckSummary): string => {
   const heading = `### [View in Open Visual Regression](${url})`;
-  const summary = `${heading}\n\n${renderBuildTable(rows)}`;
+  const summary = `${heading}\n\n${renderBuildTable(builds)}`;
   return summary.length <= MAX_SUMMARY_LENGTH ? summary : heading;
 };
 
@@ -80,3 +57,15 @@ export const renderTitle = (status: MappedStatus, totals: SnapshotTotals | null)
   const changed = `${totals.changed.toLocaleString("en-US")} of ${totals.total.toLocaleString("en-US")} snapshots changed`;
   return `${description}: ${changed}`;
 };
+
+export const renderCheckRunOutput = ({
+  state,
+  description,
+  summary,
+}: PublishRequest): CheckRunOutput =>
+  summary
+    ? {
+        title: renderTitle({ state, description }, summary.totals),
+        summary: renderSummary(summary),
+      }
+    : { title: description, summary: description };
