@@ -104,4 +104,13 @@ describe("UsersTable", () => {
     expect(screen.getByRole("checkbox", { name: "select first page user" })).toBeChecked();
     expect(screen.getByText("1 user selected")).toBeVisible();
   });
+
+  it("should show a user's full name and email on hover when they are cut off", () => {
+    const email = "a-very-long-mailbox-name@an-even-longer-subdomain.example.com";
+    renderTable([mocks.user.generateUser({ name: email, email, status: "invited" })]);
+
+    for (const cell of screen.getAllByRole("cell", { name: email })) {
+      expect(cell.firstElementChild).toHaveAttribute("title", email);
+    }
+  });
 });
