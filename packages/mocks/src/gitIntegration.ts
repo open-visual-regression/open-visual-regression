@@ -7,7 +7,6 @@ export const generateGitIntegration = (
   repoIdentifier: "acme/web",
   checkContext: "Open Visual Regression / Web",
   statusChecksEnabled: true,
-  authType: "token",
-  hasToken: true,
+  authType: "github_app",
   ...overrides,
 });

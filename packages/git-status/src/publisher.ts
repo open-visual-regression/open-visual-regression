@@ -1,5 +1,3 @@
-import { z } from "zod";
-
 import type {
   BuildProcessingStatus,
   BuildReviewStatus,
@@ -127,14 +125,8 @@ export type HttpRequest = {
   body: Record<string, unknown>;
 };
 
-export type VerifyRequest = {
-  url: string;
-  headers: Record<string, string>;
-};
-
 export type Adapter = {
   buildRequest: (config: AdapterConfig, request: PublishRequest) => HttpRequest;
-  buildVerifyRequest: (config: AdapterConfig) => VerifyRequest;
 };
 
 export type PublishOutcome = {
@@ -150,42 +142,6 @@ export type VerifyOutcome = {
   ok: boolean;
   httpStatus: number | null;
   error: string | null;
-};
-
-const repoResponseSchema = z.object({
-  permissions: z.object({ push: z.boolean() }).optional(),
-});
-
-export const verify = async (request: VerifyRequest): Promise<VerifyOutcome> => {
-  try {
-    const response = await fetch(request.url, { method: "GET", headers: request.headers });
-    if (!response.ok) {
-      return {
-        ok: false,
-        httpStatus: response.status,
-        error: `provider responded with ${response.status}`,
-      };
-    }
-
-    // A public repo returns 200 even with a bad token, so reachability isn't enough —
-    // confirm the token has push access before we call the integration healthy.
-    const parsed = repoResponseSchema.safeParse(await response.json().catch(() => null));
-    if (!parsed.success || parsed.data.permissions?.push !== true) {
-      return {
-        ok: false,
-        httpStatus: response.status,
-        error: "the token cannot write commit statuses to this repository",
-      };
-    }
-
-    return { ok: true, httpStatus: response.status, error: null };
-  } catch (error) {
-    return {
-      ok: false,
-      httpStatus: null,
-      error: error instanceof Error ? error.message : String(error),
-    };
-  }
 };
 
 export const send = async (request: HttpRequest): Promise<PublishOutcome> => {

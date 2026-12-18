@@ -21,7 +21,6 @@ type Integration = {
   provider: GitProvider;
   repoIdentifier: string;
   authType: GitAuthType;
-  encryptedToken: string | null;
   statusChecksEnabled: boolean;
 };
 

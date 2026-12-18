@@ -11,7 +11,7 @@ const meta: Meta<typeof GitIntegrationSection> = {
   tags: ["autodocs"],
   args: {
     projectId: "00000000-0000-7000-8000-000000000000",
-    availableAuthTypes: { github: ["token"] },
+    availableAuthTypes: { github: ["github_app"] },
   },
   parameters: {
     nextjs: {
@@ -50,21 +50,10 @@ export const ChecksDisabled: Story = {
   },
 };
 
-export const GitHubAppAvailable: Story = {
+export const NoAuthAvailable: Story = {
   args: {
     integration: null,
-    availableAuthTypes: { github: ["token", "github_app"] },
-  },
-};
-
-export const ConnectedWithGitHubApp: Story = {
-  args: {
-    integration: mocks.gitIntegration.generateGitIntegration({
-      repoIdentifier: "acme/web",
-      authType: "github_app",
-      hasToken: false,
-    }),
-    availableAuthTypes: { github: ["token", "github_app"] },
+    availableAuthTypes: { github: [] },
   },
 };
 

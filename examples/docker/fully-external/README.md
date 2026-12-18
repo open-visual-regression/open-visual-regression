@@ -15,7 +15,7 @@ Use this once you'd rather not operate any stateful containers yourself, for exa
 ```sh
 cp .env.example .env
 # fill in DATABASE_URL, REDIS_URL, and the STORAGE_* variables
-# set BETTER_AUTH_SECRET and OVR_GIT_TOKEN_ENCRYPTION_KEY (each: openssl rand -base64 32)
+# set BETTER_AUTH_SECRET (openssl rand -base64 32)
 
 docker compose up -d
 ```

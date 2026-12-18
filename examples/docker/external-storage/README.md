@@ -11,7 +11,7 @@ Create the bucket first; this example doesn't create it for you. Grant the crede
 ```sh
 cp .env.example .env
 # fill in STORAGE_BUCKET, STORAGE_REGION, and credentials
-# set BETTER_AUTH_SECRET and OVR_GIT_TOKEN_ENCRYPTION_KEY (each: openssl rand -base64 32)
+# set BETTER_AUTH_SECRET (openssl rand -base64 32)
 
 docker compose up -d
 ```

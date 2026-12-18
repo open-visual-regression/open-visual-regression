@@ -1,12 +1,6 @@
 import type { GitProvider } from "@ovr/db/schema";
 
-import type {
-  Adapter,
-  AdapterConfig,
-  HttpRequest,
-  PublishRequest,
-  VerifyRequest,
-} from "../publisher";
+import type { Adapter, AdapterConfig, HttpRequest, PublishRequest } from "../publisher";
 
 const GITHUB_API_VERSION = "2022-11-28";
 
@@ -45,9 +39,4 @@ const buildRequest = (config: AdapterConfig, request: PublishRequest): HttpReque
   },
 });
 
-const buildVerifyRequest = (config: AdapterConfig): VerifyRequest => ({
-  url: `${githubApiBase(config.provider)}/repos/${config.repoIdentifier}`,
-  headers: headers(config.token),
-});
-
-export const githubFamilyAdapter: Adapter = { buildRequest, buildVerifyRequest };
+export const githubFamilyAdapter: Adapter = { buildRequest };

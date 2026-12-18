@@ -40,6 +40,14 @@ If you upgrade the CLI ahead of the server, a command the server doesn't have ye
 
 ## Changes that need action
 
+### 0.36: Git integrations use the GitHub App
+
+Projects can no longer post commit statuses with an access token. Every project's git integration now uses the deployment's GitHub App, and stored tokens are deleted. `OVR_GIT_TOKEN_ENCRYPTION_KEY` and `auth.gitTokenEncryptionKey` are no longer read.
+
+1. If your deployment has no GitHub App, set one up and install it on every repository your projects post to. See [GitHub App](/self-hosting/github-app). Until then, projects don't post statuses.
+2. Give the App the **Checks: Read and write** permission, and approve it on each installation.
+3. Once the upgrade has finished and you won't roll back, remove `OVR_GIT_TOKEN_ENCRYPTION_KEY` from `.env` or your Secret, and `auth.gitTokenEncryptionKey` from your values file. The previous release needs them to start.
+
 ### 0.22: GitHub App private key is read from a file
 
 The web app and worker read the GitHub App's private key from a file named by `OVR_GITHUB_APP_PRIVATE_KEY_FILE`. `OVR_GITHUB_APP_PRIVATE_KEY` is no longer read. Until you move the key, either the web app and worker don't start, or projects set to **github app** fail to post statuses with "GitHub App authentication is not configured on this deployment".

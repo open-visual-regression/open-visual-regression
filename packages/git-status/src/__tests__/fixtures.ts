@@ -1,4 +1,3 @@
-import { randomBytes } from "node:crypto";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -16,7 +15,6 @@ type Clock = { advance: (ms: number) => void };
 
 type Fixtures = {
   metrics: TestMetrics;
-  encryptionKey: string;
   githubApp: GitHubAppConfig;
   github: FakeGitHub;
   clock: Clock;
@@ -26,13 +24,6 @@ type Fixtures = {
 
 export const test = vitest.extend<Fixtures>({
   metrics: metricsFixture,
-
-  // eslint-disable-next-line no-empty-pattern
-  encryptionKey: async ({}, use) => {
-    const key = randomBytes(32).toString("base64");
-    vi.stubEnv("OVR_GIT_TOKEN_ENCRYPTION_KEY", key);
-    await use(key);
-  },
 
   // Generating an RSA key is slow, so the worker shares one.
   githubAppPrivateKey: [

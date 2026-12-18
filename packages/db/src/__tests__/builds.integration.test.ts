@@ -1155,7 +1155,6 @@ describe("builds", () => {
         projectId,
         provider: "github",
         repoIdentifier: "acme/web",
-        encryptedToken: "encrypted",
       });
 
     const createBuild = (
@@ -1203,8 +1202,7 @@ describe("builds", () => {
         integration: {
           provider: "github",
           repoIdentifier: "acme/web",
-          authType: "token",
-          encryptedToken: "encrypted",
+          authType: "github_app",
           statusChecksEnabled: true,
         },
       });

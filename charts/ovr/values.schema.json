@@ -156,7 +156,10 @@
       "additionalProperties": false,
       "properties": {
         "betterAuthSecret": { "type": "string" },
-        "gitTokenEncryptionKey": { "type": "string" },
+        "gitTokenEncryptionKey": {
+          "type": "string",
+          "description": "Unused. Only passed on so pods of the previous release can restart during an upgrade."
+        },
         "mode": { "type": "string", "enum": ["local", "trusted-proxy"] },
         "trustedProxy": {
           "type": "object",

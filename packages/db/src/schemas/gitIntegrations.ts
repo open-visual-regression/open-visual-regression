@@ -20,9 +20,14 @@ export const gitProviderEnum = pgEnum("git_provider", ["github"]);
 
 export type GitProvider = (typeof gitProviderEnum.enumValues)[number];
 
+// "token" is unused. Drop it in a later release.
 export const gitAuthTypeEnum = pgEnum("git_auth_type", ["token", "github_app"]);
 
-export type GitAuthType = (typeof gitAuthTypeEnum.enumValues)[number];
+export type GitAuthType = Exclude<(typeof gitAuthTypeEnum.enumValues)[number], "token">;
+
+// Reads the unused "token" value, which the previous release can still write, as "github_app".
+export const readAuthType = (stored: (typeof gitAuthTypeEnum.enumValues)[number]): GitAuthType =>
+  stored === "token" ? "github_app" : stored;
 
 export const gitStatusStateEnum = pgEnum("git_status_state", [
   "pending",
@@ -46,7 +51,8 @@ export const gitIntegrations = pgTable(
       .notNull(),
     provider: gitProviderEnum().notNull(),
     repoIdentifier: varchar("repo_identifier", { length: 512 }).notNull(),
-    authType: gitAuthTypeEnum("auth_type").notNull().default("token"),
+    authType: gitAuthTypeEnum("auth_type").notNull().default("github_app"),
+    // Unused. Drop in a later release.
     encryptedToken: text("encrypted_token"),
     statusChecksEnabled: boolean("status_checks_enabled").notNull().default(true),
     checkContext: varchar("check_context", { length: 255 }).notNull().default("ovr/visual-review"),

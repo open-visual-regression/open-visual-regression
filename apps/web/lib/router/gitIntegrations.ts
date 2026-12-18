@@ -7,7 +7,6 @@ import { dbClient } from "@ovr/db/client";
 import type { GitIntegrationDbSchema } from "@ovr/db/repository/gitIntegrations";
 import { availableAuthTypes, verifyIntegration } from "@ovr/git-status/auth";
 import { formatCheckContext } from "@ovr/git-status/checkContext";
-import { encryptToken } from "@ovr/git-status/crypto";
 
 import { adminMiddleware, authenticatedMiddleware, projectMiddleware } from "./middleware";
 import { os } from "./os";
@@ -18,7 +17,6 @@ const toGitIntegration = (integration: GitIntegrationDbSchema): GitIntegrationSc
   checkContext: integration.checkContext,
   statusChecksEnabled: integration.statusChecksEnabled,
   authType: integration.authType,
-  hasToken: integration.encryptedToken !== null,
 });
 
 export const get = os.gitIntegrations.get
@@ -46,44 +44,15 @@ export const upsert = os.gitIntegrations.upsert
       });
     }
 
-    const fields = {
+    const integration = await dbClient.gitIntegrations.upsert({
       projectId: input.projectId,
       provider: input.provider,
       repoIdentifier: input.repoIdentifier,
+      authType: input.authType,
       checkContext: formatCheckContext(context.project.name),
-    };
+    });
 
-    // Only token auth stores a credential.
-    if (input.authType !== "token") {
-      const integration = await dbClient.gitIntegrations.upsert({
-        ...fields,
-        authType: input.authType,
-        encryptedToken: null,
-      });
-      return toGitIntegration(integration!);
-    }
-
-    if (input.token) {
-      const integration = await dbClient.gitIntegrations.upsert({
-        ...fields,
-        authType: "token",
-        encryptedToken: encryptToken(input.token),
-      });
-      return toGitIntegration(integration!);
-    }
-
-    // Saving without a token keeps the stored one, so there has to be one to keep.
-    const existing = await dbClient.gitIntegrations.findByProject(input.projectId);
-    if (existing?.authType !== "token" || existing.encryptedToken === null) {
-      throw new ORPCError("BAD_REQUEST", { message: "An access token is required" });
-    }
-
-    const integration = await dbClient.gitIntegrations.updateFields(fields);
-    if (!integration) {
-      throw new ORPCError("BAD_REQUEST", { message: "An access token is required" });
-    }
-
-    return toGitIntegration(integration);
+    return toGitIntegration(integration!);
   })
   .actionable();
 

@@ -5,7 +5,7 @@ export const gitProviderSchema = z.enum(["github"]);
 
 export type GitProviderSchema = z.infer<typeof gitProviderSchema>;
 
-export const gitAuthTypeSchema = z.enum(["token", "github_app"]);
+export const gitAuthTypeSchema = z.enum(["github_app"]);
 
 export type GitAuthTypeSchema = z.infer<typeof gitAuthTypeSchema>;
 
@@ -15,7 +15,6 @@ export const gitIntegrationSchema = z.object({
   checkContext: z.string(),
   statusChecksEnabled: z.boolean(),
   authType: gitAuthTypeSchema,
-  hasToken: z.boolean(),
 });
 
 export type GitIntegrationSchema = z.infer<typeof gitIntegrationSchema>;
@@ -33,8 +32,7 @@ export const upsertGitIntegrationInputSchema = z.object({
   projectId: z.uuidv7(),
   provider: gitProviderSchema,
   repoIdentifier: z.string().min(1).max(512),
-  authType: gitAuthTypeSchema.default("token"),
-  token: z.string().min(1).optional(),
+  authType: gitAuthTypeSchema,
 });
 
 export type UpsertGitIntegrationInputSchema = z.infer<typeof upsertGitIntegrationInputSchema>;

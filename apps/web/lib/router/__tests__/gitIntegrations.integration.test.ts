@@ -43,15 +43,13 @@ describe("gitIntegrations", () => {
       expect(result?.integration).toBeNull();
     });
 
-    test("should offer only token auth when the deployment has no GitHub App", async ({
-      admin: _,
-    }) => {
+    test("should offer no auth when the deployment has no GitHub App", async ({ admin: _ }) => {
       const [, addResult] = await serverClient.projects.add(TEST_PROJECT);
 
       const [, result] = await serverClient.gitIntegrations.get({
         projectId: addResult!.projectId,
       });
-      expect(result?.availableAuthTypes).toEqual({ github: ["token"] });
+      expect(result?.availableAuthTypes).toEqual({ github: [] });
     });
 
     test("should offer GitHub App auth once the deployment has an App", async ({
@@ -63,7 +61,7 @@ describe("gitIntegrations", () => {
       const [, result] = await serverClient.gitIntegrations.get({
         projectId: addResult!.projectId,
       });
-      expect(result?.availableAuthTypes).toEqual({ github: ["token", "github_app"] });
+      expect(result?.availableAuthTypes).toEqual({ github: ["github_app"] });
     });
   });
 
@@ -73,7 +71,7 @@ describe("gitIntegrations", () => {
         projectId: FAKE_PROJECT_ID,
         provider: "github",
         repoIdentifier: "acme/web",
-        token: "a-token",
+        authType: "github_app",
       });
       expect(error?.code).toBe("UNAUTHORIZED");
     });
@@ -85,126 +83,12 @@ describe("gitIntegrations", () => {
         projectId: FAKE_PROJECT_ID,
         provider: "github",
         repoIdentifier: "acme/web",
-        token: "a-token",
+        authType: "github_app",
       });
       expect(error?.code).toBe("FORBIDDEN");
     });
 
-    test("should store an encrypted token that get never exposes", async ({ admin: _ }) => {
-      const [, addResult] = await serverClient.projects.add(TEST_PROJECT);
-      const projectId = addResult!.projectId;
-
-      const [error, result] = await serverClient.gitIntegrations.upsert({
-        projectId,
-        provider: "github",
-        repoIdentifier: "acme/web",
-        token: "a-secret-token",
-      });
-      expect(error).toBeNull();
-      expect(result).toMatchObject({ provider: "github", repoIdentifier: "acme/web" });
-      expect(result).not.toHaveProperty("token");
-      expect(result).not.toHaveProperty("encryptedToken");
-
-      const [, getResult] = await serverClient.gitIntegrations.get({ projectId });
-      expect(getResult?.integration).toMatchObject({ hasToken: true, repoIdentifier: "acme/web" });
-    });
-
-    test("should derive the check context from the project name", async ({ admin: _ }) => {
-      const [, addResult] = await serverClient.projects.add(TEST_PROJECT);
-      const projectId = addResult!.projectId;
-
-      const [, result] = await serverClient.gitIntegrations.upsert({
-        projectId,
-        provider: "github",
-        repoIdentifier: "acme/web",
-        token: "a-secret-token",
-      });
-      expect(result).toMatchObject({ checkContext: "Open Visual Regression / Test Project" });
-    });
-
-    test("should give distinct projects distinct check contexts", async ({ admin: _ }) => {
-      const [, firstProject] = await serverClient.projects.add(TEST_PROJECT);
-      const [, secondProject] = await serverClient.projects.add({
-        ...TEST_PROJECT,
-        projectName: "Other Project",
-      });
-
-      const [, firstResult] = await serverClient.gitIntegrations.upsert({
-        projectId: firstProject!.projectId,
-        provider: "github",
-        repoIdentifier: "acme/web",
-        token: "a-secret-token",
-      });
-      const [, secondResult] = await serverClient.gitIntegrations.upsert({
-        projectId: secondProject!.projectId,
-        provider: "github",
-        repoIdentifier: "acme/web",
-        token: "a-secret-token",
-      });
-
-      expect(firstResult?.checkContext).not.toBe(secondResult?.checkContext);
-    });
-
-    test("should update fields without re-sending the token", async ({ admin: _ }) => {
-      const [, addResult] = await serverClient.projects.add(TEST_PROJECT);
-      const projectId = addResult!.projectId;
-
-      await serverClient.gitIntegrations.upsert({
-        projectId,
-        provider: "github",
-        repoIdentifier: "acme/web",
-        token: "a-secret-token",
-      });
-
-      const [error, result] = await serverClient.gitIntegrations.upsert({
-        projectId,
-        provider: "github",
-        repoIdentifier: "acme/renamed",
-      });
-      expect(error).toBeNull();
-      expect(result).toMatchObject({ repoIdentifier: "acme/renamed", hasToken: true });
-    });
-
-    test("should reject a first-time save without a token", async ({ admin: _ }) => {
-      const [, addResult] = await serverClient.projects.add(TEST_PROJECT);
-      const projectId = addResult!.projectId;
-
-      const [error] = await serverClient.gitIntegrations.upsert({
-        projectId,
-        provider: "github",
-        repoIdentifier: "acme/web",
-      });
-      expect(error?.code).toBe("BAD_REQUEST");
-    });
-
-    test("should replace an existing integration for the project", async ({ admin: _ }) => {
-      const [, addResult] = await serverClient.projects.add(TEST_PROJECT);
-      const projectId = addResult!.projectId;
-
-      await serverClient.gitIntegrations.upsert({
-        projectId,
-        provider: "github",
-        repoIdentifier: "acme/web",
-        token: "first-token",
-      });
-      await serverClient.gitIntegrations.upsert({
-        projectId,
-        provider: "github",
-        repoIdentifier: "acme/other",
-        token: "second-token",
-      });
-
-      const [, result] = await serverClient.gitIntegrations.get({ projectId });
-      expect(result?.integration).toMatchObject({
-        provider: "github",
-        repoIdentifier: "acme/other",
-      });
-    });
-
-    test("should save without a token when the deployment has an App", async ({
-      admin: _admin,
-      githubApp: _githubApp,
-    }) => {
+    test("should save an App integration", async ({ admin: _admin, githubApp: _githubApp }) => {
       const [, addResult] = await serverClient.projects.add(TEST_PROJECT);
       const projectId = addResult!.projectId;
 
@@ -215,10 +99,69 @@ describe("gitIntegrations", () => {
         authType: "github_app",
       });
       expect(error).toBeNull();
-      expect(result).toMatchObject({ authType: "github_app", hasToken: false });
+      expect(result).toEqual({
+        provider: "github",
+        repoIdentifier: "acme/web",
+        checkContext: "Open Visual Regression / Test Project",
+        statusChecksEnabled: true,
+        authType: "github_app",
+      });
 
       const [, getResult] = await serverClient.gitIntegrations.get({ projectId });
-      expect(getResult?.integration).toMatchObject({ authType: "github_app", hasToken: false });
+      expect(getResult?.integration).toEqual(result);
+    });
+
+    test("should give distinct projects distinct check contexts", async ({
+      admin: _admin,
+      githubApp: _githubApp,
+    }) => {
+      const [, firstProject] = await serverClient.projects.add(TEST_PROJECT);
+      const [, secondProject] = await serverClient.projects.add({
+        ...TEST_PROJECT,
+        projectName: "Other Project",
+      });
+
+      const [, firstResult] = await serverClient.gitIntegrations.upsert({
+        projectId: firstProject!.projectId,
+        provider: "github",
+        repoIdentifier: "acme/web",
+        authType: "github_app",
+      });
+      const [, secondResult] = await serverClient.gitIntegrations.upsert({
+        projectId: secondProject!.projectId,
+        provider: "github",
+        repoIdentifier: "acme/web",
+        authType: "github_app",
+      });
+
+      expect(firstResult?.checkContext).not.toBe(secondResult?.checkContext);
+    });
+
+    test("should replace an existing integration for the project", async ({
+      admin: _admin,
+      githubApp: _githubApp,
+    }) => {
+      const [, addResult] = await serverClient.projects.add(TEST_PROJECT);
+      const projectId = addResult!.projectId;
+
+      await serverClient.gitIntegrations.upsert({
+        projectId,
+        provider: "github",
+        repoIdentifier: "acme/web",
+        authType: "github_app",
+      });
+      await serverClient.gitIntegrations.upsert({
+        projectId,
+        provider: "github",
+        repoIdentifier: "acme/other",
+        authType: "github_app",
+      });
+
+      const [, result] = await serverClient.gitIntegrations.get({ projectId });
+      expect(result?.integration).toMatchObject({
+        provider: "github",
+        repoIdentifier: "acme/other",
+      });
     });
 
     test("should reject App auth when the deployment has no App", async ({ admin: _ }) => {
@@ -231,60 +174,6 @@ describe("gitIntegrations", () => {
         authType: "github_app",
       });
       expect(error?.code).toBe("BAD_REQUEST");
-    });
-
-    test("should drop the stored token when switching to App auth", async ({
-      admin: _admin,
-      githubApp: _githubApp,
-    }) => {
-      const [, addResult] = await serverClient.projects.add(TEST_PROJECT);
-      const projectId = addResult!.projectId;
-
-      await serverClient.gitIntegrations.upsert({
-        projectId,
-        provider: "github",
-        repoIdentifier: "acme/web",
-        token: "a-secret-token",
-      });
-      const [, result] = await serverClient.gitIntegrations.upsert({
-        projectId,
-        provider: "github",
-        repoIdentifier: "acme/web",
-        authType: "github_app",
-      });
-      expect(result).toMatchObject({ authType: "github_app", hasToken: false });
-    });
-
-    test("should require a token when switching back to token auth", async ({
-      admin: _admin,
-      githubApp: _githubApp,
-    }) => {
-      const [, addResult] = await serverClient.projects.add(TEST_PROJECT);
-      const projectId = addResult!.projectId;
-
-      await serverClient.gitIntegrations.upsert({
-        projectId,
-        provider: "github",
-        repoIdentifier: "acme/web",
-        authType: "github_app",
-      });
-
-      const [error] = await serverClient.gitIntegrations.upsert({
-        projectId,
-        provider: "github",
-        repoIdentifier: "acme/web",
-        authType: "token",
-      });
-      expect(error?.code).toBe("BAD_REQUEST");
-
-      const [, result] = await serverClient.gitIntegrations.upsert({
-        projectId,
-        provider: "github",
-        repoIdentifier: "acme/web",
-        authType: "token",
-        token: "a-secret-token",
-      });
-      expect(result).toMatchObject({ authType: "token", hasToken: true });
     });
   });
 
@@ -317,7 +206,10 @@ describe("gitIntegrations", () => {
       expect(error?.code).toBe("BAD_REQUEST");
     });
 
-    test("should toggle status checks for the project", async ({ admin: _ }) => {
+    test("should toggle status checks for the project", async ({
+      admin: _admin,
+      githubApp: _githubApp,
+    }) => {
       const [, addResult] = await serverClient.projects.add(TEST_PROJECT);
       const projectId = addResult!.projectId;
 
@@ -325,7 +217,7 @@ describe("gitIntegrations", () => {
         projectId,
         provider: "github",
         repoIdentifier: "acme/web",
-        token: "a-token",
+        authType: "github_app",
       });
 
       const [error, disabled] = await serverClient.gitIntegrations.setStatusChecks({
@@ -356,7 +248,10 @@ describe("gitIntegrations", () => {
       expect(error?.code).toBe("FORBIDDEN");
     });
 
-    test("should delete the integration for the project", async ({ admin: _ }) => {
+    test("should delete the integration for the project", async ({
+      admin: _admin,
+      githubApp: _githubApp,
+    }) => {
       const [, addResult] = await serverClient.projects.add(TEST_PROJECT);
       const projectId = addResult!.projectId;
 
@@ -364,7 +259,7 @@ describe("gitIntegrations", () => {
         projectId,
         provider: "github",
         repoIdentifier: "acme/web",
-        token: "a-token",
+        authType: "github_app",
       });
 
       const [error] = await serverClient.gitIntegrations.remove({ projectId });

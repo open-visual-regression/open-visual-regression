@@ -127,7 +127,7 @@ key in the same Secret is only ever mounted as a file, never put in the environm
 {{- end -}}
 
 {{- define "ovr.appSecretEnv" -}}
-{{- range list "DATABASE_URL" "REDIS_URL" "BETTER_AUTH_SECRET" "OVR_GIT_TOKEN_ENCRYPTION_KEY" }}
+{{- range list "DATABASE_URL" "REDIS_URL" "BETTER_AUTH_SECRET" }}
 {{ include "ovr.secretEnvVar" (dict "root" $ "key" .) }}
 {{- end }}
 {{- range list "STORAGE_ACCESS_KEY" "STORAGE_SECRET_KEY" }}

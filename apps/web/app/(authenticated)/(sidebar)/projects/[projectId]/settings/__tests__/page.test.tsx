@@ -32,7 +32,7 @@ describe("ProjectSettingsPage", () => {
   beforeEach(() => {
     mockGetGitIntegration.mockResolvedValue([
       null,
-      { integration: null, availableAuthTypes: { github: ["token"] } },
+      { integration: null, availableAuthTypes: { github: ["github_app"] } },
     ]);
   });
 

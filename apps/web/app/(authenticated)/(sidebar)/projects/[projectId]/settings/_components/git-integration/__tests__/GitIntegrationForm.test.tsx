@@ -25,22 +25,15 @@ const INTEGRATION: GitIntegrationSchema = {
   repoIdentifier: "acme/web",
   checkContext: "Open Visual Regression / Web",
   statusChecksEnabled: true,
-  authType: "token",
-  hasToken: true,
-};
-
-const APP_INTEGRATION: GitIntegrationSchema = {
-  ...INTEGRATION,
   authType: "github_app",
-  hasToken: false,
 };
 
-const TOKEN_ONLY = { github: ["token" as const] };
-const WITH_GITHUB_APP = { github: ["token" as const, "github_app" as const] };
+const WITH_GITHUB_APP = { github: ["github_app" as const] };
+const NO_AUTH = { github: [] };
 
 const renderComponent = (
   integration: GitIntegrationSchema | null = null,
-  availableAuthTypes: GitIntegrationFormProps["availableAuthTypes"] = TOKEN_ONLY,
+  availableAuthTypes: GitIntegrationFormProps["availableAuthTypes"] = WITH_GITHUB_APP,
 ) =>
   render(
     <>
@@ -65,7 +58,6 @@ describe("GitIntegrationForm", () => {
     renderComponent(INTEGRATION);
 
     expect(screen.getByLabelText(/repository/i)).toHaveValue(INTEGRATION.repoIdentifier);
-    expect(screen.getByLabelText(/access token/i)).toHaveValue("");
     expect(screen.getByRole("button", { name: /disconnect/i })).toBeVisible();
     expect(screen.getByRole("button", { name: /test connection/i })).toBeVisible();
   });
@@ -73,7 +65,6 @@ describe("GitIntegrationForm", () => {
   it("should show a validation error when repository is blank", async ({ user }) => {
     renderComponent(null);
 
-    await user.type(screen.getByLabelText(/access token/i), "a-token");
     await user.click(screen.getByRole("button", { name: /^save$/i }));
 
     expect(await screen.findByText("you must enter a repository")).toBeVisible();
@@ -85,23 +76,21 @@ describe("GitIntegrationForm", () => {
     renderComponent(null);
 
     await user.type(screen.getByLabelText(/repository/i), "acme/other");
-    await user.type(screen.getByLabelText(/access token/i), "a-token");
     await user.click(screen.getByRole("button", { name: /^save$/i }));
 
     await waitFor(() =>
-      expect(mockUpsert).toHaveBeenCalledWith(
-        expect.objectContaining({
-          projectId: PROJECT_ID,
-          repoIdentifier: "acme/other",
-          token: "a-token",
-        }),
-      ),
+      expect(mockUpsert).toHaveBeenCalledWith({
+        projectId: PROJECT_ID,
+        provider: "github",
+        repoIdentifier: "acme/other",
+        authType: "github_app",
+      }),
     );
     expect(await screen.findByText("git integration saved")).toBeVisible();
     expect(mockRefresh).toHaveBeenCalled();
   });
 
-  it("should update an existing integration without re-entering the token", async ({ user }) => {
+  it("should update an existing integration", async ({ user }) => {
     mockUpsert.mockResolvedValue([null, { ...INTEGRATION, repoIdentifier: "acme/renamed" }]);
     renderComponent(INTEGRATION);
 
@@ -111,7 +100,7 @@ describe("GitIntegrationForm", () => {
 
     await waitFor(() =>
       expect(mockUpsert).toHaveBeenCalledWith(
-        expect.objectContaining({ repoIdentifier: "acme/renamed", token: undefined }),
+        expect.objectContaining({ repoIdentifier: "acme/renamed", authType: "github_app" }),
       ),
     );
   });
@@ -186,62 +175,29 @@ describe("GitIntegrationForm", () => {
     expect(await screen.findByText("invalid credentials")).toBeVisible();
   });
 
-  it("should not offer a GitHub App when the deployment has none", () => {
+  it("should not ask which authentication to use when there's only one", () => {
     renderComponent(null);
 
     expect(screen.queryByRole("combobox", { name: /authentication/i })).not.toBeInTheDocument();
-    expect(screen.getByLabelText(/access token/i)).toBeVisible();
   });
 
-  it("should save a GitHub App integration without a token", async ({ user }) => {
-    mockUpsert.mockResolvedValue([null, APP_INTEGRATION]);
-    renderComponent(null, WITH_GITHUB_APP);
+  it("should explain and block saving when the deployment can't authenticate with the provider", () => {
+    renderComponent(null, NO_AUTH);
 
-    await user.click(screen.getByRole("combobox", { name: /authentication/i }));
-    await user.click(await screen.findByRole("option", { name: "github app" }));
-    expect(screen.queryByLabelText(/access token/i)).not.toBeInTheDocument();
-
-    await user.type(screen.getByLabelText(/repository/i), "acme/web");
-    await user.click(screen.getByRole("button", { name: /^save$/i }));
-
-    await waitFor(() =>
-      expect(mockUpsert).toHaveBeenCalledWith(
-        expect.objectContaining({
-          repoIdentifier: "acme/web",
-          authType: "github_app",
-          token: undefined,
-        }),
-      ),
-    );
+    expect(
+      screen.getByText(/this deployment has no way to authenticate with github yet/i),
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: /^save$/i })).toBeDisabled();
   });
 
-  it("should hide the token field for a GitHub App integration", () => {
-    renderComponent(APP_INTEGRATION, WITH_GITHUB_APP);
+  it("should block saving an existing integration once the deployment can't authenticate", () => {
+    renderComponent(INTEGRATION, NO_AUTH);
 
-    expect(screen.getByRole("combobox", { name: /authentication/i })).toHaveTextContent(
-      "github app",
-    );
-    expect(screen.queryByLabelText(/access token/i)).not.toBeInTheDocument();
-  });
-
-  it("should require a token when switching a GitHub App integration to a token", async ({
-    user,
-  }) => {
-    renderComponent(APP_INTEGRATION, WITH_GITHUB_APP);
-
-    await user.click(screen.getByRole("combobox", { name: /authentication/i }));
-    await user.click(await screen.findByRole("option", { name: "access token" }));
-    await user.click(screen.getByRole("button", { name: /^save$/i }));
-
-    expect(await screen.findByText("you must enter an access token")).toBeVisible();
-    expect(mockUpsert).not.toHaveBeenCalled();
-  });
-
-  it("should still let a GitHub App integration switch to a token after the App is removed", () => {
-    renderComponent(APP_INTEGRATION, TOKEN_ONLY);
-
-    expect(screen.getByRole("combobox", { name: /authentication/i })).toHaveTextContent(
-      "github app",
-    );
+    expect(screen.getByLabelText(/repository/i)).toHaveValue(INTEGRATION.repoIdentifier);
+    expect(
+      screen.getByText(/this deployment has no way to authenticate with github yet/i),
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: /^save$/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /test connection/i })).toBeEnabled();
   });
 });

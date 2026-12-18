@@ -14,12 +14,9 @@ OVR supports GitHub. GitHub Enterprise Server isn't supported.
 An admin sets up the git integration on the project's **settings** page, under **git integration**:
 
 1. Set **repository** to the repository's `owner/repo`.
-2. Choose how OVR authenticates with GitHub, under **authentication**:
-   - **access token**: paste a GitHub token that can write commit statuses to the repository. A fine-grained token needs the **Commit statuses: Read and write** permission. Its owner needs write access to the repository.
-   - **github app**: use the GitHub App your OVR operator set up. This option only appears once there is one. See [GitHub App](/self-hosting/github-app).
-3. Click **save**, then **test connection** to check that OVR can post statuses.
+2. Click **save**, then **test connection** to check that OVR can post statuses.
 
-A token belongs to whoever created it, and stops working when it expires or they leave. A GitHub App doesn't, so prefer it if your operator can set one up.
+OVR posts statuses as the GitHub App your operator set up, so the App has to be installed on the repository. See [GitHub App](/self-hosting/github-app). Until the deployment has an App, the form says it has no way to authenticate with github.
 
 The integration also links each build's commit and branch to GitHub.
 
@@ -45,6 +42,6 @@ A project's build counts once the project reports to the combined status check, 
 
 ## Turn status checks off
 
-**disable** stops OVR from posting statuses to the project's repository, including the combined status, and keeps the commit and branch links. **enable** turns them back on. **disconnect** removes the integration and its stored token.
+**disable** stops OVR from posting statuses to the project's repository, including the combined status, and keeps the commit and branch links. **enable** turns them back on. **disconnect** removes the integration.
 
 To post a project's own status again, switch off **combined status check** in its settings. Builds uploaded before you switch it off keep reporting to the combined status check.

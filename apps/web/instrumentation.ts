@@ -3,9 +3,6 @@ export const register = async () => {
     return;
   }
 
-  const { assertEncryptionKey } = await import("@ovr/git-status/crypto");
-  assertEncryptionKey();
-
   const { assertGitHubAppConfig } = await import("@ovr/git-status/githubApp/config");
   assertGitHubAppConfig();
 

@@ -80,7 +80,6 @@ describe("commits", () => {
         projectId,
         provider: "github",
         repoIdentifier: "acme/web",
-        encryptedToken: "encrypted",
       });
       await seedBuild(projectId, admin.id);
       setApiKeyHeader(apiKey);
@@ -103,7 +102,6 @@ describe("commits", () => {
         projectId: connected.projectId,
         provider: "github",
         repoIdentifier: "acme/web",
-        encryptedToken: "encrypted",
       });
       await seedBuild(connected.projectId, admin.id);
       await seedBuild(unconnected.projectId, admin.id);
@@ -126,7 +124,6 @@ describe("commits", () => {
         ].map((values) => ({
           ...values,
           provider: "github" as const,
-          encryptedToken: "encrypted",
         })),
       );
       await seedBuild(web.projectId, admin.id);
@@ -147,7 +144,6 @@ describe("commits", () => {
         projectId,
         provider: "github",
         repoIdentifier: "acme/web",
-        encryptedToken: "encrypted",
         statusChecksEnabled: false,
       });
       await seedBuild(projectId, admin.id);
@@ -165,7 +161,6 @@ describe("commits", () => {
         projectId: combined.projectId,
         provider: "github",
         repoIdentifier: "acme/web",
-        encryptedToken: "encrypted",
       });
       await seedBuild(combined.projectId, admin.id);
       await seedBuild(separate.projectId, admin.id);
