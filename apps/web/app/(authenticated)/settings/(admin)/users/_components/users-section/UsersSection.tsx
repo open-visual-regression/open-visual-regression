@@ -71,7 +71,7 @@ type UsersSectionLayoutProps = {
 };
 
 const UsersSectionLayout = ({ search, action, table }: UsersSectionLayoutProps) => (
-  <div className="flex flex-col gap-6">
+  <div className="flex h-full min-h-0 flex-col gap-6">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <Typography variant="h1" as="h1" className="w-full sm:w-auto">
         users

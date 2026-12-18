@@ -7,7 +7,7 @@ import {
   rowSelectionFeature,
 } from "@tanstack/react-table";
 import { useTanStackTableDevtools } from "@tanstack/react-table-devtools";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useInView } from "react-intersection-observer";
 
 import { type UserSchema } from "@ovr/api/contracts/users";
@@ -59,7 +59,9 @@ export const UsersTable = ({
   isFetchingNextPage,
   onLoadMore,
 }: UsersTableProps) => {
+  const [scrollElement, setScrollElement] = useState<HTMLDivElement | null>(null);
   const { ref: sentinelRef, inView } = useInView({
+    root: scrollElement,
     rootMargin: "200px",
     skip: !hasNextPage,
   });
@@ -154,9 +156,14 @@ export const UsersTable = ({
   const columnCount = table.getAllLeafColumns().length;
 
   return (
-    <TableContainer aria-hidden={loading || undefined}>
+    <TableContainer
+      ref={setScrollElement}
+      aria-hidden={loading || undefined}
+      data-scroll-restoration-id="users-table"
+      className="min-h-0 overflow-auto"
+    >
       <Table>
-        <TableHeader>
+        <TableHeader className="sticky top-0 z-10">
           {table.getHeaderGroups().map((headerGroup) => (
             <TableRow key={headerGroup.id}>
               {headerGroup.headers.map((header) => (
@@ -202,7 +209,7 @@ export const UsersTable = ({
           ) : null}
         </TableBody>
         {selectedUsers.length > 0 && (
-          <TableFooter>
+          <TableFooter className="sticky bottom-0 z-10">
             <TableRow className="h-auto">
               <TableCell colSpan={columnCount} className="py-2">
                 <UsersTableBulkActions
