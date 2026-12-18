@@ -3,7 +3,7 @@
 # Build from the repository root:
 #   docker build -f apps/worker/Dockerfile -t open-visual-regression/worker .
 
-ARG NODE_VERSION=26.13.0
+ARG NODE_VERSION=26.15.1
 # Keep in sync with the pinned "playwright" version in apps/worker, packages/capture and packages/capture-browser.
 ARG PLAYWRIGHT_VERSION=1.64.1
 # Keep in sync with the "turbo" devDependency in the root package.json.
@@ -51,6 +51,9 @@ RUN groupmod --gid ${GID} pwuser && usermod --uid ${UID} --gid ${GID} pwuser
 RUN apt-get update && \
     apt-get install -y --no-install-recommends tini && \
     rm -rf /var/lib/apt/lists/*
+
+# The Playwright image bundles its own Node; use the pinned NODE_VERSION from the builder instead.
+COPY --from=builder /usr/local/bin/node /usr/bin/node
 
 COPY --from=builder --chown=pwuser:pwuser /prod/node_modules ./node_modules
 COPY --from=builder --chown=pwuser:pwuser /app/apps/worker/dist ./dist
