@@ -1,4 +1,5 @@
 import {
+  type AnyColumn,
   and,
   asc,
   count,
@@ -372,16 +373,22 @@ type SearchOptions = {
   limit: number;
 };
 
+// Sorts an option that equals the search term (ignoring case) ahead of the other matches, so
+// it can't be cut off by the limit when many options contain the term.
+const exactMatchFirst = (column: AnyColumn, search: string | undefined) =>
+  search ? [desc(sql`lower(${column}) = lower(${search})`)] : [];
+
 export const findBranches = async (
   scope: BuildOptionsScope,
   { search, limit }: SearchOptions,
 ): Promise<string[]> => {
   const rows = await db
-    .selectDistinct({ branch: builds.branch })
+    .select({ branch: builds.branch })
     .from(builds)
     .innerJoin(projects, eq(builds.projectId, projects.id))
     .where(and(getScopeFilter(scope), search ? ilike(builds.branch, `%${search}%`) : undefined))
-    .orderBy(asc(builds.branch))
+    .groupBy(builds.branch)
+    .orderBy(...exactMatchFirst(builds.branch, search), asc(builds.branch))
     .limit(limit);
 
   return rows.map((row) => row.branch);
@@ -392,7 +399,7 @@ export const findAuthors = async (
   { search, limit }: SearchOptions,
 ): Promise<string[]> => {
   const rows = await db
-    .selectDistinct({ author: builds.author })
+    .select({ author: builds.author })
     .from(builds)
     .innerJoin(projects, eq(builds.projectId, projects.id))
     .where(
@@ -402,7 +409,8 @@ export const findAuthors = async (
         search ? ilike(builds.author, `%${search}%`) : undefined,
       ),
     )
-    .orderBy(asc(builds.author))
+    .groupBy(builds.author)
+    .orderBy(...exactMatchFirst(builds.author, search), asc(builds.author))
     .limit(limit);
 
   return rows.map((row) => row.author!);

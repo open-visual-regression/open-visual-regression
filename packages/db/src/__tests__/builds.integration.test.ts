@@ -718,6 +718,36 @@ describe("builds", () => {
       expect(branches).toEqual(["feature/onboarding"]);
     });
 
+    test("should list a branch that exactly matches the search first, even past the limit", async ({
+      organization,
+      project,
+      user,
+    }) => {
+      for (let index = 0; index < 5; index++) {
+        await dbClient.builds.create({
+          projectId: project.id,
+          branch: `a-${index}-main`,
+          commitSha: index.toString().repeat(40),
+          artifactPath: `builds/${index}/artifact`,
+          createdBy: user.id,
+        });
+      }
+      await dbClient.builds.create({
+        projectId: project.id,
+        branch: "main",
+        commitSha: "f".repeat(40),
+        artifactPath: "builds/f/artifact",
+        createdBy: user.id,
+      });
+
+      const branches = await dbClient.builds.findBranches(
+        { organizationId: organization.id, projectId: project.id },
+        { search: "MAIN", limit: 3 },
+      );
+
+      expect(branches).toEqual(["main", "a-0-main", "a-1-main"]);
+    });
+
     test("should cap the number of branches at the given limit", async ({
       organization,
       project,
@@ -838,6 +868,36 @@ describe("builds", () => {
       );
 
       expect(authors).toEqual(["Alex Kim"]);
+    });
+
+    test("should list an author that exactly matches the search first", async ({
+      organization,
+      project,
+      user,
+    }) => {
+      await dbClient.builds.create({
+        projectId: project.id,
+        branch: "main",
+        commitSha: "a".repeat(40),
+        artifactPath: "builds/a/artifact",
+        createdBy: user.id,
+        author: "Alex Kimball",
+      });
+      await dbClient.builds.create({
+        projectId: project.id,
+        branch: "main",
+        commitSha: "b".repeat(40),
+        artifactPath: "builds/b/artifact",
+        createdBy: user.id,
+        author: "Kim",
+      });
+
+      const authors = await dbClient.builds.findAuthors(
+        { organizationId: organization.id, projectId: project.id },
+        { search: "kim", limit: 20 },
+      );
+
+      expect(authors).toEqual(["Kim", "Alex Kimball"]);
     });
   });
 
