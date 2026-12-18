@@ -103,6 +103,7 @@ export const generateCommitBuild = (
 ): CommitBuildDbSchema => ({
   id: faker.string.uuid(),
   projectId: faker.string.uuid(),
+  projectName: faker.word.noun(),
   combinedStatusCheck: true,
   branch: "main",
   commitSha: faker.git.commitSha(),

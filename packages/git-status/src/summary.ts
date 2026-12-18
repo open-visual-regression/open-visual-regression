@@ -1,4 +1,5 @@
 import type { SnapshotDisplayStatusCounts } from "@ovr/db/repository/snapshots";
+import type { BuildProcessingStatus, BuildReviewStatus } from "@ovr/db/schema";
 
 import type { GitStatusState, MappedStatus } from "./publisher";
 
@@ -18,6 +19,42 @@ export const toSnapshotTotals = (counts: SnapshotDisplayStatusCounts): SnapshotT
   changed: counts.needs_review + counts.approved + counts.rejected,
   errors: counts.error,
 });
+
+type BuildStatuses = {
+  processingStatus: BuildProcessingStatus;
+  reviewStatus: BuildReviewStatus;
+};
+
+// Totals are partial until a build's snapshots are captured.
+export const isCapturing = ({ processingStatus }: Pick<BuildStatuses, "processingStatus">) =>
+  processingStatus === "queued" || processingStatus === "processing";
+
+// Opens the build on the snapshots the check is waiting on, when there are some.
+export const withStatusFilter = (
+  buildUrl: string,
+  { processingStatus, reviewStatus }: BuildStatuses,
+): string => {
+  if (processingStatus !== "success") {
+    return buildUrl;
+  }
+  switch (reviewStatus) {
+    case "needs_review":
+    case "rejected":
+      return `${buildUrl}?status=${reviewStatus}`;
+    default:
+      return buildUrl;
+  }
+};
+
+export const sumSnapshotTotals = (totals: SnapshotTotals[]): SnapshotTotals =>
+  totals.reduce(
+    (sum, next) => ({
+      total: sum.total + next.total,
+      changed: sum.changed + next.changed,
+      errors: sum.errors + next.errors,
+    }),
+    { total: 0, changed: 0, errors: 0 },
+  );
 
 export type BuildSummaryRow = {
   projectName: string;

@@ -23,6 +23,9 @@ const makeDeps = (overrides: Partial<PublishCommitStatusDeps> = {}): PublishComm
     .fn<PublishCommitStatusDeps["findBuilds"]>()
     .mockResolvedValue([mocks.build.generateCommitBuild(), mocks.build.generateCommitBuild()]),
   isFinalized: vi.fn<PublishCommitStatusDeps["isFinalized"]>().mockResolvedValue(true),
+  findSnapshotTotals: vi
+    .fn<PublishCommitStatusDeps["findSnapshotTotals"]>()
+    .mockResolvedValue({ total: 10, changed: 0, errors: 0 }),
   recordPublication: vi
     .fn<PublishCommitStatusDeps["recordPublication"]>()
     .mockResolvedValue(undefined),
@@ -52,7 +55,7 @@ describe("publishCommitStatus", () => {
           details_url: "https://ovr.example.com/commits/abc123",
           status: "completed",
           conclusion: "success",
-          output: { title: "no visible changes", summary: "no visible changes" },
+          output: expect.objectContaining({ title: "No visible changes" }),
         },
       }),
     );
@@ -67,6 +70,74 @@ describe("publishCommitStatus", () => {
     });
   });
 
+  test("lists the latest build of each project, by project name", async () => {
+    const web = mocks.build.generateCommitBuild({
+      id: "build-web",
+      projectId: "project-web",
+      projectName: "web",
+      reviewStatus: "needs_review",
+    });
+    const docs = mocks.build.generateCommitBuild({
+      id: "build-docs",
+      projectId: "project-docs",
+      projectName: "docs",
+      processingStatus: "processing",
+      integration: null,
+    });
+    const deps = makeDeps({
+      findBuilds: vi.fn<PublishCommitStatusDeps["findBuilds"]>().mockResolvedValue([web, docs]),
+      findSnapshotTotals: vi
+        .fn<PublishCommitStatusDeps["findSnapshotTotals"]>()
+        .mockResolvedValue({ total: 12, changed: 3, errors: 1 }),
+    });
+    await publishCommitStatus(COMMIT, deps);
+
+    const builds = "https://ovr.example.com/projects";
+    expect(deps.findSnapshotTotals).toHaveBeenCalledExactlyOnceWith("build-web");
+    expect(deps.send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        body: expect.objectContaining({
+          output: {
+            title: "Analyzing visual changes",
+            summary: [
+              "### [View in Open Visual Regression](https://ovr.example.com/commits/abc123)",
+              "",
+              "| Project | Status | Total | Changed | Errors | |",
+              "| --- | --- | ---: | ---: | ---: | --- |",
+              `| docs | ⏳ Analyzing visual changes | – | – | – | [View](${builds}/project-docs/builds/build-docs) |`,
+              `| web | ⏳ Visual changes need review | 12 | 3 | 1 | [View](${builds}/project-web/builds/build-web?status=needs_review) |`,
+            ].join("\n"),
+          },
+        }),
+      }),
+    );
+  });
+
+  test("adds up how many snapshots changed across the builds in the title", async () => {
+    const deps = makeDeps({
+      findBuilds: vi
+        .fn<PublishCommitStatusDeps["findBuilds"]>()
+        .mockResolvedValue([
+          mocks.build.generateCommitBuild({ reviewStatus: "needs_review" }),
+          mocks.build.generateCommitBuild({ reviewStatus: "needs_review" }),
+        ]),
+      findSnapshotTotals: vi
+        .fn<PublishCommitStatusDeps["findSnapshotTotals"]>()
+        .mockResolvedValue({ total: 12, changed: 3, errors: 0 }),
+    });
+    await publishCommitStatus(COMMIT, deps);
+
+    expect(deps.send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        body: expect.objectContaining({
+          output: expect.objectContaining({
+            title: "Visual changes need review: 6 of 24 snapshots changed",
+          }),
+        }),
+      }),
+    );
+  });
+
   test("stays pending until the commit is finalized", async () => {
     const deps = makeDeps({
       isFinalized: vi.fn<PublishCommitStatusDeps["isFinalized"]>().mockResolvedValue(false),
@@ -77,7 +148,7 @@ describe("publishCommitStatus", () => {
       expect.objectContaining({
         body: expect.objectContaining({
           status: "in_progress",
-          output: expect.objectContaining({ title: "waiting for every build to upload" }),
+          output: expect.objectContaining({ title: "Waiting for every build to upload" }),
         }),
       }),
     );
@@ -99,7 +170,7 @@ describe("publishCommitStatus", () => {
       expect.objectContaining({
         body: expect.objectContaining({
           conclusion: "failure",
-          output: expect.objectContaining({ title: "visual changes rejected" }),
+          output: expect.objectContaining({ title: "Visual changes rejected" }),
         }),
       }),
     );
