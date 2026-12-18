@@ -34,7 +34,7 @@ services:
       test:
         [
           "CMD-SHELL",
-          "pg_isready -d ${DATABASE_NAME:-open_visual_regression} -U ${DATABASE_USER:-postgres}",
+          "pg_isready -h localhost -d ${DATABASE_NAME:-open_visual_regression} -U ${DATABASE_USER:-postgres}",
         ]
       interval: 1s
       timeout: 5s
