@@ -4,6 +4,7 @@ import { type BuildStatus } from "@ovr/api/contracts/builds";
 
 import { FacetBar } from "@/lib/components/facet/FacetBar";
 import { type FacetOption } from "@/lib/components/facet/FacetOptionsList";
+import { ProjectFacetContent } from "@/lib/components/facet/ProjectFacetContent";
 
 import { BuildsAuthorFacetContent } from "./BuildsAuthorFacetContent";
 import { BuildsBranchFacetContent } from "./BuildsBranchFacetContent";
@@ -91,7 +92,14 @@ export const BuildsFilters = ({
         label: "project",
         options: projectOptions,
         selected: projectIds,
-        searchable: true,
+        renderContent: ({ selected, onApply, onClear }) => (
+          <ProjectFacetContent
+            options={projectOptions}
+            selected={selected}
+            onApply={onApply}
+            onClear={onClear}
+          />
+        ),
       },
     ]}
   />

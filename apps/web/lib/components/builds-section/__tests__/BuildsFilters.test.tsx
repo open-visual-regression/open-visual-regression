@@ -6,7 +6,7 @@ import { type BuildStatus } from "@ovr/api/contracts/builds";
 
 import { type FacetOption } from "@/lib/components/facet/FacetOptionsList";
 import { orpc } from "@/lib/orpc/client";
-import { describe, expect, it, render, screen } from "@/test-utils";
+import { describe, expect, it, render, screen, waitForElementToBeRemoved } from "@/test-utils";
 
 import { BuildsFilters } from "../BuildsFilters";
 
@@ -97,8 +97,8 @@ describe("BuildsFilters", () => {
     await user.click(screen.getByRole("button", { name: /^project\s+any$/i }));
     await user.type(await screen.findByRole("textbox", { name: "search options" }), "design");
 
+    await waitForElementToBeRemoved(() => screen.queryByRole("checkbox", { name: "Web App" }));
     expect(screen.getByRole("checkbox", { name: "Design System" })).toBeVisible();
-    expect(screen.queryByRole("checkbox", { name: "Web App" })).not.toBeInTheDocument();
   });
 
   it("should search branches against the server when the branch facet is opened", async ({

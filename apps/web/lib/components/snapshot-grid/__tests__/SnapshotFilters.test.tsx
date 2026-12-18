@@ -5,7 +5,7 @@ import { type SnapshotDisplayStatus } from "@ovr/api/contracts/builds";
 import { type SnapshotFlag } from "@ovr/api/contracts/snapshots";
 
 import { type FacetOption } from "@/lib/components/facet/FacetOptionsList";
-import { describe, expect, it, render, screen } from "@/test-utils";
+import { describe, expect, it, render, screen, waitForElementToBeRemoved } from "@/test-utils";
 
 import { SnapshotFilters } from "../SnapshotFilters";
 
@@ -131,8 +131,8 @@ describe("SnapshotFilters", () => {
     await user.click(screen.getByRole("button", { name: /^project\s+any$/i }));
     await user.type(await screen.findByRole("textbox", { name: "search options" }), "design");
 
+    await waitForElementToBeRemoved(() => screen.queryByRole("checkbox", { name: "Web App" }));
     expect(screen.getByRole("checkbox", { name: "Design System" })).toBeVisible();
-    expect(screen.queryByRole("checkbox", { name: "Web App" })).not.toBeInTheDocument();
   });
 
   it("should reflect the applied flag on the flags facet trigger", () => {
