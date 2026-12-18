@@ -3,8 +3,8 @@ import { useRouter } from "next/navigation";
 import { vi } from "vitest";
 
 import { type SnapshotDisplayStatus } from "@ovr/api/contracts/builds";
-import { type ListProjectsDto } from "@ovr/api/contracts/projects";
 import { type SnapshotFlag } from "@ovr/api/contracts/snapshots";
+import { mocks } from "@ovr/mocks";
 
 import { type FacetOption } from "@/lib/components/facet/FacetOptionsList";
 import { orpc } from "@/lib/orpc/client";
@@ -241,18 +241,14 @@ describe("SnapshotFilters", () => {
   it("should navigate with the selected projects when the project facet is applied", async ({
     user,
   }) => {
+    const storefront = mocks.project.generateProject({ name: "Storefront" });
+    const admin = mocks.project.generateProject({ name: "Admin" });
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false, staleTime: Infinity } },
     });
     queryClient.setQueryData(
       orpc.projects.list.queryKey({ input: { search: undefined, limit: 100 } }),
-      {
-        projects: [
-          { id: "project-1", name: "Storefront" },
-          { id: "project-2", name: "Admin" },
-        ],
-        nextCursor: null,
-      } as unknown as ListProjectsDto,
+      { projects: [storefront, admin], nextCursor: null },
     );
 
     render(
@@ -266,8 +262,8 @@ describe("SnapshotFilters", () => {
         viewportOptions={VIEWPORT_OPTIONS}
         flagOptions={FLAG_OPTIONS}
         projectOptions={[
-          { value: "project-1", label: "Storefront" },
-          { value: "project-2", label: "Admin" },
+          { value: storefront.id, label: storefront.name },
+          { value: admin.id, label: admin.name },
         ]}
       />,
       {
@@ -281,7 +277,7 @@ describe("SnapshotFilters", () => {
     await user.click(await screen.findByRole("checkbox", { name: "Admin" }));
     await user.click(screen.getByRole("button", { name: /^apply$/i }));
 
-    expect(mockPush).toHaveBeenCalledWith("/?project=project-2");
+    expect(mockPush).toHaveBeenCalledWith(`/?project=${admin.id}`);
   });
 
   it("should not offer the project facet unless given it", () => {

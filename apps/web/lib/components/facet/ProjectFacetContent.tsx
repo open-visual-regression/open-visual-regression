@@ -11,7 +11,6 @@ import { type FacetOption } from "./FacetOptionsList";
 const PROJECT_SEARCH_LIMIT = 100;
 
 type ProjectFacetContentProps = {
-  // The projects the page loaded up front, used to label selected projects by name.
   options: FacetOption<string>[];
   selected: string[];
   onApply: (next: string[]) => void;
@@ -37,7 +36,6 @@ export const ProjectFacetContent = ({
     value: project.id,
     label: project.name,
   }));
-  // Values are project ids, so selected projects are labelled with their names.
   const labelById = new Map([...options, ...results].map((option) => [option.value, option.label]));
 
   return (

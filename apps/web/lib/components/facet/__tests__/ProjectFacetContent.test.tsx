@@ -1,27 +1,15 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { vi } from "vitest";
 
+import { mocks } from "@ovr/mocks";
+
 import { orpc } from "@/lib/orpc/client";
 import { describe, expect, it, render, screen, waitForElementToBeRemoved } from "@/test-utils";
 
 import { ProjectFacetContent } from "../ProjectFacetContent";
 
-const WEB_APP = { id: "018f0000-0000-7000-8000-000000000001", name: "Web App" };
-const DESIGN_SYSTEM = { id: "018f0000-0000-7000-8000-000000000002", name: "Design System" };
-
-const toProject = ({ id, name }: { id: string; name: string }) => ({
-  id,
-  name,
-  description: null,
-  gitMainBranch: "main",
-  retentionDays: 90,
-  requiredReviewerCount: 1,
-  reloadBetweenSnapshots: false,
-  combinedStatusCheck: false,
-  totalBuildsCount: 0,
-  creator: null,
-  createdAt: "2026-01-01T00:00:00.000Z",
-});
+const WEB_APP = mocks.project.generateProject({ name: "Web App" });
+const DESIGN_SYSTEM = mocks.project.generateProject({ name: "Design System" });
 
 const renderComponent = (selected: string[] = []) => {
   const queryClient = new QueryClient({
@@ -29,11 +17,11 @@ const renderComponent = (selected: string[] = []) => {
   });
   queryClient.setQueryData(
     orpc.projects.list.queryKey({ input: { search: undefined, limit: 100 } }),
-    { projects: [toProject(WEB_APP)], nextCursor: null },
+    { projects: [WEB_APP], nextCursor: null },
   );
   queryClient.setQueryData(
     orpc.projects.list.queryKey({ input: { search: "design", limit: 100 } }),
-    { projects: [toProject(DESIGN_SYSTEM)], nextCursor: null },
+    { projects: [DESIGN_SYSTEM], nextCursor: null },
   );
 
   return render(
