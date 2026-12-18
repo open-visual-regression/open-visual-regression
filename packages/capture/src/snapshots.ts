@@ -928,8 +928,7 @@ export const diffSnapshot = async (snapshotId: string, diffId: string): Promise<
     );
   }
 
-  // Record the baseline even for snapshots that failed, so the snapshot page still shows what
-  // the story was compared against after a newer build replaces it.
+  // Before the failure check: the snapshot page shows failed snapshots' baselines too.
   const baselineSnapshot = await findBaselineSnapshot(build, baseline.snapshotId, isMainBranch);
   await dbClient.snapshots.setBaseline(snapshotId, baselineSnapshot?.id ?? null);
 

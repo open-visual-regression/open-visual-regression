@@ -779,7 +779,6 @@ describe("snapshots", () => {
     test("returns the baseline an errored snapshot had, even after main moves on", async ({
       admin,
     }) => {
-      // The worker records the baseline even when the story fails.
       const { projectId, build: baselineBuild } = await createProjectAndBuild(admin, "main");
       const kept = await createBaseline(admin, projectId, baselineBuild.id, "story-a");
       const failedBuild = await createLaterBuild(projectId, admin);
@@ -803,7 +802,6 @@ describe("snapshots", () => {
       const [, before] = await serverClient.snapshots.getBaseline({ snapshotId: snapshot!.id });
       expect(before?.baseline).toMatchObject({ commitSha: "a".repeat(40) });
 
-      // A newer main build then replaces the baseline.
       const newerBuild = await dbClient.builds.create({
         projectId,
         branch: "main",

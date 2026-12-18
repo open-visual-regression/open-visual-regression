@@ -52,7 +52,6 @@ export const SnapshotCard = ({
   showProject = false,
   showStatus = true,
 }: SnapshotCardProps) => {
-  // A skipped snapshot shows the baseline it keeps; one that failed shows nothing it didn't render.
   const imagePath = getStoragePath(
     snapshot.imagePath ?? (snapshot.status === "skipped" ? snapshot.baselineImagePath : null),
   );
