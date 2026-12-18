@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, exists, gt, isNull, lt, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, exists, gt, ilike, isNull, lt, or, sql } from "drizzle-orm";
 
 import { db, type DbClient } from "../db";
 import { builds, projects } from "../schema";
@@ -85,12 +85,14 @@ const getCursorFilter = (cursor: ProjectsCursor) =>
   );
 
 type FindAllInput = ProjectsFilter & {
+  search?: string;
   limit: number;
   cursor?: ProjectsCursor;
 };
 
-export const findAll = async ({ organizationId, limit, cursor }: FindAllInput) => {
+export const findAll = async ({ organizationId, search, limit, cursor }: FindAllInput) => {
   const baseFilter = buildProjectsFilter({ organizationId });
+  const searchFilter = search ? ilike(projects.name, `%${search}%`) : undefined;
   const cursorFilter = cursor ? getCursorFilter(cursor) : undefined;
 
   const rows = await db.query.projects.findMany({
@@ -107,7 +109,7 @@ export const findAll = async ({ organizationId, limit, cursor }: FindAllInput) =
       createdAt: true,
     },
     with: { creator: { columns: { id: true, name: true, email: true } } },
-    where: and(baseFilter, cursorFilter),
+    where: and(baseFilter, searchFilter, cursorFilter),
     orderBy: [desc(projects.totalBuildsCount), asc(projects.name), asc(projects.id)],
     limit: limit + 1,
   });

@@ -56,6 +56,16 @@ describe("projects", () => {
       });
     });
 
+    test("should only return projects matching the search", async ({ admin: _ }) => {
+      await serverClient.projects.add(TEST_PROJECT);
+      await serverClient.projects.add({ ...TEST_PROJECT, projectName: "Design System" });
+
+      const [error, result] = await serverClient.projects.list({ search: "design" });
+
+      expect(error).toBeNull();
+      expect(result?.projects.map((project) => project.name)).toEqual(["Design System"]);
+    });
+
     test("should paginate with the limit and cursor params", async ({ admin: _ }) => {
       await serverClient.projects.add(TEST_PROJECT);
       await serverClient.projects.add({ ...TEST_PROJECT, projectName: "Second Project" });

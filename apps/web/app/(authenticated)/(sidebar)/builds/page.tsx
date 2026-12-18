@@ -9,6 +9,7 @@ import { BuildsSection } from "@/lib/components/builds-section/BuildsSection";
 import { formatCommitSha } from "@/lib/components/builds-section/formatCommitSha";
 import { getBuildStatusLabel } from "@/lib/components/BuildStatus";
 import { buildsListInfiniteOptions } from "@/lib/orpc/builds-query";
+import { toProjectOptions } from "@/lib/orpc/project-options";
 import { getQueryClient } from "@/lib/orpc/query-client";
 import { orpcServer } from "@/lib/orpc/server";
 
@@ -54,10 +55,7 @@ export default async function BuildsPage(props: BuildsPageProps) {
       ),
     ]);
 
-  const projectOptions = projectsResult.projects.map((project) => ({
-    value: project.id,
-    label: project.name,
-  }));
+  const projectOptions = await toProjectOptions(projectsResult.projects, projectIds);
   const statusOptions = statusesResult.statuses.map((status) => ({
     value: status,
     label: getBuildStatusLabel(status),

@@ -1,8 +1,11 @@
+"use client";
+
 import { type SnapshotDisplayStatus } from "@ovr/api/contracts/builds";
 import { type SnapshotFlag } from "@ovr/api/contracts/snapshots";
 
 import { FacetBar } from "@/lib/components/facet/FacetBar";
 import { type FacetOption } from "@/lib/components/facet/FacetOptionsList";
+import { ProjectFacetContent } from "@/lib/components/facet/ProjectFacetContent";
 
 type SnapshotFiltersProps = {
   statuses?: SnapshotDisplayStatus[];
@@ -34,7 +37,20 @@ export const SnapshotFilters = ({
   <FacetBar
     className={className}
     facets={[
-      { param: "project", label: "project", options: projectOptions, selected: projectIds },
+      {
+        param: "project",
+        label: "project",
+        options: projectOptions,
+        selected: projectIds,
+        renderContent: ({ selected, onApply, onClear }) => (
+          <ProjectFacetContent
+            options={projectOptions}
+            selected={selected}
+            onApply={onApply}
+            onClear={onClear}
+          />
+        ),
+      },
       { param: "status", label: "status", options: statusOptions, selected: statuses },
       { param: "browser", label: "browser", options: browserOptions, selected: browsers },
       { param: "viewport", label: "viewport", options: viewportOptions, selected: viewports },

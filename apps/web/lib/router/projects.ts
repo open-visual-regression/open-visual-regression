@@ -45,10 +45,11 @@ export const getBaselineBuild = os.projects.getBaselineBuild
 export const list = os.projects.list
   .use(authenticatedMiddleware)
   .handler(async ({ input, context }) => {
-    const { limit = 20, cursor } = input ?? {};
+    const { search, limit = 20, cursor } = input ?? {};
 
     const { projects, nextCursor } = await dbClient.projects.findAll({
       organizationId: context.organizationId,
+      search,
       limit,
       cursor,
     });
