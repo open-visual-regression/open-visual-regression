@@ -25,6 +25,8 @@ export type FacetConfig = {
   options: FacetOption<string>[];
   selected: string[];
   minOptions?: number;
+  // Shows a search field that filters `options` client-side. Ignored with `renderContent`.
+  searchable?: boolean;
   // Labels a selected value on the trigger when it isn't among `options`, e.g. an
   // async facet value from beyond the first page.
   formatLabel?: (value: string) => string;
@@ -38,12 +40,14 @@ type ResolvedFacet = FacetConfig & { onApply: (next: string[]) => void };
 const FacetBody = ({
   options,
   selected,
+  searchable,
   renderContent,
   onApply,
   onClear,
 }: {
   options: FacetOption<string>[];
   selected: string[];
+  searchable?: boolean;
   renderContent?: (props: FacetContentProps) => React.ReactNode;
   onApply: (next: string[]) => void;
   onClear: () => void;
@@ -51,7 +55,13 @@ const FacetBody = ({
   renderContent ? (
     renderContent({ selected, onApply, onClear })
   ) : (
-    <FacetOptionsList options={options} selected={selected} onApply={onApply} onClear={onClear} />
+    <FacetOptionsList
+      options={options}
+      selected={selected}
+      searchable={searchable}
+      onApply={onApply}
+      onClear={onClear}
+    />
   );
 
 const FacetPopover = ({
@@ -59,6 +69,7 @@ const FacetPopover = ({
   options,
   selected,
   formatLabel = (value) => value,
+  searchable,
   renderContent,
   onApply,
 }: ResolvedFacet) => {
@@ -78,6 +89,7 @@ const FacetPopover = ({
         <FacetBody
           options={options}
           selected={selected}
+          searchable={searchable}
           renderContent={renderContent}
           onApply={(next) => {
             onApply(next);
@@ -98,6 +110,7 @@ const toMenuItem = ({
   label,
   options,
   selected,
+  searchable,
   renderContent,
   onApply,
 }: ResolvedFacet): FacetMenuItem => ({
@@ -108,6 +121,7 @@ const toMenuItem = ({
     <FacetBody
       options={options}
       selected={selected}
+      searchable={searchable}
       renderContent={renderContent}
       onApply={(next) => {
         onApply(next);

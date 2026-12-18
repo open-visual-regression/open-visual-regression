@@ -86,7 +86,13 @@ export const BuildsFilters = ({
           />
         ),
       },
-      { param: "project", label: "project", options: projectOptions, selected: projectIds },
+      {
+        param: "project",
+        label: "project",
+        options: projectOptions,
+        selected: projectIds,
+        searchable: true,
+      },
     ]}
   />
 );

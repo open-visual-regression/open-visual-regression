@@ -33,6 +33,11 @@ const FLAG_OPTIONS: FacetOption<SnapshotFlag>[] = [
   { value: "warning", label: "warning" },
 ];
 
+const PROJECT_OPTIONS: FacetOption<string>[] = [
+  { value: "018f0000-0000-7000-8000-000000000001", label: "Web App" },
+  { value: "018f0000-0000-7000-8000-000000000002", label: "Design System" },
+];
+
 const renderComponent = () =>
   render(
     <SnapshotFilters
@@ -106,6 +111,28 @@ describe("SnapshotFilters", () => {
     await user.click(screen.getByRole("button", { name: /^apply$/i }));
 
     expect(mockPush).toHaveBeenCalledWith("/?flag=flaky&flag=warning");
+  });
+
+  it("should filter the project facet's options by the search", async ({ user }) => {
+    render(
+      <SnapshotFilters
+        statuses={[]}
+        browsers={[]}
+        viewports={[]}
+        flags={[]}
+        statusOptions={STATUS_OPTIONS}
+        browserOptions={BROWSER_OPTIONS}
+        viewportOptions={VIEWPORT_OPTIONS}
+        flagOptions={FLAG_OPTIONS}
+        projectOptions={PROJECT_OPTIONS}
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: /^project\s+any$/i }));
+    await user.type(await screen.findByRole("textbox", { name: "search options" }), "design");
+
+    expect(screen.getByRole("checkbox", { name: "Design System" })).toBeVisible();
+    expect(screen.queryByRole("checkbox", { name: "Web App" })).not.toBeInTheDocument();
   });
 
   it("should reflect the applied flag on the flags facet trigger", () => {

@@ -34,7 +34,13 @@ export const SnapshotFilters = ({
   <FacetBar
     className={className}
     facets={[
-      { param: "project", label: "project", options: projectOptions, selected: projectIds },
+      {
+        param: "project",
+        label: "project",
+        options: projectOptions,
+        selected: projectIds,
+        searchable: true,
+      },
       { param: "status", label: "status", options: statusOptions, selected: statuses },
       { param: "browser", label: "browser", options: browserOptions, selected: browsers },
       { param: "viewport", label: "viewport", options: viewportOptions, selected: viewports },
