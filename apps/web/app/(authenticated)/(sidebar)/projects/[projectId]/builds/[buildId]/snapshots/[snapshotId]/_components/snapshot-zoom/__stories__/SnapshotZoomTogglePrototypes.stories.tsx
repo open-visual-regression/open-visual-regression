@@ -7,6 +7,7 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { TransformComponent, TransformWrapper, useControls } from "react-zoom-pan-pinch";
 
 import { Button } from "@ovr/ui/components/button";
+import { Icon, RefreshCwIcon } from "@ovr/ui/components/icon";
 import { KeyHint } from "@ovr/ui/components/key-hint";
 import {
   SegmentedTabs,
@@ -492,6 +493,53 @@ const OnionSkinPrototype = () => {
 };
 
 // ---------------------------------------------------------------------------
+// F. One flip button: click it again and again without moving the mouse
+// ---------------------------------------------------------------------------
+
+const FlipButtonPrototype = () => {
+  const [view, setView] = useState<View>("new");
+  const [showDiff, setShowDiff] = useState(false);
+  const flip = () => setView((v) => (v === "new" ? "baseline" : "new"));
+
+  useWindowKeys({
+    onKeyDown: (event) => {
+      if (event.repeat) return;
+      // A focused button already flips on Space; only handle it when focus is elsewhere.
+      if (event.key === " " && !(event.target instanceof HTMLButtonElement)) {
+        event.preventDefault();
+        flip();
+      } else if (event.key === "d") setShowDiff((d) => !d);
+    },
+  });
+
+  return (
+    <Shell
+      toolbar={
+        <>
+          <Button
+            variant="outline"
+            color="neutral"
+            size="sm"
+            onClick={flip}
+            aria-label={`showing ${view}, flip to ${view === "new" ? "baseline" : "new"}`}
+            // Fixed width, so the button doesn't move out from under the cursor when the label changes.
+            className="w-36 justify-between"
+          >
+            <Icon icon={RefreshCwIcon} size={12} />
+            <span className="flex-1 text-left">{view}</span>
+            <KeyHint>Space</KeyHint>
+          </Button>
+          <DiffSwitch showDiff={showDiff} onChange={setShowDiff} />
+        </>
+      }
+      overlay={<ViewBadge view={view} />}
+    >
+      <ToggleCanvas view={view} showDiff={showDiff} />
+    </Shell>
+  );
+};
+
+// ---------------------------------------------------------------------------
 
 const meta: Meta = {
   title: "Web/Prototypes/SnapshotZoomCompare",
@@ -520,3 +568,6 @@ export const D_Blink: Story = { render: () => <BlinkPrototype /> };
 
 /** Baseline drawn over new, faded with a slider or the arrow keys. */
 export const E_OnionSkin: Story = { render: () => <OnionSkinPrototype /> };
+
+/** A single button showing the current side; each click flips to the other. */
+export const F_FlipButton: Story = { render: () => <FlipButtonPrototype /> };
