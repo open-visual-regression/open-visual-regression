@@ -949,7 +949,7 @@ export const diffSnapshot = async (snapshotId: string, diffId: string): Promise<
     snapshot.deviceScaleFactor,
     baselineSnapshot,
     build.projectId,
-    project.diffHighlight,
+    snapshot.diffHighlight ?? project.diffHighlight,
   );
 
   const [diffImagePath, baselineDiffImagePath] =
