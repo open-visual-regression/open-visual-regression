@@ -78,7 +78,7 @@ export type DiffConfig = {
   /**
    * How diff images mark what changed. Override per story via
    * `parameters.ovr.diff.highlight`.
-   * @default "exact"
+   * @default "smart"
    */
   highlight?: DiffHighlight;
 };

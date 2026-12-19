@@ -59,7 +59,7 @@ export default defineConfig({
 | `viewports` | `Viewport[]` | `[]` | Every viewport available, named or not |
 | `defaultViewports` | `string[]` | every named viewport | Names from `viewports` captured automatically for every story |
 | `diff.threshold` | `number`, `(0, 1]` | `0.05` | Fraction of pixels that may differ before a snapshot needs review |
-| `diff.highlight` | `"exact" \| "smart"` | `"exact"` | How diff images mark what changed |
+| `diff.highlight` | `"exact" \| "smart"` | `"smart"` | How diff images mark what changed |
 | `diffThreshold` | `number` | | Deprecated. Use `diff.threshold` |
 | `waitForTimeout` | `number`, `[0, 30000]` | `0` | Milliseconds to wait before each screenshot, e.g. for slow-loading data or images |
 

@@ -1598,7 +1598,6 @@ describe("snapshots", () => {
           status: "success" as const,
           imagePath,
           imageHash: imagePath === capturePath ? "changed" : "unchanged",
-          diffHighlight: "smart" as const,
         })),
       });
       await dbClient.baselines.upsert({
