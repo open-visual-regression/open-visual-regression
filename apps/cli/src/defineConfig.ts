@@ -69,10 +69,6 @@ export type BlockExternalRequests = boolean | { allow: string[] };
 
 export type ScreenshotStability = "auto" | "always" | "off";
 
-/**
- * How diff images mark what changed: `"exact"` marks every pixel that differs,
- * `"smart"` (beta) outlines each element that changed.
- */
 export type DiffHighlight = "exact" | "smart";
 
 export type StoryDiffParameters = {
