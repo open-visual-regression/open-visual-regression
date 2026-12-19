@@ -148,6 +148,16 @@ describe("storage", () => {
     expect(response.status).toBe(200);
   });
 
+  test("getPresignedUploadUrl returns a URL that accepts an upload", async ({ key }) => {
+    const body = Buffer.from("presigned-upload");
+
+    const url = await storage.getPresignedUploadUrl(key, 60);
+    const response = await fetch(url, { method: "PUT", body });
+
+    expect(response.status).toBe(200);
+    expect(await streamToBuffer(await storage.getFileStream(key))).toEqual(body);
+  });
+
   test("objectExists returns true once a key has been uploaded", async ({ key }) => {
     await storage.uploadFile(key, Buffer.from("exists"), "image/png");
 
