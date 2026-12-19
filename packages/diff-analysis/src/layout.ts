@@ -46,7 +46,7 @@ export type LayoutBox = {
 };
 
 /** The format of stored layouts; one from another version isn't read. */
-export const LAYOUT_VERSION = 1;
+export const LAYOUT_VERSION = 2;
 
 /** The boxes of a captured page, parents before their children. */
 export type Layout = {
