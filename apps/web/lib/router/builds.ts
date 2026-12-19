@@ -136,6 +136,7 @@ export const confirmUpload = os.builds.confirmUpload
       targets: input.targets,
       viewports: input.viewports,
       diffThreshold: input.diffThreshold ?? DEFAULT_DIFF_THRESHOLD,
+      diffHighlight: input.diffHighlight,
       waitForTimeout: input.waitForTimeout,
       blockExternalRequests: input.blockExternalRequests,
       screenshotStability: input.screenshotStability,

@@ -165,6 +165,7 @@ export const buildExtractDefaults = pgTable("build_extract_defaults", {
   targets: jsonb().$type<BuildExtractDefaultTarget[]>().notNull(),
   viewports: jsonb().$type<BuildExtractDefaultViewport[]>().notNull(),
   diffThreshold: numeric("diff_threshold", { mode: "number", precision: 3, scale: 2 }).notNull(),
+  diffHighlight: diffHighlightEnum("diff_highlight"),
   waitForTimeout: integer("wait_for_timeout").notNull().default(0),
   screenshotStability: screenshotStabilityEnum("screenshot_stability").notNull().default("auto"),
   reducedMotion: boolean("reduced_motion").notNull().default(false),

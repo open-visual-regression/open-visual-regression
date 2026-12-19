@@ -15,6 +15,7 @@ import {
   resolveDeviceScaleFactor,
   resolveReducedMotion,
   resolveScreenshotStability,
+  resolveDiffHighlight,
   resolveDiffThreshold,
   resolveViewports,
   resolveWaitForTimeout,
@@ -90,6 +91,7 @@ export const createStorybookCommand = (): Command =>
         const config = await loadOvrConfig(process.cwd(), options.config);
         const viewports = resolveViewports(config);
         const diffThreshold = resolveDiffThreshold(config);
+        const diffHighlight = resolveDiffHighlight(config);
         const waitForTimeout = resolveWaitForTimeout(config);
         const blockExternalRequests = resolveBlockExternalRequests(config);
         const screenshotStability = resolveScreenshotStability(config);
@@ -143,6 +145,7 @@ export const createStorybookCommand = (): Command =>
             targets,
             viewports,
             diffThreshold,
+            ...(diffHighlight && { diffHighlight }),
             ...(waitForTimeout > 0 && { waitForTimeout }),
             blockExternalRequests,
             screenshotStability,

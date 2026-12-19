@@ -10,6 +10,7 @@ import {
   projects,
   user as userTable,
   type BuildProcessingStatus,
+  type DiffHighlight,
   type DiffProcessingStatus,
   type DiffReviewStatus,
 } from "@ovr/db/schema";
@@ -646,6 +647,37 @@ describe("builds", () => {
       });
     });
 
+    test("persists and forwards the diff highlight the uploader set", async ({
+      project,
+      captureConfiguration,
+      user,
+      connection,
+    }) => {
+      const created = await createBuild(
+        { projectId: project.id, branch: "main", commitSha: "a".repeat(40) },
+        user.id,
+      );
+      assert(created.status === "ok");
+      const buildId = created.data;
+      await storage.uploadFile(
+        getArtifactPath(project.id, buildId),
+        Buffer.from(""),
+        "application/gzip",
+      );
+
+      await confirmBuildUpload(buildId, {
+        targets: [{ id: "story-a", title: "Story", name: "A" }],
+        viewports: [captureConfiguration],
+        diffThreshold: 0.05,
+        diffHighlight: "smart",
+      });
+
+      expect(await dbClient.buildExtractDefaults.findByBuild(buildId)).toMatchObject({
+        diffHighlight: "smart",
+      });
+      expect((await collectExtractJob(connection)).diffHighlight).toBe("smart");
+    });
+
     test("forwards and persists the unaffected targets that belong to the build", async ({
       project,
       captureConfiguration,
@@ -1033,6 +1065,7 @@ describe("builds", () => {
       withExtractDefaults?: boolean;
       withArtifact?: boolean;
       unaffectedTargetIds?: string[];
+      diffHighlight?: DiffHighlight;
     };
 
     const seedSettledBuild = async ({
@@ -1043,6 +1076,7 @@ describe("builds", () => {
       withExtractDefaults = true,
       withArtifact = true,
       unaffectedTargetIds = [],
+      diffHighlight,
     }: SeedBuildOptions) => {
       const created = await createBuild(
         {
@@ -1077,6 +1111,7 @@ describe("builds", () => {
           deviceScaleFactor: 1.5,
           externalRequestAllowlist: ["images.example.com"],
           unaffectedTargetIds,
+          diffHighlight,
         });
       }
 
@@ -1245,6 +1280,22 @@ describe("builds", () => {
         deviceScaleFactor: 1.5,
         externalRequestAllowlist: ["images.example.com"],
       });
+    });
+
+    test("keeps the source build's diff highlight", async ({ project, user, connection }) => {
+      const buildId = await seedSettledBuild({
+        projectId: project.id,
+        userId: user.id,
+        diffHighlight: "smart",
+      });
+
+      const result = await rebuildBuild(buildId, user.id);
+      assert(result.status === "ok");
+
+      expect(await dbClient.buildExtractDefaults.findByBuild(result.data)).toMatchObject({
+        diffHighlight: "smart",
+      });
+      expect((await findExtractJob(connection, result.data))?.data.diffHighlight).toBe("smart");
     });
 
     test("enqueues an extract job for the rebuild", async ({ project, user, connection }) => {

@@ -142,10 +142,11 @@ export const resolveTargetDiffThreshold = (
 };
 
 export const resolveTargetDiffHighlight = (
+  buildDefault: DiffHighlight | null,
   override: OvrStoryParameters | undefined,
 ): DiffHighlight | null => {
   const highlight = diffHighlightSchema.safeParse(override?.diff?.highlight);
-  return highlight.success ? highlight.data : null;
+  return highlight.success ? highlight.data : buildDefault;
 };
 
 // Story parameters aren't validated at upload, so a bad value falls back to the build

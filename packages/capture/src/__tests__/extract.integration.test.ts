@@ -312,7 +312,7 @@ describe("extractBuild", () => {
     expect(snapshot!.diffThreshold).toBe(0.3);
   });
 
-  test("resolves each story's diff highlight from parameters.ovr.diff.highlight", async ({
+  test("resolves each story's diff highlight from its override or the build's default", async ({
     mainBuild,
     captureConfiguration,
   }) => {
@@ -327,12 +327,19 @@ describe("extractBuild", () => {
       ["story-a", "story-b", "story-c"].map((id) => ({ id, title: "Story", name: id })),
       [captureConfiguration],
       0.1,
+      [],
+      0,
+      null,
+      "auto",
+      1,
+      false,
+      "exact",
     );
 
     const snapshots = await dbClient.snapshots.findByBuild(mainBuild.id);
     expect(
       Object.fromEntries(snapshots.map((snapshot) => [snapshot.targetId, snapshot.diffHighlight])),
-    ).toEqual({ "story-a": "smart", "story-b": null, "story-c": null });
+    ).toEqual({ "story-a": "smart", "story-b": "exact", "story-c": "exact" });
   });
 
   test("uses the build default wait when a story has no override", async ({
