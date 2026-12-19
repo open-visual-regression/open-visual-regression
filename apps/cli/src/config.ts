@@ -12,9 +12,11 @@ import {
   MAX_WAIT_FOR_TIMEOUT_MS,
   blockExternalRequestsSchema,
   deviceScaleFactorSchema,
+  diffHighlightSchema,
   reducedMotionSchema,
   screenshotStabilitySchema,
   type BlockExternalRequests,
+  type DiffHighlight,
   type ScreenshotStability,
 } from "@ovr/storybook-compat/parameters";
 
@@ -122,17 +124,40 @@ export const resolveProject = (
 export const DEFAULT_DIFF_THRESHOLD = 0.05;
 
 export const resolveDiffThreshold = (config: OvrConfig | undefined): number => {
-  const diffThreshold = config?.diffThreshold;
+  const threshold = config?.diff?.threshold;
+  const deprecated = config?.diffThreshold;
 
-  if (diffThreshold === undefined) {
+  if (threshold !== undefined && deprecated !== undefined) {
+    throw new Error(`ovr.config: set "diff.threshold" only. "diffThreshold" is deprecated`);
+  }
+
+  if (deprecated !== undefined) {
+    console.warn(`ovr.config: "diffThreshold" is deprecated. Use "diff.threshold" instead.`);
+  }
+
+  const value = threshold ?? deprecated;
+  const key = threshold === undefined ? "diffThreshold" : "diff.threshold";
+
+  if (value === undefined) {
     return DEFAULT_DIFF_THRESHOLD;
   }
 
-  if (diffThreshold <= 0 || diffThreshold > 1) {
-    throw new Error(`ovr.config: "diffThreshold" must be greater than 0 and at most 1`);
+  if (typeof value !== "number" || !(value > 0 && value <= 1)) {
+    throw new Error(`ovr.config: "${key}" must be greater than 0 and at most 1`);
   }
 
-  return diffThreshold;
+  return value;
+};
+
+/** Undefined leaves each snapshot on the organization's setting, unless its story sets one. */
+export const resolveDiffHighlight = (config: OvrConfig | undefined): DiffHighlight | undefined => {
+  const result = diffHighlightSchema.optional().safeParse(config?.diff?.highlight);
+
+  if (!result.success) {
+    throw new Error(`ovr.config: "diff.highlight" must be "exact" or "smart"`);
+  }
+
+  return result.data;
 };
 
 export const loadDiffThreshold = async (

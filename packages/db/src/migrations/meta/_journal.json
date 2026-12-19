@@ -614,15 +614,15 @@
     {
       "idx": 87,
       "version": "7",
-      "when": 1797680512814,
-      "tag": "0087_project_diff_highlight",
+      "when": 1797698906385,
+      "tag": "0087_story_diff_highlight",
       "breakpoints": true
     },
     {
       "idx": 88,
       "version": "7",
-      "when": 1797682993301,
-      "tag": "0088_snapshot_diff_highlight",
+      "when": 1797699147880,
+      "tag": "0088_extract_defaults_diff_highlight",
       "breakpoints": true
     }
   ]

@@ -6,11 +6,7 @@ import { useServerAction } from "@orpc/react/hooks";
 import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
 
-import {
-  diffHighlightSchema,
-  type DiffHighlight,
-  type ProjectDto,
-} from "@ovr/api/contracts/projects";
+import type { ProjectDto } from "@ovr/api/contracts/projects";
 import { COMBINED_CHECK_CONTEXT } from "@ovr/git-status/checkContext";
 import { Button } from "@ovr/ui/components/button";
 import { Card, CardContent, CardFooter } from "@ovr/ui/components/card";
@@ -25,13 +21,6 @@ import {
 } from "@ovr/ui/components/field";
 import { CheckIcon, Icon } from "@ovr/ui/components/icon";
 import { Input } from "@ovr/ui/components/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@ovr/ui/components/select";
 import { Skeleton } from "@ovr/ui/components/skeleton";
 import { Switch } from "@ovr/ui/components/switch";
 import { Textarea } from "@ovr/ui/components/textarea";
@@ -60,21 +49,11 @@ const updateProjectSchema = z.object({
     .min(1, "required reviewer count must be at least 1"),
   reloadBetweenSnapshots: z.boolean(),
   combinedStatusCheck: z.boolean(),
-  diffHighlight: diffHighlightSchema,
 });
-
-const DIFF_HIGHLIGHT_OPTIONS: { value: DiffHighlight; label: string; description: string }[] = [
-  { value: "exact", label: "exact", description: "highlights every changed pixel" },
-  {
-    value: "smart",
-    label: "smart (beta)",
-    description: "highlights only the content that has changed",
-  },
-];
 
 type UpdateProjectFormValues = z.infer<typeof updateProjectSchema>;
 
-export type UpdateProjectFormProps = {
+type UpdateProjectFormProps = {
   project: Pick<
     ProjectDto,
     | "id"
@@ -85,7 +64,6 @@ export type UpdateProjectFormProps = {
     | "requiredReviewerCount"
     | "reloadBetweenSnapshots"
     | "combinedStatusCheck"
-    | "diffHighlight"
   >;
 };
 
@@ -106,7 +84,6 @@ export const UpdateProjectForm = ({ project }: UpdateProjectFormProps) => {
       requiredReviewerCount: project.requiredReviewerCount,
       reloadBetweenSnapshots: project.reloadBetweenSnapshots,
       combinedStatusCheck: project.combinedStatusCheck,
-      diffHighlight: project.diffHighlight,
     },
   });
 
@@ -199,46 +176,6 @@ export const UpdateProjectForm = ({ project }: UpdateProjectFormProps) => {
                 </Field>
               </FieldGroup>
             </div>
-            <FieldGroup>
-              <Field data-invalid={!!errors.diffHighlight}>
-                <FieldLabel htmlFor="diffHighlight">diff highlight</FieldLabel>
-                <Controller
-                  control={control}
-                  name="diffHighlight"
-                  render={({ field }) => (
-                    <>
-                      <Select
-                        items={DIFF_HIGHLIGHT_OPTIONS}
-                        value={field.value}
-                        onValueChange={field.onChange}
-                      >
-                        <SelectTrigger
-                          id="diffHighlight"
-                          className="w-full sm:w-1/2"
-                          aria-describedby="diffHighlight-description"
-                        >
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {DIFF_HIGHLIGHT_OPTIONS.map((option) => (
-                            <SelectItem key={option.value} value={option.value}>
-                              {option.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <FieldDescription id="diffHighlight-description">
-                        {
-                          DIFF_HIGHLIGHT_OPTIONS.find((option) => option.value === field.value)
-                            ?.description
-                        }
-                      </FieldDescription>
-                    </>
-                  )}
-                />
-                <FieldError errors={[errors.diffHighlight]} />
-              </Field>
-            </FieldGroup>
             <Field orientation="horizontal">
               <Controller
                 control={control}
@@ -318,9 +255,6 @@ export const UpdateProjectFormSkeleton = () => (
             <FieldSkeleton />
           </FieldGroup>
         </div>
-        <FieldGroup>
-          <FieldSkeleton />
-        </FieldGroup>
         <Field orientation="horizontal">
           <Skeleton className="h-4 w-7 rounded-lg" />
           <FieldContent>

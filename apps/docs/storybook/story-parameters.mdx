@@ -20,8 +20,8 @@ export const Primary: Story = {
 | Field | Type | Description |
 |-------|------|-------------|
 | `viewports` | `(string \| { browser?, width, height? })[]` | Replaces (not merges with) the config's default viewport list for this story. String entries reference a `name` from `ovr.config.ts`; object entries define a one-off viewport inline |
-| `diff.threshold` | `number`, `(0, 1]` | Replaces the config's `diffThreshold` for this story, as a fraction of pixels that may differ |
-| `diff.highlight` | `"exact" \| "smart"` | Replaces the project's [diff highlight](/manage/projects#settings) for this story |
+| `diff.threshold` | `number`, `(0, 1]` | Replaces the config's [`diff.threshold`](/reference/ovr-config) for this story, as a fraction of pixels that may differ |
+| `diff.highlight` | `"exact" \| "smart"` | Replaces the config's [`diff.highlight`](/reference/ovr-config), or the organization's [diff highlight](/review-builds), for this story |
 | `diffThreshold` | `number` | Deprecated. Use `diff.threshold`, which wins when both are set |
 | `waitForTimeout` | `number` | Replaces the config's `waitForTimeout` for this story, in milliseconds. See [Content that loads late](/storybook/stable-screenshots#content-that-loads-late). Set `0` to turn off a wait set in the config |
 | `blockExternalRequests` | `boolean \| { allow: string[] }` | Replaces the config's `blockExternalRequests` for this story. See [Blocking external requests](/reference/ovr-config#blocking-external-requests) |

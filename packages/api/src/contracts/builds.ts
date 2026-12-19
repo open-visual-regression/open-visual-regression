@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import {
   blockExternalRequestsSchema,
+  diffHighlightSchema,
   reducedMotionSchema,
   screenshotStabilitySchema,
   deviceScaleFactorSchema,
@@ -104,6 +105,8 @@ export const confirmUploadInputSchema = z.object({
       { message: "viewport names must be unique" },
     ),
   diffThreshold: z.number().min(0.01).max(1).optional(),
+  // Omitted leaves each snapshot on the organization's setting, unless its story sets one.
+  diffHighlight: diffHighlightSchema.optional(),
   waitForTimeout: z.number().int().min(0).max(30_000).optional(),
   blockExternalRequests: blockExternalRequestsSchema.optional(),
   screenshotStability: screenshotStabilitySchema.optional(),

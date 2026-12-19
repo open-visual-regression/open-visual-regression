@@ -16,7 +16,7 @@ export default defineConfig({
     { name: "mobile", width: 375, browser: "webkit" },
   ],
   defaultViewports: ["desktop"],
-  diffThreshold: 0.05,
+  diff: { threshold: 0.05 },
 });
 ```
 
@@ -28,7 +28,9 @@ export default defineConfig({
 | `project` | `string` | | ID of the project to upload to, from its URL in OVR. Needed with an [organization API key](/manage/api-keys-and-tokens#api-keys). Overridden by `upload storybook --project` |
 | `viewports` | `Viewport[]` | `[]` | Every viewport available, named or not |
 | `defaultViewports` | `string[]` | every named viewport | Names from `viewports` to capture by default |
-| `diffThreshold` | `number`, `(0, 1]` | `0.05` | Fraction of pixels that may differ before a snapshot needs review |
+| `diff.threshold` | `number`, `(0, 1]` | `0.05` | Fraction of pixels that may differ before a snapshot needs review |
+| `diff.highlight` | `"exact" \| "smart"` | the organization's setting | How [diff images](/review-builds) mark what changed, for this build |
+| `diffThreshold` | `number` | | Deprecated. Use `diff.threshold`. Setting both is an error |
 | `waitForTimeout` | `number`, `[0, 30000]` | `0` | Milliseconds to wait before each screenshot, e.g. for slow-loading data or images |
 | `blockExternalRequests` | `boolean \| { allow: string[] }` | `false` | Blocks requests to hosts outside your build. See [below](#blocking-external-requests) |
 | `screenshotStability` | `"auto" \| "always" \| "off"` | `"auto"` | When to retake a screenshot until two in a row match. See [Stable screenshots](/storybook/stable-screenshots#animations-caught-mid-frame) |

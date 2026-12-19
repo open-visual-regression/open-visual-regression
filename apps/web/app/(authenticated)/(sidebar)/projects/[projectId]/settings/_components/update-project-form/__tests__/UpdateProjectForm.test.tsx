@@ -5,13 +5,13 @@ import { Toaster } from "@ovr/ui/components/sonner";
 import { serverClient } from "@/lib/router";
 import { describe, expect, it, render, screen, waitFor } from "@/test-utils";
 
-import { UpdateProjectForm, type UpdateProjectFormProps } from "../UpdateProjectForm";
+import { UpdateProjectForm } from "../UpdateProjectForm";
 
 vi.mock("@/lib/router");
 
 const mockUpdate = vi.mocked(serverClient.projects.update);
 
-const PROJECT: UpdateProjectFormProps["project"] = {
+const PROJECT = {
   id: "project-id",
   name: "Test Project",
   description: "A test project",
@@ -20,13 +20,12 @@ const PROJECT: UpdateProjectFormProps["project"] = {
   requiredReviewerCount: 1,
   reloadBetweenSnapshots: true,
   combinedStatusCheck: false,
-  diffHighlight: "exact",
 };
 
-const renderComponent = (overrides: Partial<UpdateProjectFormProps["project"]> = {}) =>
+const renderComponent = () =>
   render(
     <>
-      <UpdateProjectForm project={{ ...PROJECT, ...overrides }} />
+      <UpdateProjectForm project={PROJECT} />
       <Toaster />
     </>,
   );
@@ -113,31 +112,6 @@ describe("UpdateProjectForm", () => {
       expect(mockUpdate).toHaveBeenCalledWith({
         id: PROJECT.id,
         patch: expect.objectContaining({ combinedStatusCheck: true }),
-      }),
-    );
-  });
-
-  it("should show the project's diff highlight and what it does", () => {
-    renderComponent({ diffHighlight: "smart" });
-
-    expect(screen.getByRole("combobox", { name: "diff highlight" })).toHaveTextContent("smart");
-    expect(screen.getByRole("combobox", { name: "diff highlight" })).toHaveAccessibleDescription(
-      "highlights only the content that has changed",
-    );
-  });
-
-  it("should save the chosen diff highlight", async ({ user }) => {
-    mockUpdate.mockResolvedValue([null, undefined]);
-    renderComponent();
-
-    await user.click(screen.getByRole("combobox", { name: "diff highlight" }));
-    await user.click(await screen.findByRole("option", { name: "smart (beta)" }));
-    await user.click(screen.getByRole("button", { name: /save changes/i }));
-
-    await waitFor(() =>
-      expect(mockUpdate).toHaveBeenCalledWith({
-        id: PROJECT.id,
-        patch: expect.objectContaining({ diffHighlight: "smart" }),
       }),
     );
   });

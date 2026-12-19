@@ -3,7 +3,7 @@ import { Piscina } from "piscina";
 import "sharp";
 import { z } from "zod";
 
-import { DEFAULT_DIFF_HIGHLIGHT, type DiffHighlight } from "@ovr/api/contracts/projects";
+import { DEFAULT_DIFF_SETTINGS, type DiffHighlight } from "@ovr/api/contracts/settings";
 import { layoutPathFor } from "@ovr/diff-analysis/layout";
 
 import type { CompareImagesResult, CompareImagesTask } from "./compareImagesWorker";
@@ -59,7 +59,7 @@ export const compareImages = async (
   baselinePath: string,
   {
     withDiffImage = false,
-    diffHighlight = DEFAULT_DIFF_HIGHLIGHT,
+    diffHighlight = DEFAULT_DIFF_SETTINGS.highlight,
     identicalToBaseline = async () => [],
     captureScale = 1,
     baselineScale = 1,
