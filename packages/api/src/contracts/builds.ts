@@ -173,8 +173,7 @@ export const buildSchema = z.object({
   queuedMs: z.number().int().nullable(),
   processingMs: z.number().int().nullable(),
   durationMs: z.number().int().nullable(),
-  // 1 for the first build of a commit on its branch in this project, 2 after a rebuild or a
-  // CI re-run of the same commit, and so on.
+  // The build's place among the builds of its project, branch and commit, starting at 1.
   runNumber: z.number().int().positive(),
 });
 
