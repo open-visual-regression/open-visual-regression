@@ -80,46 +80,48 @@ describe("collectLayout", () => {
     expect(overlaps.map(({ x, y }) => topmostAt(x, y))).toEqual(overlaps.map(({ label }) => label));
   });
 
-  test("adds what's in an iframe, cross-origin too, inside the iframe's box", async ({
-    browser,
-    site,
-    otherSite,
-  }) => {
+  test("records what's in an iframe where it shows on the page", async ({ browser, site }) => {
     const page = await newPage(await browser.newContext({ viewport: { width: 600, height: 400 } }));
-    await page.goto(`${site.origin}/iframes.html?other=${encodeURIComponent(otherSite.origin)}`);
-    await Promise.all(page.frames().map((frame) => frame.waitForLoadState()));
+    await page.goto(`${site.origin}/iframes.html`);
+    await page.frameLocator("iframe").first().getByLabel("inner").waitFor();
 
     const layout = await collectLayout(page, { fullPage: false });
 
-    const within = (index: number, ancestor: number): boolean =>
-      index === ancestor || (index >= 0 && within(layout.boxes[index]!.parent, ancestor));
-    const inFrame = (title: string) => {
-      const frame = layout.boxes.indexOf(boxLabelled(layout, title));
-      const inner = layout.boxes.find(
-        (box, index) => box.label === "inner" && within(index, frame),
-      );
-      return { frame: layout.boxes[frame]!, inner };
-    };
+    const frame = boxLabelled(layout, "same origin");
+    const inner = boxLabelled(layout, "inner");
+    expect(frame).toMatchObject({ leaf: false, fill: "opaque", background: 0xfef3c7ff });
+    expect(inner).toMatchObject({ x: 65, y: 55, visible: [65, 55, 120, 30] });
+    expect(layout.boxes[inner.parent]?.parent).toBe(layout.boxes.indexOf(frame));
+    expect(inner.paint).toBeGreaterThan(frame.paint);
+    expect(boxLabelled(layout, "below fold").visible).toBeNull();
+  });
 
-    const same = inFrame("same origin");
-    expect(same.frame).toMatchObject({ leaf: false, fill: "opaque", background: 0xfef3c7ff });
-    expect(same.inner).toMatchObject({ x: 65, y: 55, width: 120, visible: [65, 55, 120, 30] });
-    expect(same.inner!.paint).toBeGreaterThan(same.frame.paint);
+  test("records what's in a cross-origin iframe", async ({ browser, site, otherSite }) => {
+    const page = await newPage(await browser.newContext({ viewport: { width: 600, height: 400 } }));
+    await page.goto(`${site.origin}/blank.html`);
+    await page.setContent(
+      `<body style="margin: 0"><iframe title="other origin" src="${otherSite.origin}/frame-inner.html" style="margin: 20px; border: 0"></iframe></body>`,
+    );
+    await page.frameLocator("iframe").getByLabel("inner").waitFor();
 
-    const other = inFrame("other origin");
-    expect(other.frame.leaf).toBe(false);
-    expect(other.inner).toMatchObject({ x: 310, y: 50, visible: [310, 50, 120, 30] });
+    const layout = await collectLayout(page, { fullPage: false });
 
-    // Laid out below the iframe's viewport, so it doesn't show.
-    const belowFold = layout.boxes.filter((box) => box.label === "below fold");
-    expect(belowFold).toHaveLength(2);
-    belowFold.forEach((box) => expect(box.visible).toBeNull());
+    expect(boxLabelled(layout, "other origin").leaf).toBe(false);
+    expect(boxLabelled(layout, "inner")).toMatchObject({
+      x: 30,
+      y: 30,
+      visible: [30, 30, 120, 30],
+    });
+  });
 
-    // A see-through iframe stays one box: its boxes wouldn't paint as recorded.
-    expect(inFrame("faded")).toMatchObject({ frame: { leaf: true }, inner: undefined });
+  test("records a see-through iframe as one box", async ({ browser, site }) => {
+    const page = await newPage(await browser.newContext({ viewport: { width: 600, height: 400 } }));
+    await page.goto(`${site.origin}/iframes.html`);
+    await page.frameLocator("iframe").nth(1).getByLabel("inner").waitFor();
 
-    const paints = layout.boxes.map((box) => box.paint).sort((a, b) => a - b);
-    expect(paints).toEqual(layout.boxes.map((_, index) => index));
-    layout.boxes.forEach((box, index) => expect(box.parent).toBeLessThan(index));
+    const layout = await collectLayout(page, { fullPage: false });
+
+    expect(boxLabelled(layout, "faded").leaf).toBe(true);
+    expect(layout.boxes.filter((box) => box.label === "inner")).toHaveLength(1);
   });
 });

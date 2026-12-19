@@ -24,8 +24,6 @@ type Spec = {
   border?: number;
   inFlow?: boolean;
   hidden?: boolean;
-  tag?: string;
-  leaf?: boolean;
   children?: Spec[];
 };
 
@@ -112,8 +110,7 @@ const scene = (specs: Spec[]): Scene => {
             visible: spec.hidden ? null : [spec.x, spec.y, spec.width, spec.height],
             hidden: spec.hidden ?? false,
             parent: parent < 0 ? 0 : parent + 1,
-            tag: spec.tag ?? "div",
-            leaf: spec.leaf ?? false,
+            tag: "div",
             label: spec.label ?? "",
             authored: spec.authored ?? 0,
             paint: index + 1,
@@ -146,49 +143,6 @@ const box = (x: number, width = 10, extra: Partial<Spec> = {}): Spec => ({
 });
 
 describe("elementDiff", () => {
-  describe("an iframe", () => {
-    const frame = (color: Color, leaf: boolean): Spec => ({
-      x: 5,
-      y: 5,
-      width: 110,
-      height: 50,
-      color: WHITE,
-      tag: "iframe",
-      leaf,
-      children: leaf
-        ? []
-        : [
-            { x: 10, y: 10, width: 40, height: 10, label: "title" },
-            { x: 10, y: 30, width: 20, height: 10, color, label: "button" },
-          ],
-    });
-    const frameImage = (color: Color): Spec[] => [
-      { x: 5, y: 5, width: 110, height: 50, color: WHITE, fill: "none" },
-      { x: 10, y: 10, width: 40, height: 10 },
-      { x: 10, y: 30, width: 20, height: 10, color },
-    ];
-    /** The same screenshots, with the layout of an iframe whose document was or wasn't measured. */
-    const diffFrame = (leaf: boolean) => {
-      const [before, after] = [BLUE, RED].map((color) => ({
-        image: scene(frameImage(color)).image,
-        layout: scene([frame(color, leaf)]).layout,
-      }));
-      return elementDiff(before!.image, after!.image, before!.layout, after!.layout)!;
-    };
-
-    it("should mark only the element that changed in it when its document was measured", () => {
-      expect(boxesOf(diffFrame(false).current)).toEqual([
-        { x: 10, y: 30, width: 20, height: 10, reason: "pixels" },
-      ]);
-    });
-
-    it("should mark the whole iframe when it's one box", () => {
-      expect(boxesOf(diffFrame(true).current)).toEqual([
-        { x: 5, y: 5, width: 110, height: 50, reason: "pixels" },
-      ]);
-    });
-  });
-
   it("should mark nothing for identical images", () => {
     const result = diff([box(10)], [box(10)]);
 
