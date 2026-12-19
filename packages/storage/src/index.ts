@@ -9,6 +9,7 @@ import {
   ListObjectsV2Command,
   PutObjectCommand,
   S3Client,
+  type S3ClientConfig,
   S3ServiceException,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
@@ -33,8 +34,9 @@ const staticCredentials =
       }
     : undefined;
 
-const createClient = (endpoint: string | undefined): S3Client =>
+const createClient = (endpoint: string | undefined, config: S3ClientConfig = {}): S3Client =>
   new S3Client({
+    ...config,
     endpoint: endpoint || undefined,
     region: process.env.STORAGE_REGION ?? "us-east-1",
     ...(staticCredentials ? { credentials: staticCredentials } : {}),
@@ -50,9 +52,12 @@ const createClient = (endpoint: string | undefined): S3Client =>
 const client = createClient(process.env.STORAGE_ENDPOINT);
 instrumentClient(client);
 
-// Presigning runs the middleware stack, so it must not share the instrumented client.
+// Presigning runs the middleware stack, so it must not share the instrumented client. By default
+// the SDK signs a checksum of an empty body into upload URLs, which stores that check the
+// uploaded file against and reject.
 const presignClient = createClient(
   process.env.STORAGE_PUBLIC_ENDPOINT || process.env.STORAGE_ENDPOINT,
+  { requestChecksumCalculation: "WHEN_REQUIRED" },
 );
 
 const bucket = process.env.STORAGE_BUCKET ?? "ovr";
