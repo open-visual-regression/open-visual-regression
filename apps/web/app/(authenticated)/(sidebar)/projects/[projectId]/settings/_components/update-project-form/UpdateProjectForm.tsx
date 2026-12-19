@@ -232,6 +232,7 @@ export const UpdateProjectForm = ({ project }: UpdateProjectFormProps) => {
                           DIFF_HIGHLIGHT_OPTIONS.find((option) => option.value === field.value)
                             ?.description
                         }
+                        , unless ovr.config or a story sets its own
                       </FieldDescription>
                     </>
                   )}

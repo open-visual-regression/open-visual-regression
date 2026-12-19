@@ -43,6 +43,16 @@ describe("loadDiffThreshold", () => {
     }
   });
 
+  it("should use the config's 'diff.threshold' when set", async () => {
+    const dir = await writeConfig(`export default { diff: { threshold: 0.3 } };`);
+
+    try {
+      expect(await loadDiffThreshold(dir)).toBe(0.3);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
   it("should throw a clear error when 'diffThreshold' is out of range", async () => {
     const dir = await writeConfig(`export default { diffThreshold: 1.5 };`);
 

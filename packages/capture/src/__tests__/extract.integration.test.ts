@@ -335,6 +335,33 @@ describe("extractBuild", () => {
     ).toEqual({ "story-a": "smart", "story-b": null, "story-c": null });
   });
 
+  test("uses the build's diff highlight for a story that sets none", async ({
+    mainBuild,
+    captureConfiguration,
+  }) => {
+    const tarball = await buildArtifactTarball({ "story-a": { diff: { highlight: "smart" } } });
+    await storage.uploadFile(mainBuild.artifactPath, tarball, "application/gzip");
+
+    await extractBuild(
+      mainBuild.id,
+      ["story-a", "story-b"].map((id) => ({ id, title: "Story", name: id })),
+      [captureConfiguration],
+      0.1,
+      [],
+      0,
+      null,
+      "auto",
+      1,
+      false,
+      "exact",
+    );
+
+    const snapshots = await dbClient.snapshots.findByBuild(mainBuild.id);
+    expect(
+      Object.fromEntries(snapshots.map((snapshot) => [snapshot.targetId, snapshot.diffHighlight])),
+    ).toEqual({ "story-a": "smart", "story-b": "exact" });
+  });
+
   test("uses the build default wait when a story has no override", async ({
     mainBuild,
     captureConfiguration,

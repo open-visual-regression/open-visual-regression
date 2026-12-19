@@ -18,6 +18,7 @@ import { findBuildComparisonBaselines, toBaselineKey } from "@ovr/reviews/baseli
 import {
   DEFAULT_DEVICE_SCALE_FACTOR,
   DEFAULT_SCREENSHOT_STABILITY,
+  type DiffHighlight,
   type ScreenshotStability,
 } from "@ovr/storybook-compat/parameters";
 import { assertSupportedStorybookBuild } from "@ovr/storybook-compat/version";
@@ -94,6 +95,7 @@ export const extractBuild = async (
   screenshotStability: ScreenshotStability = DEFAULT_SCREENSHOT_STABILITY,
   deviceScaleFactor = DEFAULT_DEVICE_SCALE_FACTOR,
   reducedMotion = false,
+  diffHighlight: DiffHighlight | null = null,
 ): Promise<void> => {
   const build = await dbClient.builds.findById(buildId);
 
@@ -148,7 +150,7 @@ export const extractBuild = async (
         targetTitle: target.title,
         targetName: target.name,
         diffThreshold: resolveTargetDiffThreshold(diffThreshold, override),
-        diffHighlight: resolveTargetDiffHighlight(override),
+        diffHighlight: resolveTargetDiffHighlight(diffHighlight, override),
         waitForTimeout: resolveTargetWaitForTimeout(waitForTimeout, override),
         screenshotStability: resolveTargetScreenshotStability(screenshotStability, override),
         reducedMotion: resolveTargetReducedMotion(reducedMotion, override),

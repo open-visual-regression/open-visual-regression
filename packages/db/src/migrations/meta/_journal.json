@@ -624,6 +624,13 @@
       "when": 1797682993301,
       "tag": "0088_snapshot_diff_highlight",
       "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1797683227514,
+      "tag": "0089_extract_defaults_diff_highlight",
+      "breakpoints": true
     }
   ]
 }
