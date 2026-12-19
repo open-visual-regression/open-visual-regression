@@ -69,6 +69,19 @@ export type BlockExternalRequests = boolean | { allow: string[] };
 
 export type ScreenshotStability = "auto" | "always" | "off";
 
+/**
+ * How diff images mark what changed: `"exact"` marks every pixel that differs,
+ * `"smart"` (beta) outlines each element that changed.
+ */
+export type DiffHighlight = "exact" | "smart";
+
+export type StoryDiffParameters = {
+  /** Replaces the config's diff threshold for this story only. */
+  threshold?: number;
+  /** Replaces the project's diff highlight for this story only. */
+  highlight?: DiffHighlight;
+};
+
 export type OnlyAffectedConfig = {
   /** Globs of files that affect every story when they change, e.g. a static folder. */
   externals?: string[];
@@ -95,7 +108,9 @@ export type OvrStoryParameters = {
    * `{ browser?, width, height? }` define a one-off viewport inline.
    */
   viewports?: (string | Omit<Viewport, "name">)[];
-  /** Replaces the config's `diffThreshold` for this story only. */
+  /** Diff settings for this story only. */
+  diff?: StoryDiffParameters;
+  /** @deprecated Use `diff.threshold`. */
   diffThreshold?: number;
   /** Replaces the config's `waitForTimeout` for this story only. */
   waitForTimeout?: number;

@@ -1560,13 +1560,15 @@ describe("snapshots", () => {
       expect(await metrics.scrape()).toContain('ovr_diffs_compared_total{result="changed"} 1');
     });
 
-    test.for<{ project: DiffHighlight; readsLayout: boolean }>([
-      { project: "smart", readsLayout: true },
-      { project: "exact", readsLayout: false },
+    test.for<{ project: DiffHighlight; snapshot: DiffHighlight | null; readsLayout: boolean }>([
+      { project: "smart", snapshot: null, readsLayout: true },
+      { project: "exact", snapshot: null, readsLayout: false },
+      { project: "exact", snapshot: "smart", readsLayout: true },
+      { project: "smart", snapshot: "exact", readsLayout: false },
     ])(
-      "should read the layout of an older baseline from a later capture that looks the same only for a smart diff ($project)",
+      "should read the layout of an older baseline from a later capture that looks the same only for a smart diff (project $project, snapshot $snapshot)",
       async (
-        { project: projectHighlight, readsLayout },
+        { project: projectHighlight, snapshot: snapshotHighlight, readsLayout },
         { featureBuild, user, project, captureConfiguration },
       ) => {
         await dbClient.projects.updateProject(project.id, { diffHighlight: projectHighlight });
@@ -1603,6 +1605,7 @@ describe("snapshots", () => {
             status: "success" as const,
             imagePath,
             imageHash: imagePath === capturePath ? "changed" : "unchanged",
+            diffHighlight: imagePath === capturePath ? snapshotHighlight : null,
           })),
         });
         await dbClient.baselines.upsert({

@@ -1,6 +1,14 @@
 import { InferContractRouterOutputs, oc } from "@orpc/contract";
 import { z } from "zod";
 
+import {
+  DEFAULT_DIFF_HIGHLIGHT,
+  diffHighlightSchema,
+  type DiffHighlight,
+} from "@ovr/storybook-compat/parameters";
+
+export { DEFAULT_DIFF_HIGHLIGHT, diffHighlightSchema, type DiffHighlight };
+
 export const projectCreatorSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
@@ -8,13 +16,6 @@ export const projectCreatorSchema = z.object({
 });
 
 export type ProjectCreatorDto = z.infer<typeof projectCreatorSchema>;
-
-/** How a diff image marks what changed: every pixel that differs, or each element that changed. */
-export const diffHighlightSchema = z.enum(["exact", "smart"]);
-
-export type DiffHighlight = z.infer<typeof diffHighlightSchema>;
-
-export const DEFAULT_DIFF_HIGHLIGHT: DiffHighlight = "exact";
 
 export const projectSchema = z.object({
   id: z.uuidv7(),
