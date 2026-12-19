@@ -98,13 +98,13 @@ describe("publishBuildStatus", () => {
       expect.objectContaining({
         body: expect.objectContaining({
           output: {
-            title: "Visual changes need review: 3 of 12 snapshots changed",
+            title: "Changes need review: 3 of 12 snapshots changed",
             summary: [
               `### [View in Open Visual Regression](${buildUrl})`,
               "",
               "| Project | Status | Total | Changed | Errors | |",
               "| --- | --- | ---: | ---: | ---: | --- |",
-              `| web | ⏳ Visual changes need review | 12 | 3 | 1 | [View](${buildUrl}?status=needs_review) |`,
+              `| web | ⏳ Changes need review | 12 | 3 | 1 | [View](${buildUrl}) |`,
             ].join("\n"),
           },
         }),
@@ -125,8 +125,8 @@ describe("publishBuildStatus", () => {
       expect.objectContaining({
         body: expect.objectContaining({
           output: expect.objectContaining({
-            title: "Analyzing visual changes",
-            summary: expect.stringContaining("| web | ⏳ Analyzing visual changes | – | – | – |"),
+            title: "Analyzing changes",
+            summary: expect.stringContaining("| web | ⏳ Analyzing changes | – | – | – |"),
           }),
         }),
       }),

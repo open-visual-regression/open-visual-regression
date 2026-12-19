@@ -40,17 +40,17 @@ With a [git integration](/manage/git-status-checks), each build posts a check on
 
 | Build status | Check | Description |
 | --- | --- | --- |
-| `queued`, `processing` | in progress | analyzing visual changes |
+| `queued`, `processing` | in progress | analyzing changes |
 | `unchanged`, `auto_approved` | success | no visible changes |
-| `approved` | success | visual changes approved |
-| `needs_review` | in progress | visual changes need review |
-| `rejected` | failure | visual changes rejected |
+| `approved` | success | changes approved |
+| `needs_review` | in progress | changes need review |
+| `rejected` | failure | changes rejected |
 | `canceled` | skipped | build canceled |
 | `error` | failure | build failed to process |
 
 To block merging until visual changes are approved, make the check required in your branch protection rules.
 
-A [combined status check](/manage/git-status-checks#combine-status-checks) is `analyzing visual changes` while any of a commit's builds is still processing. After that, it shows the worst of the commit's builds: a build that failed to process, then one that was rejected, then one in progress, then one that was canceled, then success. Until CI finalizes the commit, a check that would pass or be skipped stays in progress with the description `waiting for every build to upload`.
+A [combined status check](/manage/git-status-checks#combine-status-checks) is `analyzing changes` while any of a commit's builds is still processing. After that, it shows the worst of the commit's builds: a build that failed to process, then one that was rejected, then one in progress, then one that was canceled, then success. Until CI finalizes the commit, a check that would pass or be skipped stays in progress with the description `waiting for every build to upload`.
 
 ## Flags
 
