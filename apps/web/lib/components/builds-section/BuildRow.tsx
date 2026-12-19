@@ -6,6 +6,7 @@ import { cn } from "@ovr/ui/lib/utils";
 
 import { BUILD_STATUS_BORDER_CLASS, BuildStatusBadge } from "@/lib/components/BuildStatus";
 import { MetadataDot } from "@/lib/components/metadata-dot/MetadataDot";
+import { RunBadge } from "@/lib/components/RunBadge";
 import { TruncatedText } from "@/lib/components/truncated-text/TruncatedText";
 import { formatBuildTimingBreakdown } from "@/lib/utils/buildTimings";
 import { formatDuration, formatRelativeDateTime } from "@/lib/utils/date";
@@ -29,6 +30,7 @@ export const BuildRow = ({ build }: BuildRowProps) => {
       >
         <div className="flex min-w-0 items-center gap-2">
           <BuildStatusBadge status={build.status} size="sm" />
+          <RunBadge runNumber={build.runNumber} size="sm" />
           {build.name ? (
             <TruncatedText as={Typography} className="min-w-0 max-w-none w-full flex-1">
               {build.name}

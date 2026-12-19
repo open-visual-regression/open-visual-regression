@@ -192,6 +192,25 @@ type FindManyOptions = {
   sortDirection?: SortDirection;
 };
 
+const earlierBuilds = alias(builds, "earlier_builds");
+
+const runNumberExpr = sql<number>`(${db
+  .select({ count: count() })
+  .from(earlierBuilds)
+  .where(
+    and(
+      eq(earlierBuilds.commitSha, builds.commitSha),
+      eq(earlierBuilds.projectId, builds.projectId),
+      eq(earlierBuilds.branch, builds.branch),
+      sql`(${earlierBuilds.createdAt}, ${earlierBuilds.id}) < (${builds.createdAt}, ${builds.id})`,
+    ),
+  )}) + 1`.mapWith(Number);
+
+export const findRunNumber = async (id: string): Promise<number | undefined> => {
+  const [row] = await db.select({ runNumber: runNumberExpr }).from(builds).where(eq(builds.id, id));
+  return row?.runNumber;
+};
+
 export const findMany = async (
   filters: BuildFilters,
   { limit, sortDirection = "desc" }: FindManyOptions = {},
@@ -214,6 +233,7 @@ export const findMany = async (
       createdAt: builds.createdAt,
       startedAt: builds.startedAt,
       completedAt: builds.completedAt,
+      runNumber: runNumberExpr,
     })
     .from(builds)
     .innerJoin(projects, eq(builds.projectId, projects.id))

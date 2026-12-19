@@ -18,6 +18,7 @@ import { cn } from "@ovr/ui/lib/utils";
 
 import { ButtonLink } from "@/lib/components/button-link/ButtonLink";
 import { ExternalLink } from "@/lib/components/external-link/ExternalLink";
+import { RunBadge } from "@/lib/components/RunBadge";
 import { formatBuildTimingBreakdown } from "@/lib/utils/buildTimings";
 import { formatDuration, formatRelativeDateTime } from "@/lib/utils/date";
 
@@ -84,7 +85,10 @@ export const BuildHeader = ({
           ) : null}
         </div>
         <div className="flex flex-row flex-wrap items-center gap-4 text-xs md:order-3 md:basis-full">
-          <BuildStatusStream buildId={build.id} initialStatus={build.status} />
+          <div className="flex items-center gap-2">
+            <BuildStatusStream buildId={build.id} initialStatus={build.status} />
+            <RunBadge runNumber={build.runNumber} />
+          </div>
           <BuildBranches build={build} />
           {build.pullRequestUrl ? (
             <ExternalLink href={build.pullRequestUrl} className="hidden md:inline-flex">

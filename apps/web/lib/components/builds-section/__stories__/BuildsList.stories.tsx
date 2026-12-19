@@ -27,6 +27,7 @@ const buildOverrides: Partial<BuildSchema>[] = Array.from({ length: 24 }, (_, in
   author: "Jordan Lee",
   createdAt: `2026-06-${String((index % 28) + 1).padStart(2, "0")}T12:00:00.000Z`,
   status: BUILD_STATUSES[index % BUILD_STATUSES.length],
+  runNumber: index === 1 ? 2 : index === 2 ? 3 : 1,
 }));
 
 const BUILDS = buildOverrides.map((overrides) => mocks.build.generateBuild(overrides));
