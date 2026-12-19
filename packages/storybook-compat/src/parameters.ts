@@ -62,8 +62,22 @@ export const deviceScaleFactorSchema = z
   .max(MAX_DEVICE_SCALE_FACTOR)
   .multipleOf(0.01);
 
+/** How a diff image marks what changed: every pixel that differs, or each element that changed. */
+export const diffHighlightSchema = z.enum(["exact", "smart"]);
+
+export type DiffHighlight = z.output<typeof diffHighlightSchema>;
+
+export const DEFAULT_DIFF_HIGHLIGHT: DiffHighlight = "exact";
+
+export type OvrStoryDiffParameters = {
+  threshold?: number;
+  highlight?: DiffHighlight;
+};
+
 export type OvrStoryParameters = {
   viewports?: OvrStoryParameterViewport[];
+  diff?: OvrStoryDiffParameters;
+  /** @deprecated Use `diff.threshold`. */
   diffThreshold?: number;
   waitForTimeout?: number;
   blockExternalRequests?: BlockExternalRequests;

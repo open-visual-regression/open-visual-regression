@@ -2,7 +2,7 @@ import { implement } from "@orpc/server";
 
 import { contract } from "@ovr/api/contracts/contract";
 import { DEFAULT_FLAKY_DETECTION_SETTINGS } from "@ovr/api/contracts/jobs";
-import { DEFAULT_ANNOUNCEMENT_BANNER } from "@ovr/api/contracts/settings";
+import { DEFAULT_ANNOUNCEMENT_BANNER, DEFAULT_DIFF_SETTINGS } from "@ovr/api/contracts/settings";
 
 import type { serverClient as RealServerClient } from "../../lib/router";
 
@@ -44,8 +44,6 @@ export const serverClient: typeof RealServerClient = {
           retentionDays: 30,
           requiredReviewerCount: 1,
           reloadBetweenSnapshots: true,
-          combinedStatusCheck: false,
-          diffHighlight: "exact",
           totalBuildsCount: 0,
           creator: { id: "", name: "", email: "" },
           createdAt: new Date().toISOString(),
@@ -229,6 +227,10 @@ export const serverClient: typeof RealServerClient = {
     runFlakyDetection: os.jobs.runFlakyDetection.handler(() => undefined).actionable(),
   },
   settings: {
+    getDiffSettings: os.settings.getDiffSettings
+      .handler(() => ({ settings: DEFAULT_DIFF_SETTINGS }))
+      .actionable(),
+    updateDiffSettings: os.settings.updateDiffSettings.handler(() => undefined).actionable(),
     getAnnouncementBanner: os.settings.getAnnouncementBanner
       .handler(() => ({ banner: DEFAULT_ANNOUNCEMENT_BANNER }))
       .actionable(),

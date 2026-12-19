@@ -4,6 +4,7 @@ import { chromium, firefox, webkit, type Page, type ViewportSize } from "playwri
 import sharp from "sharp";
 
 import { publishStatus } from "@ovr/builds/builds";
+import { getDiffSettings } from "@ovr/builds/diffSettings";
 import { isFlakyDetectionEnabled } from "@ovr/builds/flakiness";
 import { buildCaptureWait, toBuildSize } from "@ovr/builds/lib/metrics";
 import { withBundleDir } from "@ovr/builds/storybookBundleCache";
@@ -949,7 +950,7 @@ export const diffSnapshot = async (snapshotId: string, diffId: string): Promise<
     snapshot.deviceScaleFactor,
     baselineSnapshot,
     build.projectId,
-    project.diffHighlight,
+    snapshot.diffHighlight,
   );
 
   const [diffImagePath, baselineDiffImagePath] =
@@ -1144,7 +1145,7 @@ const diffAgainstBaselineSnapshot = async (
   captureScale: number,
   baselineSnapshot: SnapshotDbSchema | null | undefined,
   projectId: string,
-  highlight: DiffHighlight,
+  snapshotHighlight: DiffHighlight | null,
 ) => {
   if (!baselineSnapshot?.imagePath) {
     return null;
@@ -1155,6 +1156,8 @@ const diffAgainstBaselineSnapshot = async (
     return { pixelDiffCount: 0, diffPercent: 0, diffImage: null, baselineDiffImage: null };
   }
 
+  // A highlight from the story's parameters wins over the organization's setting.
+  const highlight = snapshotHighlight ?? (await getDiffSettings()).highlight;
   const {
     pixelDiffCount,
     diffPercent,

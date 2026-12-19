@@ -2,6 +2,7 @@ import { toCaptureGroups } from "@ovr/builds/lib/captureGroups";
 import { withBundleDir } from "@ovr/builds/storybookBundleCache";
 import {
   readStoryParameterOverrides,
+  resolveTargetDiffHighlight,
   resolveTargetDiffThreshold,
   resolveTargetExternalRequestAllowlist,
   resolveTargetReducedMotion,
@@ -147,6 +148,7 @@ export const extractBuild = async (
         targetTitle: target.title,
         targetName: target.name,
         diffThreshold: resolveTargetDiffThreshold(diffThreshold, override),
+        diffHighlight: resolveTargetDiffHighlight(override),
         waitForTimeout: resolveTargetWaitForTimeout(waitForTimeout, override),
         screenshotStability: resolveTargetScreenshotStability(screenshotStability, override),
         reducedMotion: resolveTargetReducedMotion(reducedMotion, override),
