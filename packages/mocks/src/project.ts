@@ -11,6 +11,7 @@ export const generateProject = (overrides?: Partial<ProjectDto>): ProjectDto => 
   reloadBetweenSnapshots: true,
   requiredReviewerCount: 1,
   combinedStatusCheck: false,
+  diffHighlight: "exact",
   totalBuildsCount: 0,
   creator: {
     id: faker.string.uuid(),

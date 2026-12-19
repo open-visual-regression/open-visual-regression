@@ -9,6 +9,13 @@ export const projectCreatorSchema = z.object({
 
 export type ProjectCreatorDto = z.infer<typeof projectCreatorSchema>;
 
+/** How a diff image marks what changed: every pixel that differs, or each element that changed. */
+export const diffHighlightSchema = z.enum(["exact", "smart"]);
+
+export type DiffHighlight = z.infer<typeof diffHighlightSchema>;
+
+export const DEFAULT_DIFF_HIGHLIGHT: DiffHighlight = "exact";
+
 export const projectSchema = z.object({
   id: z.uuidv7(),
   name: z.string().min(1),
@@ -18,6 +25,7 @@ export const projectSchema = z.object({
   requiredReviewerCount: z.number().int().min(1),
   reloadBetweenSnapshots: z.boolean(),
   combinedStatusCheck: z.boolean(),
+  diffHighlight: diffHighlightSchema,
   totalBuildsCount: z.number().int().nonnegative(),
   creator: projectCreatorSchema.nullable(),
   createdAt: z.string().nonempty(),
@@ -110,6 +118,7 @@ export const updateProjectInputSchema = z.object({
     requiredReviewerCount: z.number().int().min(1).optional(),
     reloadBetweenSnapshots: z.boolean().optional(),
     combinedStatusCheck: z.boolean().optional(),
+    diffHighlight: diffHighlightSchema.optional(),
   }),
 });
 
