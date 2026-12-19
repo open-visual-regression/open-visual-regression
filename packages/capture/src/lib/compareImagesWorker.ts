@@ -1,7 +1,6 @@
 import pixelmatch from "pixelmatch";
 import sharp from "sharp";
 
-import type { DiffHighlight } from "@ovr/api/contracts/settings";
 import { alignedDiff } from "@ovr/diff-analysis/alignedDiff";
 import { elementDiff, type ElementDiff } from "@ovr/diff-analysis/elements/elementDiff";
 import { renderMarks } from "@ovr/diff-analysis/elements/render";
@@ -10,6 +9,7 @@ import { diffInPlace } from "@ovr/diff-analysis/inPlace";
 import { decodeLayout } from "@ovr/diff-analysis/layout";
 import { paintDiff, renderDiff } from "@ovr/diff-analysis/renderDiff";
 import type { TwoSidedDiff } from "@ovr/diff-analysis/types";
+import type { DiffHighlight } from "@ovr/storybook-compat/parameters";
 
 import { atCommonScale } from "./commonScale";
 import { rawPipeline, rawRgba } from "./rawImage";

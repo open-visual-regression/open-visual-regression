@@ -66,7 +66,7 @@ export const diffHighlightSchema = z.enum(["exact", "smart"]);
 
 export type DiffHighlight = z.output<typeof diffHighlightSchema>;
 
-export const DEFAULT_DIFF_HIGHLIGHT: DiffHighlight = "exact";
+export const DEFAULT_DIFF_HIGHLIGHT: DiffHighlight = "smart";
 
 export type OvrStoryDiffParameters = {
   threshold?: number;

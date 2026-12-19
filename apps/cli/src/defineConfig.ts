@@ -76,8 +76,9 @@ export type DiffConfig = {
    */
   threshold?: number;
   /**
-   * How diff images mark what changed. Omit to use the organization's setting.
-   * Override per story via `parameters.ovr.diff.highlight`.
+   * How diff images mark what changed. Override per story via
+   * `parameters.ovr.diff.highlight`.
+   * @default "smart"
    */
   highlight?: DiffHighlight;
 };

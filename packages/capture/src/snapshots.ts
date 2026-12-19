@@ -4,7 +4,6 @@ import { chromium, firefox, webkit, type Page, type ViewportSize } from "playwri
 import sharp from "sharp";
 
 import { publishStatus } from "@ovr/builds/builds";
-import { getDiffSettings } from "@ovr/builds/diffSettings";
 import { isFlakyDetectionEnabled } from "@ovr/builds/flakiness";
 import { buildCaptureWait, toBuildSize } from "@ovr/builds/lib/metrics";
 import { withBundleDir } from "@ovr/builds/storybookBundleCache";
@@ -49,7 +48,10 @@ import {
   promoteBaseline,
 } from "@ovr/reviews/baselines";
 import { storage } from "@ovr/storage";
-import { DEFAULT_DEVICE_SCALE_FACTOR } from "@ovr/storybook-compat/parameters";
+import {
+  DEFAULT_DEVICE_SCALE_FACTOR,
+  DEFAULT_DIFF_HIGHLIGHT,
+} from "@ovr/storybook-compat/parameters";
 
 import {
   CAPTURE_JOB_TIMEOUT_MS,
@@ -1156,7 +1158,7 @@ const diffAgainstBaselineSnapshot = async (
     return { pixelDiffCount: 0, diffPercent: 0, diffImage: null, baselineDiffImage: null };
   }
 
-  const highlight = snapshotHighlight ?? (await getDiffSettings()).highlight;
+  const highlight = snapshotHighlight ?? DEFAULT_DIFF_HIGHLIGHT;
   const {
     pixelDiffCount,
     diffPercent,
