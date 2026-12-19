@@ -4,7 +4,6 @@ import { chromium, firefox, webkit, type Page, type ViewportSize } from "playwri
 import sharp from "sharp";
 
 import { publishStatus } from "@ovr/builds/builds";
-import { getDiffSettings } from "@ovr/builds/diffSettings";
 import { isFlakyDetectionEnabled } from "@ovr/builds/flakiness";
 import { buildCaptureWait, toBuildSize } from "@ovr/builds/lib/metrics";
 import { withBundleDir } from "@ovr/builds/storybookBundleCache";
@@ -38,7 +37,7 @@ import { dbClient } from "@ovr/db/client";
 import { db } from "@ovr/db/db";
 import type { BuildDbSchema } from "@ovr/db/repository/builds";
 import type { SnapshotDbSchema } from "@ovr/db/repository/snapshots";
-import type { BuildProcessingStatus } from "@ovr/db/schema";
+import type { BuildProcessingStatus, DiffHighlight } from "@ovr/db/schema";
 import { encodeLayout, layoutPathFor, type Layout } from "@ovr/diff-analysis/layout";
 import { createLogger } from "@ovr/logger";
 import { enqueueDiff, enqueueFinalize } from "@ovr/queue/producer";
@@ -950,6 +949,7 @@ export const diffSnapshot = async (snapshotId: string, diffId: string): Promise<
     snapshot.deviceScaleFactor,
     baselineSnapshot,
     build.projectId,
+    project.diffHighlight,
   );
 
   const [diffImagePath, baselineDiffImagePath] =
@@ -1144,6 +1144,7 @@ const diffAgainstBaselineSnapshot = async (
   captureScale: number,
   baselineSnapshot: SnapshotDbSchema | null | undefined,
   projectId: string,
+  highlight: DiffHighlight,
 ) => {
   if (!baselineSnapshot?.imagePath) {
     return null;
@@ -1154,7 +1155,6 @@ const diffAgainstBaselineSnapshot = async (
     return { pixelDiffCount: 0, diffPercent: 0, diffImage: null, baselineDiffImage: null };
   }
 
-  const { highlight } = await getDiffSettings();
   const {
     pixelDiffCount,
     diffPercent,

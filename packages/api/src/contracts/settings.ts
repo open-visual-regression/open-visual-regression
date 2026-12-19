@@ -1,31 +1,6 @@
 import { oc } from "@orpc/contract";
 import { z } from "zod";
 
-export const diffHighlightSchema = z.enum(["smart", "exact"]);
-
-export type DiffHighlight = z.infer<typeof diffHighlightSchema>;
-
-export const diffSettingsSchema = z.object({
-  highlight: diffHighlightSchema,
-});
-
-export type DiffSettings = z.infer<typeof diffSettingsSchema>;
-
-export const DEFAULT_DIFF_SETTINGS: DiffSettings = {
-  highlight: "exact",
-};
-
-/** Falls back to the defaults for anything missing or invalid. */
-export const storedDiffSettingsSchema = z
-  .object({
-    highlight: diffHighlightSchema.catch(DEFAULT_DIFF_SETTINGS.highlight),
-  })
-  .catch(DEFAULT_DIFF_SETTINGS);
-
-export const getDiffSettingsContract = oc.output(z.object({ settings: diffSettingsSchema }));
-
-export const updateDiffSettingsContract = oc.input(diffSettingsSchema).output(z.void());
-
 /** Long enough for a sentence or two with a couple of inline links, since their urls count too. */
 export const ANNOUNCEMENT_MESSAGE_MAX_LENGTH = 500;
 
@@ -68,8 +43,6 @@ export const updateAnnouncementBannerContract = oc
   .output(z.void());
 
 export const contract = {
-  getDiffSettings: getDiffSettingsContract,
-  updateDiffSettings: updateDiffSettingsContract,
   getAnnouncementBanner: getAnnouncementBannerContract,
   updateAnnouncementBanner: updateAnnouncementBannerContract,
 } as const;

@@ -1,4 +1,14 @@
-import { index, pgTable, text, uuid, varchar, integer, jsonb, boolean } from "drizzle-orm/pg-core";
+import {
+  index,
+  pgEnum,
+  pgTable,
+  text,
+  uuid,
+  varchar,
+  integer,
+  jsonb,
+  boolean,
+} from "drizzle-orm/pg-core";
 import { customType } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm/relations";
 import { sql } from "drizzle-orm/sql";
@@ -13,6 +23,12 @@ export const utcTimestamp = customType<{
   dataType: () => "timestamp",
   fromDriver: (value: string): string => value.replace(" ", "T") + "Z",
 });
+
+// How a diff image marks what changed: every differing pixel (exact), or each element that
+// changed (smart).
+export const diffHighlightEnum = pgEnum("diff_highlight", ["exact", "smart"]);
+
+export type DiffHighlight = (typeof diffHighlightEnum.enumValues)[number];
 
 export const projects = pgTable(
   "projects",
@@ -29,6 +45,7 @@ export const projects = pgTable(
     retentionDays: integer("retention_days").notNull().default(90),
     reloadBetweenSnapshots: boolean("reload_between_snapshots").notNull().default(true),
     combinedStatusCheck: boolean("combined_status_check").notNull().default(false),
+    diffHighlight: diffHighlightEnum("diff_highlight").notNull().default("exact"),
     totalBuildsCount: integer("total_builds_count").notNull().default(0),
     flakyScannedAt: utcTimestamp("flaky_scanned_at"),
     createdAt: utcTimestamp("created_at")
@@ -48,7 +65,7 @@ export const projectsRelations = relations(projects, ({ one }) => ({
   }),
 }));
 
-export type SettingKey = "flaky_detection" | "diff_images" | "announcement_banner";
+export type SettingKey = "flaky_detection" | "announcement_banner";
 
 export const settings = pgTable("settings", {
   key: text().$type<SettingKey>().primaryKey(),

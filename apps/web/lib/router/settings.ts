@@ -4,28 +4,12 @@ import { ORPCError } from "@orpc/server";
 import { revalidateTag } from "next/cache";
 
 import { storedAnnouncementBannerSchema } from "@ovr/api/contracts/settings";
-import {
-  getDiffSettings as getStoredDiffSettings,
-  saveDiffSettings,
-} from "@ovr/builds/diffSettings";
 import { dbClient } from "@ovr/db/client";
 
 import { ANNOUNCEMENT_BANNER_CACHE_TAG } from "../announcements/banner";
 import { hasDisallowedLinks } from "../announcements/links";
 import { adminMiddleware, authenticatedMiddleware } from "./middleware";
 import { os } from "./os";
-
-export const getDiffSettings = os.settings.getDiffSettings
-  .use(authenticatedMiddleware)
-  .use(adminMiddleware)
-  .handler(async () => ({ settings: await getStoredDiffSettings() }))
-  .actionable();
-
-export const updateDiffSettings = os.settings.updateDiffSettings
-  .use(authenticatedMiddleware)
-  .use(adminMiddleware)
-  .handler(({ input, context }) => saveDiffSettings(input, context.user.id))
-  .actionable();
 
 export const getAnnouncementBanner = os.settings.getAnnouncementBanner
   .use(authenticatedMiddleware)
