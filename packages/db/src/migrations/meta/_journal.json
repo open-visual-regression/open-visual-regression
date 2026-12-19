@@ -610,6 +610,13 @@
       "when": 1797465627662,
       "tag": "0086_git_status_skipped",
       "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1797698906385,
+      "tag": "0087_story_diff_highlight",
+      "breakpoints": true
     }
   ]
 }

@@ -1621,6 +1621,68 @@ describe("snapshots", () => {
       expect(downloadSpy).toHaveBeenCalledWith(layoutPathFor(identicalPath));
     });
 
+    test("should use the story's exact highlight over the organization's smart one", async ({
+      featureBuild,
+      user,
+      project,
+      captureConfiguration,
+    }) => {
+      const baselinePath = `builds/${featureBuild.id}/snapshots/baseline-without-layout.png`;
+      const identicalPath = `builds/${featureBuild.id}/snapshots/identical-with-layout.png`;
+      const capturePath = `builds/${featureBuild.id}/snapshots/capture-with-layout.png`;
+      const layout: Layout = {
+        version: LAYOUT_VERSION,
+        width: 2,
+        height: 2,
+        canvas: 0xffffffff,
+        truncated: false,
+        boxes: [],
+      };
+      await uploadPng(baselinePath, 0);
+      await uploadPng(identicalPath, 0);
+      await uploadPng(capturePath, 255);
+      await storage.uploadFile(
+        layoutPathFor(identicalPath),
+        encodeLayout(layout),
+        "application/gzip",
+      );
+      await storage.uploadFile(
+        layoutPathFor(capturePath),
+        encodeLayout(layout),
+        "application/gzip",
+      );
+
+      const [baselineSnapshot, , captureSnapshotRow] = await dbClient.snapshots.createMany({
+        values: [baselinePath, identicalPath, capturePath].map((imagePath) => ({
+          buildId: featureBuild.id,
+          ...captureConfiguration,
+          targetId: "story-older-baseline",
+          status: "success" as const,
+          imagePath,
+          imageHash: imagePath === capturePath ? "changed" : "unchanged",
+          diffHighlight: "exact" as const,
+        })),
+      });
+      await dbClient.baselines.upsert({
+        projectId: project.id,
+        ...captureConfiguration,
+        targetId: "story-older-baseline",
+        snapshotId: baselineSnapshot!.id,
+        approvedBy: user.id,
+      });
+      await saveDiffSettings({ highlight: "smart" }, user.id);
+      const diff = await dbClient.diffs.create({ snapshotId: captureSnapshotRow!.id });
+      const downloadSpy = vi.spyOn(storage, "getFileStream");
+
+      await diffSnapshot(captureSnapshotRow!.id, diff!.id);
+
+      expect(await dbClient.diffs.findById(diff!.id)).toMatchObject({
+        processingStatus: "success",
+        reviewStatus: "needs_review",
+      });
+      expect(downloadSpy).not.toHaveBeenCalledWith(layoutPathFor(identicalPath));
+    });
+
     test("compares later captures against an approved baseline without downloading it again", async ({
       featureBuild,
       captureConfiguration,

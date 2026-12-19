@@ -1,4 +1,14 @@
-import { index, pgTable, text, uuid, varchar, integer, jsonb, boolean } from "drizzle-orm/pg-core";
+import {
+  index,
+  pgTable,
+  text,
+  uuid,
+  varchar,
+  integer,
+  jsonb,
+  boolean,
+  pgEnum,
+} from "drizzle-orm/pg-core";
 import { customType } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm/relations";
 import { sql } from "drizzle-orm/sql";
@@ -13,6 +23,10 @@ export const utcTimestamp = customType<{
   dataType: () => "timestamp",
   fromDriver: (value: string): string => value.replace(" ", "T") + "Z",
 });
+
+export const diffHighlightEnum = pgEnum("diff_highlight", ["exact", "smart"]);
+
+export type DiffHighlight = (typeof diffHighlightEnum.enumValues)[number];
 
 export const projects = pgTable(
   "projects",

@@ -3,9 +3,11 @@ import { chromium, type LaunchOptions } from "playwright";
 import {
   MAX_WAIT_FOR_TIMEOUT_MS,
   blockExternalRequestsSchema,
+  diffHighlightSchema,
   reducedMotionSchema,
   screenshotStabilitySchema,
   toExternalRequestAllowlist,
+  type DiffHighlight,
   type OvrStoryParameterViewport,
   type OvrStoryParameters,
   type ScreenshotStability,
@@ -132,7 +134,19 @@ export const resolveTargetViewports = (
 export const resolveTargetDiffThreshold = (
   buildDefault: number,
   override: OvrStoryParameters | undefined,
-): number => override?.diffThreshold ?? buildDefault;
+): number => {
+  const threshold = override?.diff?.threshold ?? override?.diffThreshold;
+  return typeof threshold === "number" && threshold >= 0 && threshold <= 1
+    ? threshold
+    : buildDefault;
+};
+
+export const resolveTargetDiffHighlight = (
+  override: OvrStoryParameters | undefined,
+): DiffHighlight | null => {
+  const highlight = diffHighlightSchema.safeParse(override?.diff?.highlight);
+  return highlight.success ? highlight.data : null;
+};
 
 // Story parameters aren't validated at upload, so a bad value falls back to the build
 // default and an out-of-range one is clamped rather than failing the whole build.
