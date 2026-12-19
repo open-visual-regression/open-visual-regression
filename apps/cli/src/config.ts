@@ -149,7 +149,7 @@ export const resolveDiffThreshold = (config: OvrConfig | undefined): number => {
   return value;
 };
 
-/** Undefined leaves each snapshot on its project's setting, unless its story sets one. */
+/** Undefined leaves each snapshot on exact, unless its story sets one. */
 export const resolveDiffHighlight = (config: OvrConfig | undefined): DiffHighlight | undefined => {
   const result = diffHighlightSchema.optional().safeParse(config?.diff?.highlight);
 

@@ -48,7 +48,10 @@ import {
   promoteBaseline,
 } from "@ovr/reviews/baselines";
 import { storage } from "@ovr/storage";
-import { DEFAULT_DEVICE_SCALE_FACTOR } from "@ovr/storybook-compat/parameters";
+import {
+  DEFAULT_DEVICE_SCALE_FACTOR,
+  DEFAULT_DIFF_HIGHLIGHT,
+} from "@ovr/storybook-compat/parameters";
 
 import {
   CAPTURE_JOB_TIMEOUT_MS,
@@ -949,7 +952,7 @@ export const diffSnapshot = async (snapshotId: string, diffId: string): Promise<
     snapshot.deviceScaleFactor,
     baselineSnapshot,
     build.projectId,
-    snapshot.diffHighlight ?? project.diffHighlight,
+    snapshot.diffHighlight,
   );
 
   const [diffImagePath, baselineDiffImagePath] =
@@ -1144,7 +1147,7 @@ const diffAgainstBaselineSnapshot = async (
   captureScale: number,
   baselineSnapshot: SnapshotDbSchema | null | undefined,
   projectId: string,
-  highlight: DiffHighlight,
+  snapshotHighlight: DiffHighlight | null,
 ) => {
   if (!baselineSnapshot?.imagePath) {
     return null;
@@ -1155,6 +1158,7 @@ const diffAgainstBaselineSnapshot = async (
     return { pixelDiffCount: 0, diffPercent: 0, diffImage: null, baselineDiffImage: null };
   }
 
+  const highlight = snapshotHighlight ?? DEFAULT_DIFF_HIGHLIGHT;
   const {
     pixelDiffCount,
     diffPercent,

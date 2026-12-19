@@ -44,8 +44,6 @@ export const serverClient: typeof RealServerClient = {
           retentionDays: 30,
           requiredReviewerCount: 1,
           reloadBetweenSnapshots: true,
-          combinedStatusCheck: false,
-          diffHighlight: "exact",
           totalBuildsCount: 0,
           creator: { id: "", name: "", email: "" },
           createdAt: new Date().toISOString(),

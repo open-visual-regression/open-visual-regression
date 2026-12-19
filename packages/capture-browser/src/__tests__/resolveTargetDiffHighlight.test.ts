@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { resolveTargetDiffHighlight } from "../storyViewports";
 
 describe("resolveTargetDiffHighlight", () => {
-  it("should leave the project's setting when neither the build nor the story sets one", () => {
+  it("should leave the highlight unset when neither the build nor the story sets one", () => {
     expect(resolveTargetDiffHighlight(null, { diff: { threshold: 0.1 } })).toBeNull();
   });
 

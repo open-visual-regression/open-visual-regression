@@ -143,7 +143,7 @@ export const resolveTargetDiffThreshold = (
     : buildDefault;
 };
 
-// Null leaves the snapshot on its project's setting.
+// Null leaves the snapshot on the default, exact.
 export const resolveTargetDiffHighlight = (
   buildDefault: DiffHighlight | null,
   override: OvrStoryParameters | undefined,

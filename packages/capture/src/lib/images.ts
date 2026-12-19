@@ -3,8 +3,8 @@ import { Piscina } from "piscina";
 import "sharp";
 import { z } from "zod";
 
-import { DEFAULT_DIFF_HIGHLIGHT, type DiffHighlight } from "@ovr/api/contracts/projects";
 import { layoutPathFor } from "@ovr/diff-analysis/layout";
+import { DEFAULT_DIFF_HIGHLIGHT, type DiffHighlight } from "@ovr/storybook-compat/parameters";
 
 import type { CompareImagesResult, CompareImagesTask } from "./compareImagesWorker";
 import { readImage } from "./imageCache";

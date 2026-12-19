@@ -3,11 +3,11 @@ import { describe, expect, it } from "vitest";
 import { resolveDiffHighlight } from "../config";
 
 describe("resolveDiffHighlight", () => {
-  it("should leave the project's setting in place when no config exists", () => {
+  it("should leave the highlight unset when no config exists", () => {
     expect(resolveDiffHighlight(undefined)).toBeUndefined();
   });
 
-  it("should leave the project's setting in place when the config omits 'diff.highlight'", () => {
+  it("should leave the highlight unset when the config omits 'diff.highlight'", () => {
     expect(resolveDiffHighlight({ diff: { threshold: 0.1 } })).toBeUndefined();
   });
 

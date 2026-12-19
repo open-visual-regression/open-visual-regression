@@ -1,14 +1,6 @@
 import { InferContractRouterOutputs, oc } from "@orpc/contract";
 import { z } from "zod";
 
-import {
-  DEFAULT_DIFF_HIGHLIGHT,
-  diffHighlightSchema,
-  type DiffHighlight,
-} from "@ovr/storybook-compat/parameters";
-
-export { DEFAULT_DIFF_HIGHLIGHT, diffHighlightSchema, type DiffHighlight };
-
 export const projectCreatorSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
@@ -26,7 +18,6 @@ export const projectSchema = z.object({
   requiredReviewerCount: z.number().int().min(1),
   reloadBetweenSnapshots: z.boolean(),
   combinedStatusCheck: z.boolean(),
-  diffHighlight: diffHighlightSchema,
   totalBuildsCount: z.number().int().nonnegative(),
   creator: projectCreatorSchema.nullable(),
   createdAt: z.string().nonempty(),
@@ -119,7 +110,6 @@ export const updateProjectInputSchema = z.object({
     requiredReviewerCount: z.number().int().min(1).optional(),
     reloadBetweenSnapshots: z.boolean().optional(),
     combinedStatusCheck: z.boolean().optional(),
-    diffHighlight: diffHighlightSchema.optional(),
   }),
 });
 

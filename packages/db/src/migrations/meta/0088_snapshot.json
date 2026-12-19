@@ -1,6 +1,6 @@
 {
-  "id": "e55f8df6-f364-45d2-af2f-0ff07f47c453",
-  "prevId": "4a3b69e3-4fbc-4ef7-b3db-57fcd64b378c",
+  "id": "5cf88bc6-8f46-4e09-b281-a003307c8bb1",
+  "prevId": "4ff458cb-70c9-4e62-ae85-c71cd861246e",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -1398,6 +1398,13 @@
           "type": "numeric(3, 2)",
           "primaryKey": false,
           "notNull": true
+        },
+        "diff_highlight": {
+          "name": "diff_highlight",
+          "type": "diff_highlight",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
         },
         "wait_for_timeout": {
           "name": "wait_for_timeout",
@@ -3327,14 +3334,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
-        },
-        "diff_highlight": {
-          "name": "diff_highlight",
-          "type": "diff_highlight",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'exact'"
         },
         "total_builds_count": {
           "name": "total_builds_count",
