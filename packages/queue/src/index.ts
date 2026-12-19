@@ -141,8 +141,8 @@ export type ExtractJobPayload = {
     default?: boolean;
   }[];
   diffThreshold: number;
-  /** Absent on jobs queued before builds could set the diff highlight, or when they don't. */
-  diffHighlight?: DiffHighlight | null;
+  /** Absent on jobs queued before builds could set the diff highlight. */
+  diffHighlight?: DiffHighlight;
   /** Absent on jobs queued before stories could wait before capture. */
   waitForTimeout?: number;
   /** Absent on jobs queued before screenshots could be retaken until stable. */

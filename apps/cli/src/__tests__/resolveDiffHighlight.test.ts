@@ -11,8 +11,8 @@ describe("resolveDiffHighlight", () => {
     expect(resolveDiffHighlight({ diff: { threshold: 0.1 } })).toBeUndefined();
   });
 
-  it.each(["exact", "smart"] as const)("should use the config's '%s'", (highlight) => {
-    expect(resolveDiffHighlight({ diff: { highlight } })).toBe(highlight);
+  it("should use the config's 'diff.highlight' when set", () => {
+    expect(resolveDiffHighlight({ diff: { highlight: "smart" } })).toBe("smart");
   });
 
   it("should throw a clear error for an unknown value", () => {

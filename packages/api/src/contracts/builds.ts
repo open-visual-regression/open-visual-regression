@@ -105,7 +105,6 @@ export const confirmUploadInputSchema = z.object({
       { message: "viewport names must be unique" },
     ),
   diffThreshold: z.number().min(0.01).max(1).optional(),
-  // Omitted leaves each snapshot on exact, unless its story sets one.
   diffHighlight: diffHighlightSchema.optional(),
   waitForTimeout: z.number().int().min(0).max(30_000).optional(),
   blockExternalRequests: blockExternalRequestsSchema.optional(),
