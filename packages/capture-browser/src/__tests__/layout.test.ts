@@ -79,4 +79,49 @@ describe("collectLayout", () => {
 
     expect(overlaps.map(({ x, y }) => topmostAt(x, y))).toEqual(overlaps.map(({ label }) => label));
   });
+
+  test("records what's in an iframe where it shows on the page", async ({ browser, site }) => {
+    const page = await newPage(await browser.newContext({ viewport: { width: 600, height: 400 } }));
+    await page.goto(`${site.origin}/iframes.html`);
+    await page.frameLocator("iframe").first().getByLabel("inner").waitFor();
+
+    const layout = await collectLayout(page, { fullPage: false });
+
+    const frame = boxLabelled(layout, "same origin");
+    const inner = boxLabelled(layout, "inner");
+    expect(frame).toMatchObject({ leaf: false, fill: "opaque", background: 0xfef3c7ff });
+    expect(inner).toMatchObject({ x: 65, y: 55, visible: [65, 55, 120, 30] });
+    expect(layout.boxes[inner.parent]?.parent).toBe(layout.boxes.indexOf(frame));
+    expect(inner.paint).toBeGreaterThan(frame.paint);
+    expect(boxLabelled(layout, "below fold").visible).toBeNull();
+  });
+
+  test("records what's in a cross-origin iframe", async ({ browser, site, otherSite }) => {
+    const page = await newPage(await browser.newContext({ viewport: { width: 600, height: 400 } }));
+    await page.goto(`${site.origin}/blank.html`);
+    await page.setContent(
+      `<body style="margin: 0"><iframe title="other origin" src="${otherSite.origin}/frame-inner.html" style="margin: 20px; border: 0"></iframe></body>`,
+    );
+    await page.frameLocator("iframe").getByLabel("inner").waitFor();
+
+    const layout = await collectLayout(page, { fullPage: false });
+
+    expect(boxLabelled(layout, "other origin").leaf).toBe(false);
+    expect(boxLabelled(layout, "inner")).toMatchObject({
+      x: 30,
+      y: 30,
+      visible: [30, 30, 120, 30],
+    });
+  });
+
+  test("records a see-through iframe as one box", async ({ browser, site }) => {
+    const page = await newPage(await browser.newContext({ viewport: { width: 600, height: 400 } }));
+    await page.goto(`${site.origin}/iframes.html`);
+    await page.frameLocator("iframe").nth(1).getByLabel("inner").waitFor();
+
+    const layout = await collectLayout(page, { fullPage: false });
+
+    expect(boxLabelled(layout, "faded").leaf).toBe(true);
+    expect(layout.boxes.filter((box) => box.label === "inner")).toHaveLength(1);
+  });
 });
