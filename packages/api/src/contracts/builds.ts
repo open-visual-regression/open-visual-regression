@@ -173,6 +173,8 @@ export const buildSchema = z.object({
   queuedMs: z.number().int().nullable(),
   processingMs: z.number().int().nullable(),
   durationMs: z.number().int().nullable(),
+  // The build's place among the builds of its project, branch and commit, starting at 1.
+  runNumber: z.number().int().positive(),
 });
 
 export type BuildSchema = z.infer<typeof buildSchema>;

@@ -55,6 +55,17 @@ export const NeedsReview: Story = {
   },
 };
 
+export const SecondRun: Story = {
+  args: {
+    build: mocks.build.generateBuild({
+      ...buildOverrides,
+      status: "needs_review",
+      runNumber: 2,
+    }),
+    snapshotCounts,
+  },
+};
+
 export const Rebuildable: Story = {
   args: {
     build: mocks.build.generateBuild({
