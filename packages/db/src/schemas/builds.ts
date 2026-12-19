@@ -18,7 +18,7 @@ import { sql } from "drizzle-orm/sql";
 import { v7 as uuidv7 } from "uuid";
 
 import { user } from "./auth";
-import { projects, utcTimestamp } from "./schemas";
+import { diffHighlightEnum, projects, utcTimestamp } from "./schemas";
 
 export const buildProcessingStatusEnum = pgEnum("build_processing_status", [
   "queued",
@@ -165,6 +165,8 @@ export const buildExtractDefaults = pgTable("build_extract_defaults", {
   targets: jsonb().$type<BuildExtractDefaultTarget[]>().notNull(),
   viewports: jsonb().$type<BuildExtractDefaultViewport[]>().notNull(),
   diffThreshold: numeric("diff_threshold", { mode: "number", precision: 3, scale: 2 }).notNull(),
+  // From the uploader's ovr.config. Null uses the project's setting.
+  diffHighlight: diffHighlightEnum("diff_highlight"),
   waitForTimeout: integer("wait_for_timeout").notNull().default(0),
   screenshotStability: screenshotStabilityEnum("screenshot_stability").notNull().default("auto"),
   reducedMotion: boolean("reduced_motion").notNull().default(false),
@@ -225,6 +227,8 @@ export const snapshots = pgTable(
     diffThreshold: numeric("diff_threshold", { mode: "number", precision: 3, scale: 2 })
       .notNull()
       .default(0.05),
+    // From the story's parameters or the uploader's ovr.config. Null uses the project's setting.
+    diffHighlight: diffHighlightEnum("diff_highlight"),
     waitForTimeout: integer("wait_for_timeout").notNull().default(0),
     screenshotStability: screenshotStabilityEnum("screenshot_stability").notNull().default("auto"),
     reducedMotion: boolean("reduced_motion").notNull().default(false),

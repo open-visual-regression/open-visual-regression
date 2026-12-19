@@ -8,6 +8,7 @@ type Declared<T> = { [K in keyof Required<T>]: true };
 
 const publishedParameters: Declared<PublishedStoryParameters> = {
   viewports: true,
+  diff: true,
   diffThreshold: true,
   waitForTimeout: true,
   blockExternalRequests: true,
@@ -18,6 +19,7 @@ const publishedParameters: Declared<PublishedStoryParameters> = {
 
 const resolvedParameters: Declared<ResolvedStoryParameters> = {
   viewports: true,
+  diff: true,
   diffThreshold: true,
   waitForTimeout: true,
   blockExternalRequests: true,
@@ -34,7 +36,7 @@ describe("parameters.ovr", () => {
   it("should type a story the worker can resolve", () => {
     const parameters = {
       viewports: ["mobile", { browser: "webkit", width: 1440 }],
-      diffThreshold: 0.02,
+      diff: { threshold: 0.02, highlight: "smart" },
       waitForTimeout: 2000,
       blockExternalRequests: { allow: ["images.example.com"] },
       screenshotStability: "off",

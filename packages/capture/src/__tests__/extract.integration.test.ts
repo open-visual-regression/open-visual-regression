@@ -7,6 +7,7 @@ import { Queue, Worker } from "bullmq";
 import * as tar from "tar";
 
 import { dbClient } from "@ovr/db/client";
+import type { DiffHighlight } from "@ovr/db/schema";
 import {
   QueueName,
   queueOptions,
@@ -58,6 +59,7 @@ const buildArtifactTarball = async (
     string,
     {
       viewports?: string[];
+      diff?: { threshold?: unknown; highlight?: unknown };
       diffThreshold?: number;
       waitForTimeout?: number;
       blockExternalRequests?: unknown;
@@ -290,6 +292,61 @@ describe("extractBuild", () => {
     const [snapshot] = await dbClient.snapshots.findByBuild(mainBuild.id);
     expect(snapshot!.diffThreshold).toBe(0.2);
   });
+
+  test("resolves a story's parameters.ovr.diff.threshold over its deprecated diffThreshold", async ({
+    mainBuild,
+    captureConfiguration,
+  }) => {
+    const tarball = await buildArtifactTarball({
+      "story-a": { diff: { threshold: 0.3 }, diffThreshold: 0.2 },
+    });
+    await storage.uploadFile(mainBuild.artifactPath, tarball, "application/gzip");
+
+    await extractBuild(
+      mainBuild.id,
+      [{ id: "story-a", title: "Story", name: "A" }],
+      [captureConfiguration],
+      0.1,
+    );
+
+    const [snapshot] = await dbClient.snapshots.findByBuild(mainBuild.id);
+    expect(snapshot!.diffThreshold).toBe(0.3);
+  });
+
+  test.for<[DiffHighlight | null, Record<string, DiffHighlight | null>]>([
+    [null, { "story-a": "smart", "story-b": null, "story-c": null }],
+    ["exact", { "story-a": "smart", "story-b": "exact", "story-c": "exact" }],
+  ])(
+    "resolves each story's diff highlight from parameters.ovr.diff.highlight or the build's (%s)",
+    async ([buildHighlight, expected], { mainBuild, captureConfiguration }) => {
+      const tarball = await buildArtifactTarball({
+        "story-a": { diff: { highlight: "smart" } },
+        "story-c": { diff: { highlight: "fuzzy" } },
+      });
+      await storage.uploadFile(mainBuild.artifactPath, tarball, "application/gzip");
+
+      await extractBuild(
+        mainBuild.id,
+        ["story-a", "story-b", "story-c"].map((id) => ({ id, title: "Story", name: id })),
+        [captureConfiguration],
+        0.1,
+        [],
+        0,
+        null,
+        "auto",
+        1,
+        false,
+        buildHighlight,
+      );
+
+      const snapshots = await dbClient.snapshots.findByBuild(mainBuild.id);
+      expect(
+        Object.fromEntries(
+          snapshots.map((snapshot) => [snapshot.targetId, snapshot.diffHighlight]),
+        ),
+      ).toEqual(expected);
+    },
+  );
 
   test("uses the build default wait when a story has no override", async ({
     mainBuild,
