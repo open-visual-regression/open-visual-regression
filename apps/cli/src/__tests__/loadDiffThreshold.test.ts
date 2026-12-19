@@ -2,7 +2,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { DEFAULT_DIFF_THRESHOLD, loadDiffThreshold } from "../config";
 
@@ -13,10 +13,6 @@ const writeConfig = async (contents: string): Promise<string> => {
 };
 
 describe("loadDiffThreshold", () => {
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
-
   it("should use the default diff threshold when no config file exists", async () => {
     const dir = await mkdtemp(path.join(tmpdir(), "ovr-cli-config-"));
 
