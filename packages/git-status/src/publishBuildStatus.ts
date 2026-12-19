@@ -8,12 +8,7 @@ import type {
 
 import { resolveAdapter } from "./adapters";
 import { resolveToken } from "./auth";
-import {
-  isCapturing,
-  type SnapshotTotals,
-  toSnapshotTotals,
-  withStatusFilter,
-} from "./checkSummary";
+import { isCapturing, type SnapshotTotals, toSnapshotTotals } from "./checkSummary";
 import { mapBuildStatus, send } from "./publisher";
 import { sendStatus, type SendStatusDeps } from "./sendStatus";
 
@@ -101,7 +96,7 @@ export const publishBuildStatus = async (
       projectName: projectName ?? "Unknown project",
       status,
       totals,
-      url: withStatusFilter(buildUrl, build),
+      url: buildUrl,
     },
   ];
 

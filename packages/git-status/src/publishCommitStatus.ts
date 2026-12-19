@@ -15,7 +15,6 @@ import {
   type SnapshotTotals,
   sumSnapshotTotals,
   toSnapshotTotals,
-  withStatusFilter,
 } from "./checkSummary";
 import { mapBuildStatus, mapCommitStatus, send } from "./publisher";
 import { sendStatus, type SendStatusDeps } from "./sendStatus";
@@ -90,7 +89,7 @@ const describeBuilds = async (
         projectName: build.projectName,
         status: mapBuildStatus(build),
         totals: isCapturing(build) ? null : await deps.findSnapshotTotals(build.id),
-        url: withStatusFilter(buildUrl, build),
+        url: buildUrl,
       };
     }),
   );
