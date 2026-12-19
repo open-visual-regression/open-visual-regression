@@ -1156,7 +1156,6 @@ const diffAgainstBaselineSnapshot = async (
     return { pixelDiffCount: 0, diffPercent: 0, diffImage: null, baselineDiffImage: null };
   }
 
-  // A highlight from the story's parameters wins over the organization's setting.
   const highlight = snapshotHighlight ?? (await getDiffSettings()).highlight;
   const {
     pixelDiffCount,

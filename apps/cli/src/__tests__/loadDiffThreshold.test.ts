@@ -2,7 +2,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { DEFAULT_DIFF_THRESHOLD, loadDiffThreshold } from "../config";
 
@@ -13,6 +13,10 @@ const writeConfig = async (contents: string): Promise<string> => {
 };
 
 describe("loadDiffThreshold", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("should use the default diff threshold when no config file exists", async () => {
     const dir = await mkdtemp(path.join(tmpdir(), "ovr-cli-config-"));
 
@@ -33,11 +37,15 @@ describe("loadDiffThreshold", () => {
     }
   });
 
-  it("should use the config's 'diffThreshold' when set", async () => {
+  it("should still use the deprecated 'diffThreshold', with a warning", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const dir = await writeConfig(`export default { diffThreshold: 0.2 };`);
 
     try {
       expect(await loadDiffThreshold(dir)).toBe(0.2);
+      expect(warn).toHaveBeenCalledWith(
+        'ovr.config: "diffThreshold" is deprecated. Use "diff.threshold" instead.',
+      );
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
@@ -48,6 +56,20 @@ describe("loadDiffThreshold", () => {
 
     try {
       expect(await loadDiffThreshold(dir)).toBe(0.3);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("should throw a clear error when both 'diff.threshold' and 'diffThreshold' are set", async () => {
+    const dir = await writeConfig(
+      `export default { diff: { threshold: 0.2 }, diffThreshold: 0.1 };`,
+    );
+
+    try {
+      await expect(loadDiffThreshold(dir)).rejects.toThrow(
+        'ovr.config: set "diff.threshold" only. "diffThreshold" is deprecated',
+      );
     } finally {
       await rm(dir, { recursive: true, force: true });
     }

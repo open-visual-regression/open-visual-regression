@@ -62,7 +62,6 @@ export const deviceScaleFactorSchema = z
   .max(MAX_DEVICE_SCALE_FACTOR)
   .multipleOf(0.01);
 
-/** How a diff image marks what changed: every pixel that differs, or each element that changed. */
 export const diffHighlightSchema = z.enum(["exact", "smart"]);
 
 export type DiffHighlight = z.output<typeof diffHighlightSchema>;

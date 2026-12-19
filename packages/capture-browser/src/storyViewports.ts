@@ -131,8 +131,6 @@ export const resolveTargetViewports = (
   });
 };
 
-// `diff.threshold` wins over the deprecated `diffThreshold`. A value outside [0, 1] falls back
-// to the build default, like the other unvalidated story parameters.
 export const resolveTargetDiffThreshold = (
   buildDefault: number,
   override: OvrStoryParameters | undefined,
@@ -143,7 +141,6 @@ export const resolveTargetDiffThreshold = (
     : buildDefault;
 };
 
-// Null leaves the snapshot on the organization's setting.
 export const resolveTargetDiffHighlight = (
   buildDefault: DiffHighlight | null,
   override: OvrStoryParameters | undefined,

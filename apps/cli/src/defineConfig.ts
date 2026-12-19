@@ -66,10 +66,6 @@ export type BlockExternalRequests = boolean | { allow: string[] };
 
 export type ScreenshotStability = "auto" | "always" | "off";
 
-/**
- * How diff images mark what changed: `"exact"` marks every pixel that differs,
- * `"smart"` (beta) outlines each element that changed.
- */
 export type DiffHighlight = "exact" | "smart";
 
 export type DiffConfig = {
@@ -80,8 +76,8 @@ export type DiffConfig = {
    */
   threshold?: number;
   /**
-   * How diff images mark what changed. Omit to use the organization's setting in
-   * OVR. Override per story via `parameters.ovr.diff.highlight`.
+   * How diff images mark what changed. Omit to use the organization's setting.
+   * Override per story via `parameters.ovr.diff.highlight`.
    */
   highlight?: DiffHighlight;
 };
@@ -89,7 +85,7 @@ export type DiffConfig = {
 export type StoryDiffParameters = {
   /** Replaces the config's `diff.threshold` for this story only. */
   threshold?: number;
-  /** Replaces the config's `diff.highlight`, or the organization's setting, for this story only. */
+  /** Replaces the config's `diff.highlight` for this story only. */
   highlight?: DiffHighlight;
 };
 

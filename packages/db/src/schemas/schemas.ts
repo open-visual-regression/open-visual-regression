@@ -24,8 +24,6 @@ export const utcTimestamp = customType<{
   fromDriver: (value: string): string => value.replace(" ", "T") + "Z",
 });
 
-// How a diff image marks what changed: every differing pixel (exact), or each element that
-// changed (smart).
 export const diffHighlightEnum = pgEnum("diff_highlight", ["exact", "smart"]);
 
 export type DiffHighlight = (typeof diffHighlightEnum.enumValues)[number];

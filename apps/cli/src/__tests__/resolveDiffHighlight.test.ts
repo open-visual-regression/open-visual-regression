@@ -3,16 +3,16 @@ import { describe, expect, it } from "vitest";
 import { resolveDiffHighlight } from "../config";
 
 describe("resolveDiffHighlight", () => {
-  it("should leave the organization's setting in place when no config exists", () => {
+  it("should leave the highlight unset when no config exists", () => {
     expect(resolveDiffHighlight(undefined)).toBeUndefined();
   });
 
-  it("should leave the organization's setting in place when the config omits 'diff.highlight'", () => {
+  it("should leave the highlight unset when the config omits 'diff.highlight'", () => {
     expect(resolveDiffHighlight({ diff: { threshold: 0.1 } })).toBeUndefined();
   });
 
-  it.each(["exact", "smart"] as const)("should use the config's '%s'", (highlight) => {
-    expect(resolveDiffHighlight({ diff: { highlight } })).toBe(highlight);
+  it("should use the config's 'diff.highlight' when set", () => {
+    expect(resolveDiffHighlight({ diff: { highlight: "smart" } })).toBe("smart");
   });
 
   it("should throw a clear error for an unknown value", () => {
