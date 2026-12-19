@@ -1,0 +1,1 @@
+ALTER TABLE "build_extract_defaults" ADD COLUMN "diff_highlight" "diff_highlight";

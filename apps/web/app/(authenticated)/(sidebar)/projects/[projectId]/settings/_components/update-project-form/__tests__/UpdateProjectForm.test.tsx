@@ -122,7 +122,7 @@ describe("UpdateProjectForm", () => {
 
     expect(screen.getByRole("combobox", { name: "diff highlight" })).toHaveTextContent("smart");
     expect(screen.getByRole("combobox", { name: "diff highlight" })).toHaveAccessibleDescription(
-      "highlights only the content that has changed",
+      "highlights only the content that has changed, unless ovr.config or a story sets its own",
     );
   });
 
