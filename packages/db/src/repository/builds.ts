@@ -192,6 +192,30 @@ type FindManyOptions = {
   sortDirection?: SortDirection;
 };
 
+// Referenced by name in runNumberExpr's FROM, which a raw sql template can't alias for itself.
+const earlierBuilds = alias(builds, "earlier_builds");
+
+// The outer build's column, always qualified: drizzle leaves columns unqualified in a
+// single-table query, where they would resolve to earlier_builds instead.
+const outer = (column: { name: string }) =>
+  sql`${sql.identifier("builds")}.${sql.identifier(column.name)}`;
+
+// A build's place among the builds of the same project, branch and commit: 1 for the first,
+// 2 after a rebuild or a CI re-run of the same commit, and so on.
+const runNumberExpr = sql<number>`(
+  select count(*)::int + 1
+  from ${builds} as ${sql.identifier("earlier_builds")}
+  where ${earlierBuilds.commitSha} = ${outer(builds.commitSha)}
+    and ${earlierBuilds.projectId} = ${outer(builds.projectId)}
+    and ${earlierBuilds.branch} = ${outer(builds.branch)}
+    and (${earlierBuilds.createdAt}, ${earlierBuilds.id}) < (${outer(builds.createdAt)}, ${outer(builds.id)})
+)`.mapWith(Number);
+
+export const findRunNumber = async (id: string): Promise<number | undefined> => {
+  const [row] = await db.select({ runNumber: runNumberExpr }).from(builds).where(eq(builds.id, id));
+  return row?.runNumber;
+};
+
 export const findMany = async (
   filters: BuildFilters,
   { limit, sortDirection = "desc" }: FindManyOptions = {},
@@ -214,6 +238,7 @@ export const findMany = async (
       createdAt: builds.createdAt,
       startedAt: builds.startedAt,
       completedAt: builds.completedAt,
+      runNumber: runNumberExpr,
     })
     .from(builds)
     .innerJoin(projects, eq(builds.projectId, projects.id))
