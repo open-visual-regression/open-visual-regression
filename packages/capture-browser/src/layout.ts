@@ -1,8 +1,11 @@
-import type { Page } from "playwright";
+import type { ElementHandle, Frame, JSHandle, Page } from "playwright";
 
-import { LAYOUT_VERSION, type Layout } from "@ovr/diff-analysis/layout";
+import { LAYOUT_VERSION, type Layout, type LayoutBox } from "@ovr/diff-analysis/layout";
 
 const MAX_BOXES = 20_000;
+
+/** How long to wait for an iframe's document to be measured before leaving it as one box. */
+const FRAME_TIMEOUT_MS = 5_000;
 
 /** CSS replaced elements, form controls and svg: what's inside them isn't laid out as boxes. */
 const LEAF_TAGS = [
@@ -27,11 +30,22 @@ type CollectOptions = {
   fullPage: boolean;
 };
 
-const collectBoxes = ({
-  maxBoxes,
-  leafTags,
-  fullPage,
-}: CollectOptions): Omit<Layout, "version"> => {
+/** An iframe whose document can be measured and added in its box: where its content area sits and the part of it that shows. */
+type FrameSlot<Handle> = {
+  box: number;
+  x: number;
+  y: number;
+  clip: { left: number; top: number; right: number; bottom: number };
+  element: Handle;
+};
+
+type Collected<Handle> = Omit<Layout, "version"> & {
+  /** Whether the document sets the color of its canvas, rather than leaving it to what's behind. */
+  paintsCanvas: boolean;
+  frames: FrameSlot<Handle>[];
+};
+
+const collectBoxes = ({ maxBoxes, leafTags, fullPage }: CollectOptions): Collected<Element> => {
   type Clip = { left: number; top: number; right: number; bottom: number };
   type Context = {
     flow: Clip;
@@ -199,6 +213,7 @@ const collectBoxes = ({
 
   const boxes: Box[] = [];
   const orders: Order[] = [];
+  const frames: FrameSlot<Element>[] = [];
   const range = document.createRange();
   const leaves = new Set(leafTags);
   const state = { truncated: false };
@@ -332,6 +347,22 @@ const collectBoxes = ({
         stacking: stacks(style, zApplies),
       },
     );
+    if (recorded && element instanceof HTMLIFrameElement && shown && opacity === 1) {
+      const scaled =
+        Math.abs(rect.right - rect.left - element.offsetWidth) > 0.5 ||
+        Math.abs(rect.bottom - rect.top - element.offsetHeight) > 0.5;
+      const x = rect.left + px(style.borderLeftWidth) + px(style.paddingLeft);
+      const y = rect.top + px(style.borderTopWidth) + px(style.paddingTop);
+      const content = intersect(clip, {
+        left: x,
+        top: y,
+        right: x + element.clientWidth - px(style.paddingLeft) - px(style.paddingRight),
+        bottom: y + element.clientHeight - px(style.paddingTop) - px(style.paddingBottom),
+      });
+      if (!scaled && content.right > content.left && content.bottom > content.top) {
+        frames.push({ box: index, x, y, clip: content, element });
+      }
+    }
     if (!recorded || leaves.has(tag)) {
       return;
     }
@@ -424,9 +455,124 @@ const collectBoxes = ({
     width,
     height,
     canvas: canvasColor ?? 0xffffffff,
+    paintsCanvas: canvasColor !== undefined,
     truncated: state.truncated,
     boxes,
+    frames,
   };
+};
+
+type Measured = Omit<Layout, "version"> & { paintsCanvas: boolean };
+
+const withTimeout = <T>(promise: Promise<T>, ms: number): Promise<T> => {
+  const timer: { id?: ReturnType<typeof setTimeout> } = {};
+  return Promise.race([
+    promise,
+    new Promise<never>((_, reject) => {
+      timer.id = setTimeout(() => reject(new Error("Timed out measuring an iframe")), ms);
+    }),
+  ]).finally(() => clearTimeout(timer.id));
+};
+
+/**
+ * Adds a measured iframe document to its parent's boxes, in the iframe's box:
+ * its boxes moved to where the iframe's content shows and clipped to it, the
+ * iframe no longer a leaf, and painted right after the iframe.
+ */
+const placeFrame = (
+  parent: Measured,
+  slot: Omit<FrameSlot<unknown>, "element">,
+  inner: Measured,
+): Measured => {
+  const offset = parent.boxes.length;
+  const pixels = (left: number, top: number, right: number, bottom: number) => {
+    const clipped = [
+      Math.round(Math.max(left, slot.clip.left)),
+      Math.round(Math.max(top, slot.clip.top)),
+      Math.round(Math.min(right, slot.clip.right)),
+      Math.round(Math.min(bottom, slot.clip.bottom)),
+    ] as const;
+    const [l, t, r, b] = clipped;
+    return r > l && b > t ? ([l, t, r - l, b - t] as LayoutBox["visible"]) : null;
+  };
+  const moved = inner.boxes.map(
+    (box): LayoutBox => ({
+      ...box,
+      x: box.x + slot.x,
+      y: box.y + slot.y,
+      visible: box.visible
+        ? pixels(
+            box.visible[0] + slot.x,
+            box.visible[1] + slot.y,
+            box.visible[0] + box.visible[2] + slot.x,
+            box.visible[1] + box.visible[3] + slot.y,
+          )
+        : null,
+      parent: box.parent < 0 ? slot.box : box.parent + offset,
+    }),
+  );
+
+  const frameBox = parent.boxes[slot.box]!;
+  const opaqueCanvas = inner.paintsCanvas && (inner.canvas & 0xff) === 0xff;
+  const host: LayoutBox = {
+    ...frameBox,
+    leaf: false,
+    ...(frameBox.fill === "none" && opaqueCanvas
+      ? { fill: "opaque" as const, background: inner.canvas }
+      : {}),
+  };
+
+  // Paint the frame's boxes, in their own order, right after the iframe.
+  const order = [
+    ...parent.boxes.map((box, index) => ({ key: box.paint, sub: -1, index })),
+    ...moved.map((box, index) => ({ key: frameBox.paint, sub: box.paint, index: index + offset })),
+  ].sort((a, b) => a.key - b.key || a.sub - b.sub);
+  const boxes = [...parent.boxes.slice(0, slot.box), host, ...parent.boxes.slice(slot.box + 1)];
+  boxes.push(...moved);
+  order.forEach(({ index }, paint) => {
+    boxes[index] = { ...boxes[index]!, paint };
+  });
+
+  return { ...parent, truncated: parent.truncated || inner.truncated, boxes };
+};
+
+/** Measures a document, then each iframe in it that can be read, and adds their boxes to its own. */
+const collectFrame = async (
+  frame: Frame,
+  fullPage: boolean,
+  maxBoxes: number,
+): Promise<Measured> => {
+  const handle: JSHandle<Collected<Element>> = await frame.evaluateHandle(collectBoxes, {
+    maxBoxes,
+    leafTags: LEAF_TAGS,
+    fullPage,
+  });
+  try {
+    const { frames: slots, ...own } = await handle.evaluate(({ frames, ...layout }) => ({
+      ...layout,
+      frames: frames.map(({ element: _, ...slot }) => slot),
+    }));
+    const elements = await handle.evaluateHandle(({ frames }) =>
+      frames.map(({ element }) => element),
+    );
+    const properties = await elements.getProperties();
+    const measured: Measured = own;
+    return await slots.reduce(async (soFar, slot, index) => {
+      const layout = await soFar;
+      const budget = MAX_BOXES - layout.boxes.length;
+      const element = properties.get(String(index))?.asElement() as ElementHandle | null;
+      if (budget <= 0 || !element) {
+        return budget <= 0 ? { ...layout, truncated: true } : layout;
+      }
+      const inner = await withTimeout(
+        element.contentFrame().then((child) => (child ? collectFrame(child, false, budget) : null)),
+        FRAME_TIMEOUT_MS,
+      ).catch(() => null);
+      return inner ? placeFrame(layout, slot, inner) : layout;
+    }, Promise.resolve(measured));
+  } finally {
+    await handle.dispose();
+  }
 };
 
 /**
@@ -435,8 +581,13 @@ const collectBoxes = ({
  * while the page still shows what was captured. Animations are stopped while
  * it measures, the way Playwright stops them for a screenshot: endless ones at
  * their start, the rest at their end.
+ *
+ * What's in an iframe is measured too, cross-origin ones included, and added
+ * in the iframe's box, so a change in it marks the element that changed
+ * rather than the whole iframe. An iframe that's see-through, scaled or can't
+ * be read stays one box.
  */
 export const collectLayout = (page: Page, { fullPage }: { fullPage: boolean }): Promise<Layout> =>
-  page
-    .evaluate(collectBoxes, { maxBoxes: MAX_BOXES, leafTags: LEAF_TAGS, fullPage })
-    .then((layout) => ({ version: LAYOUT_VERSION, ...layout }));
+  collectFrame(page.mainFrame(), fullPage, MAX_BOXES).then(
+    ({ paintsCanvas: _, ...layout }): Layout => ({ version: LAYOUT_VERSION, ...layout }),
+  );
