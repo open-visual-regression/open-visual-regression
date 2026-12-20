@@ -7,11 +7,9 @@ import { serverError } from "@/lib/utils/errors";
 import { parseSnapshotFilters } from "@/lib/utils/snapshotFilters";
 import { getStorybookStoryPath, hasHostedStorybook } from "@/lib/utils/storage";
 
-import { ComparisonControls } from "./_components/snapshot-comparison-section/comparison-view/ComparisonControls";
 import { SnapshotComparisonSection } from "./_components/snapshot-comparison-section/SnapshotComparisonSection";
 import { SnapshotHeader } from "./_components/snapshot-header/SnapshotHeader";
 import { SnapshotLayout } from "./_components/snapshot-layout/SnapshotLayout";
-import { diffImagesOf, hasDiffImages } from "./_components/snapshot-pane/diffImages";
 import { SnapshotSidebarContent } from "./_components/snapshot-sidebar/SnapshotSidebarContent";
 
 type SnapshotPageProps = PageProps<"/projects/[projectId]/builds/[buildId]/snapshots/[snapshotId]">;
@@ -100,14 +98,7 @@ export default async function SnapshotPage(props: SnapshotPageProps) {
         />
       }
     >
-      <SnapshotHeader
-        snapshot={snapshot}
-        build={build}
-        storybookHref={storybookHref}
-        controls={
-          baseline ? <ComparisonControls hasDiff={hasDiffImages(diffImagesOf(diff))} /> : null
-        }
-      />
+      <SnapshotHeader snapshot={snapshot} build={build} storybookHref={storybookHref} />
       <SnapshotComparisonSection snapshot={snapshot} diff={diff} baseline={baseline} />
     </SnapshotLayout>
   );

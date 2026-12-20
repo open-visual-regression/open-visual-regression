@@ -18,15 +18,9 @@ export type SnapshotHeaderProps = {
   snapshot: SnapshotSchema;
   build: BuildSchema;
   storybookHref: string | null;
-  controls?: React.ReactNode;
 };
 
-export const SnapshotHeader = ({
-  snapshot,
-  build,
-  storybookHref,
-  controls,
-}: SnapshotHeaderProps) => (
+export const SnapshotHeader = ({ snapshot, build, storybookHref }: SnapshotHeaderProps) => (
   <div className="flex flex-col gap-6">
     <div className="flex flex-col gap-2">
       <Typography variant="h1" as="h1" className="break-words">
@@ -51,7 +45,6 @@ export const SnapshotHeader = ({
             {formatDuration(snapshot.processingMs)}
           </MetadataItem>
         ) : null}
-        {controls}
       </MetadataList>
     </div>
     {snapshot.status === "error" ? (

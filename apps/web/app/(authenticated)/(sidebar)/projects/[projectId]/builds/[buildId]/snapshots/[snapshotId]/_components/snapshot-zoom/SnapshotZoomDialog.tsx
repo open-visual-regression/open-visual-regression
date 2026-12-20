@@ -13,7 +13,7 @@ import type {
   DiffImages,
   SnapshotPaneData,
 } from "../snapshot-pane/types";
-import { SnapshotZoomContext, type SnapshotZoomView } from "./snapshot-zoom";
+import { useSnapshotZoom } from "./snapshot-zoom";
 import { SnapshotZoomToolbar } from "./SnapshotZoomToolbar";
 import { SnapshotZoomViewport } from "./SnapshotZoomViewport";
 
@@ -33,12 +33,12 @@ export const SnapshotZoomDialog = ({
   children,
 }: SnapshotZoomDialogProps) => {
   const { showDiff, setShowDiff } = useSnapshotPreferences();
-  const [view, setView] = useState<SnapshotZoomView>("new");
+  const { open, setOpen, view, setView } = useSnapshotZoom();
   const [scale, setScale] = useState(1);
 
   return (
-    <Dialog>
-      <SnapshotZoomContext.Provider value={{ setView }}>{children}</SnapshotZoomContext.Provider>
+    <Dialog open={open} onOpenChange={setOpen}>
+      {children}
       <DialogContent
         showCloseButton={false}
         className="top-0 left-0 flex h-dvh w-screen max-w-none rounded-none sm:top-4 sm:left-4 sm:h-[calc(100dvh-2rem)] sm:w-[calc(100vw-2rem)] sm:rounded-xl translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden p-0 sm:max-w-none"

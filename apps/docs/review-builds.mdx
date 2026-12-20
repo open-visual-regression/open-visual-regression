@@ -15,7 +15,7 @@ A snapshot with no baseline to compare against, like one for a story added on th
 
 ## Compare a snapshot
 
-Click a snapshot to open it. The page shows the baseline and the new image side by side. Click an image to zoom in, then switch between **baseline** and **new** to see the two in the same place.
+Click a snapshot to open it. The page shows the baseline and the new image side by side. Click an image or **zoom** to zoom in, then switch between **baseline** and **new** to see the two in the same place.
 
 Turn on **diff** to see what changed the way a code diff shows it: red on the baseline for what was removed or changed, and green on the new image for what was added or changed. By default, **smart** outlines each element that changed, on both images. An element that was removed is outlined only on the baseline, and one that was added only on the new image. Elements that only moved or resized because something next to them changed aren't outlined. To mark every pixel that differs at the same spot instead, including content that only moved, like everything below a new banner, set `diff.highlight` to `"exact"` in [`ovr.config`](/reference/ovr-config) for a whole build, or in a story's [parameters](/storybook/story-parameters) for that story.
 

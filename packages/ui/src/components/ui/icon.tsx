@@ -18,6 +18,8 @@ export {
   GitBranchIcon,
   GitCommitHorizontalIcon,
   ExternalLinkIcon,
+  EyeIcon,
+  EyeOffIcon,
   GlobeIcon,
   InfoIcon,
   KeyRoundIcon,
@@ -44,6 +46,7 @@ export {
   UsersIcon,
   XIcon,
   ScanIcon,
+  ZoomInIcon,
 } from "lucide-react";
 
 type IconProps = React.SVGProps<SVGSVGElement> & {

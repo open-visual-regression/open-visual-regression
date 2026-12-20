@@ -4,6 +4,9 @@ import { fn, userEvent, within } from "storybook/test";
 import type { DiffSchema } from "@ovr/api/contracts/diffs";
 import type { SnapshotSchema } from "@ovr/api/contracts/snapshots";
 
+import { SnapshotPreferencesProvider } from "@/lib/providers/SnapshotPreferencesProvider";
+
+import { SnapshotZoomProvider } from "../../snapshot-zoom/snapshot-zoom";
 import { SnapshotActionsRow } from "../SnapshotActionsRow";
 
 const meta: Meta<typeof SnapshotActionsRow> = {
@@ -20,6 +23,17 @@ const meta: Meta<typeof SnapshotActionsRow> = {
       viewports: ["desktop", "tablet", "mobile"],
     },
   },
+  decorators: [
+    (Story) => (
+      <SnapshotPreferencesProvider
+        initialPreferences={{ sidebarOpen: false, sidebarTab: "reviews", showDiff: true }}
+      >
+        <SnapshotZoomProvider>
+          <Story />
+        </SnapshotZoomProvider>
+      </SnapshotPreferencesProvider>
+    ),
+  ],
 };
 
 export default meta;

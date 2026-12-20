@@ -1,10 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, waitFor, within } from "storybook/test";
 
 import { SnapshotPreferencesProvider } from "@/lib/providers/SnapshotPreferencesProvider";
 
-import { diffImagesOf, hasDiffImages } from "../../snapshot-pane/diffImages";
-import { ComparisonControls } from "../comparison-view/ComparisonControls";
+import { SnapshotZoomProvider } from "../../snapshot-zoom/snapshot-zoom";
 import { SnapshotComparisonSection } from "../SnapshotComparisonSection";
 
 const meta: Meta<typeof SnapshotComparisonSection> = {
@@ -20,12 +19,9 @@ const meta: Meta<typeof SnapshotComparisonSection> = {
     <SnapshotPreferencesProvider
       initialPreferences={{ sidebarOpen: false, sidebarTab: "reviews", showDiff: true }}
     >
-      <div className="flex flex-col">
-        {args.baseline ? (
-          <ComparisonControls hasDiff={hasDiffImages(diffImagesOf(args.diff))} />
-        ) : null}
+      <SnapshotZoomProvider>
         <SnapshotComparisonSection {...args} />
-      </div>
+      </SnapshotZoomProvider>
     </SnapshotPreferencesProvider>
   ),
 };
@@ -147,11 +143,7 @@ export const NewWithBaselineAndDiff: Story = {
       name: "diff overlay of snapshot of Button Primary",
     });
 
-    await userEvent.click(canvas.getByRole("switch"));
-    await expect(diffImage).toHaveClass("invisible");
-
-    await userEvent.click(canvas.getByRole("switch"));
-    await waitFor(() => expect(diffImage).not.toHaveClass("invisible"));
+    await expect(diffImage).not.toHaveClass("invisible");
   },
 };
 
