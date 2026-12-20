@@ -20,6 +20,7 @@ import {
 } from "@/lib/components/responsive-action-button/ResponsiveActionButton";
 import { type SnapshotFilters, withSnapshotFilters } from "@/lib/utils/snapshotFilters";
 
+import { SnapshotActionsMenu } from "./SnapshotActionsMenu";
 import { SnapshotRebuildButton } from "./SnapshotRebuildButton";
 import { SnapshotVoteButtons } from "./SnapshotVoteButtons";
 
@@ -76,6 +77,8 @@ export const SnapshotActionsRow = ({
   const snapshotHref = (id: string) =>
     withSnapshotFilters(`/projects/${projectId}/builds/${buildId}/snapshots/${id}`, filters);
   const nextHref = nextSnapshotId && !hasVoted ? snapshotHref(nextSnapshotId) : null;
+  const latestBuildHref = latestBuildId ? `/projects/${projectId}/builds/${latestBuildId}` : null;
+  const canRebuild = canReview && snapshot.isRebuildable;
 
   return (
     <SnapshotActionsRowLayout>
@@ -109,17 +112,22 @@ export const SnapshotActionsRow = ({
         ) : null}
       </div>
       <div className="flex items-center flex-row gap-2">
-        {latestBuildId ? (
+        {latestBuildHref ? (
           <ResponsiveActionButton
-            href={`/projects/${projectId}/builds/${latestBuildId}`}
+            href={latestBuildHref}
             icon={FastForwardIcon}
             iconPosition="end"
+            className="hidden md:inline-flex"
           >
             view latest build
           </ResponsiveActionButton>
         ) : null}
-        {canReview && snapshot.isRebuildable ? (
-          <SnapshotRebuildButton buildId={buildId} snapshotId={snapshot.id} />
+        {canRebuild ? (
+          <SnapshotRebuildButton
+            buildId={buildId}
+            snapshotId={snapshot.id}
+            className="hidden md:inline-flex"
+          />
         ) : null}
         {canReview && snapshot.isReviewable && diff ? (
           <SnapshotVoteButtons diffId={diff.id} status={snapshot.status} nextHref={nextHref} />
@@ -133,6 +141,15 @@ export const SnapshotActionsRow = ({
         >
           <Icon icon={sidebarCollapsed ? ArrowLeftFromLineIcon : ArrowRightToLineIcon} />
         </Button>
+        {latestBuildHref || canRebuild ? (
+          <SnapshotActionsMenu
+            buildId={buildId}
+            snapshotId={snapshot.id}
+            latestBuildHref={latestBuildHref}
+            canRebuild={canRebuild}
+            className="md:hidden"
+          />
+        ) : null}
       </div>
     </SnapshotActionsRowLayout>
   );

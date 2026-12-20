@@ -478,4 +478,42 @@ describe("SnapshotActionsRow", () => {
     expect(await screen.findByText("CONFLICT")).toBeVisible();
     expect(mockRefresh).not.toHaveBeenCalled();
   });
+
+  it("should link to the latest build from the menu when this snapshot's build is outdated", async ({
+    user,
+  }) => {
+    renderComponent({
+      latestBuildId,
+      snapshot: { ...snapshot, isReviewable: false, isRebuildable: false },
+    });
+
+    await user.click(screen.getByRole("button", { name: "more snapshot actions" }));
+
+    expect(await screen.findByRole("menuitem", { name: "view latest build" })).toHaveAttribute(
+      "href",
+      `/projects/${projectId}/builds/${latestBuildId}`,
+    );
+    expect(screen.queryByRole("menuitem", { name: "rebuild" })).not.toBeInTheDocument();
+  });
+
+  it("should rebuild the snapshot from the menu once confirmed", async ({ user }) => {
+    mockRebuild.mockResolvedValue([null, { ok: true }]);
+    renderComponent({ snapshot: { ...snapshot, isRebuildable: true } });
+
+    await user.click(screen.getByRole("button", { name: "more snapshot actions" }));
+    await user.click(await screen.findByRole("menuitem", { name: "rebuild" }));
+    expect(
+      await screen.findByRole("alertdialog", { name: /rebuild this snapshot\?/i }),
+    ).toBeVisible();
+
+    await user.click(screen.getByRole("button", { name: /^rebuild$/i }));
+
+    expect(mockRebuild).toHaveBeenCalledWith({ buildId, snapshotIds: [snapshot.id] });
+  });
+
+  it("should not show the menu when there is no latest build or rebuild to offer", () => {
+    renderComponent();
+
+    expect(screen.queryByRole("button", { name: "more snapshot actions" })).not.toBeInTheDocument();
+  });
 });
