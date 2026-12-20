@@ -10,14 +10,27 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@ovr/ui/components/dropdown-menu";
-import { EllipsisIcon, FastForwardIcon, Icon, RefreshCwIcon } from "@ovr/ui/components/icon";
+import {
+  EllipsisIcon,
+  EyeIcon,
+  EyeOffIcon,
+  FastForwardIcon,
+  Icon,
+  RefreshCwIcon,
+  ZoomInIcon,
+} from "@ovr/ui/components/icon";
 import { cn } from "@ovr/ui/lib/utils";
 
+import { useSnapshotPreferences } from "@/lib/providers/SnapshotPreferencesProvider";
+
+import { useSnapshotZoom } from "../snapshot-zoom/snapshot-zoom";
 import { SnapshotRebuildDialog } from "./SnapshotRebuildButton";
 
 export type SnapshotActionsMenuProps = {
   buildId: string;
   snapshotId: string;
+  hasDiff: boolean;
+  canZoom: boolean;
   latestBuildHref: string | null;
   canRebuild: boolean;
   className?: string;
@@ -27,10 +40,14 @@ export type SnapshotActionsMenuProps = {
 export const SnapshotActionsMenu = ({
   buildId,
   snapshotId,
+  hasDiff,
+  canZoom,
   latestBuildHref,
   canRebuild,
   className,
 }: SnapshotActionsMenuProps) => {
+  const { showDiff, setShowDiff } = useSnapshotPreferences();
+  const { setOpen: setZoomOpen, setView: setZoomView } = useSnapshotZoom();
   const [rebuildOpen, setRebuildOpen] = useState(false);
 
   return (
@@ -50,6 +67,23 @@ export const SnapshotActionsMenu = ({
           <Icon icon={EllipsisIcon} />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-auto whitespace-nowrap">
+          {hasDiff ? (
+            <DropdownMenuItem onClick={() => setShowDiff(!showDiff)}>
+              <Icon icon={showDiff ? EyeOffIcon : EyeIcon} />
+              {showDiff ? "hide diff" : "show diff"}
+            </DropdownMenuItem>
+          ) : null}
+          {canZoom ? (
+            <DropdownMenuItem
+              onClick={() => {
+                setZoomView("new");
+                setZoomOpen(true);
+              }}
+            >
+              <Icon icon={ZoomInIcon} />
+              zoom
+            </DropdownMenuItem>
+          ) : null}
           {latestBuildHref ? (
             <DropdownMenuItem render={<Link href={latestBuildHref} />}>
               <Icon icon={FastForwardIcon} />

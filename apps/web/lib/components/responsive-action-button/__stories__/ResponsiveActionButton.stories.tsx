@@ -33,6 +33,12 @@ export const IconEnd: Story = {
   },
 };
 
+export const LabelFromXl: Story = {
+  args: {
+    labelFrom: "xl",
+  },
+};
+
 export const Skeleton: Story = {
   render: () => <ResponsiveActionButtonSkeleton className="lg:w-28" />,
 };

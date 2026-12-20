@@ -3,8 +3,9 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { SnapshotPreferencesProvider } from "@/lib/providers/SnapshotPreferencesProvider";
 
+import { SnapshotDiffSwitch } from "../../snapshot-actions/SnapshotDiffSwitch";
 import { diffImagesOf, hasDiffImages } from "../../snapshot-pane/diffImages";
-import { ComparisonControls } from "../comparison-view/ComparisonControls";
+import { SnapshotZoomProvider } from "../../snapshot-zoom/snapshot-zoom";
 import { SnapshotComparisonSection } from "../SnapshotComparisonSection";
 
 const meta: Meta<typeof SnapshotComparisonSection> = {
@@ -20,12 +21,14 @@ const meta: Meta<typeof SnapshotComparisonSection> = {
     <SnapshotPreferencesProvider
       initialPreferences={{ sidebarOpen: false, sidebarTab: "reviews", showDiff: true }}
     >
-      <div className="flex flex-col">
-        {args.baseline ? (
-          <ComparisonControls hasDiff={hasDiffImages(diffImagesOf(args.diff))} />
-        ) : null}
-        <SnapshotComparisonSection {...args} />
-      </div>
+      <SnapshotZoomProvider>
+        <div className="flex flex-col">
+          {hasDiffImages(diffImagesOf(args.diff)) ? (
+            <SnapshotDiffSwitch className="self-end" />
+          ) : null}
+          <SnapshotComparisonSection {...args} />
+        </div>
+      </SnapshotZoomProvider>
     </SnapshotPreferencesProvider>
   ),
 };

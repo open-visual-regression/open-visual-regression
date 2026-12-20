@@ -3,6 +3,7 @@ import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 
 import { SnapshotPreferencesProvider } from "@/lib/providers/SnapshotPreferencesProvider";
 
+import { SnapshotZoomProvider } from "../snapshot-zoom";
 import { SnapshotZoomDialog } from "../SnapshotZoomDialog";
 import { SnapshotZoomTrigger } from "../SnapshotZoomTrigger";
 
@@ -30,16 +31,18 @@ const meta: Meta<typeof SnapshotZoomDialog> = {
     <SnapshotPreferencesProvider
       initialPreferences={{ sidebarOpen: false, sidebarTab: "reviews", showDiff: true }}
     >
-      <SnapshotZoomDialog {...args}>
-        <div className="flex gap-4 p-4">
-          <div className="relative size-24">
-            <SnapshotZoomTrigger view="baseline" disabled={!args.baseline} />
+      <SnapshotZoomProvider>
+        <SnapshotZoomDialog {...args}>
+          <div className="flex gap-4 p-4">
+            <div className="relative size-24">
+              <SnapshotZoomTrigger view="baseline" disabled={!args.baseline} />
+            </div>
+            <div className="relative size-24">
+              <SnapshotZoomTrigger view="new" />
+            </div>
           </div>
-          <div className="relative size-24">
-            <SnapshotZoomTrigger view="new" />
-          </div>
-        </div>
-      </SnapshotZoomDialog>
+        </SnapshotZoomDialog>
+      </SnapshotZoomProvider>
     </SnapshotPreferencesProvider>
   ),
 };

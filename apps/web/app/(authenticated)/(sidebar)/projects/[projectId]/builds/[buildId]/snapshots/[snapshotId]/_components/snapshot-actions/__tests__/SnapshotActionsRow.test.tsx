@@ -6,11 +6,13 @@ import type { DiffSchema } from "@ovr/api/contracts/diffs";
 import type { SnapshotSchema } from "@ovr/api/contracts/snapshots";
 import { Toaster } from "@ovr/ui/components/sonner";
 
+import { SnapshotPreferencesProvider } from "@/lib/providers/SnapshotPreferencesProvider";
 import { serverClient } from "@/lib/router";
 import { createORPCError } from "@/lib/testing/orpc";
 import { type SnapshotFilters } from "@/lib/utils/snapshotFilters";
 import { describe, expect, it, render, screen, waitFor } from "@/test-utils";
 
+import { SnapshotZoomProvider } from "../../snapshot-zoom/snapshot-zoom";
 import { SnapshotActionsRow } from "../SnapshotActionsRow";
 
 vi.mock("@/lib/router");
@@ -91,22 +93,28 @@ const renderComponent = (
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
-      <SnapshotActionsRow
-        snapshot={snapshot}
-        diff={diff}
-        projectId={projectId}
-        buildId={buildId}
-        latestBuildId={null}
-        prevSnapshotId={prevSnapshotId}
-        nextSnapshotId={nextSnapshotId}
-        position={3}
-        total={5}
-        canReview={true}
-        hasVoted={false}
-        sidebarCollapsed={true}
-        onToggleSidebar={vi.fn()}
-        {...props}
-      />
+      <SnapshotPreferencesProvider
+        initialPreferences={{ sidebarOpen: false, sidebarTab: "reviews", showDiff: true }}
+      >
+        <SnapshotZoomProvider>
+          <SnapshotActionsRow
+            snapshot={snapshot}
+            diff={diff}
+            projectId={projectId}
+            buildId={buildId}
+            latestBuildId={null}
+            prevSnapshotId={prevSnapshotId}
+            nextSnapshotId={nextSnapshotId}
+            position={3}
+            total={5}
+            canReview={true}
+            hasVoted={false}
+            sidebarCollapsed={true}
+            onToggleSidebar={vi.fn()}
+            {...props}
+          />
+        </SnapshotZoomProvider>
+      </SnapshotPreferencesProvider>
       <Toaster />
     </QueryClientProvider>,
   );
@@ -511,9 +519,38 @@ describe("SnapshotActionsRow", () => {
     expect(mockRebuild).toHaveBeenCalledWith({ buildId, snapshotIds: [snapshot.id] });
   });
 
-  it("should not show the menu when there is no latest build or rebuild to offer", () => {
-    renderComponent();
+  it("should not show the menu when there is nothing to offer", () => {
+    renderComponent({ snapshot: { ...snapshot, imagePath: null }, diff: null });
 
     expect(screen.queryByRole("button", { name: "more snapshot actions" })).not.toBeInTheDocument();
+  });
+
+  it("should turn the diff off", async ({ user }) => {
+    renderComponent();
+
+    await user.click(screen.getByRole("switch"));
+
+    expect(screen.getByRole("switch")).not.toBeChecked();
+  });
+
+  it("should not show the diff switch when there is no diff image", () => {
+    renderComponent({ diff: { ...diff, diffImagePath: null, baselineDiffImagePath: null } });
+
+    expect(screen.queryByRole("switch")).not.toBeInTheDocument();
+  });
+
+  it("should hide the diff from the menu", async ({ user }) => {
+    renderComponent();
+
+    await user.click(screen.getByRole("button", { name: "more snapshot actions" }));
+    await user.click(await screen.findByRole("menuitem", { name: "hide diff" }));
+
+    expect(screen.getByRole("switch")).not.toBeChecked();
+  });
+
+  it("should not offer zoom when the snapshot has no image", () => {
+    renderComponent({ snapshot: { ...snapshot, imagePath: null } });
+
+    expect(screen.queryByRole("button", { name: "zoom" })).not.toBeInTheDocument();
   });
 });

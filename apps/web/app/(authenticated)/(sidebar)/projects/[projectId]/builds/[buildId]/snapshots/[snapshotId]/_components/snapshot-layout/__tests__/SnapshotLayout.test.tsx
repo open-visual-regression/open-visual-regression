@@ -7,6 +7,7 @@ import { SnapshotPreferencesProvider } from "@/lib/providers/SnapshotPreferences
 import { mockHandlers } from "@/lib/testing/mockHandlers";
 import { describe, expect, it, render, screen, waitFor } from "@/test-utils";
 
+import { SnapshotZoomDialog } from "../../snapshot-zoom/SnapshotZoomDialog";
 import { SnapshotLayout } from "../SnapshotLayout";
 
 vi.mock("@/lib/router");
@@ -41,7 +42,11 @@ const snapshot: SnapshotSchema = {
 const createQueryClient = () =>
   new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
 
-const renderComponent = (queryClient = createQueryClient(), sidebarOpen = false) =>
+const renderComponent = (
+  queryClient = createQueryClient(),
+  sidebarOpen = false,
+  children: React.ReactNode = <div>snapshot contents</div>,
+) =>
   render(
     <SnapshotLayout
       snapshot={snapshot}
@@ -57,7 +62,7 @@ const renderComponent = (queryClient = createQueryClient(), sidebarOpen = false)
       hasVoted={false}
       sidebar={<div>sidebar contents</div>}
     >
-      <div>snapshot contents</div>
+      {children}
     </SnapshotLayout>,
     {
       wrapper: ({ children }) => (
@@ -123,5 +128,28 @@ describe("SnapshotLayout", () => {
     await user.click(screen.getByRole("button", { name: /collapse sidebar/i }));
 
     expect(getHistory).toHaveBeenCalledTimes(1);
+  });
+
+  it("should open the zoom view on the new snapshot from the zoom button", async ({ user }) => {
+    renderComponent(
+      createQueryClient(),
+      false,
+      <SnapshotZoomDialog
+        baseline={null}
+        newSnapshot={{
+          imagePath: "new.png",
+          alt: "new snapshot",
+          deviceScaleFactor: 1,
+          imageSize: { width: 1280, height: 800 },
+        }}
+        diffImages={{ baseline: null, newSnapshot: null }}
+      >
+        <div>snapshot contents</div>
+      </SnapshotZoomDialog>,
+    );
+
+    await user.click(screen.getByRole("button", { name: "zoom" }));
+
+    expect(screen.getByRole("dialog", { name: "new" })).toBeVisible();
   });
 });
