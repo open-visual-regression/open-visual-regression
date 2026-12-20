@@ -23,7 +23,6 @@ export type SnapshotActionsMenuProps = {
   className?: string;
 };
 
-// The actions row's secondary actions in one menu, for screens too narrow to show them as buttons.
 export const SnapshotActionsMenu = ({
   buildId,
   snapshotId,
