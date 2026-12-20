@@ -69,7 +69,7 @@ export const SnapshotZoomToolbar = ({
           </label>
         ) : null}
       </div>
-      <div className="flex items-center gap-1">
+      <div className="hidden items-center gap-1 md:flex">
         <Button
           variant="ghost"
           color="neutral"
@@ -92,7 +92,7 @@ export const SnapshotZoomToolbar = ({
           <Icon icon={PlusIcon} size={12} />
         </Button>
       </div>
-      <div className="hidden items-center gap-1 sm:flex">
+      <div className="hidden items-center gap-1 md:flex">
         <Button variant="ghost" color="neutral" size="sm" onClick={() => centerView(1)}>
           100%
         </Button>
