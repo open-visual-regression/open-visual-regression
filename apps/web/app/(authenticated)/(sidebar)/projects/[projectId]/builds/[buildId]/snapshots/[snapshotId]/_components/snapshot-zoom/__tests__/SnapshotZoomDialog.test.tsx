@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { SnapshotPreferencesProvider } from "@/lib/providers/SnapshotPreferencesProvider";
 import { describe, expect, it, render, screen } from "@/test-utils";
 
-import { ComparisonModeProvider } from "../../snapshot-comparison-section/comparison-view/comparison-mode";
+import { SnapshotZoomProvider } from "../snapshot-zoom";
 import { SnapshotZoomDialog, type SnapshotZoomDialogProps } from "../SnapshotZoomDialog";
 import { SnapshotZoomTrigger } from "../SnapshotZoomTrigger";
 
@@ -31,12 +31,12 @@ const renderDialog = (overrides: Partial<typeof props> = {}) =>
       <SnapshotPreferencesProvider
         initialPreferences={{ sidebarOpen: false, sidebarTab: "reviews", showDiff: true }}
       >
-        <ComparisonModeProvider>
+        <SnapshotZoomProvider>
           <SnapshotZoomDialog {...props} {...overrides}>
             <SnapshotZoomTrigger view="baseline" />
             <SnapshotZoomTrigger view="new" />
           </SnapshotZoomDialog>
-        </ComparisonModeProvider>
+        </SnapshotZoomProvider>
       </SnapshotPreferencesProvider>
     </QueryClientProvider>,
   );
@@ -114,5 +114,31 @@ describe("SnapshotZoomDialog", () => {
     await user.click(screen.getByRole("button", { name: "close" }));
 
     expect(screen.queryByRole("dialog", { name: "baseline" })).not.toBeInTheDocument();
+  });
+
+  it("should switch between the baseline and the new snapshot with shift+T", async ({ user }) => {
+    renderDialog();
+
+    await user.click(screen.getByRole("button", { name: "zoom new" }));
+    await user.keyboard("{Shift>}T{/Shift}");
+
+    expect(screen.getByRole("tab", { name: "baseline" })).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("should list the keyboard shortcuts", async ({ user }) => {
+    renderDialog();
+
+    await user.click(screen.getByRole("button", { name: "zoom new" }));
+
+    expect(screen.getByText("toggle snapshot")).toBeInTheDocument();
+    expect(screen.getByText("toggle diff")).toBeInTheDocument();
+  });
+
+  it("should not list the snapshot shortcut when there is no baseline", async ({ user }) => {
+    renderDialog({ baseline: null, diffImages: { baseline: null, newSnapshot: null } });
+
+    await user.click(screen.getByRole("button", { name: "zoom new" }));
+
+    expect(screen.queryByText("toggle snapshot")).not.toBeInTheDocument();
   });
 });

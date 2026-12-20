@@ -80,27 +80,27 @@ describe("publisher", () => {
     it("passes once the commit is finalized and every build passed", () => {
       expect(mapCommitStatus({ finalized: true, builds: [passed, approved] })).toEqual({
         state: "success",
-        description: "visual changes approved",
+        description: "changes approved",
       });
     });
 
     it("stays pending while any build needs review", () => {
       expect(mapCommitStatus({ finalized: true, builds: [passed, needsReview] })).toEqual({
         state: "pending",
-        description: "visual changes need review",
+        description: "changes need review",
       });
     });
 
     it("keeps analyzing while any build is processing, whatever the others show", () => {
       expect(
         mapCommitStatus({ finalized: true, builds: [failed, rejected, needsReview, processing] }),
-      ).toEqual({ state: "pending", description: "analyzing visual changes" });
+      ).toEqual({ state: "pending", description: "analyzing changes" });
     });
 
     it("fails before the commit is finalized when a build is rejected", () => {
       expect(mapCommitStatus({ finalized: false, builds: [passed, rejected] })).toEqual({
         state: "failure",
-        description: "visual changes rejected",
+        description: "changes rejected",
       });
     });
 
@@ -113,11 +113,11 @@ describe("publisher", () => {
     it("shows a build that needs review or was rejected over a canceled one", () => {
       expect(mapCommitStatus({ finalized: true, builds: [canceled, needsReview] })).toEqual({
         state: "pending",
-        description: "visual changes need review",
+        description: "changes need review",
       });
       expect(mapCommitStatus({ finalized: true, builds: [canceled, rejected] })).toEqual({
         state: "failure",
-        description: "visual changes rejected",
+        description: "changes rejected",
       });
     });
 
@@ -141,7 +141,7 @@ describe("publisher", () => {
     it("should rank by state before description", () => {
       expect(
         worstStatus([
-          { state: "pending", description: "visual changes need review" },
+          { state: "pending", description: "changes need review" },
           { state: "failure", description: "a description it doesn't know" },
         ]),
       ).toEqual({ state: "failure", description: "a description it doesn't know" });
@@ -151,9 +151,9 @@ describe("publisher", () => {
       expect(
         worstStatus([
           { state: "pending", description: "a description it doesn't know" },
-          { state: "pending", description: "visual changes need review" },
+          { state: "pending", description: "changes need review" },
         ]),
-      ).toEqual({ state: "pending", description: "visual changes need review" });
+      ).toEqual({ state: "pending", description: "changes need review" });
     });
   });
 

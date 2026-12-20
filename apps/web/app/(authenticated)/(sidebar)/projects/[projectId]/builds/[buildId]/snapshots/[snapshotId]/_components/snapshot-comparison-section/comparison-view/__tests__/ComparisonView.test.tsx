@@ -3,8 +3,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { SnapshotPreferencesProvider } from "@/lib/providers/SnapshotPreferencesProvider";
 import { describe, expect, it, render, screen, within } from "@/test-utils";
 
-import { ComparisonModeProvider } from "../comparison-mode";
-import { ComparisonControls } from "../ComparisonControls";
+import { SnapshotDiffSwitch } from "../../../snapshot-actions/SnapshotDiffSwitch";
+import { SnapshotZoomProvider } from "../../../snapshot-zoom/snapshot-zoom";
 import { ComparisonView, type ComparisonViewProps } from "../ComparisonView";
 
 const props: ComparisonViewProps = {
@@ -25,47 +25,26 @@ const props: ComparisonViewProps = {
   diffImages: { baseline: "diff-baseline.png", newSnapshot: "diff.png" },
 };
 
-const renderComparison = (
-  overrides: Partial<typeof props> = {},
-  { showDiff = true, hasDiff = true } = {},
-) =>
+const renderComparison = (overrides: Partial<typeof props> = {}, { showDiff = true } = {}) =>
   render(
     <QueryClientProvider client={new QueryClient()}>
       <SnapshotPreferencesProvider
         initialPreferences={{ sidebarOpen: false, sidebarTab: "reviews", showDiff }}
       >
-        <ComparisonModeProvider>
-          <ComparisonControls hasDiff={hasDiff} />
+        <SnapshotZoomProvider>
+          <SnapshotDiffSwitch />
           <ComparisonView {...props} {...overrides} />
-        </ComparisonModeProvider>
+        </SnapshotZoomProvider>
       </SnapshotPreferencesProvider>
     </QueryClientProvider>,
   );
 
 describe("ComparisonView", () => {
-  it("should default to split view with both snapshots and the diff toggle visible", () => {
+  it("should show both snapshots side by side", () => {
     renderComparison();
 
-    expect(screen.getByRole("tab", { name: "split" })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("img", { name: "baseline snapshot" })).toBeVisible();
     expect(screen.getByRole("img", { name: "new snapshot" })).toBeVisible();
-    expect(screen.getByRole("switch")).toBeVisible();
-    expect(screen.queryByRole("slider")).not.toBeInTheDocument();
-  });
-
-  it("should switch to a unified slider that keeps the diff toggle and both overlays", async ({
-    user,
-  }) => {
-    renderComparison();
-
-    await user.click(screen.getByRole("tab", { name: "slider" }));
-
-    expect(screen.getByRole("slider")).toBeVisible();
-    expect(screen.getByRole("img", { name: "baseline snapshot" })).toBeVisible();
-    expect(screen.getByRole("img", { name: "new snapshot" })).toBeVisible();
-    expect(screen.getByRole("img", { name: "diff overlay of baseline snapshot" })).toBeVisible();
-    expect(screen.getByRole("img", { name: "diff overlay of new snapshot" })).toBeVisible();
-    expect(screen.getByRole("switch")).toBeChecked();
   });
 
   it("should hide both overlays when the diff is turned off", async ({ user }) => {
@@ -79,24 +58,6 @@ describe("ComparisonView", () => {
     expect(screen.getByRole("img", { name: "diff overlay of new snapshot" })).toHaveClass(
       "invisible",
     );
-  });
-
-  it("should not show the diff toggle when there is no diff image", () => {
-    renderComparison({ diffImages: { baseline: null, newSnapshot: null } }, { hasDiff: false });
-
-    expect(screen.getByRole("tab", { name: "split" })).toBeVisible();
-    expect(screen.queryByRole("switch")).not.toBeInTheDocument();
-  });
-
-  it("should still offer the slider view when there is a baseline but no diff image", async ({
-    user,
-  }) => {
-    renderComparison({ diffImages: { baseline: null, newSnapshot: null } }, { hasDiff: false });
-
-    await user.click(screen.getByRole("tab", { name: "slider" }));
-
-    expect(screen.getByRole("slider")).toBeVisible();
-    expect(screen.queryByRole("switch")).not.toBeInTheDocument();
   });
 
   it("should open the zoom dialog on the snapshot that was clicked", async ({ user }) => {

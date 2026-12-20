@@ -22,7 +22,7 @@ export type MappedStatus = {
 const isProcessing = ({ processingStatus }: BuildStatusInput): boolean =>
   processingStatus === "queued" || processingStatus === "processing";
 
-const ANALYZING: MappedStatus = { state: "pending", description: "analyzing visual changes" };
+const ANALYZING: MappedStatus = { state: "pending", description: "analyzing changes" };
 
 export const mapBuildStatus = (build: BuildStatusInput): MappedStatus => {
   const { processingStatus, reviewStatus } = build;
@@ -41,11 +41,11 @@ export const mapBuildStatus = (build: BuildStatusInput): MappedStatus => {
 
   switch (reviewStatus) {
     case "needs_review":
-      return { state: "pending", description: "visual changes need review" };
+      return { state: "pending", description: "changes need review" };
     case "rejected":
-      return { state: "failure", description: "visual changes rejected" };
+      return { state: "failure", description: "changes rejected" };
     case "approved":
-      return { state: "success", description: "visual changes approved" };
+      return { state: "success", description: "changes approved" };
     case "auto_approved":
     case "unchanged":
     case "not_required":
@@ -57,9 +57,9 @@ const STATE_SEVERITY: GitStatusState[] = ["error", "failure", "pending", "skippe
 
 // Breaks ties within a state, most severe first. A description missing here sorts last in its state.
 const DESCRIPTION_SEVERITY = [
-  "visual changes rejected",
-  "visual changes need review",
-  "visual changes approved",
+  "changes rejected",
+  "changes need review",
+  "changes approved",
   "no visible changes",
 ];
 

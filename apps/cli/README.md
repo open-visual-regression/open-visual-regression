@@ -48,7 +48,7 @@ export default defineConfig({
     { name: "mobile", width: 375, browser: "webkit" },
   ],
   defaultViewports: ["desktop"],
-  diffThreshold: 0.05,
+  diff: { threshold: 0.05 },
 });
 ```
 
@@ -58,7 +58,9 @@ export default defineConfig({
 |--------|------|---------|-------------|
 | `viewports` | `Viewport[]` | `[]` | Every viewport available, named or not |
 | `defaultViewports` | `string[]` | every named viewport | Names from `viewports` captured automatically for every story |
-| `diffThreshold` | `number`, `(0, 1]` | `0.05` | Fraction of pixels that may differ before a snapshot needs review |
+| `diff.threshold` | `number`, `(0, 1]` | `0.05` | Fraction of pixels that may differ before a snapshot needs review |
+| `diff.highlight` | `"exact" \| "smart"` | `"smart"` | How diff images mark what changed |
+| `diffThreshold` | `number` | | Deprecated. Use `diff.threshold` |
 | `waitForTimeout` | `number`, `[0, 30000]` | `0` | Milliseconds to wait before each screenshot, e.g. for slow-loading data or images |
 
 ### `Viewport` fields
@@ -120,7 +122,7 @@ export const Primary: Story = {
   parameters: {
     ovr: {
       viewports: ["mobile", { width: 1440 }],
-      diffThreshold: 0.02,
+      diff: { threshold: 0.02, highlight: "smart" },
     },
   },
 };
@@ -129,7 +131,9 @@ export const Primary: Story = {
 | Field | Type | Description |
 |-------|------|-------------|
 | `viewports` | `(string \| { browser?, width, height? })[]` | Replaces (not merges with) the config's default viewport list for this story only. String entries reference a `name` from `ovr.config.ts`; object entries define a one-off viewport inline |
-| `diffThreshold` | `number` | Replaces the config's `diffThreshold` for this story only |
+| `diff.threshold` | `number` | Replaces the config's `diff.threshold` for this story only |
+| `diff.highlight` | `"exact" \| "smart"` | Replaces the config's `diff.highlight` for this story only |
+| `diffThreshold` | `number` | Deprecated. Use `diff.threshold` |
 | `waitForTimeout` | `number` | Replaces the config's `waitForTimeout` for this story only. Set `0` to opt a story out of a config-wide wait |
 | `skip` | `boolean` | Skips this story; it is listed on the build as skipped, never captured or diffed |
 

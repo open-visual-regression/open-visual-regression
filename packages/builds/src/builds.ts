@@ -5,6 +5,7 @@ import type {
   BuildProcessingStatus,
   BuildReviewStatus,
   BuildType,
+  DiffHighlight,
   DiffProcessingStatus,
   SnapshotStatus,
 } from "@ovr/db/schema";
@@ -62,6 +63,7 @@ type ConfirmBuildUploadInput = {
   targets: { id: string; title: string; name: string }[];
   viewports: Viewport[];
   diffThreshold: number;
+  diffHighlight?: DiffHighlight;
   waitForTimeout?: number;
   blockExternalRequests?: BlockExternalRequests;
   screenshotStability?: ScreenshotStability;
@@ -343,6 +345,7 @@ export const confirmBuildUpload = async (
       targets: input.targets,
       viewports: input.viewports,
       diffThreshold: input.diffThreshold,
+      diffHighlight: input.diffHighlight ?? null,
       waitForTimeout: input.waitForTimeout,
       screenshotStability: input.screenshotStability,
       reducedMotion: input.reducedMotion,
@@ -356,6 +359,7 @@ export const confirmBuildUpload = async (
       targets: input.targets,
       viewports: input.viewports,
       diffThreshold: input.diffThreshold,
+      diffHighlight: input.diffHighlight,
       waitForTimeout: input.waitForTimeout,
       screenshotStability: input.screenshotStability,
       reducedMotion: input.reducedMotion,
@@ -535,6 +539,7 @@ export const rebuildBuild = async (
       targets: extractDefaults.targets,
       viewports: extractDefaults.viewports,
       diffThreshold: extractDefaults.diffThreshold,
+      diffHighlight: extractDefaults.diffHighlight,
       waitForTimeout: extractDefaults.waitForTimeout,
       screenshotStability: extractDefaults.screenshotStability,
       reducedMotion: extractDefaults.reducedMotion,
@@ -555,6 +560,7 @@ export const rebuildBuild = async (
       targets: extractDefaults.targets,
       viewports: extractDefaults.viewports,
       diffThreshold: extractDefaults.diffThreshold,
+      diffHighlight: extractDefaults.diffHighlight ?? undefined,
       waitForTimeout: extractDefaults.waitForTimeout,
       screenshotStability: extractDefaults.screenshotStability,
       reducedMotion: extractDefaults.reducedMotion,

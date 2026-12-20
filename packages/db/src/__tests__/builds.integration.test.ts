@@ -159,6 +159,59 @@ describe("builds", () => {
     });
   });
 
+  describe("runNumber", () => {
+    test("numbers the builds of a commit on a branch in the order they were created", async ({
+      project,
+      user,
+    }) => {
+      const create = (branch: string, commitSha: string) =>
+        dbClient.builds.create({
+          projectId: project.id,
+          branch,
+          commitSha,
+          artifactPath: "builds/test/artifact",
+          createdBy: user.id,
+        });
+      const first = (await create("feature", "a".repeat(40)))!;
+      const second = (await create("feature", "a".repeat(40)))!;
+      const otherBranch = (await create("main", "a".repeat(40)))!;
+      const otherCommit = (await create("feature", "b".repeat(40)))!;
+      const third = (await create("feature", "a".repeat(40)))!;
+
+      const found = await dbClient.builds.findMany({ projectIds: [project.id] });
+      const runNumbers = Object.fromEntries(found.map((build) => [build.id, build.runNumber]));
+
+      expect(runNumbers).toEqual({
+        [first.id]: 1,
+        [second.id]: 2,
+        [third.id]: 3,
+        [otherBranch.id]: 1,
+        [otherCommit.id]: 1,
+      });
+      expect(await dbClient.builds.findRunNumber(third.id)).toBe(3);
+    });
+
+    test("counts canceled builds as runs", async ({ project, user }) => {
+      const create = () =>
+        dbClient.builds.create({
+          projectId: project.id,
+          branch: "feature",
+          commitSha: "c".repeat(40),
+          artifactPath: "builds/test/artifact",
+          createdBy: user.id,
+        });
+      const canceled = (await create())!;
+      await dbClient.builds.cancelIfInProgress(canceled.id, null);
+      const rerun = (await create())!;
+
+      expect(await dbClient.builds.findRunNumber(rerun.id)).toBe(2);
+    });
+
+    test("is undefined for a build that doesn't exist", async () => {
+      expect(await dbClient.builds.findRunNumber(uuidv7())).toBeUndefined();
+    });
+  });
+
   describe("startProcessing", () => {
     test("moves a queued build to processing", async ({ build }) => {
       const updated = await dbClient.builds.startProcessing(build.id);

@@ -6,7 +6,7 @@ import type { SnapshotSchema } from "@ovr/api/contracts/snapshots";
 import { SnapshotPreferencesProvider } from "@/lib/providers/SnapshotPreferencesProvider";
 import { describe, expect, it, render, screen } from "@/test-utils";
 
-import { ComparisonModeProvider } from "../comparison-view/comparison-mode";
+import { SnapshotZoomProvider } from "../../snapshot-zoom/snapshot-zoom";
 import { SnapshotComparisonSection } from "../SnapshotComparisonSection";
 
 const snapshot: SnapshotSchema = {
@@ -63,13 +63,13 @@ const renderSection = (
       <SnapshotPreferencesProvider
         initialPreferences={{ sidebarOpen: false, sidebarTab: "reviews", showDiff: true }}
       >
-        <ComparisonModeProvider>
+        <SnapshotZoomProvider>
           <SnapshotComparisonSection
             snapshot={snapshotInput}
             diff={diffInput}
             baseline={baseline}
           />
-        </ComparisonModeProvider>
+        </SnapshotZoomProvider>
       </SnapshotPreferencesProvider>
     </QueryClientProvider>,
   );

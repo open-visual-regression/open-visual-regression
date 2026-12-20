@@ -13,7 +13,7 @@ const request: PublishRequest = {
   sha: "abc123",
   state: "pending",
   context: "ovr/visual-review",
-  description: "visual changes need review",
+  description: "changes need review",
   targetUrl: "https://ovr.example.com/projects/p/builds/b",
 };
 
@@ -28,7 +28,7 @@ describe("github-family adapter", () => {
       head_sha: "abc123",
       details_url: "https://ovr.example.com/projects/p/builds/b",
       status: "in_progress",
-      output: { title: "visual changes need review", summary: "visual changes need review" },
+      output: { title: "changes need review", summary: "changes need review" },
     });
   });
 
@@ -40,7 +40,7 @@ describe("github-family adapter", () => {
     });
 
     expect(body.output).toEqual({
-      title: "Visual changes need review",
+      title: "Changes need review",
       summary: expect.stringContaining(`### [View in Open Visual Regression](${url})`),
     });
   });

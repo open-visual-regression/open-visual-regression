@@ -1,6 +1,6 @@
-import type { Page } from "playwright";
+import type { Frame, Page } from "playwright";
 
-import { LAYOUT_VERSION, type Layout } from "@ovr/diff-analysis/layout";
+import { LAYOUT_VERSION, type Layout, type LayoutBox } from "@ovr/diff-analysis/layout";
 
 const MAX_BOXES = 20_000;
 
@@ -21,18 +21,29 @@ const LEAF_TAGS = [
   "meter",
 ];
 
+type Clip = { left: number; top: number; right: number; bottom: number };
+
 type CollectOptions = {
   maxBoxes: number;
   leafTags: string[];
   fullPage: boolean;
+  frames: (Node | null)[];
 };
 
-const collectBoxes = ({
-  maxBoxes,
-  leafTags,
-  fullPage,
-}: CollectOptions): Omit<Layout, "version"> => {
-  type Clip = { left: number; top: number; right: number; bottom: number };
+type FrameSlot = {
+  frame: number;
+  box: number;
+  x: number;
+  y: number;
+  clip: Clip;
+};
+
+type Collected = Omit<Layout, "version"> & {
+  canvasPainted: boolean;
+  frames: FrameSlot[];
+};
+
+const collectBoxes = ({ maxBoxes, leafTags, fullPage, frames }: CollectOptions): Collected => {
   type Context = {
     flow: Clip;
     absolute: Clip;
@@ -199,6 +210,7 @@ const collectBoxes = ({
 
   const boxes: Box[] = [];
   const orders: Order[] = [];
+  const slots: FrameSlot[] = [];
   const range = document.createRange();
   const leaves = new Set(leafTags);
   const state = { truncated: false };
@@ -332,6 +344,21 @@ const collectBoxes = ({
         stacking: stacks(style, zApplies),
       },
     );
+    const frame = frames.indexOf(element);
+    // A see-through or scaled iframe doesn't paint its boxes where they're laid out.
+    const scaled =
+      frame >= 0 && Math.abs(rect.right - rect.left - (element as HTMLElement).offsetWidth) > 0.5;
+    if (recorded && frame >= 0 && shown && opacity === 1 && !scaled) {
+      const x = rect.left + px(style.borderLeftWidth) + px(style.paddingLeft);
+      const y = rect.top + px(style.borderTopWidth) + px(style.paddingTop);
+      const viewport = intersect(clip, {
+        left: x,
+        top: y,
+        right: x + element.clientWidth - px(style.paddingLeft) - px(style.paddingRight),
+        bottom: y + element.clientHeight - px(style.paddingTop) - px(style.paddingBottom),
+      });
+      slots.push({ frame, box: index, x, y, clip: viewport });
+    }
     if (!recorded || leaves.has(tag)) {
       return;
     }
@@ -424,9 +451,77 @@ const collectBoxes = ({
     width,
     height,
     canvas: canvasColor ?? 0xffffffff,
+    canvasPainted: canvasColor !== undefined,
     truncated: state.truncated,
     boxes,
+    frames: slots,
   };
+};
+
+const visibleIn = (
+  [x, y, width, height]: [number, number, number, number],
+  slot: FrameSlot,
+): LayoutBox["visible"] => {
+  const left = Math.round(Math.max(x + slot.x, slot.clip.left));
+  const top = Math.round(Math.max(y + slot.y, slot.clip.top));
+  const right = Math.round(Math.min(x + slot.x + width, slot.clip.right));
+  const bottom = Math.round(Math.min(y + slot.y + height, slot.clip.bottom));
+  return right > left && bottom > top ? [left, top, right - left, bottom - top] : null;
+};
+
+const collectFrame = async (
+  frame: Frame,
+  fullPage: boolean,
+  maxBoxes: number,
+): Promise<Omit<Collected, "frames">> => {
+  const children = frame.childFrames();
+  const elements = await Promise.all(
+    children.map((child) => child.frameElement().catch(() => null)),
+  );
+  const { frames, ...layout } = await frame.evaluate(collectBoxes, {
+    maxBoxes,
+    leafTags: LEAF_TAGS,
+    fullPage,
+    frames: elements,
+  });
+
+  for (const slot of frames) {
+    const inner = await collectFrame(
+      children[slot.frame]!,
+      false,
+      maxBoxes - layout.boxes.length,
+    ).catch(() => null);
+    if (!inner) {
+      continue;
+    }
+    const host = layout.boxes[slot.box]!;
+    const offset = layout.boxes.length;
+    // An iframe shows its document's canvas color, which the document's own boxes don't paint.
+    const canvas =
+      host.fill === "none" && inner.canvasPainted && (inner.canvas & 0xff) === 0xff
+        ? { fill: "opaque" as const, background: inner.canvas }
+        : {};
+    layout.boxes[slot.box] = { ...host, ...canvas, leaf: false };
+    layout.boxes.push(
+      ...inner.boxes.map((box) => ({
+        ...box,
+        x: box.x + slot.x,
+        y: box.y + slot.y,
+        visible: box.visible && visibleIn(box.visible, slot),
+        parent: box.parent < 0 ? slot.box : box.parent + offset,
+        // Paints right after the iframe, before anything that paints over it.
+        paint: host.paint + (box.paint + 1) / (inner.boxes.length + 1),
+      })),
+    );
+    layout.truncated ||= inner.truncated;
+  }
+
+  [...layout.boxes.keys()]
+    .sort((a, b) => layout.boxes[a]!.paint - layout.boxes[b]!.paint)
+    .forEach((index, paint) => {
+      layout.boxes[index]!.paint = paint;
+    });
+  return layout;
 };
 
 /**
@@ -437,6 +532,6 @@ const collectBoxes = ({
  * their start, the rest at their end.
  */
 export const collectLayout = (page: Page, { fullPage }: { fullPage: boolean }): Promise<Layout> =>
-  page
-    .evaluate(collectBoxes, { maxBoxes: MAX_BOXES, leafTags: LEAF_TAGS, fullPage })
-    .then((layout) => ({ version: LAYOUT_VERSION, ...layout }));
+  collectFrame(page.mainFrame(), fullPage, MAX_BOXES).then(
+    ({ canvasPainted: _, ...layout }): Layout => ({ version: LAYOUT_VERSION, ...layout }),
+  );

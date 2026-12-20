@@ -8,7 +8,6 @@ import { PNG } from "pngjs";
 import sharp from "sharp";
 import { vi } from "vitest";
 
-import { saveDiffSettings } from "@ovr/builds/diffSettings";
 import { dbClient } from "@ovr/db/client";
 import type { BuildDbSchema } from "@ovr/db/repository/builds";
 import {
@@ -1608,7 +1607,6 @@ describe("snapshots", () => {
         snapshotId: baselineSnapshot!.id,
         approvedBy: user.id,
       });
-      await saveDiffSettings({ highlight: "smart" }, user.id);
       const diff = await dbClient.diffs.create({ snapshotId: captureSnapshotRow!.id });
       const downloadSpy = vi.spyOn(storage, "getFileStream");
 

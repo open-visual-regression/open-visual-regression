@@ -4,7 +4,7 @@ import { Cluster, Redis } from "ioredis";
 import type { RedisOptions } from "ioredis";
 import { z } from "zod";
 
-import type { JobName, ScreenshotStability } from "@ovr/db/schema";
+import type { DiffHighlight, JobName, ScreenshotStability } from "@ovr/db/schema";
 import { createLogger } from "@ovr/logger";
 
 const logger = createLogger("queue");
@@ -141,6 +141,8 @@ export type ExtractJobPayload = {
     default?: boolean;
   }[];
   diffThreshold: number;
+  /** Absent on jobs queued before builds could set the diff highlight. */
+  diffHighlight?: DiffHighlight;
   /** Absent on jobs queued before stories could wait before capture. */
   waitForTimeout?: number;
   /** Absent on jobs queued before screenshots could be retaken until stable. */

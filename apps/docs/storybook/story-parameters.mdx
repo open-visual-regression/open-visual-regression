@@ -11,7 +11,7 @@ export const Primary: Story = {
   parameters: {
     ovr: {
       viewports: ["mobile", { width: 1440 }],
-      diffThreshold: 0.02,
+      diff: { threshold: 0.02, highlight: "exact" },
     },
   },
 };
@@ -20,7 +20,9 @@ export const Primary: Story = {
 | Field | Type | Description |
 |-------|------|-------------|
 | `viewports` | `(string \| { browser?, width, height? })[]` | Replaces (not merges with) the config's default viewport list for this story. String entries reference a `name` from `ovr.config.ts`; object entries define a one-off viewport inline |
-| `diffThreshold` | `number` | Replaces the config's `diffThreshold` for this story, as a fraction of pixels that may differ |
+| `diff.threshold` | `number`, `(0, 1]` | Replaces the config's [`diff.threshold`](/reference/ovr-config) for this story, as a fraction of pixels that may differ |
+| `diff.highlight` | `"exact" \| "smart"` | Replaces the config's [`diff.highlight`](/reference/ovr-config) for this story. See [diff highlight](/review-builds) |
+| `diffThreshold` | `number` | Deprecated. Use `diff.threshold`, which wins when both are set |
 | `waitForTimeout` | `number` | Replaces the config's `waitForTimeout` for this story, in milliseconds. See [Content that loads late](/storybook/stable-screenshots#content-that-loads-late). Set `0` to turn off a wait set in the config |
 | `blockExternalRequests` | `boolean \| { allow: string[] }` | Replaces the config's `blockExternalRequests` for this story. See [Blocking external requests](/reference/ovr-config#blocking-external-requests) |
 | `screenshotStability` | `"auto" \| "always" \| "off"` | Replaces the config's `screenshotStability` for this story. See [Stable screenshots](/storybook/stable-screenshots#animations-caught-mid-frame) |

@@ -10,6 +10,7 @@ import {
   CornerLeftUpIcon,
   Icon,
 } from "@ovr/ui/components/icon";
+import { Separator } from "@ovr/ui/components/separator";
 import { Skeleton } from "@ovr/ui/components/skeleton";
 import { Typography } from "@ovr/ui/components/typography";
 import { cn } from "@ovr/ui/lib/utils";
@@ -20,8 +21,12 @@ import {
 } from "@/lib/components/responsive-action-button/ResponsiveActionButton";
 import { type SnapshotFilters, withSnapshotFilters } from "@/lib/utils/snapshotFilters";
 
+import { diffImagesOf, hasDiffImages } from "../snapshot-pane/diffImages";
+import { SnapshotActionsMenu } from "./SnapshotActionsMenu";
+import { SnapshotDiffSwitch } from "./SnapshotDiffSwitch";
 import { SnapshotRebuildButton } from "./SnapshotRebuildButton";
 import { SnapshotVoteButtons } from "./SnapshotVoteButtons";
+import { SnapshotZoomButton } from "./SnapshotZoomButton";
 
 type SnapshotActionsRowLayoutProps = {
   className?: string;
@@ -76,6 +81,10 @@ export const SnapshotActionsRow = ({
   const snapshotHref = (id: string) =>
     withSnapshotFilters(`/projects/${projectId}/builds/${buildId}/snapshots/${id}`, filters);
   const nextHref = nextSnapshotId && !hasVoted ? snapshotHref(nextSnapshotId) : null;
+  const latestBuildHref = latestBuildId ? `/projects/${projectId}/builds/${latestBuildId}` : null;
+  const canRebuild = canReview && snapshot.isRebuildable;
+  const hasDiff = hasDiffImages(diffImagesOf(diff));
+  const canZoom = snapshot.imagePath !== null;
 
   return (
     <SnapshotActionsRowLayout>
@@ -109,17 +118,27 @@ export const SnapshotActionsRow = ({
         ) : null}
       </div>
       <div className="flex items-center flex-row gap-2">
-        {latestBuildId ? (
+        {hasDiff ? <SnapshotDiffSwitch className="hidden md:flex" /> : null}
+        {canZoom ? <SnapshotZoomButton className="hidden md:inline-flex" /> : null}
+        {hasDiff || canZoom ? (
+          <Separator orientation="vertical" className="mx-1 hidden h-5 md:block" />
+        ) : null}
+        {latestBuildHref ? (
           <ResponsiveActionButton
-            href={`/projects/${projectId}/builds/${latestBuildId}`}
+            href={latestBuildHref}
             icon={FastForwardIcon}
             iconPosition="end"
+            className="hidden md:inline-flex"
           >
             view latest build
           </ResponsiveActionButton>
         ) : null}
-        {canReview && snapshot.isRebuildable ? (
-          <SnapshotRebuildButton buildId={buildId} snapshotId={snapshot.id} />
+        {canRebuild ? (
+          <SnapshotRebuildButton
+            buildId={buildId}
+            snapshotId={snapshot.id}
+            className="hidden md:inline-flex"
+          />
         ) : null}
         {canReview && snapshot.isReviewable && diff ? (
           <SnapshotVoteButtons diffId={diff.id} status={snapshot.status} nextHref={nextHref} />
@@ -133,6 +152,17 @@ export const SnapshotActionsRow = ({
         >
           <Icon icon={sidebarCollapsed ? ArrowLeftFromLineIcon : ArrowRightToLineIcon} />
         </Button>
+        {hasDiff || canZoom || latestBuildHref || canRebuild ? (
+          <SnapshotActionsMenu
+            buildId={buildId}
+            snapshotId={snapshot.id}
+            hasDiff={hasDiff}
+            canZoom={canZoom}
+            latestBuildHref={latestBuildHref}
+            canRebuild={canRebuild}
+            className="md:hidden"
+          />
+        ) : null}
       </div>
     </SnapshotActionsRowLayout>
   );

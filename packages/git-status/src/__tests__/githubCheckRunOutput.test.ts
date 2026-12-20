@@ -11,7 +11,7 @@ import type { PublishRequest } from "../publisher";
 
 const build: BuildSummary = {
   projectName: "web",
-  status: { state: "pending", description: "visual changes need review" },
+  status: { state: "pending", description: "changes need review" },
   totals: { total: 12, changed: 4, errors: 1 },
   url: "https://ovr.example.com/projects/p/builds/b",
 };
@@ -20,15 +20,15 @@ const request: PublishRequest = {
   sha: "abc123",
   state: "pending",
   context: "ovr/visual-review",
-  description: "visual changes need review",
+  description: "changes need review",
   targetUrl: build.url,
 };
 
 describe("renderCheckRunOutput", () => {
   it("repeats the description when there's no summary", () => {
     expect(renderCheckRunOutput(request)).toEqual({
-      title: "visual changes need review",
-      summary: "visual changes need review",
+      title: "changes need review",
+      summary: "changes need review",
     });
   });
 
@@ -67,7 +67,7 @@ describe("renderBuildTable", () => {
 describe("renderTitle", () => {
   it("adds how many snapshots changed", () => {
     expect(renderTitle(build.status, { total: 1_200, changed: 3, errors: 0 })).toBe(
-      "Visual changes need review: 3 of 1,200 snapshots changed",
+      "Changes need review: 3 of 1,200 snapshots changed",
     );
   });
 

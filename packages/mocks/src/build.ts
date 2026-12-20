@@ -79,6 +79,7 @@ export const generateBuild = (overrides?: Partial<BuildDetailSchema>): BuildDeta
   queuedMs: 12_000,
   processingMs: 122_000,
   durationMs: 134_000,
+  runNumber: 1,
   ...overrides,
 });
 

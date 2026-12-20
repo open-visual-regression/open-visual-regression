@@ -98,14 +98,14 @@ describe("publishCommitStatus", () => {
       expect.objectContaining({
         body: expect.objectContaining({
           output: {
-            title: "Analyzing visual changes",
+            title: "Analyzing changes",
             summary: [
               "### [View in Open Visual Regression](https://ovr.example.com/commits/abc123)",
               "",
               "| Project | Status | Total | Changed | Errors | |",
               "| --- | --- | ---: | ---: | ---: | --- |",
-              `| docs | ⏳ Analyzing visual changes | – | – | – | [View](${builds}/project-docs/builds/build-docs) |`,
-              `| web | ⏳ Visual changes need review | 12 | 3 | 1 | [View](${builds}/project-web/builds/build-web?status=needs_review) |`,
+              `| docs | ⏳ Analyzing changes | – | – | – | [View](${builds}/project-docs/builds/build-docs) |`,
+              `| web | ⏳ Changes need review | 12 | 3 | 1 | [View](${builds}/project-web/builds/build-web) |`,
             ].join("\n"),
           },
         }),
@@ -131,7 +131,7 @@ describe("publishCommitStatus", () => {
       expect.objectContaining({
         body: expect.objectContaining({
           output: expect.objectContaining({
-            title: "Visual changes need review: 6 of 24 snapshots changed",
+            title: "Changes need review: 6 of 24 snapshots changed",
           }),
         }),
       }),
@@ -170,7 +170,7 @@ describe("publishCommitStatus", () => {
       expect.objectContaining({
         body: expect.objectContaining({
           conclusion: "failure",
-          output: expect.objectContaining({ title: "Visual changes rejected" }),
+          output: expect.objectContaining({ title: "Changes rejected" }),
         }),
       }),
     );

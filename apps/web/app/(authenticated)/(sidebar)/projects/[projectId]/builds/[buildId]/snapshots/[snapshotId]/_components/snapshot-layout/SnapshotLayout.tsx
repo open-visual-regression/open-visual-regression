@@ -8,8 +8,8 @@ import { useSnapshotPreferences } from "@/lib/providers/SnapshotPreferencesProvi
 import { type SnapshotFilters } from "@/lib/utils/snapshotFilters";
 
 import { SnapshotActionsRow } from "../snapshot-actions/SnapshotActionsRow";
-import { ComparisonModeProvider } from "../snapshot-comparison-section/comparison-view/comparison-mode";
 import { SnapshotSidebar } from "../snapshot-sidebar/SnapshotSidebar";
+import { SnapshotZoomProvider } from "../snapshot-zoom/snapshot-zoom";
 import { SnapshotShell } from "./SnapshotShell";
 
 export type SnapshotLayoutProps = {
@@ -57,28 +57,30 @@ export const SnapshotLayout = ({
   };
 
   return (
-    <SnapshotShell
-      actions={
-        <SnapshotActionsRow
-          diff={diff}
-          snapshot={snapshot}
-          projectId={projectId}
-          buildId={buildId}
-          latestBuildId={latestBuildId}
-          prevSnapshotId={prevSnapshotId}
-          nextSnapshotId={nextSnapshotId}
-          position={position}
-          total={total}
-          filters={filters}
-          canReview={canReview}
-          hasVoted={hasVoted}
-          sidebarCollapsed={!sidebarOpen}
-          onToggleSidebar={toggleSidebar}
-        />
-      }
-      sidebar={<SnapshotSidebar collapsed={!sidebarOpen}>{sidebar}</SnapshotSidebar>}
-    >
-      <ComparisonModeProvider>{children}</ComparisonModeProvider>
-    </SnapshotShell>
+    <SnapshotZoomProvider>
+      <SnapshotShell
+        actions={
+          <SnapshotActionsRow
+            diff={diff}
+            snapshot={snapshot}
+            projectId={projectId}
+            buildId={buildId}
+            latestBuildId={latestBuildId}
+            prevSnapshotId={prevSnapshotId}
+            nextSnapshotId={nextSnapshotId}
+            position={position}
+            total={total}
+            filters={filters}
+            canReview={canReview}
+            hasVoted={hasVoted}
+            sidebarCollapsed={!sidebarOpen}
+            onToggleSidebar={toggleSidebar}
+          />
+        }
+        sidebar={<SnapshotSidebar collapsed={!sidebarOpen}>{sidebar}</SnapshotSidebar>}
+      >
+        {children}
+      </SnapshotShell>
+    </SnapshotZoomProvider>
   );
 };

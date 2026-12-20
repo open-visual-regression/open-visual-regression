@@ -62,8 +62,21 @@ export const deviceScaleFactorSchema = z
   .max(MAX_DEVICE_SCALE_FACTOR)
   .multipleOf(0.01);
 
+export const diffHighlightSchema = z.enum(["exact", "smart"]);
+
+export type DiffHighlight = z.output<typeof diffHighlightSchema>;
+
+export const DEFAULT_DIFF_HIGHLIGHT: DiffHighlight = "smart";
+
+export type OvrStoryDiffParameters = {
+  threshold?: number;
+  highlight?: DiffHighlight;
+};
+
 export type OvrStoryParameters = {
   viewports?: OvrStoryParameterViewport[];
+  diff?: OvrStoryDiffParameters;
+  /** @deprecated Use `diff.threshold`. */
   diffThreshold?: number;
   waitForTimeout?: number;
   blockExternalRequests?: BlockExternalRequests;

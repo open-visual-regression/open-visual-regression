@@ -22,12 +22,9 @@ export type OvrConfig = {
    * always opt-in only (they can't be referenced here or by a story).
    */
   defaultViewports?: readonly string[];
-  /**
-   * Diff threshold applied to every story's snapshots, as a fraction of
-   * pixels that may differ (0, 1]. Override per story via
-   * `parameters.ovr.diffThreshold`.
-   * @default 0.05
-   */
+  /** How snapshots are compared with their baselines. */
+  diff?: DiffConfig;
+  /** @deprecated Use `diff.threshold`. */
   diffThreshold?: number;
   /**
    * Milliseconds to wait before each screenshot, up to 30000. Override per
@@ -69,6 +66,30 @@ export type BlockExternalRequests = boolean | { allow: string[] };
 
 export type ScreenshotStability = "auto" | "always" | "off";
 
+export type DiffHighlight = "exact" | "smart";
+
+export type DiffConfig = {
+  /**
+   * Fraction of pixels that may differ (0, 1] before a snapshot needs review.
+   * Override per story via `parameters.ovr.diff.threshold`.
+   * @default 0.05
+   */
+  threshold?: number;
+  /**
+   * How diff images mark what changed. Override per story via
+   * `parameters.ovr.diff.highlight`.
+   * @default "smart"
+   */
+  highlight?: DiffHighlight;
+};
+
+export type StoryDiffParameters = {
+  /** Replaces the config's `diff.threshold` for this story only. */
+  threshold?: number;
+  /** Replaces the config's `diff.highlight` for this story only. */
+  highlight?: DiffHighlight;
+};
+
 export type OnlyAffectedConfig = {
   /** Globs of files that affect every story when they change, e.g. a static folder. */
   externals?: string[];
@@ -95,7 +116,9 @@ export type OvrStoryParameters = {
    * `{ browser?, width, height? }` define a one-off viewport inline.
    */
   viewports?: (string | Omit<Viewport, "name">)[];
-  /** Replaces the config's `diffThreshold` for this story only. */
+  /** Diff settings for this story only. */
+  diff?: StoryDiffParameters;
+  /** @deprecated Use `diff.threshold`. */
   diffThreshold?: number;
   /** Replaces the config's `waitForTimeout` for this story only. */
   waitForTimeout?: number;
@@ -123,12 +146,9 @@ export const defineConfig = <const V extends readonly Viewport[] = []>(config: {
    * always opt-in only (they can't be referenced here or by a story).
    */
   defaultViewports?: ViewportName<V>[];
-  /**
-   * Diff threshold applied to every story's snapshots, as a fraction of
-   * pixels that may differ (0, 1]. Override per story via
-   * `parameters.ovr.diffThreshold`.
-   * @default 0.05
-   */
+  /** How snapshots are compared with their baselines. */
+  diff?: DiffConfig;
+  /** @deprecated Use `diff.threshold`. */
   diffThreshold?: number;
   /**
    * Milliseconds to wait before each screenshot, up to 30000. Override per

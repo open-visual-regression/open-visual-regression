@@ -136,6 +136,7 @@ export const confirmUpload = os.builds.confirmUpload
       targets: input.targets,
       viewports: input.viewports,
       diffThreshold: input.diffThreshold ?? DEFAULT_DIFF_THRESHOLD,
+      diffHighlight: input.diffHighlight,
       waitForTimeout: input.waitForTimeout,
       blockExternalRequests: input.blockExternalRequests,
       screenshotStability: input.screenshotStability,
@@ -322,6 +323,7 @@ export const list = os.builds.list
         buildType: build.buildType,
         createdAt: build.createdAt,
         ...getBuildTimings(build),
+        runNumber: build.runNumber,
       })),
       total,
       nextCursor,
@@ -402,13 +404,15 @@ export const getOne = os.builds.getOne
 
     const latestBuildId = await findLatestBuildId(build);
     const isLatestBuild = latestBuildId === null;
-    const [canceler, rebuildable, reviewable, gitIntegration, baseBuild] = await Promise.all([
-      build.canceledBy ? dbClient.users.findById(build.canceledBy) : null,
-      checkRebuildable(build, { isLatestBuild }),
-      checkBuildReviewable(build, { isLatestBuild }),
-      dbClient.gitIntegrations.findByProject(project.id),
-      build.baseBuildId ? dbClient.builds.findById(build.baseBuildId) : null,
-    ]);
+    const [canceler, rebuildable, reviewable, gitIntegration, baseBuild, runNumber] =
+      await Promise.all([
+        build.canceledBy ? dbClient.users.findById(build.canceledBy) : null,
+        checkRebuildable(build, { isLatestBuild }),
+        checkBuildReviewable(build, { isLatestBuild }),
+        dbClient.gitIntegrations.findByProject(project.id),
+        build.baseBuildId ? dbClient.builds.findById(build.baseBuildId) : null,
+        dbClient.builds.findRunNumber(build.id),
+      ]);
     const links = gitIntegration
       ? buildWebLinks(gitIntegration.provider, gitIntegration.repoIdentifier)
       : null;
@@ -430,6 +434,7 @@ export const getOne = os.builds.getOne
         buildType: build.buildType,
         createdAt: build.createdAt,
         ...getBuildTimings(build),
+        runNumber: runNumber ?? 1,
         commitUrl: links?.commitUrl(build.commitSha) ?? null,
         branchUrl: links?.branchUrl(build.branch) ?? null,
         pullRequestNumber: build.pullRequestNumber,
