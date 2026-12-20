@@ -33,7 +33,6 @@ export type SnapshotRebuildDialogProps = Omit<SnapshotRebuildButtonProps, "class
   onOpenChange: (open: boolean) => void;
 };
 
-// Asks to confirm rebuilding. Controlled, so a menu item can open it too.
 export const SnapshotRebuildDialog = ({
   buildId,
   snapshotId,
