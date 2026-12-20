@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { fn } from "storybook/test";
+import { fn, userEvent, within } from "storybook/test";
 
 import type { DiffSchema } from "@ovr/api/contracts/diffs";
 import type { SnapshotSchema } from "@ovr/api/contracts/snapshots";
@@ -119,5 +119,24 @@ export const OutdatedBuild: Story = {
     ...NeedsReview.args,
     snapshot: { ...snapshot, isReviewable: false },
     latestBuildId: "019edfc7-e040-7492-86b2-ccfdc00cf6e6",
+  },
+};
+
+export const MobileMenuOpen: Story = {
+  args: {
+    ...NeedsReview.args,
+    snapshot: { ...snapshot, isRebuildable: true },
+  },
+  parameters: {
+    ovr: {
+      viewports: ["mobile"],
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "more snapshot actions" }));
+
+    const body = within(canvasElement.ownerDocument.body);
+    await body.findByRole("menuitem", { name: "rebuild" });
   },
 };
