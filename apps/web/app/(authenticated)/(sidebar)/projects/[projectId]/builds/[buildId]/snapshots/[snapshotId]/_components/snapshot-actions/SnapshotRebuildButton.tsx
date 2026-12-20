@@ -13,7 +13,6 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@ovr/ui/components/alert-dialog";
 import { FieldError } from "@ovr/ui/components/field";
 import { RefreshCwIcon } from "@ovr/ui/components/icon";
@@ -26,17 +25,28 @@ import { serverClient } from "@/lib/router";
 export type SnapshotRebuildButtonProps = {
   buildId: string;
   snapshotId: string;
+  className?: string;
 };
 
-export const SnapshotRebuildButton = ({ buildId, snapshotId }: SnapshotRebuildButtonProps) => {
+export type SnapshotRebuildDialogProps = Omit<SnapshotRebuildButtonProps, "className"> & {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+};
+
+// Asks to confirm rebuilding. Controlled, so a menu item can open it too.
+export const SnapshotRebuildDialog = ({
+  buildId,
+  snapshotId,
+  open,
+  onOpenChange,
+}: SnapshotRebuildDialogProps) => {
   const refreshReview = useReviewRefresh();
-  const [open, setOpen] = useState(false);
   const [error, setError] = useState<{ message: string } | null>(null);
 
   const { execute, status } = useServerAction(serverClient.snapshots.rebuild, {
     interceptors: [
       onSuccess(() => {
-        setOpen(false);
+        onOpenChange(false);
         refreshReview();
       }),
       onError((err) => setError({ message: err.message })),
@@ -47,16 +57,13 @@ export const SnapshotRebuildButton = ({ buildId, snapshotId }: SnapshotRebuildBu
     if (nextOpen) {
       setError(null);
     }
-    setOpen(nextOpen);
+    onOpenChange(nextOpen);
   };
 
   const pending = status === "pending";
 
   return (
     <AlertDialog open={open} onOpenChange={handleOpenChange}>
-      <AlertDialogTrigger render={<ResponsiveActionButton icon={RefreshCwIcon} />}>
-        rebuild
-      </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>rebuild this snapshot?</AlertDialogTitle>
@@ -80,5 +87,31 @@ export const SnapshotRebuildButton = ({ buildId, snapshotId }: SnapshotRebuildBu
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
+  );
+};
+
+export const SnapshotRebuildButton = ({
+  buildId,
+  snapshotId,
+  className,
+}: SnapshotRebuildButtonProps) => {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <>
+      <ResponsiveActionButton
+        icon={RefreshCwIcon}
+        className={className}
+        onClick={() => setOpen(true)}
+      >
+        rebuild
+      </ResponsiveActionButton>
+      <SnapshotRebuildDialog
+        buildId={buildId}
+        snapshotId={snapshotId}
+        open={open}
+        onOpenChange={setOpen}
+      />
+    </>
   );
 };
