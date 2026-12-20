@@ -18,6 +18,8 @@ import { cn } from "@ovr/ui/lib/utils";
 
 import { ButtonLink } from "@/lib/components/button-link/ButtonLink";
 import { ExternalLink } from "@/lib/components/external-link/ExternalLink";
+import { MetadataItem } from "@/lib/components/metadata-item/MetadataItem";
+import { MetadataList } from "@/lib/components/metadata-list/MetadataList";
 import { RunBadge } from "@/lib/components/RunBadge";
 import { formatBuildTimingBreakdown } from "@/lib/utils/buildTimings";
 import { formatDuration, formatRelativeDateTime } from "@/lib/utils/date";
@@ -84,7 +86,7 @@ export const BuildHeader = ({
             />
           ) : null}
         </div>
-        <div className="flex flex-row flex-wrap items-center gap-4 text-xs md:order-3 md:basis-full">
+        <MetadataList className="md:order-3 md:basis-full">
           <div className="flex items-center gap-2">
             <BuildStatusStream buildId={build.id} initialStatus={build.status} />
             <RunBadge runNumber={build.runNumber} />
@@ -106,27 +108,24 @@ export const BuildHeader = ({
             </ExternalLink>
           ) : null}
           {build.author ? (
-            <Typography variant="caption" className="flex items-center gap-1">
-              <Icon icon={UserIcon} size={10} />
-              {build.author}
-            </Typography>
+            <MetadataItem icon={<Icon icon={UserIcon} size={10} />}>{build.author}</MetadataItem>
           ) : null}
           <Typography variant="caption">
             {formatRelativeDateTime(new Date(build.createdAt))}
           </Typography>
           {build.durationMs ? (
-            <Typography variant="caption" className="flex items-center gap-1">
-              <Icon icon={TimerIcon} size={10} role="img" aria-label="build duration" />
+            <MetadataItem
+              icon={<Icon icon={TimerIcon} size={10} role="img" aria-label="build duration" />}
+            >
               took {formatDuration(build.durationMs)} ({formatBuildTimingBreakdown(build)})
-            </Typography>
+            </MetadataItem>
           ) : null}
           {isCanceled ? (
-            <Typography variant="caption" className="flex items-center gap-1">
-              <Icon icon={CircleSlash2Icon} size={10} />
+            <MetadataItem icon={<Icon icon={CircleSlash2Icon} size={10} />}>
               canceled by {build.canceledBy ?? "the system"}
-            </Typography>
+            </MetadataItem>
           ) : null}
-        </div>
+        </MetadataList>
         {showWideActions ? (
           <div
             className={cn(
@@ -192,13 +191,13 @@ export const BuildHeaderSkeleton = () => (
         <Skeleton className="h-8 flex-1 rounded-md md:w-20 md:flex-none" />
         <Skeleton className="h-8 flex-1 rounded-md md:w-24 md:flex-none" />
       </div>
-      <div className="flex flex-row flex-wrap items-center gap-4 text-xs md:order-3 md:basis-full">
+      <MetadataList className="md:order-3 md:basis-full">
         <BadgeSkeleton className="w-20" />
         <TypographySkeleton variant="caption" className="w-24" />
         <TypographySkeleton variant="caption" className="w-16" />
         <TypographySkeleton variant="caption" className="w-20" />
         <TypographySkeleton variant="caption" className="w-24" />
-      </div>
+      </MetadataList>
     </div>
     <SegmentedProgressSkeleton />
   </div>
