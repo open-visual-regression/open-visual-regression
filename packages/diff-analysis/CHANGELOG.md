@@ -1,5 +1,11 @@
 # @ovr/diff-analysis
 
+## 0.0.4
+
+### Patch Changes
+
+- [#763](https://github.com/open-visual-regression/open-visual-regression/pull/763) [`c80dc03`](https://github.com/open-visual-regression/open-visual-regression/commit/c80dc030c973aa6d1be0f8e6b75a00898c208429) Thanks [@tgfischer](https://github.com/tgfischer)! - Smart diffs mark the element that changed inside an iframe instead of the whole iframe. Diffs against older baselines outline changed areas rather than elements until those baselines are captured again.
+
 ## 0.0.3
 
 ### Patch Changes

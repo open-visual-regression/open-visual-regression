@@ -1,5 +1,11 @@
 # @ovr/storage
 
+## 0.1.5
+
+### Patch Changes
+
+- [#764](https://github.com/open-visual-regression/open-visual-regression/pull/764) [`c57184e`](https://github.com/open-visual-regression/open-visual-regression/commit/c57184eaf8b7ba8f2d96c6044faba3938e4f426c) Thanks [@tgfischer](https://github.com/tgfischer)! - Build uploads no longer fail with `400 Bad Request` on rustfs 1.1.0 and other S3-compatible stores that check upload checksums.
+
 ## 0.1.4
 
 ### Patch Changes

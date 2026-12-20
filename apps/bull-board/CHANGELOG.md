@@ -1,5 +1,12 @@
 # @ovr/bull-board
 
+## 0.1.41
+
+### Patch Changes
+
+- Updated dependencies [[`07870f6`](https://github.com/open-visual-regression/open-visual-regression/commit/07870f666ef6f72d00ef1826bddc152d3ca3e078)]:
+  - @ovr/queue@0.4.16
+
 ## 0.1.40
 
 ### Patch Changes

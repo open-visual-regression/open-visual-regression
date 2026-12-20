@@ -1,5 +1,46 @@
 # @ovr/web
 
+## 0.38.0
+
+### Minor Changes
+
+- [#762](https://github.com/open-visual-regression/open-visual-regression/pull/762) [`1de5d7e`](https://github.com/open-visual-regression/open-visual-regression/commit/1de5d7e3a10596a84b4bd8ed8b138e7c0c2a65e4) Thanks [@tgfischer](https://github.com/tgfischer)! - Builds list and build pages mark a rebuild or CI re-run of the same commit with a "run 2", "run 3" badge, so its builds can be told apart. The builds API returns it as `runNumber`.
+
+- [#767](https://github.com/open-visual-regression/open-visual-regression/pull/767) [`db1a99d`](https://github.com/open-visual-regression/open-visual-regression/commit/db1a99d0571ee22f5e053a711f283ccff06fc2f9) Thanks [@tgfischer](https://github.com/tgfischer)! - The organization's diff highlight setting under **Settings → Builds** is removed. Diff images now default to smart, which outlines each element that changed. To keep marking every changed pixel, set `diff: { highlight: "exact" }` in `ovr.config`, or `parameters.ovr.diff.highlight` on a story.
+
+- [#772](https://github.com/open-visual-regression/open-visual-regression/pull/772) [`70022be`](https://github.com/open-visual-regression/open-visual-regression/commit/70022be97a87484a7b93efe52d9eb6acc76ccdc0) Thanks [@tgfischer](https://github.com/tgfischer)! - The snapshot page no longer has a **slider** view. Zoom into a snapshot and switch between **baseline** and **new** to compare the two in the same place.
+
+- [#775](https://github.com/open-visual-regression/open-visual-regression/pull/775) [`408eb65`](https://github.com/open-visual-regression/open-visual-regression/commit/408eb6590acea2600fc1970c7a370a8fc448ffff) Thanks [@tgfischer](https://github.com/tgfischer)! - The snapshot page's **diff** switch is now in the actions row, next to a new **zoom** button. On phones, both are in the **⋯** menu.
+
+- [#776](https://github.com/open-visual-regression/open-visual-regression/pull/776) [`9a86f90`](https://github.com/open-visual-regression/open-visual-regression/commit/9a86f90fcbc266ab6835b16f743fb6b38c0c91a3) Thanks [@tgfischer](https://github.com/tgfischer)! - On the snapshot page, press **Shift+D** to turn the diff on or off. In the zoom view, press **Shift+T** to switch between **baseline** and **new**.
+
+- [#765](https://github.com/open-visual-regression/open-visual-regression/pull/765) [`7d72993`](https://github.com/open-visual-regression/open-visual-regression/commit/7d72993f0961959160f15a742ec8d0d4bc4c554b) Thanks [@tgfischer](https://github.com/tgfischer)! - Stories can set `parameters.ovr.diff.highlight` to `"exact"` or `"smart"` to replace the organization's diff highlight. `parameters.ovr.diff.threshold` replaces the deprecated `diffThreshold`, which still works.
+
+### Patch Changes
+
+- [#770](https://github.com/open-visual-regression/open-visual-regression/pull/770) [`94a5e15`](https://github.com/open-visual-regression/open-visual-regression/commit/94a5e1541194aba0e652d8ed99895d78b986b9fe) Thanks [@tgfischer](https://github.com/tgfischer)! - The build header's details row no longer leaves a large gap between lines when it wraps.
+
+- [#766](https://github.com/open-visual-regression/open-visual-regression/pull/766) [`07870f6`](https://github.com/open-visual-regression/open-visual-regression/commit/07870f666ef6f72d00ef1826bddc152d3ca3e078) Thanks [@tgfischer](https://github.com/tgfischer)! - `ovr.config` groups diff settings under `diff`: `diff.threshold` replaces the deprecated `diffThreshold`, which still works with a warning, and `diff.highlight` replaces the organization's diff highlight for a build.
+
+- [#771](https://github.com/open-visual-regression/open-visual-regression/pull/771) [`859c1ac`](https://github.com/open-visual-regression/open-visual-regression/commit/859c1ac00c0dc7d53201b096204983a220777330) Thanks [@tgfischer](https://github.com/tgfischer)! - Build links in a check's table open the whole build, and check descriptions drop "visual", as in `changes need review`. Check names are unchanged, so required checks keep working.
+
+- [#764](https://github.com/open-visual-regression/open-visual-regression/pull/764) [`c57184e`](https://github.com/open-visual-regression/open-visual-regression/commit/c57184eaf8b7ba8f2d96c6044faba3938e4f426c) Thanks [@tgfischer](https://github.com/tgfischer)! - Build uploads no longer fail with `400 Bad Request` on rustfs 1.1.0 and other S3-compatible stores that check upload checksums.
+
+- [#763](https://github.com/open-visual-regression/open-visual-regression/pull/763) [`c80dc03`](https://github.com/open-visual-regression/open-visual-regression/commit/c80dc030c973aa6d1be0f8e6b75a00898c208429) Thanks [@tgfischer](https://github.com/tgfischer)! - Smart diffs mark the element that changed inside an iframe instead of the whole iframe. Diffs against older baselines outline changed areas rather than elements until those baselines are captured again.
+
+- [#774](https://github.com/open-visual-regression/open-visual-regression/pull/774) [`7bda7d3`](https://github.com/open-visual-regression/open-visual-regression/commit/7bda7d3ef7d9ebd1c558714a0f2105bc1ca5338c) Thanks [@tgfischer](https://github.com/tgfischer)! - On phones, the snapshot page's **view latest build** and **rebuild** are in a **⋯** menu, so the actions row fits on one line.
+
+- [#773](https://github.com/open-visual-regression/open-visual-regression/pull/773) [`e61a03f`](https://github.com/open-visual-regression/open-visual-regression/commit/e61a03f7b53264a61deb124fce454a191b751a1e) Thanks [@tgfischer](https://github.com/tgfischer)! - On phones, the zoom view's toolbar keeps only **baseline**, **new**, **diff**, and close, so it fits on one row. Pinch to zoom.
+- Updated dependencies [[`1de5d7e`](https://github.com/open-visual-regression/open-visual-regression/commit/1de5d7e3a10596a84b4bd8ed8b138e7c0c2a65e4), [`07870f6`](https://github.com/open-visual-regression/open-visual-regression/commit/07870f666ef6f72d00ef1826bddc152d3ca3e078), [`859c1ac`](https://github.com/open-visual-regression/open-visual-regression/commit/859c1ac00c0dc7d53201b096204983a220777330), [`c57184e`](https://github.com/open-visual-regression/open-visual-regression/commit/c57184eaf8b7ba8f2d96c6044faba3938e4f426c), [`db1a99d`](https://github.com/open-visual-regression/open-visual-regression/commit/db1a99d0571ee22f5e053a711f283ccff06fc2f9), [`7d72993`](https://github.com/open-visual-regression/open-visual-regression/commit/7d72993f0961959160f15a742ec8d0d4bc4c554b)]:
+  - @ovr/api@0.5.21
+  - @ovr/db@0.4.26
+  - @ovr/builds@0.2.32
+  - @ovr/queue@0.4.16
+  - @ovr/git-status@0.1.39
+  - @ovr/storage@0.1.5
+  - @ovr/reviews@0.1.47
+  - @ovr/ui@0.1.8
+
 ## 0.37.0
 
 ### Minor Changes
