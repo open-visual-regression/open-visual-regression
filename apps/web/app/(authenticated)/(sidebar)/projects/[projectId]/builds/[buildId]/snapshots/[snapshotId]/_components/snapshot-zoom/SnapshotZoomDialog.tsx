@@ -5,7 +5,8 @@ import { TransformWrapper } from "react-zoom-pan-pinch";
 
 import { Dialog, DialogContent } from "@ovr/ui/components/dialog";
 
-import { useComparisonMode } from "../snapshot-comparison-section/comparison-view/comparison-mode";
+import { useSnapshotPreferences } from "@/lib/providers/SnapshotPreferencesProvider";
+
 import { hasDiffImages } from "../snapshot-pane/diffImages";
 import type {
   BaselineSnapshotPaneData,
@@ -31,7 +32,7 @@ export const SnapshotZoomDialog = ({
   diffImages,
   children,
 }: SnapshotZoomDialogProps) => {
-  const { showDiff, setShowDiff } = useComparisonMode();
+  const { showDiff, setShowDiff } = useSnapshotPreferences();
   const [view, setView] = useState<SnapshotZoomView>("new");
   const [scale, setScale] = useState(1);
 

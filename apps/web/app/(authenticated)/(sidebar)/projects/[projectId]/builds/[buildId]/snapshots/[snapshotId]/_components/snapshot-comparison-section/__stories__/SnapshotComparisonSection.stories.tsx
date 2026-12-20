@@ -4,7 +4,6 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import { SnapshotPreferencesProvider } from "@/lib/providers/SnapshotPreferencesProvider";
 
 import { diffImagesOf, hasDiffImages } from "../../snapshot-pane/diffImages";
-import { ComparisonModeProvider } from "../comparison-view/comparison-mode";
 import { ComparisonControls } from "../comparison-view/ComparisonControls";
 import { SnapshotComparisonSection } from "../SnapshotComparisonSection";
 
@@ -21,14 +20,12 @@ const meta: Meta<typeof SnapshotComparisonSection> = {
     <SnapshotPreferencesProvider
       initialPreferences={{ sidebarOpen: false, sidebarTab: "reviews", showDiff: true }}
     >
-      <ComparisonModeProvider>
-        <div className="flex flex-col">
-          {args.baseline ? (
-            <ComparisonControls hasDiff={hasDiffImages(diffImagesOf(args.diff))} />
-          ) : null}
-          <SnapshotComparisonSection {...args} />
-        </div>
-      </ComparisonModeProvider>
+      <div className="flex flex-col">
+        {args.baseline ? (
+          <ComparisonControls hasDiff={hasDiffImages(diffImagesOf(args.diff))} />
+        ) : null}
+        <SnapshotComparisonSection {...args} />
+      </div>
     </SnapshotPreferencesProvider>
   ),
 };
@@ -158,43 +155,6 @@ export const NewWithBaselineAndDiff: Story = {
   },
 };
 
-export const SliderView: Story = {
-  args: {
-    snapshot: newSnapshot,
-    diff: {
-      id: "01970000-0000-7000-8000-000000000004",
-      processingStatus: "success",
-      reviewStatus: "needs_review",
-      diffImagePath: "diff-desktop-new.png",
-      baselineDiffImagePath: "diff-desktop-baseline.png",
-      pixelDiffCount: 120,
-      diffPercent: 0.4,
-      baselineSnapshot: desktopBaseline,
-    },
-    baseline: desktopBaseline,
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-
-    // Switching to slider view keeps the diff toggle and shows a draggable handle.
-    await userEvent.click(canvas.getByRole("tab", { name: "slider" }));
-
-    const handle = canvas.getByRole("slider");
-    await expect(handle).toBeVisible();
-    await expect(canvas.getByRole("switch")).toBeChecked();
-
-    // The handle is keyboard operable.
-    const startPosition = Number(handle.getAttribute("aria-valuenow"));
-    handle.focus();
-    await userEvent.keyboard("{ArrowLeft}");
-    await expect(Number(handle.getAttribute("aria-valuenow"))).toBeLessThan(startPosition);
-
-    // Switching back restores the split view.
-    await userEvent.click(canvas.getByRole("tab", { name: "split" }));
-    await expect(canvas.queryByRole("slider")).not.toBeInTheDocument();
-  },
-};
-
 export const MobileWithBaselineAndDiff: Story = {
   args: {
     snapshot: mobileSnapshot,
@@ -253,22 +213,6 @@ export const DifferentSizes: Story = {
     const splitNewImage = await canvas.findByRole("img", { name: "snapshot of Button Primary" });
     await waitFor(() =>
       expect(widthRatio(splitBaselineImage, splitNewImage)).toBeCloseTo(375 / 1280, 2),
-    );
-
-    await userEvent.click(canvas.getByRole("tab", { name: "slider" }));
-
-    const sliderBaselineImage = await canvas.findByRole("img", {
-      name: "baseline snapshot of Button Primary",
-    });
-    const sliderNewImage = await canvas.findByRole("img", { name: "snapshot of Button Primary" });
-    await waitFor(() =>
-      expect(widthRatio(sliderBaselineImage, sliderNewImage)).toBeCloseTo(375 / 1280, 2),
-    );
-    await expect(sliderBaselineImage.getBoundingClientRect().left).toBe(
-      sliderNewImage.getBoundingClientRect().left,
-    );
-    await expect(sliderBaselineImage.getBoundingClientRect().top).toBe(
-      sliderNewImage.getBoundingClientRect().top,
     );
   },
 };

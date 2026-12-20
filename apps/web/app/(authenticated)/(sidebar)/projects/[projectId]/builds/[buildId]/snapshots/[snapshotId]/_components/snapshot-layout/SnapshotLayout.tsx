@@ -8,7 +8,6 @@ import { useSnapshotPreferences } from "@/lib/providers/SnapshotPreferencesProvi
 import { type SnapshotFilters } from "@/lib/utils/snapshotFilters";
 
 import { SnapshotActionsRow } from "../snapshot-actions/SnapshotActionsRow";
-import { ComparisonModeProvider } from "../snapshot-comparison-section/comparison-view/comparison-mode";
 import { SnapshotSidebar } from "../snapshot-sidebar/SnapshotSidebar";
 import { SnapshotShell } from "./SnapshotShell";
 
@@ -78,7 +77,7 @@ export const SnapshotLayout = ({
       }
       sidebar={<SnapshotSidebar collapsed={!sidebarOpen}>{sidebar}</SnapshotSidebar>}
     >
-      <ComparisonModeProvider>{children}</ComparisonModeProvider>
+      {children}
     </SnapshotShell>
   );
 };
