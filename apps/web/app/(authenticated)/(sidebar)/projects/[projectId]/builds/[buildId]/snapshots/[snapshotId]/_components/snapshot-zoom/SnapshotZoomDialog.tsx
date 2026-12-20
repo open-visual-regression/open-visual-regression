@@ -1,5 +1,6 @@
 "use client";
 
+import { useHotkey } from "@tanstack/react-hotkeys";
 import { useState } from "react";
 import { TransformWrapper } from "react-zoom-pan-pinch";
 
@@ -7,6 +8,7 @@ import { Dialog, DialogContent } from "@ovr/ui/components/dialog";
 
 import { useSnapshotPreferences } from "@/lib/providers/SnapshotPreferencesProvider";
 
+import { TOGGLE_SNAPSHOT_HOTKEY } from "../hotkeys";
 import { hasDiffImages } from "../snapshot-pane/diffImages";
 import type {
   BaselineSnapshotPaneData,
@@ -14,6 +16,7 @@ import type {
   SnapshotPaneData,
 } from "../snapshot-pane/types";
 import { useSnapshotZoom } from "./snapshot-zoom";
+import { SnapshotZoomShortcuts } from "./SnapshotZoomShortcuts";
 import { SnapshotZoomToolbar } from "./SnapshotZoomToolbar";
 import { SnapshotZoomViewport } from "./SnapshotZoomViewport";
 
@@ -35,6 +38,11 @@ export const SnapshotZoomDialog = ({
   const { showDiff, setShowDiff } = useSnapshotPreferences();
   const { open, setOpen, view, setView } = useSnapshotZoom();
   const [scale, setScale] = useState(1);
+  const hasDiff = hasDiffImages(diffImages);
+
+  useHotkey(TOGGLE_SNAPSHOT_HOTKEY, () => setView(view === "baseline" ? "new" : "baseline"), {
+    enabled: open && baseline !== null,
+  });
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -55,7 +63,7 @@ export const SnapshotZoomDialog = ({
             view={view}
             onViewChange={setView}
             baseline={baseline}
-            hasDiff={hasDiffImages(diffImages)}
+            hasDiff={hasDiff}
             viewHasDiff={
               (view === "baseline" ? diffImages.baseline : diffImages.newSnapshot) !== null
             }
@@ -71,6 +79,7 @@ export const SnapshotZoomDialog = ({
               showDiff={showDiff}
             />
           </div>
+          <SnapshotZoomShortcuts canToggleSnapshot={baseline !== null} hasDiff={hasDiff} />
         </TransformWrapper>
       </DialogContent>
     </Dialog>
