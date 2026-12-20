@@ -533,6 +533,14 @@ describe("SnapshotActionsRow", () => {
     expect(screen.getByRole("switch")).not.toBeChecked();
   });
 
+  it("should turn the diff off with shift+D", async ({ user }) => {
+    renderComponent();
+
+    await user.keyboard("{Shift>}D{/Shift}");
+
+    expect(screen.getByRole("switch")).not.toBeChecked();
+  });
+
   it("should not show the diff switch when there is no diff image", () => {
     renderComponent({ diff: { ...diff, diffImagePath: null, baselineDiffImagePath: null } });
 
