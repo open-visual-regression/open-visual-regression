@@ -3,7 +3,6 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { SnapshotPreferencesProvider } from "@/lib/providers/SnapshotPreferencesProvider";
 import { describe, expect, it, render, screen } from "@/test-utils";
 
-import { ComparisonModeProvider } from "../../snapshot-comparison-section/comparison-view/comparison-mode";
 import { SnapshotZoomDialog, type SnapshotZoomDialogProps } from "../SnapshotZoomDialog";
 import { SnapshotZoomTrigger } from "../SnapshotZoomTrigger";
 
@@ -31,12 +30,10 @@ const renderDialog = (overrides: Partial<typeof props> = {}) =>
       <SnapshotPreferencesProvider
         initialPreferences={{ sidebarOpen: false, sidebarTab: "reviews", showDiff: true }}
       >
-        <ComparisonModeProvider>
-          <SnapshotZoomDialog {...props} {...overrides}>
-            <SnapshotZoomTrigger view="baseline" />
-            <SnapshotZoomTrigger view="new" />
-          </SnapshotZoomDialog>
-        </ComparisonModeProvider>
+        <SnapshotZoomDialog {...props} {...overrides}>
+          <SnapshotZoomTrigger view="baseline" />
+          <SnapshotZoomTrigger view="new" />
+        </SnapshotZoomDialog>
       </SnapshotPreferencesProvider>
     </QueryClientProvider>,
   );
