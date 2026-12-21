@@ -91,6 +91,7 @@ type Story = StoryObj<typeof NavigationBarContent>;
 export const Default: Story = {};
 
 export const WithUserImage: Story = {
+  parameters: { ovr: { viewports: ["desktop"] } },
   args: {
     userImage: PLACEHOLDER_IMAGE,
   },
