@@ -123,7 +123,10 @@ export const trustedProxy = () =>
 
           await setSessionCookie(ctx, {
             session,
-            user: await ctx.context.internalAdapter.updateUser(user.id, { role }),
+            user: await ctx.context.internalAdapter.updateUser(user.id, {
+              role,
+              image: identity.image,
+            }),
           });
 
           throw ctx.redirect(getSafeRedirectPath(ctx.query.callbackURL));

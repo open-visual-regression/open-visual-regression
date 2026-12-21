@@ -28,6 +28,7 @@ const signIn = async (identityProvider: IdentityProvider, claims: Record<string,
     algorithms: ["ES256"],
     emailClaim: "email",
     nameClaim: "name",
+    pictureClaim: "picture",
     groupsClaim: "groups",
     roleGroups: { admin: ["ovr-admins"], reviewer: ["ovr-reviewers"] },
     organizationName: "OVR",
@@ -85,6 +86,25 @@ describe("trustedProxy", () => {
       await signIn(identityProvider, { groups: ["ovr-admins"] });
 
       expect(await dbClient.users.findByEmail("jane@example.com")).toMatchObject({ role: "admin" });
+    });
+
+    test("should update the image when the picture changes", async ({
+      identityProvider,
+      organization: _,
+    }) => {
+      await signIn(identityProvider, {
+        picture: "https://idp.example.com/old.png",
+        groups: ["ovr-reviewers"],
+      });
+
+      await signIn(identityProvider, {
+        picture: "https://idp.example.com/new.png",
+        groups: ["ovr-reviewers"],
+      });
+
+      expect(await dbClient.users.findByEmail("jane@example.com")).toMatchObject({
+        image: "https://idp.example.com/new.png",
+      });
     });
 
     test("should sign an identity in as the existing user with the same email", async ({

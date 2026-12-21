@@ -1,5 +1,6 @@
 import { cn } from "@ovr/ui/lib/utils";
 
+import { Image } from "@/lib/components/image/Image";
 import { getMonogram } from "@/lib/utils/monogram";
 
 type AvatarProps = {
@@ -9,27 +10,26 @@ type AvatarProps = {
 };
 
 const Avatar = ({ name, image, className }: AvatarProps) => {
-  if (image) {
-    return (
-      <img
-        src={image}
-        alt={name}
-        className={cn(
-          "size-7 shrink-0 rounded-sm border border-ovr-border object-cover",
-          className,
-        )}
-      />
-    );
-  }
+  const monogram = getMonogram(name);
 
   return (
     <span
       className={cn(
-        "flex size-7 shrink-0 items-center justify-center rounded-sm border border-ovr-border text-badge font-semibold uppercase",
+        "relative flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-ovr-border text-badge font-semibold uppercase",
         className,
       )}
     >
-      {getMonogram(name)}
+      {image ? (
+        <Image
+          src={image}
+          alt={name}
+          referrerPolicy="no-referrer"
+          className="size-full object-cover"
+          errorFallback={monogram}
+        />
+      ) : (
+        monogram
+      )}
     </span>
   );
 };

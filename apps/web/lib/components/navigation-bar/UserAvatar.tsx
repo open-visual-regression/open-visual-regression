@@ -13,14 +13,15 @@ import {
 import { Icon, LogOutIcon, SettingsIcon } from "@ovr/ui/components/icon";
 
 import { authClient } from "@/lib/auth/client";
-import { getMonogram } from "@/lib/utils/monogram";
+import { Avatar } from "@/lib/components/avatar/Avatar";
 
 type UserAvatarProps = {
   name: string;
+  image?: string | null;
   signOutUrl?: string;
 };
 
-const UserAvatar = ({ name, signOutUrl = "/login" }: UserAvatarProps) => {
+const UserAvatar = ({ name, image, signOutUrl = "/login" }: UserAvatarProps) => {
   const handleSignOut = async () => {
     await authClient.signOut({
       fetchOptions: {
@@ -41,12 +42,12 @@ const UserAvatar = ({ name, signOutUrl = "/login" }: UserAvatarProps) => {
           <Button
             variant="outline"
             color="neutral"
-            className="size-7 text-badge font-semibold rounded-sm"
+            className="size-7 rounded-sm p-0"
             aria-label={`User menu for ${name}`}
           />
         }
       >
-        {getMonogram(name)}
+        <Avatar name={name} image={image} className="size-full rounded-none border-0" />
       </DropdownMenuTrigger>
       <DropdownMenuContent side="bottom" align="end">
         <DropdownMenuItem render={<Link href="/settings" />}>

@@ -53,6 +53,9 @@ data:
   {{- with .nameClaim }}
   OVR_AUTH_PROXY_NAME_CLAIM: {{ . | quote }}
   {{- end }}
+  {{- with .pictureClaim }}
+  OVR_AUTH_PROXY_PICTURE_CLAIM: {{ . | quote }}
+  {{- end }}
   {{- with .groupsClaim }}
   OVR_AUTH_PROXY_GROUPS_CLAIM: {{ . | quote }}
   {{- end }}

@@ -39,6 +39,7 @@ describe("config", () => {
         jwksUrl: "https://example.okta.com/oauth2/v1/keys",
         emailClaim: "email",
         nameClaim: "name",
+        pictureClaim: "picture",
         groupsClaim: "groups",
         roleGroups: { admin: ["ovr-admins"] },
         organizationName: "OVR",
