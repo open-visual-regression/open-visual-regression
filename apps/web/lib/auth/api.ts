@@ -63,6 +63,10 @@ export type SignInEmailInput = {
   password: string;
 };
 
+export type SignOutInput = {
+  headers: Headers;
+};
+
 export type AcceptInvitationInput = {
   invitationId: string;
   headers: Headers;
@@ -112,6 +116,11 @@ export const cancelInvitation = ({ invitationId, headers }: CancelInvitationInpu
 export const setRole = ({ userId, role, headers }: SetRoleInput) =>
   safeAuth(auth.api.setRole({ body: { userId, role }, headers }));
 
+export const resetRole = async (userId: string) => {
+  const { internalAdapter } = await auth.$context;
+  await internalAdapter.updateUser(userId, { role: "reviewer" });
+};
+
 export const updateOrganization = ({ organizationId, name, headers }: UpdateOrganizationInput) =>
   safeAuth(auth.api.updateOrganization({ body: { organizationId, data: { name } }, headers }));
 
@@ -120,6 +129,8 @@ export const createUser = ({ name, email, password }: CreateUserInput) =>
 
 export const signInEmail = ({ email, password }: SignInEmailInput) =>
   auth.api.signInEmail({ body: { email, password }, asResponse: true });
+
+export const signOut = ({ headers }: SignOutInput) => safeAuth(auth.api.signOut({ headers }));
 
 export const acceptInvitation = ({ invitationId, headers }: AcceptInvitationInput) =>
   safeAuth(auth.api.acceptInvitation({ body: { invitationId }, headers }));
