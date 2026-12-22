@@ -1,20 +1,16 @@
+import pixelmatch from "pixelmatch";
+
 import { PIXELMATCH_THRESHOLD, type RgbaImage } from "../image";
 import type { Rect } from "../types";
 import type { ElementNode, ElementTree } from "./tree";
-
-const MAX_DELTA = 35215 * PIXELMATCH_THRESHOLD * PIXELMATCH_THRESHOLD;
 
 const CELL = 32;
 
 /** Visible boxes are rounded to whole pixels, so a point this close to one can still be in it. */
 export const ROUNDING = 1;
 
-const yiqDelta = (red: number, green: number, blue: number) => {
-  const y = red * 0.29889531 + green * 0.58662247 + blue * 0.11448223;
-  const i = red * 0.59597799 - green * 0.2741761 - blue * 0.32180189;
-  const q = red * 0.21147017 - green * 0.52261711 + blue * 0.31114694;
-  return 0.5053 * y * y + 0.299 * i * i + 0.1957 * q * q;
-};
+const own = new Uint8Array(4);
+const other = new Uint8Array(4);
 
 const close = (
   a: ArrayLike<number>,
@@ -24,17 +20,23 @@ const close = (
   blue: number,
   alpha: number,
 ) => {
-  const ownAlpha = a[i + 3]!;
-  if (ownAlpha === 255 && alpha === 255) {
-    return yiqDelta(a[i]! - red, a[i + 1]! - green, a[i + 2]! - blue) <= MAX_DELTA;
+  if (a[i] === red && a[i + 1] === green && a[i + 2] === blue && a[i + 3] === alpha) {
+    return true;
   }
-  const offset = 255 * (ownAlpha - alpha);
+  own[0] = a[i]!;
+  own[1] = a[i + 1]!;
+  own[2] = a[i + 2]!;
+  own[3] = a[i + 3]!;
+  other[0] = red;
+  other[1] = green;
+  other[2] = blue;
+  other[3] = alpha;
   return (
-    yiqDelta(
-      (a[i]! * ownAlpha - red * alpha - offset) / 255,
-      (a[i + 1]! * ownAlpha - green * alpha - offset) / 255,
-      (a[i + 2]! * ownAlpha - blue * alpha - offset) / 255,
-    ) <= MAX_DELTA
+    pixelmatch(own, other, undefined, 1, 1, {
+      threshold: PIXELMATCH_THRESHOLD,
+      includeAA: true,
+      checkerboard: false,
+    }) === 0
   );
 };
 
