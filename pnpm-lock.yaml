@@ -47,20 +47,20 @@ importers:
         specifier: ^2.11.17
         version: 2.11.17
       typescript:
-        specifier: 6.0.3
-        version: 6.0.3
+        specifier: 7.1.2
+        version: 7.1.2
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.1)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.1)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
 
   apps/bull-board:
     dependencies:
       '@bull-board/api':
         specifier: ^9.15.0
-        version: 9.15.0(@bull-board/ui@9.15.0(bullmq@5.81.3)(typescript@6.0.3))(bullmq@5.81.3)(typescript@6.0.3)
+        version: 9.15.0(@bull-board/ui@9.15.0(bullmq@5.81.3)(typescript@7.1.2))(bullmq@5.81.3)(typescript@7.1.2)
       '@bull-board/express':
         specifier: ^9.15.0
-        version: 9.15.0(bullmq@5.81.3)(typescript@6.0.3)
+        version: 9.15.0(bullmq@5.81.3)(typescript@7.1.2)
       '@ovr/logger':
         specifier: workspace:*
         version: link:../../packages/logger
@@ -91,10 +91,10 @@ importers:
         version: 22.20.1
       tsup:
         specifier: ^9.0.0
-        version: 9.0.0(jiti@2.7.0)(postcss@8.5.26)(tsx@4.23.16)(typescript@6.0.3)(yaml@2.9.1)
+        version: 9.0.0(jiti@2.7.0)(postcss@8.5.26)(tsx@4.23.16)(typescript@7.1.2)(yaml@2.9.1)
       typescript:
-        specifier: 6.0.3
-        version: 6.0.3
+        specifier: 7.1.2
+        version: 7.1.2
 
   apps/cli:
     dependencies:
@@ -208,8 +208,8 @@ importers:
         specifier: ^22.20.1
         version: 22.20.1
       typescript:
-        specifier: 6.0.3
-        version: 6.0.3
+        specifier: 7.1.2
+        version: 7.1.2
 
   apps/web:
     dependencies:
@@ -221,7 +221,7 @@ importers:
         version: 5.3.1
       '@hookform/resolvers':
         specifier: ^7.0.24
-        version: 7.0.24(@standard-schema/spec@1.1.0)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(react-hook-form@7.94.0(@types/react@19.3.4)(react@19.3.1))(valibot@1.4.2(typescript@6.0.3))(zod@4.6.7)
+        version: 7.0.24(@standard-schema/spec@1.1.0)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(react-hook-form@7.94.0(@types/react@19.3.4)(react@19.3.1))(valibot@1.4.2(typescript@7.1.2))(zod@4.6.7)
       '@orpc/client':
         specifier: ^1.17.4
         version: 1.17.4(@opentelemetry/api@1.10.0)
@@ -354,13 +354,13 @@ importers:
         version: 11.0.7(@types/react@19.3.4)(storybook@11.0.7(@types/react@19.3.4)(prettier@2.8.8)(react@19.3.1))
       '@storybook/addon-mcp':
         specifier: ^11.0.7
-        version: 11.0.7(@storybook/addon-vitest@11.0.7(@vitest/browser-playwright@5.1.2)(@vitest/browser@5.1.2)(react@19.3.1)(storybook@11.0.7(@types/react@19.3.4)(prettier@2.8.8)(react@19.3.1))(vitest@5.1.2))(storybook@11.0.7(@types/react@19.3.4)(prettier@2.8.8)(react@19.3.1))(typescript@6.0.3)
+        version: 11.0.7(@storybook/addon-vitest@11.0.7(@vitest/browser-playwright@5.1.2)(@vitest/browser@5.1.2)(react@19.3.1)(storybook@11.0.7(@types/react@19.3.4)(prettier@2.8.8)(react@19.3.1))(vitest@5.1.2))(storybook@11.0.7(@types/react@19.3.4)(prettier@2.8.8)(react@19.3.1))(typescript@7.1.2)
       '@storybook/addon-vitest':
         specifier: ^11.0.7
         version: 11.0.7(@vitest/browser-playwright@5.1.2)(@vitest/browser@5.1.2)(react@19.3.1)(storybook@11.0.7(@types/react@19.3.4)(prettier@2.8.8)(react@19.3.1))(vitest@5.1.2)
       '@storybook/nextjs-vite':
         specifier: ^11.0.7
-        version: 11.0.7(@babel/core@7.29.7)(@joshwooding/vite-plugin-react-docgen-typescript@0.7.0(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)))(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(next@16.5.3(@babel/core@7.29.7)(@opentelemetry/api@1.10.0)(@playwright/test@1.62.1)(@types/node@22.20.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-docgen-typescript@2.4.0(typescript@6.0.3))(react-docgen@8.0.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rollup@4.71.1)(storybook@11.0.7(@types/react@19.3.4)(prettier@2.8.8)(react@19.3.1))(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0))
+        version: 11.0.7(@babel/core@7.29.7)(@joshwooding/vite-plugin-react-docgen-typescript@0.7.0(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)))(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(next@16.5.3(@babel/core@7.29.7)(@opentelemetry/api@1.10.0)(@playwright/test@1.62.1)(@types/node@22.20.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-docgen-typescript@2.4.0(typescript@7.1.2))(react-docgen@8.0.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rollup@4.71.1)(storybook@11.0.7(@types/react@19.3.4)(prettier@2.8.8)(react@19.3.1))(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0))
       '@tailwindcss/postcss':
         specifier: ^4.3.5
         version: 4.3.5
@@ -402,7 +402,7 @@ importers:
         version: 6.3.1(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0))
       '@vitest/browser-playwright':
         specifier: ^5.1.2
-        version: 5.1.2(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)))(playwright@1.62.1)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0))(vitest@5.1.2)
+        version: 5.1.2(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)))(playwright@1.62.1)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0))(vitest@5.1.2)
       '@vitest/coverage-v8':
         specifier: ^5.1.2
         version: 5.1.2(@vitest/browser@5.1.2)(vitest@5.1.2)
@@ -420,7 +420,7 @@ importers:
         version: 1.17.0
       msw:
         specifier: ^3.0.13
-        version: 3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0))
+        version: 3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0))
       pg:
         specifier: ^8.23.1
         version: 8.23.1
@@ -440,8 +440,8 @@ importers:
         specifier: ^8.1.10
         version: 8.1.12
       typescript:
-        specifier: 6.0.3
-        version: 6.0.3
+        specifier: 7.1.2
+        version: 7.1.2
       uuid:
         specifier: ^14.0.3
         version: 14.0.3
@@ -450,7 +450,7 @@ importers:
         version: 8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.1)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0))
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.1)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0))
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -547,19 +547,19 @@ importers:
         version: 8.23.1
       tsup:
         specifier: ^9.0.0
-        version: 9.0.0(jiti@2.7.0)(postcss@8.5.26)(tsx@4.23.16)(typescript@6.0.3)(yaml@2.9.1)
+        version: 9.0.0(jiti@2.7.0)(postcss@8.5.26)(tsx@4.23.16)(typescript@7.1.2)(yaml@2.9.1)
       tsx:
         specifier: ^4.23.16
         version: 4.23.16
       typescript:
-        specifier: 6.0.3
-        version: 6.0.3
+        specifier: 7.1.2
+        version: 7.1.2
       uuid:
         specifier: ^14.0.3
         version: 14.0.3
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.1)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.1)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
 
   packages/api:
     dependencies:
@@ -580,11 +580,11 @@ importers:
         specifier: workspace:*
         version: link:../typescript-config
       typescript:
-        specifier: 6.0.3
-        version: 6.0.3
+        specifier: 7.1.2
+        version: 7.1.2
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.1)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.1)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
 
   packages/builds:
     dependencies:
@@ -644,11 +644,11 @@ importers:
         specifier: ^8.23.1
         version: 8.23.1
       typescript:
-        specifier: 6.0.3
-        version: 6.0.3
+        specifier: 7.1.2
+        version: 7.1.2
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.1)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.1)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
 
   packages/capture:
     dependencies:
@@ -744,14 +744,14 @@ importers:
         specifier: ^4.23.16
         version: 4.23.16
       typescript:
-        specifier: 6.0.3
-        version: 6.0.3
+        specifier: 7.1.2
+        version: 7.1.2
       uuid:
         specifier: ^14.0.3
         version: 14.0.3
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.1)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.1)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
 
   packages/capture-browser:
     dependencies:
@@ -781,11 +781,11 @@ importers:
         specifier: ^7.0.0
         version: 7.0.0
       typescript:
-        specifier: 6.0.3
-        version: 6.0.3
+        specifier: 7.1.2
+        version: 7.1.2
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.1)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.1)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
 
   packages/db:
     dependencies:
@@ -830,11 +830,11 @@ importers:
         specifier: ^2.75.0
         version: 2.75.0
       typescript:
-        specifier: 6.0.3
-        version: 6.0.3
+        specifier: 7.1.2
+        version: 7.1.2
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.1)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.1)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
 
   packages/diff-analysis:
     dependencies:
@@ -861,11 +861,11 @@ importers:
         specifier: ^6.0.5
         version: 6.0.5
       typescript:
-        specifier: 6.0.3
-        version: 6.0.3
+        specifier: 7.1.2
+        version: 7.1.2
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.1)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.1)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
 
   packages/diff-eval:
     dependencies:
@@ -895,8 +895,8 @@ importers:
         specifier: ^4.23.16
         version: 4.23.16
       typescript:
-        specifier: 6.0.3
-        version: 6.0.3
+        specifier: 7.1.2
+        version: 7.1.2
 
   packages/git-status:
     dependencies:
@@ -924,13 +924,13 @@ importers:
         version: 22.20.1
       msw:
         specifier: ^3.0.13
-        version: 3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
+        version: 3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
       typescript:
-        specifier: 6.0.3
-        version: 6.0.3
+        specifier: 7.1.2
+        version: 7.1.2
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.1)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.1)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
 
   packages/logger:
     dependencies:
@@ -948,11 +948,11 @@ importers:
         specifier: ^22.20.1
         version: 22.20.1
       typescript:
-        specifier: 6.0.3
-        version: 6.0.3
+        specifier: 7.1.2
+        version: 7.1.2
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.1)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.1)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
 
   packages/metrics:
     dependencies:
@@ -985,11 +985,11 @@ importers:
         specifier: ^22.20.1
         version: 22.20.1
       typescript:
-        specifier: 6.0.3
-        version: 6.0.3
+        specifier: 7.1.2
+        version: 7.1.2
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.1)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.1)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
 
   packages/mocks:
     dependencies:
@@ -1010,8 +1010,8 @@ importers:
         specifier: ^22.20.1
         version: 22.20.1
       typescript:
-        specifier: 6.0.3
-        version: 6.0.3
+        specifier: 7.1.2
+        version: 7.1.2
 
   packages/queue:
     dependencies:
@@ -1041,11 +1041,11 @@ importers:
         specifier: ^22.20.1
         version: 22.20.1
       typescript:
-        specifier: 6.0.3
-        version: 6.0.3
+        specifier: 7.1.2
+        version: 7.1.2
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.1)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.1)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
 
   packages/reviews:
     dependencies:
@@ -1087,14 +1087,14 @@ importers:
         specifier: ^8.23.1
         version: 8.23.1
       typescript:
-        specifier: 6.0.3
-        version: 6.0.3
+        specifier: 7.1.2
+        version: 7.1.2
       uuid:
         specifier: ^14.0.3
         version: 14.0.3
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.1)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.1)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
 
   packages/storage:
     dependencies:
@@ -1124,11 +1124,11 @@ importers:
         specifier: ^22.20.1
         version: 22.20.1
       typescript:
-        specifier: 6.0.3
-        version: 6.0.3
+        specifier: 7.1.2
+        version: 7.1.2
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.1)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.1)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
 
   packages/storybook-compat:
     dependencies:
@@ -1158,11 +1158,11 @@ importers:
         specifier: ^22.20.1
         version: 22.20.1
       typescript:
-        specifier: 6.0.3
-        version: 6.0.3
+        specifier: 7.1.2
+        version: 7.1.2
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.1)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.1)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
 
   packages/testing:
     dependencies:
@@ -1180,8 +1180,8 @@ importers:
         specifier: ^22.20.1
         version: 22.20.1
       typescript:
-        specifier: 6.0.3
-        version: 6.0.3
+        specifier: 7.1.2
+        version: 7.1.2
 
   packages/typescript-config: {}
 
@@ -1241,13 +1241,13 @@ importers:
         version: 11.0.7(@types/react@19.3.4)(storybook@11.0.7(@types/react@19.3.4)(prettier@2.8.8)(react@19.3.1))
       '@storybook/addon-mcp':
         specifier: ^11.0.7
-        version: 11.0.7(@storybook/addon-vitest@11.0.7(@vitest/browser-playwright@5.1.2)(@vitest/browser@5.1.2)(react@19.3.1)(storybook@11.0.7(@types/react@19.3.4)(prettier@2.8.8)(react@19.3.1))(vitest@5.1.2))(storybook@11.0.7(@types/react@19.3.4)(prettier@2.8.8)(react@19.3.1))(typescript@6.0.3)
+        version: 11.0.7(@storybook/addon-vitest@11.0.7(@vitest/browser-playwright@5.1.2)(@vitest/browser@5.1.2)(react@19.3.1)(storybook@11.0.7(@types/react@19.3.4)(prettier@2.8.8)(react@19.3.1))(vitest@5.1.2))(storybook@11.0.7(@types/react@19.3.4)(prettier@2.8.8)(react@19.3.1))(typescript@7.1.2)
       '@storybook/addon-vitest':
         specifier: ^11.0.7
         version: 11.0.7(@vitest/browser-playwright@5.1.2)(@vitest/browser@5.1.2)(react@19.3.1)(storybook@11.0.7(@types/react@19.3.4)(prettier@2.8.8)(react@19.3.1))(vitest@5.1.2)
       '@storybook/react-vite':
         specifier: ^11.0.7
-        version: 11.0.7(@joshwooding/vite-plugin-react-docgen-typescript@0.7.0(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)))(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-docgen-typescript@2.4.0(typescript@6.0.3))(react-docgen@8.0.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(storybook@11.0.7(@types/react@19.3.4)(prettier@2.8.8)(react@19.3.1))(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0))
+        version: 11.0.7(@joshwooding/vite-plugin-react-docgen-typescript@0.7.0(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)))(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-docgen-typescript@2.4.0(typescript@7.1.2))(react-docgen@8.0.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(storybook@11.0.7(@types/react@19.3.4)(prettier@2.8.8)(react@19.3.1))(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0))
       '@tailwindcss/vite':
         specifier: ^4.3.5
         version: 4.3.5(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0))
@@ -1268,7 +1268,7 @@ importers:
         version: 6.3.1(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0))
       '@vitest/browser-playwright':
         specifier: 5.1.2
-        version: 5.1.2(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)))(playwright@1.62.1)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0))(vitest@5.1.2)
+        version: 5.1.2(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)))(playwright@1.62.1)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0))(vitest@5.1.2)
       playwright:
         specifier: ^1.62.1
         version: 1.62.1
@@ -1279,14 +1279,14 @@ importers:
         specifier: ^4.3.5
         version: 4.3.5
       typescript:
-        specifier: 6.0.3
-        version: 6.0.3
+        specifier: 7.1.2
+        version: 7.1.2
       vite:
         specifier: ^8.3.7
         version: 8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)
       vitest:
         specifier: 5.1.2
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.1)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0))
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.1)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0))
 
 packages:
 
@@ -4713,6 +4713,132 @@ packages:
   '@types/validate-npm-package-name@4.0.2':
     resolution: {integrity: sha512-lrpDziQipxCEeK5kWxvljWYhUvOiB2A9izZd9B2AFarYAkqZshb4lPbRs7zKEic6eGtH8V/2qJW+dPp9OtF6bw==}
 
+  '@typescript/typescript-aix-ppc64@7.1.2':
+    resolution: {integrity: sha512-YsNgZa+GznqU44qLeZgixR7cwSCJO9WHuI0bf7CtPV8Z1knfzy5kIU/I+P5b4BLtNNLyz6OAbDHLzCFN+jJLpg==}
+    engines: {node: '>=16.20.0'}
+    cpu: [ppc64]
+    os: [aix]
+
+  '@typescript/typescript-android-arm64@7.1.2':
+    resolution: {integrity: sha512-n2PyVOnlJtU4vqVxi2U3DknIcKjuGwGgXBiOjo3UOmF2isK3a14iZGTeNBjUZSGcmaU2t8OBuEXOtq3oPv5Iqw==}
+    engines: {node: '>=16.20.0'}
+    cpu: [arm64]
+    os: [android]
+
+  '@typescript/typescript-darwin-arm64@7.1.2':
+    resolution: {integrity: sha512-ROVgh8dtipoZEPF/9iT0KXjmSYYqEvJkE0lZ04hCOXuJM7aaZk/cqorkjTTxTg5flNNmgTkinIMKLso7xsqQAA==}
+    engines: {node: '>=16.20.0'}
+    cpu: [arm64]
+    os: [darwin]
+
+  '@typescript/typescript-darwin-x64@7.1.2':
+    resolution: {integrity: sha512-M6lYqP/RRk/R7qhC1/1w529Ta9j+xPmPC07VVqJffPRDcSeV6gapFu3z6kpjv8pt5D3ukjjonG7OZ+6laa4A9Q==}
+    engines: {node: '>=16.20.0'}
+    cpu: [x64]
+    os: [darwin]
+
+  '@typescript/typescript-freebsd-arm64@7.1.2':
+    resolution: {integrity: sha512-HwXqnoIqGZw5Tqkg6rErOfs2LSsvQDJ1+QwoPVVVlS5UI9mUIc0/h+yAO6guvSn4gg9RqfcvxP2kcIIV4CxGGw==}
+    engines: {node: '>=16.20.0'}
+    cpu: [arm64]
+    os: [freebsd]
+
+  '@typescript/typescript-freebsd-x64@7.1.2':
+    resolution: {integrity: sha512-rrb0b6dPAgqvLCu6/dz7+urwmnikpWlbo7f75GjZTL1yZzM0KTiDH3o+2uKorWW0U2+EoUHnzDxMKKWOFXB/0A==}
+    engines: {node: '>=16.20.0'}
+    cpu: [x64]
+    os: [freebsd]
+
+  '@typescript/typescript-linux-arm64@7.1.2':
+    resolution: {integrity: sha512-zq0kYEeJC23DfgGqh8muxOJEAhNxbWpsHpjz1iSex7sO7mX5tGZsLPmIGQO7IkJPQYNLxSQRX4FHpvH094uT1w==}
+    engines: {node: '>=16.20.0'}
+    cpu: [arm64]
+    os: [linux]
+
+  '@typescript/typescript-linux-arm@7.1.2':
+    resolution: {integrity: sha512-FyanH4+/SarhqHEKDgTEObfKxoIWAlyMCwU37gAoZY9S3Fz6IOttqXQzL4QWac2hGZglbLw8RWyNiDcU9gGO0Q==}
+    engines: {node: '>=16.20.0'}
+    cpu: [arm]
+    os: [linux]
+
+  '@typescript/typescript-linux-loong64@7.1.2':
+    resolution: {integrity: sha512-0KSGwfqibTsLMvWZ7Y7jqZNeGYLpi8ckcbW9Ucm9/nuyIrbo305TcQcpDw0Cr+Mq5+LNnCLyYBjAsqtOb9q13w==}
+    engines: {node: '>=16.20.0'}
+    cpu: [loong64]
+    os: [linux]
+
+  '@typescript/typescript-linux-mips64el@7.1.2':
+    resolution: {integrity: sha512-XOOBsphHfdsTli6N7YE7NjkEVimdEABnlM1uebgI7nkmPJfJNjWcx9+y90UnKL/vY6w84XriVtClZySTb4VUTQ==}
+    engines: {node: '>=16.20.0'}
+    cpu: [mips64el]
+    os: [linux]
+
+  '@typescript/typescript-linux-ppc64@7.1.2':
+    resolution: {integrity: sha512-39qp4v0NxL4XMmTpFks6IMSgsDmJnXKXCF7X/QQav3saRdETDIqd2CVN+z3zr/h9xywlwSt3/d+Wf7lmcn3Yow==}
+    engines: {node: '>=16.20.0'}
+    cpu: [ppc64]
+    os: [linux]
+
+  '@typescript/typescript-linux-riscv64@7.1.2':
+    resolution: {integrity: sha512-DLoZiLLG20x0PijSJ6dNzxrrzyTNRSzxg5tJQitP1kUp7noNuaZgVR2LGBnv0/wZQzvTNJZZ1JY5Accsu5GLXQ==}
+    engines: {node: '>=16.20.0'}
+    cpu: [riscv64]
+    os: [linux]
+
+  '@typescript/typescript-linux-s390x@7.1.2':
+    resolution: {integrity: sha512-QM2qw0r6ipAknjGP+MAudLz8A6AWOy+Omy0MI7sFGRfP4XqcHOStZLS4IQa24wyfB6IilEo0jBnEcBpmIcRwyQ==}
+    engines: {node: '>=16.20.0'}
+    cpu: [s390x]
+    os: [linux]
+
+  '@typescript/typescript-linux-x64@7.1.2':
+    resolution: {integrity: sha512-LSv/JtN5OWFCbptROBUlqgGaYF1f7oF8jDCvrZiGIUQJZZEfCWI6QPVzV3L/o8at0PavPSzrjVhfUPdpJvg0cg==}
+    engines: {node: '>=16.20.0'}
+    cpu: [x64]
+    os: [linux]
+
+  '@typescript/typescript-netbsd-arm64@7.1.2':
+    resolution: {integrity: sha512-SIdelBM3Ez7gnKRKX7E+G3amRZxOfFOXNBG1+ctQ2o1WwXu1xv9vFUJZMNtEphmAA+X/kn1qMICra3Ere6xnBw==}
+    engines: {node: '>=16.20.0'}
+    cpu: [arm64]
+    os: [netbsd]
+
+  '@typescript/typescript-netbsd-x64@7.1.2':
+    resolution: {integrity: sha512-2ARc0RcV2C4ZMk5IGY2F7CwxQG109haDqKhW/ipjcqwcpirBA6Hsco80Fd1BEmEsEZZxRCNRsOTYDmry4hmvjg==}
+    engines: {node: '>=16.20.0'}
+    cpu: [x64]
+    os: [netbsd]
+
+  '@typescript/typescript-openbsd-arm64@7.1.2':
+    resolution: {integrity: sha512-7jGJg4ONS55EDZ1XM9NjAh8KMzs12d8Z5D9fNmXZCENUV9w9DsbTi6+tuJkZz+duv/2qwG4DN/uAjl/Hjld/mw==}
+    engines: {node: '>=16.20.0'}
+    cpu: [arm64]
+    os: [openbsd]
+
+  '@typescript/typescript-openbsd-x64@7.1.2':
+    resolution: {integrity: sha512-9eVxgWWbFYKitj1QdWooGuGtkRi9/G0voRkavzDSofnCeKk66fGTRnpl77JoeQvrQURQu2NdbE6W+1giO6Mpnw==}
+    engines: {node: '>=16.20.0'}
+    cpu: [x64]
+    os: [openbsd]
+
+  '@typescript/typescript-sunos-x64@7.1.2':
+    resolution: {integrity: sha512-o38jupUDH8Q+JE1i8CKZU4Qo54LTmpwXec0zajQ9L/hxSR/C/9NRYWa1oTM5KOBIAiPKThx5zCWNs0UNEfIeLg==}
+    engines: {node: '>=16.20.0'}
+    cpu: [x64]
+    os: [sunos]
+
+  '@typescript/typescript-win32-arm64@7.1.2':
+    resolution: {integrity: sha512-rX04yghyJ/j+MHeTZ4tF+UEGxJd5ou3vN8/MhEP1HyiGwxDx+di6AWv7jfQppBW5L31d9eIraIgkI64SDwYiFA==}
+    engines: {node: '>=16.20.0'}
+    cpu: [arm64]
+    os: [win32]
+
+  '@typescript/typescript-win32-x64@7.1.2':
+    resolution: {integrity: sha512-SNVdGaIOq1Ju3DwgbFp6ZgO3mLjR2Glav8VZkTVcfl3yrVVnU5XXKHLHzSNuuQzh/eB72A/+ekqeJ3vr8ofvgQ==}
+    engines: {node: '>=16.20.0'}
+    cpu: [x64]
+    os: [win32]
+
   '@ungap/structured-clone@1.4.0':
     resolution: {integrity: sha512-1mEZtMKPM09vDmQt5y7YvmN2+DFTP7Tg0EWXdic8/C6VRnpb33e4ghisCIE3WZjsE2N8mf+QV1Zqh7ZFYLWInQ==}
 
@@ -7578,6 +7704,11 @@ packages:
     engines: {node: '>=14.17'}
     hasBin: true
 
+  typescript@7.1.2:
+    resolution: {integrity: sha512-cdQgy9zeZD9/O33DgeCRmRCC2Krndfwy28I/iE3smiIe94nXIxVHOHTWDa/uVFOXVjsUlc6IWAgtn7cGAVIEog==}
+    engines: {node: '>=16.20.0'}
+    hasBin: true
+
   ufo@1.6.4:
     resolution: {integrity: sha512-JFNbkD1Svwe0KvGi8GOeLcP4kAWQ609twvCdcHxq1oSL8svv39ZuSvajcD8B+5D0eL4+s1Is2D/O6KN3qcTeRA==}
 
@@ -8380,20 +8511,20 @@ snapshots:
 
   '@blazediff/core@1.10.0': {}
 
-  '@bull-board/api@9.15.0(@bull-board/ui@9.15.0(bullmq@5.81.3)(typescript@6.0.3))(bullmq@5.81.3)(typescript@6.0.3)':
+  '@bull-board/api@9.15.0(@bull-board/ui@9.15.0(bullmq@5.81.3)(typescript@7.1.2))(bullmq@5.81.3)(typescript@7.1.2)':
     dependencies:
-      '@bull-board/ui': 9.15.0(bullmq@5.81.3)(typescript@6.0.3)
+      '@bull-board/ui': 9.15.0(bullmq@5.81.3)(typescript@7.1.2)
       redis-info: 3.1.0
-      valibot: 1.4.2(typescript@6.0.3)
+      valibot: 1.4.2(typescript@7.1.2)
     optionalDependencies:
       bullmq: 5.81.3
     transitivePeerDependencies:
       - typescript
 
-  '@bull-board/express@9.15.0(bullmq@5.81.3)(typescript@6.0.3)':
+  '@bull-board/express@9.15.0(bullmq@5.81.3)(typescript@7.1.2)':
     dependencies:
-      '@bull-board/api': 9.15.0(@bull-board/ui@9.15.0(bullmq@5.81.3)(typescript@6.0.3))(bullmq@5.81.3)(typescript@6.0.3)
-      '@bull-board/ui': 9.15.0(bullmq@5.81.3)(typescript@6.0.3)
+      '@bull-board/api': 9.15.0(@bull-board/ui@9.15.0(bullmq@5.81.3)(typescript@7.1.2))(bullmq@5.81.3)(typescript@7.1.2)
+      '@bull-board/ui': 9.15.0(bullmq@5.81.3)(typescript@7.1.2)
       ejs: 6.0.1
       express: 5.3.0
     transitivePeerDependencies:
@@ -8402,9 +8533,9 @@ snapshots:
       - supports-color
       - typescript
 
-  '@bull-board/ui@9.15.0(bullmq@5.81.3)(typescript@6.0.3)':
+  '@bull-board/ui@9.15.0(bullmq@5.81.3)(typescript@7.1.2)':
     dependencies:
-      '@bull-board/api': 9.15.0(@bull-board/ui@9.15.0(bullmq@5.81.3)(typescript@6.0.3))(bullmq@5.81.3)(typescript@6.0.3)
+      '@bull-board/api': 9.15.0(@bull-board/ui@9.15.0(bullmq@5.81.3)(typescript@7.1.2))(bullmq@5.81.3)(typescript@7.1.2)
     transitivePeerDependencies:
       - bull
       - bullmq
@@ -8762,7 +8893,7 @@ snapshots:
       protobufjs: 7.6.6
       yargs: 17.7.3
 
-  '@hookform/resolvers@7.0.24(@standard-schema/spec@1.1.0)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(react-hook-form@7.94.0(@types/react@19.3.4)(react@19.3.1))(valibot@1.4.2(typescript@6.0.3))(zod@4.6.7)':
+  '@hookform/resolvers@7.0.24(@standard-schema/spec@1.1.0)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(react-hook-form@7.94.0(@types/react@19.3.4)(react@19.3.1))(valibot@1.4.2(typescript@7.1.2))(zod@4.6.7)':
     dependencies:
       '@standard-schema/utils': 0.3.0
       react-hook-form: 7.94.0(@types/react@19.3.4)(react@19.3.1)
@@ -8770,7 +8901,7 @@ snapshots:
       '@standard-schema/spec': 1.1.0
       ajv: 8.20.0
       ajv-formats: 2.1.1(ajv@8.20.0)
-      valibot: 1.4.2(typescript@6.0.3)
+      valibot: 1.4.2(typescript@7.1.2)
       zod: 4.6.7
 
   '@img/colour@1.1.0': {}
@@ -9042,13 +9173,13 @@ snapshots:
 
   '@jest/diff-sequences@30.5.0': {}
 
-  '@joshwooding/vite-plugin-react-docgen-typescript@0.7.0(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0))':
+  '@joshwooding/vite-plugin-react-docgen-typescript@0.7.0(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0))':
     dependencies:
       glob: 13.0.7
-      react-docgen-typescript: 2.4.0(typescript@6.0.3)
+      react-docgen-typescript: 2.4.0(typescript@7.1.2)
       vite: 8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)
     optionalDependencies:
-      typescript: 6.0.3
+      typescript: 7.1.2
     optional: true
 
   '@jridgewell/gen-mapping@0.3.13':
@@ -10399,13 +10530,13 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.3.4
 
-  '@storybook/addon-mcp@11.0.7(@storybook/addon-vitest@11.0.7(@vitest/browser-playwright@5.1.2)(@vitest/browser@5.1.2)(react@19.3.1)(storybook@11.0.7(@types/react@19.3.4)(prettier@2.8.8)(react@19.3.1))(vitest@5.1.2))(storybook@11.0.7(@types/react@19.3.4)(prettier@2.8.8)(react@19.3.1))(typescript@6.0.3)':
+  '@storybook/addon-mcp@11.0.7(@storybook/addon-vitest@11.0.7(@vitest/browser-playwright@5.1.2)(@vitest/browser@5.1.2)(react@19.3.1)(storybook@11.0.7(@types/react@19.3.4)(prettier@2.8.8)(react@19.3.1))(vitest@5.1.2))(storybook@11.0.7(@types/react@19.3.4)(prettier@2.8.8)(react@19.3.1))(typescript@7.1.2)':
     dependencies:
-      '@tmcp/adapter-valibot': 0.1.6(tmcp@1.20.1(typescript@6.0.3))(valibot@1.4.2(typescript@6.0.3))
-      '@tmcp/transport-http': 0.9.2(tmcp@1.20.1(typescript@6.0.3))
+      '@tmcp/adapter-valibot': 0.1.6(tmcp@1.20.1(typescript@7.1.2))(valibot@1.4.2(typescript@7.1.2))
+      '@tmcp/transport-http': 0.9.2(tmcp@1.20.1(typescript@7.1.2))
       storybook: 11.0.7(@types/react@19.3.4)(prettier@2.8.8)(react@19.3.1)
-      tmcp: 1.20.1(typescript@6.0.3)
-      valibot: 1.4.2(typescript@6.0.3)
+      tmcp: 1.20.1(typescript@7.1.2)
+      valibot: 1.4.2(typescript@7.1.2)
     optionalDependencies:
       '@storybook/addon-vitest': 11.0.7(@vitest/browser-playwright@5.1.2)(@vitest/browser@5.1.2)(react@19.3.1)(storybook@11.0.7(@types/react@19.3.4)(prettier@2.8.8)(react@19.3.1))(vitest@5.1.2)
     transitivePeerDependencies:
@@ -10417,9 +10548,9 @@ snapshots:
       '@storybook/icons': 2.1.0(react@19.3.1)
       storybook: 11.0.7(@types/react@19.3.4)(prettier@2.8.8)(react@19.3.1)
     optionalDependencies:
-      '@vitest/browser': 5.1.2(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0))(vitest@5.1.2)
-      '@vitest/browser-playwright': 5.1.2(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)))(playwright@1.62.1)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0))(vitest@5.1.2)
-      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.1)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0))
+      '@vitest/browser': 5.1.2(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0))(vitest@5.1.2)
+      '@vitest/browser-playwright': 5.1.2(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)))(playwright@1.62.1)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0))(vitest@5.1.2)
+      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.1)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0))
     transitivePeerDependencies:
       - react
 
@@ -10434,59 +10565,59 @@ snapshots:
     dependencies:
       react: 19.3.1
 
-  '@storybook/nextjs-vite@11.0.7(@babel/core@7.29.7)(@joshwooding/vite-plugin-react-docgen-typescript@0.7.0(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)))(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(next@16.5.3(@babel/core@7.29.7)(@opentelemetry/api@1.10.0)(@playwright/test@1.62.1)(@types/node@22.20.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-docgen-typescript@2.4.0(typescript@6.0.3))(react-docgen@8.0.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rollup@4.71.1)(storybook@11.0.7(@types/react@19.3.4)(prettier@2.8.8)(react@19.3.1))(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0))':
+  '@storybook/nextjs-vite@11.0.7(@babel/core@7.29.7)(@joshwooding/vite-plugin-react-docgen-typescript@0.7.0(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)))(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(next@16.5.3(@babel/core@7.29.7)(@opentelemetry/api@1.10.0)(@playwright/test@1.62.1)(@types/node@22.20.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-docgen-typescript@2.4.0(typescript@7.1.2))(react-docgen@8.0.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rollup@4.71.1)(storybook@11.0.7(@types/react@19.3.4)(prettier@2.8.8)(react@19.3.1))(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0))':
     dependencies:
       '@storybook/builder-vite': 11.0.7(storybook@11.0.7(@types/react@19.3.4)(prettier@2.8.8)(react@19.3.1))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0))
-      '@storybook/react': 11.0.7(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-docgen-typescript@2.4.0(typescript@6.0.3))(react-docgen@8.0.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(storybook@11.0.7(@types/react@19.3.4)(prettier@2.8.8)(react@19.3.1))(typescript@6.0.3)
-      '@storybook/react-vite': 11.0.7(@joshwooding/vite-plugin-react-docgen-typescript@0.7.0(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)))(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-docgen-typescript@2.4.0(typescript@6.0.3))(react-docgen@8.0.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(storybook@11.0.7(@types/react@19.3.4)(prettier@2.8.8)(react@19.3.1))(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0))
+      '@storybook/react': 11.0.7(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-docgen-typescript@2.4.0(typescript@7.1.2))(react-docgen@8.0.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(storybook@11.0.7(@types/react@19.3.4)(prettier@2.8.8)(react@19.3.1))(typescript@7.1.2)
+      '@storybook/react-vite': 11.0.7(@joshwooding/vite-plugin-react-docgen-typescript@0.7.0(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)))(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-docgen-typescript@2.4.0(typescript@7.1.2))(react-docgen@8.0.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(storybook@11.0.7(@types/react@19.3.4)(prettier@2.8.8)(react@19.3.1))(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0))
       next: 16.5.3(@babel/core@7.29.7)(@opentelemetry/api@1.10.0)(@playwright/test@1.62.1)(@types/node@22.20.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
       storybook: 11.0.7(@types/react@19.3.4)(prettier@2.8.8)(react@19.3.1)
       styled-jsx: 5.1.6(@babel/core@7.29.7)(react@19.3.1)
-      typescript: 6.0.3
+      typescript: 7.1.2
       vite: 8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)
-      vite-plugin-storybook-nextjs: 11.0.7(next@16.5.3(@babel/core@7.29.7)(@opentelemetry/api@1.10.0)(@playwright/test@1.62.1)(@types/node@22.20.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(rollup@4.71.1)(storybook@11.0.7(@types/react@19.3.4)(prettier@2.8.8)(react@19.3.1))(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0))
+      vite-plugin-storybook-nextjs: 11.0.7(next@16.5.3(@babel/core@7.29.7)(@opentelemetry/api@1.10.0)(@playwright/test@1.62.1)(@types/node@22.20.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(rollup@4.71.1)(storybook@11.0.7(@types/react@19.3.4)(prettier@2.8.8)(react@19.3.1))(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0))
     optionalDependencies:
-      '@joshwooding/vite-plugin-react-docgen-typescript': 0.7.0(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0))
+      '@joshwooding/vite-plugin-react-docgen-typescript': 0.7.0(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0))
       '@types/react': 19.3.4
       '@types/react-dom': 19.3.0(@types/react@19.3.4)
       react-docgen: 8.0.3
-      react-docgen-typescript: 2.4.0(typescript@6.0.3)
+      react-docgen-typescript: 2.4.0(typescript@7.1.2)
     transitivePeerDependencies:
       - '@babel/core'
       - babel-plugin-macros
       - rollup
       - supports-color
 
-  '@storybook/react-vite@11.0.7(@joshwooding/vite-plugin-react-docgen-typescript@0.7.0(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)))(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-docgen-typescript@2.4.0(typescript@6.0.3))(react-docgen@8.0.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(storybook@11.0.7(@types/react@19.3.4)(prettier@2.8.8)(react@19.3.1))(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0))':
+  '@storybook/react-vite@11.0.7(@joshwooding/vite-plugin-react-docgen-typescript@0.7.0(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)))(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-docgen-typescript@2.4.0(typescript@7.1.2))(react-docgen@8.0.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(storybook@11.0.7(@types/react@19.3.4)(prettier@2.8.8)(react@19.3.1))(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0))':
     dependencies:
       '@storybook/builder-vite': 11.0.7(storybook@11.0.7(@types/react@19.3.4)(prettier@2.8.8)(react@19.3.1))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0))
-      '@storybook/react': 11.0.7(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-docgen-typescript@2.4.0(typescript@6.0.3))(react-docgen@8.0.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(storybook@11.0.7(@types/react@19.3.4)(prettier@2.8.8)(react@19.3.1))(typescript@6.0.3)
+      '@storybook/react': 11.0.7(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-docgen-typescript@2.4.0(typescript@7.1.2))(react-docgen@8.0.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(storybook@11.0.7(@types/react@19.3.4)(prettier@2.8.8)(react@19.3.1))(typescript@7.1.2)
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
       storybook: 11.0.7(@types/react@19.3.4)(prettier@2.8.8)(react@19.3.1)
-      typescript: 6.0.3
+      typescript: 7.1.2
       vite: 8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)
     optionalDependencies:
-      '@joshwooding/vite-plugin-react-docgen-typescript': 0.7.0(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0))
+      '@joshwooding/vite-plugin-react-docgen-typescript': 0.7.0(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0))
       react-docgen: 8.0.3
-      react-docgen-typescript: 2.4.0(typescript@6.0.3)
+      react-docgen-typescript: 2.4.0(typescript@7.1.2)
     transitivePeerDependencies:
       - '@types/react'
       - '@types/react-dom'
 
-  '@storybook/react@11.0.7(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-docgen-typescript@2.4.0(typescript@6.0.3))(react-docgen@8.0.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(storybook@11.0.7(@types/react@19.3.4)(prettier@2.8.8)(react@19.3.1))(typescript@6.0.3)':
+  '@storybook/react@11.0.7(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-docgen-typescript@2.4.0(typescript@7.1.2))(react-docgen@8.0.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(storybook@11.0.7(@types/react@19.3.4)(prettier@2.8.8)(react@19.3.1))(typescript@7.1.2)':
     dependencies:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
       storybook: 11.0.7(@types/react@19.3.4)(prettier@2.8.8)(react@19.3.1)
-      typescript: 6.0.3
+      typescript: 7.1.2
     optionalDependencies:
       '@types/react': 19.3.4
       '@types/react-dom': 19.3.0(@types/react@19.3.4)
       react-docgen: 8.0.3
-      react-docgen-typescript: 2.4.0(typescript@6.0.3)
+      react-docgen-typescript: 2.4.0(typescript@7.1.2)
 
   '@streamparser/json-node@0.0.26':
     dependencies:
@@ -10773,7 +10904,7 @@ snapshots:
       picocolors: 1.1.1
       redent: 3.0.0
     optionalDependencies:
-      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.1)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0))
+      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.1)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0))
 
   '@testing-library/react@16.3.3(@testing-library/dom@10.4.1)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
@@ -10789,23 +10920,23 @@ snapshots:
     dependencies:
       '@testing-library/dom': 10.4.1
 
-  '@tmcp/adapter-valibot@0.1.6(tmcp@1.20.1(typescript@6.0.3))(valibot@1.4.2(typescript@6.0.3))':
+  '@tmcp/adapter-valibot@0.1.6(tmcp@1.20.1(typescript@7.1.2))(valibot@1.4.2(typescript@7.1.2))':
     dependencies:
       '@standard-schema/spec': 1.1.0
-      '@valibot/to-json-schema': 1.7.1(valibot@1.4.2(typescript@6.0.3))
-      tmcp: 1.20.1(typescript@6.0.3)
-      valibot: 1.4.2(typescript@6.0.3)
+      '@valibot/to-json-schema': 1.7.1(valibot@1.4.2(typescript@7.1.2))
+      tmcp: 1.20.1(typescript@7.1.2)
+      valibot: 1.4.2(typescript@7.1.2)
 
-  '@tmcp/session-manager@0.3.1(tmcp@1.20.1(typescript@6.0.3))':
+  '@tmcp/session-manager@0.3.1(tmcp@1.20.1(typescript@7.1.2))':
     dependencies:
       json-rpc-2.0: 1.7.1
-      tmcp: 1.20.1(typescript@6.0.3)
+      tmcp: 1.20.1(typescript@7.1.2)
 
-  '@tmcp/transport-http@0.9.2(tmcp@1.20.1(typescript@6.0.3))':
+  '@tmcp/transport-http@0.9.2(tmcp@1.20.1(typescript@7.1.2))':
     dependencies:
-      '@tmcp/session-manager': 0.3.1(tmcp@1.20.1(typescript@6.0.3))
+      '@tmcp/session-manager': 0.3.1(tmcp@1.20.1(typescript@7.1.2))
       esm-env: 1.2.2
-      tmcp: 1.20.1(typescript@6.0.3)
+      tmcp: 1.20.1(typescript@7.1.2)
 
   '@ts-morph/common@0.29.1':
     dependencies:
@@ -11003,29 +11134,79 @@ snapshots:
 
   '@types/validate-npm-package-name@4.0.2': {}
 
+  '@typescript/typescript-aix-ppc64@7.1.2':
+    optional: true
+
+  '@typescript/typescript-android-arm64@7.1.2':
+    optional: true
+
+  '@typescript/typescript-darwin-arm64@7.1.2':
+    optional: true
+
+  '@typescript/typescript-darwin-x64@7.1.2':
+    optional: true
+
+  '@typescript/typescript-freebsd-arm64@7.1.2':
+    optional: true
+
+  '@typescript/typescript-freebsd-x64@7.1.2':
+    optional: true
+
+  '@typescript/typescript-linux-arm64@7.1.2':
+    optional: true
+
+  '@typescript/typescript-linux-arm@7.1.2':
+    optional: true
+
+  '@typescript/typescript-linux-loong64@7.1.2':
+    optional: true
+
+  '@typescript/typescript-linux-mips64el@7.1.2':
+    optional: true
+
+  '@typescript/typescript-linux-ppc64@7.1.2':
+    optional: true
+
+  '@typescript/typescript-linux-riscv64@7.1.2':
+    optional: true
+
+  '@typescript/typescript-linux-s390x@7.1.2':
+    optional: true
+
+  '@typescript/typescript-linux-x64@7.1.2':
+    optional: true
+
+  '@typescript/typescript-netbsd-arm64@7.1.2':
+    optional: true
+
+  '@typescript/typescript-netbsd-x64@7.1.2':
+    optional: true
+
+  '@typescript/typescript-openbsd-arm64@7.1.2':
+    optional: true
+
+  '@typescript/typescript-openbsd-x64@7.1.2':
+    optional: true
+
+  '@typescript/typescript-sunos-x64@7.1.2':
+    optional: true
+
+  '@typescript/typescript-win32-arm64@7.1.2':
+    optional: true
+
+  '@typescript/typescript-win32-x64@7.1.2':
+    optional: true
+
   '@ungap/structured-clone@1.4.0': {}
 
-  '@valibot/to-json-schema@1.7.1(valibot@1.4.2(typescript@6.0.3))':
+  '@valibot/to-json-schema@1.7.1(valibot@1.4.2(typescript@7.1.2))':
     dependencies:
-      valibot: 1.4.2(typescript@6.0.3)
+      valibot: 1.4.2(typescript@7.1.2)
 
   '@vitejs/plugin-react@6.3.1(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0))':
     dependencies:
       '@rolldown/pluginutils': 1.1.2
       vite: 8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)
-
-  '@vitest/browser-playwright@5.1.2(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)))(playwright@1.62.1)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0))(vitest@5.1.2)':
-    dependencies:
-      '@vitest/browser': 5.1.2(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0))(vitest@5.1.2)
-      '@vitest/mocker': 5.1.2(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0))
-      playwright: 1.62.1
-      tinyrainbow: 3.2.0
-      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.1)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0))
-    transitivePeerDependencies:
-      - bufferutil
-      - msw
-      - utf-8-validate
-      - vite
 
   '@vitest/browser-playwright@5.1.2(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)))(playwright@1.64.1)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))(vitest@5.1.2)':
     dependencies:
@@ -11041,23 +11222,32 @@ snapshots:
       - vite
     optional: true
 
-  '@vitest/browser@5.1.2(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0))(vitest@5.1.2)':
+  '@vitest/browser-playwright@5.1.2(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)))(playwright@1.62.1)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0))(vitest@5.1.2)':
     dependencies:
-      '@blazediff/core': 1.10.0
-      '@vitest/mocker': 5.1.2(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0))
-      '@vitest/ui': 5.1.2(vitest@5.1.2)
-      '@vitest/utils': 5.1.2
-      magic-string: 1.4.5
-      pngjs: 7.0.0
-      sirv: 3.0.2
+      '@vitest/browser': 5.1.2(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0))(vitest@5.1.2)
+      '@vitest/mocker': 5.1.2(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0))
+      playwright: 1.62.1
       tinyrainbow: 3.2.0
-      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.1)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0))
-      ws: 8.23.0
+      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.1)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0))
     transitivePeerDependencies:
       - bufferutil
       - msw
       - utf-8-validate
       - vite
+
+  '@vitest/browser-playwright@5.1.2(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)))(playwright@1.64.1)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))(vitest@5.1.2)':
+    dependencies:
+      '@vitest/browser': 5.1.2(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))(vitest@5.1.2)
+      '@vitest/mocker': 5.1.2(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
+      playwright: 1.64.1
+      tinyrainbow: 3.2.0
+      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.1)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
+    transitivePeerDependencies:
+      - bufferutil
+      - msw
+      - utf-8-validate
+      - vite
+    optional: true
 
   '@vitest/browser@5.1.2(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))(vitest@5.1.2)':
     dependencies:
@@ -11078,6 +11268,43 @@ snapshots:
       - vite
     optional: true
 
+  '@vitest/browser@5.1.2(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0))(vitest@5.1.2)':
+    dependencies:
+      '@blazediff/core': 1.10.0
+      '@vitest/mocker': 5.1.2(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0))
+      '@vitest/ui': 5.1.2(vitest@5.1.2)
+      '@vitest/utils': 5.1.2
+      magic-string: 1.4.5
+      pngjs: 7.0.0
+      sirv: 3.0.2
+      tinyrainbow: 3.2.0
+      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.1)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0))
+      ws: 8.23.0
+    transitivePeerDependencies:
+      - bufferutil
+      - msw
+      - utf-8-validate
+      - vite
+
+  '@vitest/browser@5.1.2(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))(vitest@5.1.2)':
+    dependencies:
+      '@blazediff/core': 1.10.0
+      '@vitest/mocker': 5.1.2(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
+      '@vitest/ui': 5.1.2(vitest@5.1.2)
+      '@vitest/utils': 5.1.2
+      magic-string: 1.4.5
+      pngjs: 7.0.0
+      sirv: 3.0.2
+      tinyrainbow: 3.2.0
+      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.1)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
+      ws: 8.23.0
+    transitivePeerDependencies:
+      - bufferutil
+      - msw
+      - utf-8-validate
+      - vite
+    optional: true
+
   '@vitest/coverage-v8@5.1.2(@vitest/browser@5.1.2)(vitest@5.1.2)':
     dependencies:
       '@bcoe/v8-coverage': 1.0.2
@@ -11088,25 +11315,15 @@ snapshots:
       obug: 3.0.0
       std-env: 4.3.0
       tinyrainbow: 3.2.0
-      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.1)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
+      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.1)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
     optionalDependencies:
-      '@vitest/browser': 5.1.2(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))(vitest@5.1.2)
+      '@vitest/browser': 5.1.2(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))(vitest@5.1.2)
 
   '@vitest/istanbul-lib-coverage@2.2.0': {}
 
   '@vitest/istanbul-lib-report@2.2.0':
     dependencies:
       '@vitest/istanbul-lib-coverage': 2.2.0
-
-  '@vitest/mocker@5.1.2(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0))':
-    dependencies:
-      '@jridgewell/trace-mapping': 0.3.31
-      '@vitest/spy': 5.1.2
-      estree-walker: 3.0.3
-      magic-string: 1.4.5
-    optionalDependencies:
-      msw: 3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0))
-      vite: 8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)
 
   '@vitest/mocker@5.1.2(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))':
     dependencies:
@@ -11116,6 +11333,26 @@ snapshots:
       magic-string: 1.4.5
     optionalDependencies:
       msw: 3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
+      vite: 8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)
+
+  '@vitest/mocker@5.1.2(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0))':
+    dependencies:
+      '@jridgewell/trace-mapping': 0.3.31
+      '@vitest/spy': 5.1.2
+      estree-walker: 3.0.3
+      magic-string: 1.4.5
+    optionalDependencies:
+      msw: 3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0))
+      vite: 8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)
+
+  '@vitest/mocker@5.1.2(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))':
+    dependencies:
+      '@jridgewell/trace-mapping': 0.3.31
+      '@vitest/spy': 5.1.2
+      estree-walker: 3.0.3
+      magic-string: 1.4.5
+    optionalDependencies:
+      msw: 3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
       vite: 8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)
 
   '@vitest/pretty-format@5.1.2':
@@ -11132,7 +11369,7 @@ snapshots:
       pathe: 2.0.3
       sirv: 3.0.2
       tinyrainbow: 3.2.0
-      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.1)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
+      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.1)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
 
   '@vitest/utils@5.1.2':
     dependencies:
@@ -11295,7 +11532,7 @@ snapshots:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
       solid-js: 1.9.21
-      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.1)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0))
+      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.1)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0))
     transitivePeerDependencies:
       - '@opentelemetry/api'
 
@@ -12654,28 +12891,6 @@ snapshots:
     optionalDependencies:
       msgpackr-extract: 3.0.4
 
-  msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)):
-    dependencies:
-      '@inquirer/confirm': 6.4.2(@types/node@22.20.1)
-      '@msw/url': 0.1.3
-      '@mswjs/interceptors': 0.45.16
-      cookie: 2.0.2
-      headers-polyfill: 5.0.1
-      is-node-process: 1.2.0
-      outvariant: 1.4.3
-      rettime: 0.11.13
-      tough-cookie: 6.1.1
-      type-fest: 5.8.0
-      until-async: 3.0.3
-      yargs: 18.2.1
-    optionalDependencies:
-      graphql: 16.14.2
-      typescript: 6.0.3
-      vite: 8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)
-    transitivePeerDependencies:
-      - '@types/node'
-      - supports-color
-
   msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)):
     dependencies:
       '@inquirer/confirm': 6.4.2(@types/node@22.20.1)
@@ -12693,6 +12908,51 @@ snapshots:
     optionalDependencies:
       graphql: 16.14.2
       typescript: 6.0.3
+      vite: 8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)
+    transitivePeerDependencies:
+      - '@types/node'
+      - supports-color
+    optional: true
+
+  msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)):
+    dependencies:
+      '@inquirer/confirm': 6.4.2(@types/node@22.20.1)
+      '@msw/url': 0.1.3
+      '@mswjs/interceptors': 0.45.16
+      cookie: 2.0.2
+      headers-polyfill: 5.0.1
+      is-node-process: 1.2.0
+      outvariant: 1.4.3
+      rettime: 0.11.13
+      tough-cookie: 6.1.1
+      type-fest: 5.8.0
+      until-async: 3.0.3
+      yargs: 18.2.1
+    optionalDependencies:
+      graphql: 16.14.2
+      typescript: 7.1.2
+      vite: 8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)
+    transitivePeerDependencies:
+      - '@types/node'
+      - supports-color
+
+  msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)):
+    dependencies:
+      '@inquirer/confirm': 6.4.2(@types/node@22.20.1)
+      '@msw/url': 0.1.3
+      '@mswjs/interceptors': 0.45.16
+      cookie: 2.0.2
+      headers-polyfill: 5.0.1
+      is-node-process: 1.2.0
+      outvariant: 1.4.3
+      rettime: 0.11.13
+      tough-cookie: 6.1.1
+      type-fest: 5.8.0
+      until-async: 3.0.3
+      yargs: 18.2.1
+    optionalDependencies:
+      graphql: 16.14.2
+      typescript: 7.1.2
       vite: 8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)
     transitivePeerDependencies:
       - '@types/node'
@@ -13248,9 +13508,9 @@ snapshots:
       iconv-lite: 0.7.3
       unpipe: 1.0.0
 
-  react-docgen-typescript@2.4.0(typescript@6.0.3):
+  react-docgen-typescript@2.4.0(typescript@7.1.2):
     dependencies:
-      typescript: 6.0.3
+      typescript: 7.1.2
     optional: true
 
   react-docgen@8.0.3:
@@ -14004,14 +14264,14 @@ snapshots:
     dependencies:
       tldts-core: 7.4.11
 
-  tmcp@1.20.1(typescript@6.0.3):
+  tmcp@1.20.1(typescript@7.1.2):
     dependencies:
       '@standard-schema/spec': 1.1.0
       '@types/json-schema': 7.0.15
       json-rpc-2.0: 1.7.1
       sqids: 0.3.0
       uri-template-matcher: 1.1.2
-      valibot: 1.4.2(typescript@6.0.3)
+      valibot: 1.4.2(typescript@7.1.2)
     transitivePeerDependencies:
       - typescript
 
@@ -14083,6 +14343,33 @@ snapshots:
       - tsx
       - yaml
 
+  tsup@9.0.0(jiti@2.7.0)(postcss@8.5.26)(tsx@4.23.16)(typescript@7.1.2)(yaml@2.9.1):
+    dependencies:
+      bundle-require: 5.1.0(esbuild@0.28.2)
+      cac: 7.1.0
+      chokidar: 5.0.0
+      consola: 3.4.2
+      esbuild: 0.28.2
+      fix-dts-default-cjs-exports: 1.0.1
+      joycon: 3.1.1
+      obug: 3.0.0
+      picocolors: 1.1.1
+      postcss-load-config: 6.0.1(jiti@2.7.0)(postcss@8.5.26)(tsx@4.23.16)(yaml@2.9.1)
+      resolve-from: 5.0.0
+      rollup: 4.71.1
+      source-map-js: 1.2.2
+      sucrase: 3.35.1
+      tinyexec: 1.6.0
+      tinyglobby: 0.2.17
+      tree-kill: 1.2.2
+    optionalDependencies:
+      postcss: 8.5.26
+      typescript: 7.1.2
+    transitivePeerDependencies:
+      - jiti
+      - tsx
+      - yaml
+
   tsx@4.23.16:
     dependencies:
       esbuild: 0.28.2
@@ -14115,6 +14402,30 @@ snapshots:
       mime-types: 3.0.2
 
   typescript@6.0.3: {}
+
+  typescript@7.1.2:
+    optionalDependencies:
+      '@typescript/typescript-aix-ppc64': 7.1.2
+      '@typescript/typescript-android-arm64': 7.1.2
+      '@typescript/typescript-darwin-arm64': 7.1.2
+      '@typescript/typescript-darwin-x64': 7.1.2
+      '@typescript/typescript-freebsd-arm64': 7.1.2
+      '@typescript/typescript-freebsd-x64': 7.1.2
+      '@typescript/typescript-linux-arm': 7.1.2
+      '@typescript/typescript-linux-arm64': 7.1.2
+      '@typescript/typescript-linux-loong64': 7.1.2
+      '@typescript/typescript-linux-mips64el': 7.1.2
+      '@typescript/typescript-linux-ppc64': 7.1.2
+      '@typescript/typescript-linux-riscv64': 7.1.2
+      '@typescript/typescript-linux-s390x': 7.1.2
+      '@typescript/typescript-linux-x64': 7.1.2
+      '@typescript/typescript-netbsd-arm64': 7.1.2
+      '@typescript/typescript-netbsd-x64': 7.1.2
+      '@typescript/typescript-openbsd-arm64': 7.1.2
+      '@typescript/typescript-openbsd-x64': 7.1.2
+      '@typescript/typescript-sunos-x64': 7.1.2
+      '@typescript/typescript-win32-arm64': 7.1.2
+      '@typescript/typescript-win32-x64': 7.1.2
 
   ufo@1.6.4: {}
 
@@ -14196,9 +14507,9 @@ snapshots:
 
   uuid@14.0.3: {}
 
-  valibot@1.4.2(typescript@6.0.3):
+  valibot@1.4.2(typescript@7.1.2):
     optionalDependencies:
-      typescript: 6.0.3
+      typescript: 7.1.2
 
   validate-npm-package-name@7.0.2: {}
 
@@ -14214,7 +14525,7 @@ snapshots:
       '@types/unist': 3.0.3
       vfile-message: 4.0.4
 
-  vite-plugin-storybook-nextjs@11.0.7(next@16.5.3(@babel/core@7.29.7)(@opentelemetry/api@1.10.0)(@playwright/test@1.62.1)(@types/node@22.20.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(rollup@4.71.1)(storybook@11.0.7(@types/react@19.3.4)(prettier@2.8.8)(react@19.3.1))(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)):
+  vite-plugin-storybook-nextjs@11.0.7(next@16.5.3(@babel/core@7.29.7)(@opentelemetry/api@1.10.0)(@playwright/test@1.62.1)(@types/node@22.20.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(rollup@4.71.1)(storybook@11.0.7(@types/react@19.3.4)(prettier@2.8.8)(react@19.3.1))(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)):
     dependencies:
       '@next/env': 16.5.0
       '@rollup/pluginutils': 5.4.0(rollup@4.71.1)
@@ -14226,7 +14537,7 @@ snapshots:
       semver: 7.8.6
       storybook: 11.0.7(@types/react@19.3.4)(prettier@2.8.8)(react@19.3.1)
       ts-dedent: 2.3.0
-      typescript: 6.0.3
+      typescript: 7.1.2
       vite: 8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)
     transitivePeerDependencies:
       - rollup
@@ -14262,32 +14573,6 @@ snapshots:
       tsx: 4.23.16
       yaml: 2.9.1
 
-  vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.1)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)):
-    dependencies:
-      '@types/chai': 5.2.3
-      '@vitest/mocker': 5.1.2(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0))
-      chai: 6.3.0
-      es-module-lexer: 2.3.2
-      expect-type: 1.4.0
-      magic-string: 1.4.5
-      obug: 3.0.0
-      picomatch: 4.0.7
-      std-env: 4.3.0
-      tinybench: 6.2.3
-      tinyexec: 1.3.1
-      tinyglobby: 0.2.17
-      vite: 8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)
-      why-is-node-running: 3.2.1
-    optionalDependencies:
-      '@opentelemetry/api': 1.10.0
-      '@types/node': 22.20.1
-      '@vitest/browser-playwright': 5.1.2(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)))(playwright@1.62.1)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0))(vitest@5.1.2)
-      '@vitest/coverage-v8': 5.1.2(@vitest/browser@5.1.2)(vitest@5.1.2)
-      '@vitest/ui': 5.1.2(vitest@5.1.2)
-      jsdom: 31.3.0(@noble/hashes@2.4.0)
-    transitivePeerDependencies:
-      - msw
-
   vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.1)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)):
     dependencies:
       '@types/chai': 5.2.3
@@ -14308,6 +14593,58 @@ snapshots:
       '@opentelemetry/api': 1.10.0
       '@types/node': 22.20.1
       '@vitest/browser-playwright': 5.1.2(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@6.0.3)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)))(playwright@1.64.1)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))(vitest@5.1.2)
+      '@vitest/coverage-v8': 5.1.2(@vitest/browser@5.1.2)(vitest@5.1.2)
+      '@vitest/ui': 5.1.2(vitest@5.1.2)
+      jsdom: 31.3.0(@noble/hashes@2.4.0)
+    transitivePeerDependencies:
+      - msw
+
+  vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.1)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)):
+    dependencies:
+      '@types/chai': 5.2.3
+      '@vitest/mocker': 5.1.2(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0))
+      chai: 6.3.0
+      es-module-lexer: 2.3.2
+      expect-type: 1.4.0
+      magic-string: 1.4.5
+      obug: 3.0.0
+      picomatch: 4.0.7
+      std-env: 4.3.0
+      tinybench: 6.2.3
+      tinyexec: 1.3.1
+      tinyglobby: 0.2.17
+      vite: 8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)
+      why-is-node-running: 3.2.1
+    optionalDependencies:
+      '@opentelemetry/api': 1.10.0
+      '@types/node': 22.20.1
+      '@vitest/browser-playwright': 5.1.2(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0)))(playwright@1.62.1)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.0))(vitest@5.1.2)
+      '@vitest/coverage-v8': 5.1.2(@vitest/browser@5.1.2)(vitest@5.1.2)
+      '@vitest/ui': 5.1.2(vitest@5.1.2)
+      jsdom: 31.3.0(@noble/hashes@2.4.0)
+    transitivePeerDependencies:
+      - msw
+
+  vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.1)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0(@noble/hashes@2.4.0))(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)):
+    dependencies:
+      '@types/chai': 5.2.3
+      '@vitest/mocker': 5.1.2(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)))(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
+      chai: 6.3.0
+      es-module-lexer: 2.3.2
+      expect-type: 1.4.0
+      magic-string: 1.4.5
+      obug: 3.0.0
+      picomatch: 4.0.7
+      std-env: 4.3.0
+      tinybench: 6.2.3
+      tinyexec: 1.3.1
+      tinyglobby: 0.2.17
+      vite: 8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)
+      why-is-node-running: 3.2.1
+    optionalDependencies:
+      '@opentelemetry/api': 1.10.0
+      '@types/node': 22.20.1
+      '@vitest/browser-playwright': 5.1.2(msw@3.0.13(@types/node@22.20.1)(graphql@16.14.2)(typescript@7.1.2)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)))(playwright@1.64.1)(vite@8.3.7(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))(vitest@5.1.2)
       '@vitest/coverage-v8': 5.1.2(@vitest/browser@5.1.2)(vitest@5.1.2)
       '@vitest/ui': 5.1.2(vitest@5.1.2)
       jsdom: 31.3.0(@noble/hashes@2.4.0)
