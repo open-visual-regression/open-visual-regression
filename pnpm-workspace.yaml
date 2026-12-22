@@ -15,7 +15,6 @@ overrides:
   image-size: ">=2.0.4 <3.0.0"
   cross-spawn: ">=7.1.1 <8.0.0"
 allowBuilds:
-  "@fission-ai/openspec": true
   cpu-features: true
   esbuild: true
   msgpackr-extract: true
