@@ -50,24 +50,22 @@ export const buildTree = (layout: Layout, scale: number): ElementTree => {
       hashString([box.kind, box.tag, box.role, box.label, box.text].join("|")),
     );
   }
-  const nodes = layout.boxes.map(
-    (box, index): ElementNode => ({
-      ...box,
-      x: box.x * scale,
-      y: box.y * scale,
-      width: box.width * scale,
-      height: box.height * scale,
-      border: box.border.map((side) => side * scale) as LayoutBox["border"],
-      ink: Math.ceil(box.ink * scale),
-      margin: box.margin.map((side) => side * scale) as LayoutBox["margin"],
-      visible: box.visible ? scaleRect(box.visible, scale) : null,
-      index,
-      children: children[index]!,
-      depth: depths[index]!,
-      hash: hashes[index]!,
-      kindKey: `${box.kind}|${box.tag}|${box.role}`,
-    }),
-  );
+  const nodes = layout.boxes.map((box, index): ElementNode => ({
+    ...box,
+    x: box.x * scale,
+    y: box.y * scale,
+    width: box.width * scale,
+    height: box.height * scale,
+    border: box.border.map((side) => side * scale) as LayoutBox["border"],
+    ink: Math.ceil(box.ink * scale),
+    margin: box.margin.map((side) => side * scale) as LayoutBox["margin"],
+    visible: box.visible ? scaleRect(box.visible, scale) : null,
+    index,
+    children: children[index]!,
+    depth: depths[index]!,
+    hash: hashes[index]!,
+    kindKey: `${box.kind}|${box.tag}|${box.role}`,
+  }));
   return {
     nodes,
     roots: nodes.filter((node) => node.parent < 0).map((node) => node.index),

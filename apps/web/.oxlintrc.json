@@ -1,6 +1,7 @@
 {
   "plugins": ["nextjs"],
   "rules": {
+    "no-unused-vars": ["warn", { "argsIgnorePattern": "^_", "varsIgnorePattern": "^_" }],
     "nextjs/no-img-element": "off"
   }
 }
