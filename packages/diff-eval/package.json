@@ -12,7 +12,7 @@
   "dependencies": {
     "@ovr/capture-browser": "workspace:*",
     "@ovr/diff-analysis": "workspace:*",
-    "playwright": "1.64.1",
+    "playwright": "1.66.1",
     "pngjs": "^7.0.0"
   },
   "devDependencies": {
