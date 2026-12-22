@@ -4,7 +4,15 @@
   "schedule": ["before 6am on monday"],
   "minimumReleaseAge": "3 days",
   "ignorePaths": ["**/node_modules/**", ".agents/**", "packages/storybook-compat/fixtures/**"],
+  "vulnerabilityAlerts": {
+    "rangeStrategy": "bump"
+  },
   "packageRules": [
+    {
+      "description": "Lockfile-only updates run pnpm update, which turns workspace links into injected copies and breaks the build",
+      "matchDepTypes": ["dependencies", "devDependencies"],
+      "rangeStrategy": "bump"
+    },
     {
       "matchUpdateTypes": ["minor", "patch"],
       "groupName": "minor and patch updates"
