@@ -624,6 +624,13 @@
       "when": 1797699147880,
       "tag": "0088_extract_defaults_diff_highlight",
       "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1797970332059,
+      "tag": "0089_drop_job_settings_and_sso_provider",
+      "breakpoints": true
     }
   ]
 }
