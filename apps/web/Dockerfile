@@ -6,7 +6,7 @@
 ARG NODE_VERSION=26.15.1
 # Keep in sync with the "turbo" devDependency in the root package.json.
 # renovate: datasource=npm depName=turbo
-ARG TURBO_VERSION=2.10.8
+ARG TURBO_VERSION=2.11.17
 # renovate: datasource=npm depName=pnpm
 ARG PNPM_VERSION=11.9.0
 

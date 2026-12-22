@@ -13,8 +13,8 @@
     "format": "oxfmt src"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.1102.0",
-    "testcontainers": "^12.2.1"
+    "@aws-sdk/client-s3": "^3.1194.0",
+    "testcontainers": "^12.2.3"
   },
   "devDependencies": {
     "@ovr/typescript-config": "workspace:*",

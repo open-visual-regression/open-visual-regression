@@ -17,16 +17,16 @@
   },
   "dependencies": {
     "@streamparser/json-node": "^0.0.26",
-    "esbuild": "^0.28.1",
+    "esbuild": "^0.28.2",
     "jsonc-parser": "^3.3.1",
-    "oxc-parser": "^0.155.0",
-    "yaml": "^2.9.0",
+    "oxc-parser": "^0.163.0",
+    "yaml": "^2.9.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@ovr/typescript-config": "workspace:*",
     "@types/node": "^22.20.1",
     "typescript": "6.0.3",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.2"
   }
 }
