@@ -12,8 +12,8 @@
   },
   "dependencies": {
     "@open-visual-regression/cli": "workspace:*",
-    "@orpc/client": "^1.14.14",
-    "@orpc/contract": "^1.14.14",
+    "@orpc/client": "^1.17.4",
+    "@orpc/contract": "^1.17.4",
     "@ovr/api": "workspace:*"
   },
   "devDependencies": {
