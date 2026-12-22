@@ -7,6 +7,7 @@ import { getLoginPath, REQUEST_PATH_HEADER } from "@/lib/utils/redirects";
 
 import { auth } from "./auth";
 import { getAuthConfig, type TrustedProxyConfig } from "./config";
+import { isMember } from "./membership";
 import { resolveRole, verifyProxyToken } from "./proxyToken";
 import { toRole } from "./roles";
 import { TRUSTED_PROXY_PROVIDER_ID } from "./trustedProxy";
@@ -52,11 +53,12 @@ export const getCachedSession = cache(async () => {
   await connection();
   const config = getAuthConfig();
 
-  if (config.mode !== "trusted-proxy") {
-    return auth.api.getSession({ headers: requestHeaders });
-  }
+  const session =
+    config.mode === "trusted-proxy"
+      ? await getTrustedProxySession(requestHeaders, config)
+      : await auth.api.getSession({ headers: requestHeaders });
 
-  return getTrustedProxySession(requestHeaders, config);
+  return session && (await isMember(session.user.id)) ? session : null;
 });
 
 export const requireSession = async () => {
