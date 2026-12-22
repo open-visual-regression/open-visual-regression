@@ -126,11 +126,10 @@ const seedFlags = async (
   project: typeof projects.$inferSelect,
   captureConfiguration: Viewport,
 ) => {
-  const [plain, flagged, matched, warning, both] = await dbClient.snapshots.createMany({
+  const [plain, flagged, warning, both] = await dbClient.snapshots.createMany({
     values: [
       { targetId: "plain", targetTitle: "A" },
       { targetId: "flagged", targetTitle: "B" },
-      { targetId: "matched", targetTitle: "C" },
       { targetId: "warning", targetTitle: "D", hasUncaughtPageError: true },
       { targetId: "both", targetTitle: "E", hasUncaughtPageError: true },
     ].map((story) => ({
@@ -141,23 +140,13 @@ const seedFlags = async (
     })),
   });
 
-  const variant = await dbClient.snapshotVariants.create({
-    projectId: project.id,
-    browser: captureConfiguration.browser,
-    viewportWidth: captureConfiguration.viewportWidth,
-    viewportHeight: captureConfiguration.viewportHeight,
-    targetId: "matched",
-    snapshotId: matched!.id,
-  });
-
-  for (const snapshot of [plain, flagged, matched, warning, both]) {
+  for (const snapshot of [plain, flagged, warning, both]) {
     await dbClient.diffs.create({
       snapshotId: snapshot!.id,
       processingStatus: "success",
       reviewStatus: "needs_review",
       pixelDiffCount: 120,
       diffPercent: 1.2,
-      matchedVariantId: snapshot === matched ? variant!.id : undefined,
     });
   }
 
@@ -178,7 +167,6 @@ const seedFlags = async (
   return {
     plain: plain!,
     flagged: flagged!,
-    matched: matched!,
     warning: warning!,
     both: both!,
   };
@@ -1212,7 +1200,6 @@ describe("snapshots", () => {
       expect(result.snapshots.map((row) => [row.targetId, row.isFlaky])).toEqual([
         ["plain", false],
         ["flagged", true],
-        ["matched", false],
         ["warning", false],
         ["both", true],
       ]);

@@ -48,8 +48,6 @@ export const gitIntegrations = pgTable(
     provider: gitProviderEnum().notNull(),
     repoIdentifier: varchar("repo_identifier", { length: 512 }).notNull(),
     authType: gitAuthTypeEnum("auth_type").notNull().default("github_app"),
-    // Unused. Drop in a later release.
-    encryptedToken: text("encrypted_token"),
     statusChecksEnabled: boolean("status_checks_enabled").notNull().default(true),
     checkContext: varchar("check_context", { length: 255 }).notNull().default("ovr/visual-review"),
     createdAt: utcTimestamp("created_at")

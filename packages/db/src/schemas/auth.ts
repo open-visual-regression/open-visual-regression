@@ -51,8 +51,6 @@ export const account = pgTable(
   "account",
   {
     id: text("id").primaryKey(),
-    // Unused since Better Auth 1.7.3. Drop in a later release.
-    issuer: text("issuer"),
     accountId: text("account_id").notNull(),
     providerId: text("provider_id").notNull(),
     userId: text("user_id")

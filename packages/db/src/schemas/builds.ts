@@ -367,10 +367,6 @@ export const diffs = pgTable(
     baselineDiffImagePath: text("baseline_diff_image_path"),
     pixelDiffCount: integer("pixel_diff_count"),
     diffPercent: real("diff_percent"),
-    // No longer written; drop in a later release.
-    matchedVariantId: uuid("matched_variant_id").references(() => snapshotVariants.id, {
-      onDelete: "set null",
-    }),
     updatedAt: utcTimestamp("updated_at")
       .default(sql`now()`)
       .$onUpdate(() => sql`now()`)
@@ -379,7 +375,6 @@ export const diffs = pgTable(
   (table) => [
     uniqueIndex("diffs_snapshotId_uidx").on(table.snapshotId),
     index("diffs_baselineSnapshotId_idx").on(table.baselineSnapshotId).concurrently(),
-    index("diffs_matchedVariantId_idx").on(table.matchedVariantId),
     index("diffs_pending_snapshotId_idx")
       .on(table.snapshotId)
       .where(sql`${table.processingStatus} = 'pending'`)

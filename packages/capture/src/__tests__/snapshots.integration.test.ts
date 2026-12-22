@@ -2396,7 +2396,6 @@ describe("snapshots", () => {
 
       expect(await dbClient.diffs.findBySnapshot(featureSnapshot.id)).toMatchObject({
         reviewStatus: "needs_review",
-        matchedVariantId: null,
       });
     });
 
