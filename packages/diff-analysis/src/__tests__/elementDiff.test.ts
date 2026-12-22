@@ -10,6 +10,7 @@ const WHITE: Color = [255, 255, 255, 255];
 const INK: Color = [30, 30, 30, 255];
 const BLUE: Color = [37, 99, 235, 255];
 const RED: Color = [220, 38, 38, 255];
+const PALE_YELLOW: Color = [254, 243, 199, 255];
 const BACKDROP: Color = [0, 0, 0, 128];
 
 type Spec = {
@@ -339,6 +340,25 @@ describe("elementDiff", () => {
     expect(boxesOf(result.current)).toEqual([
       { x: 25, y: 20, width: 10, height: 10, reason: "added" },
     ]);
+  });
+
+  it("should mark an element that turned from white to pale yellow while it was pushed along", () => {
+    const result = diff(
+      [box(5, 10, { label: "a" }), box(25, 10, { label: "b", color: WHITE })],
+      [
+        box(5, 10, { label: "a" }),
+        box(25, 10, { label: "new", color: BLUE }),
+        box(45, 10, { label: "b", color: PALE_YELLOW }),
+      ],
+    );
+
+    expect(boxesOf(result.current)).toContainEqual({
+      x: 45,
+      y: 20,
+      width: 10,
+      height: 10,
+      reason: "pixels",
+    });
   });
 
   it("should mark a removed element only on the baseline", () => {
