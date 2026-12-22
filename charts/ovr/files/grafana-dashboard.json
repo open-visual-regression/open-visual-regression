@@ -438,7 +438,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum by (queue) (max by (queue, state) (ovr_queue_jobs{state=~\"waiting|prioritized|paused\"}))",
+          "expr": "sum by (queue) (max by (queue, state) (ovr_queue_jobs{state=~\"waiting|prioritized\"}))",
           "legendFormat": "{{queue}}",
           "refId": "A",
           "range": true

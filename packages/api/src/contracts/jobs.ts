@@ -1,10 +1,10 @@
 import { oc } from "@orpc/contract";
-import cronParser from "cron-parser";
+import { CronExpressionParser } from "cron-parser";
 import { z } from "zod";
 
 const isCronPattern = (pattern: string): boolean => {
   try {
-    cronParser.parseExpression(pattern);
+    CronExpressionParser.parse(pattern);
     return true;
   } catch {
     return false;
