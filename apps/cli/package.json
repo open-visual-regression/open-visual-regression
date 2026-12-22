@@ -65,7 +65,7 @@
     "@types/pixelmatch": "^5.2.6",
     "@types/pngjs": "^6.0.5",
     "playwright": "1.64.1",
-    "tsup": "^8.5.1",
+    "tsup": "^9.0.0",
     "typescript": "6.0.3",
     "vitest": "^5.1.2"
   }
