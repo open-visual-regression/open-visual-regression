@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, vi } from "vitest";
 
 import { authClient } from "@/lib/auth/client";
-import { describe, expect, it, render, screen, waitFor } from "@/test-utils";
+import { describe, expect, it, render, screen, waitFor, within } from "@/test-utils";
 
 import { UserAvatar } from "../UserAvatar";
 
@@ -42,6 +42,16 @@ describe("UserAvatar", () => {
     await waitFor(() => {
       expect(screen.queryByRole("menuitem", { name: /sign out/i })).not.toBeInTheDocument();
     });
+  });
+
+  it("should show the user's image in the menu button", () => {
+    render(<UserAvatar name="Tom Fischer" image="https://idp.example.com/tom.png" />);
+
+    expect(
+      within(screen.getByRole("button", { name: "User menu for Tom Fischer" })).getByRole("img", {
+        name: "Tom Fischer",
+      }),
+    ).toHaveAttribute("src", "https://idp.example.com/tom.png");
   });
 
   it("should redirect to login after successfully signing out", async ({ user }) => {

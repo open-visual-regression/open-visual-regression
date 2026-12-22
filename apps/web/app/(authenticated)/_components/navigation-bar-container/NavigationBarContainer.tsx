@@ -67,6 +67,7 @@ export const NavigationBarContainer = async () => {
         </HydrationBoundary>
       }
       userName={userName}
+      userImage={session?.user?.image}
       signOutUrl={getSignOutUrl()}
     />
   );

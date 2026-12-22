@@ -15,6 +15,7 @@ type NavigationBarContentProps = {
   builds: BuildSchema[];
   breadcrumb: React.ReactNode;
   userName: string;
+  userImage?: string | null;
   signOutUrl?: string;
 };
 
@@ -25,6 +26,7 @@ const NavigationBarContent = ({
   builds,
   breadcrumb,
   userName,
+  userImage,
   signOutUrl,
 }: NavigationBarContentProps) => (
   <NavigationBar className="flex flex-row items-center justify-between gap-3">
@@ -39,7 +41,7 @@ const NavigationBarContent = ({
       <Separator orientation="vertical" className="h-5" />
       {breadcrumb}
     </div>
-    <NavigationBarActions userName={userName} signOutUrl={signOutUrl} />
+    <NavigationBarActions userName={userName} userImage={userImage} signOutUrl={signOutUrl} />
   </NavigationBar>
 );
 

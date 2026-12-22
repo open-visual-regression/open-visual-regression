@@ -16,6 +16,7 @@ export type ProxyIdentity = {
   subject: string;
   email: string;
   name: string;
+  image: string | null;
   groups: string[];
 };
 
@@ -116,6 +117,7 @@ const readGroups = (value: unknown): string[] => {
 const toIdentity = (payload: JWTPayload, config: TrustedProxyConfig): ProxyIdentity => {
   const email = payload[config.emailClaim];
   const name = payload[config.nameClaim];
+  const picture = payload[config.pictureClaim];
 
   if (!payload.sub) {
     throw new InvalidProxyTokenError("token has no subject");
@@ -130,6 +132,7 @@ const toIdentity = (payload: JWTPayload, config: TrustedProxyConfig): ProxyIdent
     subject: payload.sub,
     email: email.toLowerCase(),
     name: typeof name === "string" && name ? name : email,
+    image: typeof picture === "string" && picture ? picture : null,
     groups: readGroups(payload[config.groupsClaim]),
   };
 };

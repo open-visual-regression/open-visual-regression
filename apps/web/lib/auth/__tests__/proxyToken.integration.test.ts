@@ -17,6 +17,7 @@ const createConfig = (
   jwksUrl,
   emailClaim: "email",
   nameClaim: "name",
+  pictureClaim: "picture",
   groupsClaim: "groups",
   roleGroups: {},
   organizationName: "OVR",
@@ -28,7 +29,10 @@ const withToken = (token: string) => new Headers({ [TOKEN_HEADER]: token });
 describe("proxyToken", () => {
   describe("verifyProxyToken", () => {
     test("should return the identity from a valid token", async ({ identityProvider }) => {
-      const token = await identityProvider.signToken({ groups: ["ovr-reviewers"] });
+      const token = await identityProvider.signToken({
+        picture: "https://idp.example.com/jane.png",
+        groups: ["ovr-reviewers"],
+      });
 
       expect(await verifyProxyToken(withToken(token), createConfig(identityProvider))).toEqual([
         null,
@@ -37,6 +41,7 @@ describe("proxyToken", () => {
           subject: "jane",
           email: "jane@example.com",
           name: "Jane Doe",
+          image: "https://idp.example.com/jane.png",
           groups: ["ovr-reviewers"],
         },
       ]);
@@ -96,11 +101,13 @@ describe("proxyToken", () => {
       const token = await identityProvider.signToken({
         preferred_username: "jane.doe@example.com",
         display_name: "Jane",
+        avatar_url: "https://idp.example.com/jane.png",
         roles: "ovr-admins",
       });
       const config = createConfig(identityProvider, {
         emailClaim: "preferred_username",
         nameClaim: "display_name",
+        pictureClaim: "avatar_url",
         groupsClaim: "roles",
       });
 
@@ -109,8 +116,19 @@ describe("proxyToken", () => {
       expect(identity).toMatchObject({
         email: "jane.doe@example.com",
         name: "Jane",
+        image: "https://idp.example.com/jane.png",
         groups: ["ovr-admins"],
       });
+    });
+
+    test("should return no image when the picture claim is missing", async ({
+      identityProvider,
+    }) => {
+      const token = await identityProvider.signToken();
+
+      const [, identity] = await verifyProxyToken(withToken(token), createConfig(identityProvider));
+
+      expect(identity?.image).toBeNull();
     });
 
     test("should normalize the email and fall back to it for the name", async ({

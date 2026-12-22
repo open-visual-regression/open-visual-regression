@@ -38,6 +38,10 @@ export const KitchenSink: Story = {
       <Section label="image">
         <Avatar name="Ada Lovelace" image={PLACEHOLDER_IMAGE} />
       </Section>
+
+      <Section label="broken image">
+        <Avatar name="Ada Lovelace" image="data:image/png;base64," />
+      </Section>
     </div>
   ),
 };

@@ -48,6 +48,12 @@ const BUILDS = [
   }),
 ];
 
+const PLACEHOLDER_IMAGE =
+  "data:image/svg+xml;utf8," +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="#6366f1"/><circle cx="32" cy="24" r="12" fill="#fff"/><rect x="12" y="42" width="40" height="20" rx="10" fill="#fff"/></svg>',
+  );
+
 const meta: Meta<typeof NavigationBarContent> = {
   title: "Web/NavigationBarContent",
   component: NavigationBarContent,
@@ -83,3 +89,10 @@ export default meta;
 type Story = StoryObj<typeof NavigationBarContent>;
 
 export const Default: Story = {};
+
+export const WithUserImage: Story = {
+  parameters: { ovr: { viewports: ["desktop"] } },
+  args: {
+    userImage: PLACEHOLDER_IMAGE,
+  },
+};

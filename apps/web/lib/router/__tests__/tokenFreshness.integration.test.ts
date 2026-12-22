@@ -25,6 +25,7 @@ const TRUSTED_PROXY_CONFIG: AuthConfig = {
   algorithms: ["RS256"],
   emailClaim: "email",
   nameClaim: "name",
+  pictureClaim: "picture",
   groupsClaim: "groups",
   roleGroups: { reviewer: ["ovr-reviewers"] },
   organizationName: "OVR",
