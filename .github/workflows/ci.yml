@@ -227,6 +227,8 @@ jobs:
           path: packages/storybook-compat/fixtures/*/storybook-static
           key: storybook-fixtures-${{ runner.os }}-${{ hashFiles('packages/storybook-compat/fixtures/*/pnpm-lock.yaml', 'packages/storybook-compat/fixtures/stories/**', 'packages/storybook-compat/fixtures/shared/**', 'packages/storybook-compat/fixtures/*/.storybook/**', 'packages/storybook-compat/scripts/build-fixtures.mjs') }}
       - run: pnpm --filter @ovr/storybook-compat fixtures:build
+      # Starting a container gives its interface an IPv6 address, which makes Chromium drop requests with ERR_NETWORK_CHANGED.
+      - run: sudo sysctl -w net.ipv6.conf.default.disable_ipv6=1 net.ipv6.conf.docker0.disable_ipv6=1
       - run: pnpm turbo run test --affected
         env:
           TURBO_SCM_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
