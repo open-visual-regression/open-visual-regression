@@ -104,7 +104,7 @@ const materialize = async (
     const artifactStream = await storage.getFileStream(artifactPath);
     await pipeline(artifactStream, createWriteStream(tarballPath));
     await mkdir(stagingDir, { recursive: true });
-    await tar.x({ file: tarballPath, cwd: stagingDir, gzip: true });
+    await tar.x({ file: tarballPath, cwd: stagingDir });
 
     try {
       await rename(stagingDir, bundleDir);

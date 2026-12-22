@@ -1,8 +1,6 @@
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { Readable } from "node:stream";
-import { pipeline } from "node:stream/promises";
 
 import * as tar from "tar";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -13,10 +11,10 @@ let dir: string;
 
 const listEntries = async (artifact: Buffer): Promise<string[]> => {
   const entries: string[] = [];
-  await pipeline(
-    Readable.from(artifact),
-    tar.list({ onReadEntry: (entry) => entries.push(path.posix.normalize(entry.path)) }),
-  );
+  await tar.list({
+    input: artifact,
+    onReadEntry: (entry) => entries.push(path.posix.normalize(entry.path)),
+  });
   return entries;
 };
 
