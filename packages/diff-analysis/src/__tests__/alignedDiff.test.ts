@@ -411,7 +411,7 @@ describe("alignedDiff", () => {
     const diff = alignedDiff(baseline, current);
 
     const plain = plainPixelMatch(baseline, current);
-    expect(diff.baseline.mask).toEqual(plain);
-    expect(diff.current.mask).toEqual(plain);
+    expect(Buffer.compare(diff.baseline.mask, plain)).toBe(0);
+    expect(Buffer.compare(diff.current.mask, plain)).toBe(0);
   });
 });
