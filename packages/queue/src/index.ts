@@ -588,7 +588,7 @@ export const cancelBuildJobs = async (
         ...diffIds.map((diffId) => removeJobById(diffQueue, diffId)),
       ]),
       captureQueue
-        .getJobs(["waiting", "delayed", "prioritized", "paused"])
+        .getJobs(["waiting", "delayed", "prioritized"])
         .then((captureJobs) =>
           Promise.all(
             captureJobs
@@ -612,7 +612,6 @@ const LIVE_JOB_STATES = [
   "delayed",
   "prioritized",
   "active",
-  "paused",
   "waiting-children",
 ] as const satisfies JobType[];
 
@@ -749,7 +748,6 @@ export const QUEUE_JOB_STATES = [
   "delayed",
   "active",
   "waiting-children",
-  "paused",
   "failed",
 ] as const satisfies JobType[];
 

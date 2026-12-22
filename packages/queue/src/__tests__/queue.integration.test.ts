@@ -872,7 +872,7 @@ describe("queue", () => {
     test("should report every queue in every state, even when empty", async ({ connection }) => {
       const counts = await countQueueJobs(connection);
 
-      expect(counts).toHaveLength(Object.values(QueueName).length * 7);
+      expect(counts).toHaveLength(Object.values(QueueName).length * 6);
       expect(counts).toContainEqual({ queue: QueueName.BUILD_EXTRACT, state: "waiting", count: 0 });
     });
 
