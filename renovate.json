@@ -48,12 +48,6 @@
       "matchPackageNames": ["postgres"],
       "matchUpdateTypes": ["major"],
       "enabled": false
-    },
-    {
-      "description": "Overrides are capped below the next major for the packages that depend on them",
-      "matchDepTypes": ["pnpm-workspace.overrides"],
-      "matchUpdateTypes": ["major"],
-      "enabled": false
     }
   ]
 }
