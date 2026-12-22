@@ -2,6 +2,7 @@
   "plugins": ["react", "typescript", "import", "unicorn", "jsx-a11y", "vitest"],
   "env": { "browser": true, "node": true },
   "rules": {
+    "no-unused-vars": ["warn", { "argsIgnorePattern": "^_", "varsIgnorePattern": "^_" }],
     "curly": "warn",
     "func-style": ["warn", "expression"],
     "react/forbid-dom-props": ["warn", { "forbid": ["style"] }],

@@ -17,9 +17,11 @@ export class BuildStatusHub {
   constructor(private readonly createSubscriber: SubscriberFactory = createBuildStatusSubscriber) {}
 
   subscribe(buildId: string, signal?: AbortSignal): AsyncGenerator<BuildStatusEvent> {
-    this.subscriber ??= this.createSubscriber((event) =>
-      this.publisher.publish(event.buildId, event),
-    );
+    if (!this.subscriber) {
+      this.subscriber = this.createSubscriber((event) =>
+        this.publisher.publish(event.buildId, event),
+      );
+    }
     return this.publisher.subscribe(buildId, { signal });
   }
 }
