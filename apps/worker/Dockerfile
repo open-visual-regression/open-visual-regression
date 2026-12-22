@@ -5,9 +5,12 @@
 
 ARG NODE_VERSION=26.15.1
 # Keep in sync with the pinned "playwright" version in apps/worker, packages/capture and packages/capture-browser.
+# renovate: datasource=npm depName=playwright
 ARG PLAYWRIGHT_VERSION=1.64.1
 # Keep in sync with the "turbo" devDependency in the root package.json.
+# renovate: datasource=npm depName=turbo
 ARG TURBO_VERSION=2.10.8
+# renovate: datasource=npm depName=pnpm
 ARG PNPM_VERSION=11.9.0
 
 FROM node:${NODE_VERSION}-slim AS pruner

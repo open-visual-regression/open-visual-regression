@@ -1,0 +1,45 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", "customManagers:dockerfileVersions"],
+  "schedule": ["before 6am on monday"],
+  "minimumReleaseAge": "3 days",
+  "ignorePaths": ["**/node_modules/**", ".agents/**", "packages/storybook-compat/fixtures/**"],
+  "packageRules": [
+    {
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "minor and patch updates"
+    },
+    {
+      "matchPackageNames": ["playwright", "playwright-core", "@playwright/test"],
+      "groupName": "playwright"
+    },
+    {
+      "description": "PLAYWRIGHT_VERSION is already tracked as the npm package",
+      "matchPackageNames": ["mcr.microsoft.com/playwright"],
+      "enabled": false
+    },
+    {
+      "matchPackageNames": ["turbo"],
+      "groupName": "turbo"
+    },
+    {
+      "matchPackageNames": ["pnpm"],
+      "groupName": "pnpm"
+    },
+    {
+      "matchPackageNames": ["node"],
+      "groupName": "node"
+    },
+    {
+      "matchPackageNames": ["@types/node"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    },
+    {
+      "description": "Major Postgres upgrades need a data migration for self-hosters",
+      "matchPackageNames": ["postgres"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    }
+  ]
+}
