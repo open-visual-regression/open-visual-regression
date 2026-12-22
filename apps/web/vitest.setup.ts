@@ -21,7 +21,7 @@ mockResizeObserver();
 
 mockViewportForTestGroup({ width: "1280px", height: "800px" });
 
-server.listen({ onUnhandledRequest: "error" });
+server.listen({ onUnhandledFrame: "error" });
 
 beforeEach(() => {
   setupIntersectionMocking(vi.fn);

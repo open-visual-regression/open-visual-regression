@@ -11,7 +11,11 @@ const CHANGED_REVIEW_STATUSES: ReadonlySet<DiffReviewStatus> = new Set([
   "approved",
 ]);
 
-export const getBaseline = (projectId: string, viewport: Viewport, targetId: string) =>
+export const getBaseline = (
+  projectId: string,
+  viewport: Viewport,
+  targetId: string,
+): ReturnType<typeof dbClient.baselines.find> =>
   dbClient.baselines.find({ projectId, ...viewport, targetId });
 
 export type ComparisonBaseline = {
