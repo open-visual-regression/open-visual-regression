@@ -23,7 +23,7 @@
     "@ovr/mocks": "workspace:*",
     "@ovr/typescript-config": "workspace:*",
     "@types/node": "^22.20.1",
-    "msw": "^2.15.0",
+    "msw": "^3.0.13",
     "typescript": "6.0.3",
     "vitest": "^5.1.2"
   }

@@ -131,7 +131,7 @@ export const test = vitest.extend<{
         params.kid === kid ? HttpResponse.text(pem) : new HttpResponse(null, { status: 404 }),
       ),
     );
-    server.listen({ onUnhandledRequest: "error" });
+    server.listen({ onUnhandledFrame: "error" });
     await use({
       issuer,
       jwksUrl: `${issuer}/keys`,
