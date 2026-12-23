@@ -1,3 +1,5 @@
+import { randomBytes } from "node:crypto";
+
 import { expect, test } from "./fixtures";
 
 const BRANCH = "feature/supersede";
@@ -9,8 +11,8 @@ test("pushing a new commit to a branch cancels the build still running for the o
   seedClient,
   ingestBuild,
 }) => {
-  const supersededSha = "5uper5eded".padEnd(40, "0");
-  const latestSha = "d1d1d1d1".padEnd(40, "0");
+  const supersededSha = randomBytes(20).toString("hex");
+  const latestSha = randomBytes(20).toString("hex");
 
   const findBuild = async (commitSha: string) => {
     const { builds } = await seedClient.builds.list({ projectIds: [seed.projectId], limit: 50 });
@@ -33,7 +35,7 @@ test("pushing a new commit to a branch cancels the build still running for the o
   await buildPage.goto(seed.projectId, superseded!.id);
 
   await expect(buildPage.status()).toHaveText("canceled");
-  await expect(page.getByText(/canceled by the system/i)).toBeVisible();
+  await expect(page.getByRole("main").getByText(/canceled by the system/i)).toBeVisible();
   await expect(buildPage.cancelButton()).toBeHidden();
 
   // Which review status it settles on depends on the project's baselines.
