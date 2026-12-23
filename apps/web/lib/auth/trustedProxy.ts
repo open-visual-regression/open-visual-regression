@@ -22,13 +22,6 @@ export const TRUSTED_PROXY_SIGN_IN_PATH = "/api/auth/sign-in/trusted-proxy";
 export const trustedProxy = () =>
   ({
     id: "trusted-proxy",
-    rateLimit: [
-      {
-        pathMatcher: (path) => path === "/sign-in/trusted-proxy",
-        window: 60,
-        max: 100,
-      },
-    ],
     endpoints: {
       signInTrustedProxy: createAuthEndpoint(
         "/sign-in/trusted-proxy",

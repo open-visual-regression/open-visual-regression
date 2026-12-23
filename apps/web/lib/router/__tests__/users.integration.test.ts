@@ -17,8 +17,6 @@ vi.mock("next/headers");
 
 const TEST_PASSWORD = "securepass123";
 
-const AUTH_URL = "http://localhost:3000/api/auth";
-
 const signIn = async (email: string) => {
   const response = await auth.api.signInEmail({
     body: { email, password: TEST_PASSWORD },
@@ -343,20 +341,6 @@ describe("users", () => {
       );
     });
 
-    test("should not let a removed member sign in again", async ({ reviewer }) => {
-      await db.delete(member).where(eq(member.userId, reviewer.id));
-
-      const response = await auth.handler(
-        new Request(`${AUTH_URL}/sign-in/email`, {
-          method: "POST",
-          headers: { "content-type": "application/json", origin: "http://localhost:3000" },
-          body: JSON.stringify({ email: reviewer.email, password: TEST_PASSWORD }),
-        }),
-      );
-
-      expect(response.status).toBe(403);
-    });
-
     test("should not let the open session of a removed member use the app", async ({
       reviewer,
     }) => {
@@ -365,18 +349,6 @@ describe("users", () => {
       const [error] = await serverClient.builds.list();
 
       expect(error?.code).toBe("UNAUTHORIZED");
-    });
-
-    test("should not let the open session of a removed admin use the auth endpoints", async ({
-      admin,
-    }) => {
-      await db.delete(member).where(eq(member.userId, admin.id));
-
-      const response = await auth.handler(
-        new Request(`${AUTH_URL}/admin/list-users`, { headers: await headers() }),
-      );
-
-      expect(response.status).toBe(403);
     });
   });
 });

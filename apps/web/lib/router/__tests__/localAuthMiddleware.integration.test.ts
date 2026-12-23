@@ -15,6 +15,10 @@ const ID = "00000000-0000-0000-0000-000000000000";
 describe("localAuthMiddleware", () => {
   test.for([
     [
+      "auth.signIn",
+      () => serverClient.auth.signIn({ email: "admin@example.com", password: "securepass123" }),
+    ],
+    [
       "setup.exec",
       () =>
         serverClient.setup.exec({
