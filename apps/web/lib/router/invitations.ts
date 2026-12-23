@@ -40,8 +40,6 @@ export const acceptInvitation = os.invitations.acceptInvitation
       });
     }
 
-    // An earlier attempt to accept can fail after creating the account, and removing a member
-    // keeps theirs.
     const existingUser = await dbClient.users.findByEmail(invitation.email);
 
     if (existingUser) {
