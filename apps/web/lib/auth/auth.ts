@@ -3,6 +3,7 @@
 import { apiKey } from "@better-auth/api-key";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { admin, organization } from "better-auth/plugins";
 import { createAccessControl } from "better-auth/plugins/access";
@@ -18,28 +19,6 @@ import { API_KEY_PREFIX } from "./tokens";
 import { trustedProxy as trustedProxyPlugin } from "./trustedProxy";
 
 const authLogger = createLogger("auth");
-
-export const LOCAL_AUTH_PATHS = [
-  "/sign-in/email",
-  "/change-password",
-  "/change-email",
-  "/request-password-reset",
-  "/reset-password",
-  "/verify-password",
-  "/admin/create-user",
-  "/admin/remove-user",
-  "/admin/set-role",
-  "/admin/set-user-password",
-  "/admin/update-user",
-  "/organization/create",
-  "/organization/invite-member",
-  "/organization/accept-invitation",
-  "/organization/reject-invitation",
-  "/organization/cancel-invitation",
-  "/organization/remove-member",
-  "/organization/update-member-role",
-  "/organization/leave",
-];
 
 const trustedProxy = usesTrustedProxy();
 
@@ -59,7 +38,6 @@ export const auth = betterAuth({
     enabled: !trustedProxy,
     disableSignUp: true,
   },
-  disabledPaths: trustedProxy ? LOCAL_AUTH_PATHS : [],
   account: {
     accountLinking: {
       requireLocalEmailVerified: !trustedProxy,
@@ -83,14 +61,18 @@ export const auth = betterAuth({
       rateLimit: { enabled: false },
       permissions: { defaultPermissions: { builds: ["write"] } },
     }),
-    organization({ requireEmailVerificationOnInvitation: false }),
+    organization({
+      requireEmailVerificationOnInvitation: false,
+      organizationHooks: {
+        afterRemoveMember: async ({ user }) => {
+          const { internalAdapter } = await auth.$context;
+          await internalAdapter.deleteUserSessions(user.id);
+        },
+      },
+    }),
     trustedProxyPlugin(),
     nextCookies(),
   ],
-  rateLimit: {
-    window: 60,
-    max: 100,
-  },
   session: {
     cookieCache: {
       enabled: true,
@@ -99,10 +81,32 @@ export const auth = betterAuth({
   },
   baseURL: process.env.BASE_URL ?? "http://localhost:3000",
   trustedOrigins: [process.env.BASE_URL ?? "http://localhost:3000"],
+  hooks: {
+    after: createAuthMiddleware(async (ctx) => {
+      if (ctx.path !== "/get-session") {
+        return;
+      }
+
+      const session = ctx.context.returned as { user: User } | null;
+
+      if (session?.user && !(await dbClient.organizations.isMember(session.user.id))) {
+        return ctx.json(null);
+      }
+    }),
+  },
   databaseHooks: {
     session: {
       create: {
-        before: async (session) => {
+        before: async (session, ctx) => {
+          // Accepting an invitation signs in without headers, before the membership exists.
+          const isLogin = ctx?.path === "/sign-in/email" && ctx.headers !== undefined;
+
+          if (isLogin && !(await dbClient.organizations.isMember(session.userId))) {
+            throw new APIError("FORBIDDEN", {
+              message: "this account no longer has access. ask an admin to invite you again",
+            });
+          }
+
           const organization = await dbClient.organizations.getOrganization();
           return { data: { ...session, activeOrganizationId: organization?.id } };
         },

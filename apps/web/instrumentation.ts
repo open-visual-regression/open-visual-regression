@@ -1,19 +1,3 @@
-const cancelInvitations = async () => {
-  const { createLogger } = await import("@ovr/logger");
-  const { dbClient } = await import("@ovr/db/client");
-  const logger = createLogger("auth");
-
-  try {
-    const canceled = await dbClient.users.cancelAllInvitations();
-
-    if (canceled.length > 0) {
-      logger.info({ count: canceled.length }, "canceled pending invitations: SSO is on");
-    }
-  } catch (error) {
-    logger.error({ err: error }, "could not cancel pending invitations");
-  }
-};
-
 export const register = async () => {
   if (process.env.NEXT_RUNTIME !== "nodejs") {
     return;
@@ -22,12 +6,8 @@ export const register = async () => {
   const { assertGitHubAppConfig } = await import("@ovr/git-status/githubApp/config");
   assertGitHubAppConfig();
 
-  const { assertAuthConfig, usesTrustedProxy } = await import("@/lib/auth/config");
+  const { assertAuthConfig } = await import("@/lib/auth/config");
   assertAuthConfig();
-
-  if (usesTrustedProxy()) {
-    await cancelInvitations();
-  }
 
   const { startMetrics } = await import("@ovr/metrics/server");
   const { APP_VERSION } = await import("@/lib/utils/version");

@@ -36,11 +36,7 @@ export const cancelInvitations = ({
     );
 
 export const cancelAllInvitations = () =>
-  db
-    .update(invitation)
-    .set({ status: "canceled" })
-    .where(eq(invitation.status, "pending"))
-    .returning({ id: invitation.id });
+  db.update(invitation).set({ status: "canceled" }).where(eq(invitation.status, "pending"));
 
 export type UsersSortField = "name" | "email" | "createdAt" | "status";
 

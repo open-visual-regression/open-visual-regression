@@ -1,7 +1,5 @@
 import { vi } from "vitest";
 
-import { dbClient } from "@ovr/db/client";
-
 import { usesTrustedProxy } from "@/lib/auth/config";
 import { serverClient } from "@/lib/router";
 import { test, describe, expect } from "@/lib/testing/fixtures";
@@ -16,6 +14,10 @@ const ID = "00000000-0000-0000-0000-000000000000";
 
 describe("localAuthMiddleware", () => {
   test.for([
+    [
+      "auth.signIn",
+      () => serverClient.auth.signIn({ email: "admin@example.com", password: "securepass123" }),
+    ],
     [
       "setup.exec",
       () =>
@@ -71,24 +73,6 @@ describe("localAuthMiddleware", () => {
       });
     },
   );
-
-  test("should allow removing an invitation when sign-in goes through a trusted proxy", async ({
-    admin: _,
-  }) => {
-    vi.mocked(usesTrustedProxy).mockReturnValue(false);
-    const [, invitation] = await serverClient.users.invite({ email: "jane@example.com" });
-    const invitationId = invitation!.invitationUrl.split("/").at(-1)!;
-    vi.mocked(usesTrustedProxy).mockReturnValue(true);
-
-    const [error] = await serverClient.users.remove({
-      users: [{ status: "invited", invitationId }],
-    });
-
-    expect(error).toBeNull();
-    expect(await dbClient.users.findInvitationById(invitationId)).toMatchObject({
-      status: "canceled",
-    });
-  });
 
   test("should allow local auth procedures in local mode", async ({ admin: _ }) => {
     vi.mocked(usesTrustedProxy).mockReturnValue(false);

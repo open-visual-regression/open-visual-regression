@@ -31,6 +31,10 @@ const signUp = async (): Promise<User> => {
   const { user } = await auth.api.createUser({
     body: { name: "Other Reviewer", email, password: TEST_PASSWORD, role: "reviewer" },
   });
+  const organization = await dbClient.organizations.getOrganization();
+  await auth.api.addMember({
+    body: { userId: user.id, role: "member", organizationId: organization!.id },
+  });
   return user;
 };
 

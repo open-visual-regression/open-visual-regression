@@ -1,10 +1,12 @@
+import { convertSetCookieToCookie } from "better-auth/test";
 import { eq } from "drizzle-orm";
+import { headers } from "next/headers";
 import { vi } from "vitest";
 
 import type { UsersCursor } from "@ovr/api/contracts/users";
 import { dbClient } from "@ovr/db/client";
 import { db } from "@ovr/db/db";
-import { member } from "@ovr/db/schema";
+import { member, session } from "@ovr/db/schema";
 import { mocks } from "@ovr/mocks";
 
 import { auth } from "@/lib/auth/auth";
@@ -14,6 +16,14 @@ import { test, describe, expect } from "@/lib/testing/fixtures";
 vi.mock("next/headers");
 
 const TEST_PASSWORD = "securepass123";
+
+const signIn = async (email: string) => {
+  const response = await auth.api.signInEmail({
+    body: { email, password: TEST_PASSWORD },
+    asResponse: true,
+  });
+  vi.mocked(headers).mockResolvedValue(convertSetCookieToCookie(response.headers));
+};
 
 describe("users", () => {
   describe("list", () => {
@@ -265,33 +275,6 @@ describe("users", () => {
     });
   });
 
-  describe("remove", () => {
-    test("should return FORBIDDEN when the session user is not an admin", async ({
-      reviewer: _,
-    }) => {
-      const [error] = await serverClient.users.remove({
-        users: [{ status: "invited", invitationId: "00000000-0000-0000-0000-000000000000" }],
-      });
-      expect(error?.code).toBe("FORBIDDEN");
-    });
-
-    test("should cancel an invitation for an admin who is a plain organization member", async ({
-      admin,
-    }) => {
-      const [, invitation] = await serverClient.users.invite({ email: "pending@example.com" });
-      const invitationId = invitation!.invitationUrl.split("/").at(-1)!;
-      await db.update(member).set({ role: "member" }).where(eq(member.userId, admin.id));
-
-      const [error] = await serverClient.users.remove({
-        users: [{ status: "invited", invitationId }],
-      });
-
-      expect(error).toBeNull();
-      const [, result] = await serverClient.users.list();
-      expect(result?.users).toEqual([expect.objectContaining({ id: admin.id })]);
-    });
-  });
-
   describe("changeRole", () => {
     test("should return UNAUTHORIZED when no session cookie is provided", async () => {
       const [error] = await serverClient.users.changeRole({
@@ -340,6 +323,60 @@ describe("users", () => {
       expect(error).toBeNull();
       const updated = await dbClient.users.findById(target.id);
       expect(updated?.role).toBe("viewer");
+    });
+  });
+
+  describe("remove", () => {
+    test("should return FORBIDDEN when the session user is not an admin", async ({
+      reviewer: _,
+    }) => {
+      const [error] = await serverClient.users.remove({
+        users: [{ status: "invited", invitationId: "00000000-0000-0000-0000-000000000000" }],
+      });
+      expect(error?.code).toBe("FORBIDDEN");
+    });
+
+    test("should cancel an invitation for an SSO admin", async ({ admin }) => {
+      const [, invitation] = await serverClient.users.invite({ email: "pending@example.com" });
+      const invitationId = invitation!.invitationUrl.split("/").at(-1)!;
+      await db.update(member).set({ role: "member" }).where(eq(member.userId, admin.id));
+      vi.stubEnv("OVR_AUTH_MODE", "trusted-proxy");
+      vi.stubEnv("OVR_AUTH_PROXY_TOKEN_HEADER", "x-forwarded-id-token");
+      vi.stubEnv("OVR_AUTH_PROXY_ISSUER", "https://idp.example.com");
+      vi.stubEnv("OVR_AUTH_PROXY_JWKS_URL", "https://idp.example.com/keys");
+      vi.stubEnv("OVR_AUTH_ROLE_GROUPS", JSON.stringify({ admin: ["ovr-admins"] }));
+
+      const [error] = await serverClient.users.remove({
+        users: [{ status: "invited", invitationId }],
+      });
+
+      expect(error).toBeNull();
+      const [, result] = await serverClient.users.list();
+      expect(result?.users).toEqual([expect.objectContaining({ id: admin.id })]);
+    });
+
+    test("should end the sessions of a removed member", async ({ admin, reviewer }) => {
+      const reviewerHeaders = await headers();
+      await signIn(admin.email);
+
+      await serverClient.users.remove({ users: [{ status: "active", email: reviewer.email }] });
+
+      vi.mocked(headers).mockResolvedValue(reviewerHeaders);
+      const [error] = await serverClient.builds.list();
+      expect(error?.code).toBe("UNAUTHORIZED");
+      expect(await db.query.session.findFirst({ where: eq(session.userId, reviewer.id) })).toBe(
+        undefined,
+      );
+    });
+
+    test("should not let the open session of a removed member use the app", async ({
+      reviewer,
+    }) => {
+      await db.delete(member).where(eq(member.userId, reviewer.id));
+
+      const [error] = await serverClient.builds.list();
+
+      expect(error?.code).toBe("UNAUTHORIZED");
     });
   });
 });

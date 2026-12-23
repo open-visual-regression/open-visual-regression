@@ -68,8 +68,8 @@ In `trusted-proxy` mode, a personal access token only works while its owner has 
 
 1. Create the groups in your identity provider and add your current users to them, so they keep the roles they have today.
 2. Make sure each person's email in OVR matches the email your identity provider sends. People can change their own email under **Settings → Account**.
-3. Set `OVR_AUTH_MODE=trusted-proxy` with the rest of the configuration. On their next page load, each person is signed in as the OVR user with their email, and keeps their history and tokens. Someone whose email matches no OVR user gets a new account. Pending invitations are canceled when OVR starts, since people no longer need one to join.
+3. Set `OVR_AUTH_MODE=trusted-proxy` with the rest of the configuration. On their next page load, each person is signed in as the OVR user with their email, and keeps their history and tokens. Someone whose email matches no OVR user gets a new account.
 
-To roll back, set the mode back to `local`. Passwords were never deleted, so everyone who had one can sign in with it again. Users created through SSO have no password and need a new invitation, and so does anyone whose invitation was canceled by the switch.
+To roll back, set the mode back to `local`. Passwords were never deleted, so everyone who had one can sign in with it again. Users created through SSO have no password and need a new invitation.
 
 On a fresh install in `trusted-proxy` mode, the first person in an admin group to sign in creates the organization. Until then, everyone else is shown the forbidden page.

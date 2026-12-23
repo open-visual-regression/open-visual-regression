@@ -58,6 +58,19 @@ export type SignInEmailInput = {
   password: string;
 };
 
+export type SignInInput = SignInEmailInput & {
+  headers: Headers;
+};
+
+export type SignOutInput = {
+  headers: Headers;
+};
+
+export type SignInTrustedProxyInput = {
+  callbackURL?: string;
+  headers: Headers;
+};
+
 export type AcceptInvitationInput = {
   invitationId: string;
   headers: Headers;
@@ -104,6 +117,11 @@ export const removeMember = ({ email, organizationId, headers }: RemoveMemberInp
 export const setRole = ({ userId, role, headers }: SetRoleInput) =>
   safeAuth(auth.api.setRole({ body: { userId, role }, headers }));
 
+export const resetRole = async (userId: string) => {
+  const { internalAdapter } = await auth.$context;
+  await internalAdapter.updateUser(userId, { role: "reviewer" });
+};
+
 export const updateOrganization = ({ organizationId, name, headers }: UpdateOrganizationInput) =>
   safeAuth(auth.api.updateOrganization({ body: { organizationId, data: { name } }, headers }));
 
@@ -112,6 +130,14 @@ export const createUser = ({ name, email, password }: CreateUserInput) =>
 
 export const signInEmail = ({ email, password }: SignInEmailInput) =>
   auth.api.signInEmail({ body: { email, password }, asResponse: true });
+
+export const signIn = ({ email, password, headers }: SignInInput) =>
+  safeAuth(auth.api.signInEmail({ body: { email, password }, headers }));
+
+export const signOut = ({ headers }: SignOutInput) => safeAuth(auth.api.signOut({ headers }));
+
+export const signInTrustedProxy = ({ callbackURL, headers }: SignInTrustedProxyInput) =>
+  auth.api.signInTrustedProxy({ query: { callbackURL }, headers, asResponse: true });
 
 export const acceptInvitation = ({ invitationId, headers }: AcceptInvitationInput) =>
   safeAuth(auth.api.acceptInvitation({ body: { invitationId }, headers }));
