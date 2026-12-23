@@ -12,6 +12,19 @@ import { getCachedSession } from "../session";
 
 vi.mock("next/headers");
 
+const { logError } = vi.hoisted(() => ({ logError: vi.fn() }));
+
+vi.mock("@ovr/logger", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@ovr/logger")>();
+  return {
+    ...actual,
+    createLogger: (name: string) =>
+      name === "auth"
+        ? Object.assign(actual.createLogger(name), { error: logError })
+        : actual.createLogger(name),
+  };
+});
+
 // auth.ts reads the auth mode when it's imported, so this has to be set before the imports run.
 const { TOKEN_HEADER } = vi.hoisted(() => {
   const TOKEN_HEADER = "x-forwarded-id-token";
@@ -170,6 +183,28 @@ describe("trustedProxy", () => {
       expect(response.headers.get("location")).toBe("/forbidden");
       expect(await dbClient.organizations.getOrganization()).toBeUndefined();
       expect(await dbClient.users.findByEmail("jane@example.com")).toBeUndefined();
+    });
+
+    test("should log who couldn't sign in and why when creating their account fails", async ({
+      identityProvider,
+      organization: _,
+    }) => {
+      const { internalAdapter } = await auth.$context;
+      vi.spyOn(internalAdapter, "createAccount").mockRejectedValue(
+        new Error("simulated db failure"),
+      );
+
+      const response = await signIn(identityProvider, { groups: ["ovr-reviewers"] });
+
+      expect(response.status).toBe(500);
+      expect(logError).toHaveBeenCalledWith(
+        { err: expect.objectContaining({ message: "simulated db failure" }) },
+        "Unable to create OAuth user",
+      );
+      expect(logError).toHaveBeenCalledWith(
+        { email: "jane@example.com", reason: "unable to create user" },
+        "sign-in failed",
+      );
     });
 
     test("should not be served outside trusted-proxy mode", async () => {

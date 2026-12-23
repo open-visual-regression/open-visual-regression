@@ -32,7 +32,12 @@ const roles = {
 
 export const auth = betterAuth({
   logger: {
-    log: (level, message, ...args) => authLogger[level](args.length > 0 ? { args } : {}, message),
+    log: (level, message, ...args) => {
+      const err = args.find((arg) => arg instanceof Error);
+      const rest = args.filter((arg) => arg !== err);
+
+      authLogger[level]({ ...(err && { err }), ...(rest.length > 0 && { args: rest }) }, message);
+    },
   },
   emailAndPassword: {
     enabled: !trustedProxy,
