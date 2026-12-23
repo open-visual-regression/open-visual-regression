@@ -3,6 +3,7 @@
 import { apiKey } from "@better-auth/api-key";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { admin, organization } from "better-auth/plugins";
 import { createAccessControl } from "better-auth/plugins/access";
@@ -14,6 +15,7 @@ import * as schema from "@ovr/db/schema";
 import { createLogger } from "@ovr/logger";
 
 import { usesTrustedProxy } from "./config";
+import { isMember } from "./membership";
 import { API_KEY_PREFIX } from "./tokens";
 import { trustedProxy as trustedProxyPlugin } from "./trustedProxy";
 
@@ -39,6 +41,14 @@ export const LOCAL_AUTH_PATHS = [
   "/organization/remove-member",
   "/organization/update-member-role",
   "/organization/leave",
+];
+
+const NON_MEMBER_PATHS = [
+  "/get-session",
+  "/sign-in/email",
+  "/sign-in/trusted-proxy",
+  "/sign-out",
+  "/organization/accept-invitation",
 ];
 
 const trustedProxy = usesTrustedProxy();
@@ -83,7 +93,16 @@ export const auth = betterAuth({
       rateLimit: { enabled: false },
       permissions: { defaultPermissions: { builds: ["write"] } },
     }),
-    organization({ requireEmailVerificationOnInvitation: false }),
+    organization({
+      allowUserToCreateOrganization: false,
+      requireEmailVerificationOnInvitation: false,
+      organizationHooks: {
+        afterRemoveMember: async ({ user }) => {
+          const { internalAdapter } = await auth.$context;
+          await internalAdapter.deleteUserSessions(user.id);
+        },
+      },
+    }),
     trustedProxyPlugin(),
     nextCookies(),
   ],
@@ -99,10 +118,36 @@ export const auth = betterAuth({
   },
   baseURL: process.env.BASE_URL ?? "http://localhost:3000",
   trustedOrigins: [process.env.BASE_URL ?? "http://localhost:3000"],
+  hooks: {
+    before: createAuthMiddleware(async (ctx) => {
+      if (NON_MEMBER_PATHS.includes(ctx.path)) {
+        return;
+      }
+
+      const session = await getSessionFromCtx(ctx, {
+        disableCookieCache: true,
+        disableRefresh: true,
+      });
+
+      if (session && !(await isMember(session.user.id))) {
+        throw new APIError("FORBIDDEN");
+      }
+    }),
+  },
   databaseHooks: {
     session: {
       create: {
-        before: async (session) => {
+        before: async (session, ctx) => {
+          // Accepting an invitation signs in on the server, without a request, before the
+          // membership exists.
+          const isLogin = ctx?.path === "/sign-in/email" && ctx.request !== undefined;
+
+          if (isLogin && !(await isMember(session.userId))) {
+            throw new APIError("FORBIDDEN", {
+              message: "this account no longer has access. ask an admin to invite you again",
+            });
+          }
+
           const organization = await dbClient.organizations.getOrganization();
           return { data: { ...session, activeOrganizationId: organization?.id } };
         },

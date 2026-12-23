@@ -12,6 +12,7 @@ vi.mock("next/headers");
 vi.mock("next/navigation");
 vi.mock("next/server");
 vi.mock("../auth");
+vi.mock("../membership");
 
 describe("requireSession", () => {
   it("should return the session when signed in", async () => {
