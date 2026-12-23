@@ -17,7 +17,9 @@ const meta: Meta<typeof Avatar> = {
 export default meta;
 type Story = StoryObj<typeof Avatar>;
 
-const Section = ({ label, children }: { label: string; children: React.ReactNode }) => (
+type SectionProps = { label: string; children: React.ReactNode };
+
+const Section = ({ label, children }: SectionProps) => (
   <div className="space-y-3">
     <p className="text-label tracking-label uppercase text-ovr-fg-tertiary">{label}</p>
     {children}

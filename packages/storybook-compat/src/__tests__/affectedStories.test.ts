@@ -29,10 +29,12 @@ const createRepo = async (files: string[]): Promise<string> => {
   return repoRoot;
 };
 
+type ArtifactOptions = { stats?: boolean; version?: string; nested?: Record<string, string[]> };
+
 const writeBuild = async (
   graph: Graph,
   entries: { id: string; importPath: string; type?: string }[],
-  options: { stats?: boolean; version?: string; nested?: Record<string, string[]> } = {},
+  options: ArtifactOptions = {},
 ): Promise<string> => {
   const storybookDir = path.join(repoRoot, "apps/web/storybook-static");
   await mkdir(storybookDir, { recursive: true });

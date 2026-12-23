@@ -13,7 +13,9 @@ type SnapshotZoom = {
 
 const SnapshotZoomContext = createContext<SnapshotZoom | null>(null);
 
-export const SnapshotZoomProvider = ({ children }: { children: React.ReactNode }) => {
+type SnapshotZoomProviderProps = { children: React.ReactNode };
+
+export const SnapshotZoomProvider = ({ children }: SnapshotZoomProviderProps) => {
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<SnapshotZoomView>("new");
 

@@ -10,7 +10,9 @@ const maskOf = (width: number, height: number, marked: [number, number][]) => {
   return { width, height, mask };
 };
 
-const alphaAt = (image: { width: number; data: Uint8Array }, x: number, y: number) =>
+type PixelImage = { width: number; data: Uint8Array };
+
+const alphaAt = (image: PixelImage, x: number, y: number) =>
   image.data[(y * image.width + x) * 4 + 3];
 
 describe("renderDiff", () => {

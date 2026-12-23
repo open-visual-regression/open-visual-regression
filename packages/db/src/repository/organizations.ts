@@ -7,13 +7,12 @@ export const getOrganization = () => db.query.organization.findFirst();
 
 export const findAll = () => db.query.organization.findMany({ columns: { id: true } });
 
-export const findMembership = ({
-  userId,
-  organizationId,
-}: {
+type FindMembershipInput = {
   userId: string;
   organizationId: string;
-}) =>
+};
+
+export const findMembership = ({ userId, organizationId }: FindMembershipInput) =>
   db.query.member.findFirst({
     where: and(eq(member.userId, userId), eq(member.organizationId, organizationId)),
     columns: { id: true },

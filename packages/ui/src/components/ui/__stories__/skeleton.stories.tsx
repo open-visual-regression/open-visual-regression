@@ -11,7 +11,9 @@ const meta: Meta<typeof Skeleton> = {
 export default meta;
 type Story = StoryObj<typeof Skeleton>;
 
-const Section = ({ label, children }: { label: string; children: React.ReactNode }) => (
+type SectionProps = { label: string; children: React.ReactNode };
+
+const Section = ({ label, children }: SectionProps) => (
   <div className="space-y-1">
     <p className="font-mono text-[11px] text-muted-foreground">{label}</p>
     <div className="flex items-end gap-4">{children}</div>

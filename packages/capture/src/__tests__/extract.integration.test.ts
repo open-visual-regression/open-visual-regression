@@ -91,6 +91,10 @@ const buildArtifactTarball = async (
   }
 };
 
+type BaselineBuild = { id: string; projectId: string; createdBy: string | null };
+
+type CaptureViewport = { browser: string; viewportWidth: number; viewportHeight: number };
+
 describe("extractBuild", () => {
   test("creates a snapshot per target x viewport and enqueues one capture-group job per browser", async ({
     mainBuild,
@@ -673,9 +677,9 @@ describe("extractBuild", () => {
 
   describe("unaffected targets", () => {
     const seedBaseline = async (
-      build: { id: string; projectId: string; createdBy: string | null },
+      build: BaselineBuild,
       targetId: string,
-      viewport: { browser: string; viewportWidth: number; viewportHeight: number },
+      viewport: CaptureViewport,
     ): Promise<string> => {
       const [snapshot] = await dbClient.snapshots.createMany({
         values: [

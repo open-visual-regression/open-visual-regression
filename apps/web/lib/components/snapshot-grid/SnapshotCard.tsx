@@ -138,7 +138,9 @@ export const SnapshotCard = ({
   );
 };
 
-const MetadataItemSkeleton = ({ className }: { className: string }) => (
+type MetadataItemSkeletonProps = { className: string };
+
+const MetadataItemSkeleton = ({ className }: MetadataItemSkeletonProps) => (
   <span className="flex items-center gap-1">
     <Skeleton className="size-3 shrink-0" />
     <TypographySkeleton variant="caption" className={className} />

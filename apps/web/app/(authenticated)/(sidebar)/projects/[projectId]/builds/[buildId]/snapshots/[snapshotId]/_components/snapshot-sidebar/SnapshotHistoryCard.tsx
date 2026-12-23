@@ -97,7 +97,9 @@ export const SnapshotHistoryCard = ({ entry, projectId, current }: SnapshotHisto
   );
 };
 
-export const SnapshotHistoryCardSkeleton = ({ className }: { className?: string }) => (
+type SnapshotHistoryCardSkeletonProps = { className?: string };
+
+export const SnapshotHistoryCardSkeleton = ({ className }: SnapshotHistoryCardSkeletonProps) => (
   <CardSurface aria-hidden className={cn("gap-0 py-0", className)}>
     <SnapshotHistoryCardPreview />
     <SnapshotHistoryCardBody>

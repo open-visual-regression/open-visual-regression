@@ -12,14 +12,18 @@ import {
 } from "../schema";
 import { describe, expect, test, type Viewport } from "./fixtures";
 
+type SnapshotBuild = { id: string };
+
+type CaptureConfiguration = {
+  browser: string;
+  viewportWidth: number;
+  viewportHeight: number;
+  viewportName: string;
+};
+
 const seedReviewQueue = async (
-  build: { id: string },
-  captureConfiguration: {
-    browser: string;
-    viewportWidth: number;
-    viewportHeight: number;
-    viewportName: string;
-  },
+  build: SnapshotBuild,
+  captureConfiguration: CaptureConfiguration,
 ) => {
   const [first, second, noDiff, errored] = await dbClient.snapshots.createMany({
     values: [
@@ -87,13 +91,6 @@ const flagStory = (projectId: string, captureConfiguration: Viewport, targetId: 
     sameCommitMismatchCount: 0,
   });
 
-type CaptureConfiguration = {
-  browser: string;
-  viewportWidth: number;
-  viewportHeight: number;
-  viewportName: string;
-};
-
 type ComparisonFields = Omit<typeof diffs.$inferInsert, "snapshotId">;
 
 const NO_BASELINE_IMAGE: ComparisonFields = {
@@ -122,7 +119,7 @@ const seedComparison = async (
 };
 
 const seedFlags = async (
-  build: { id: string },
+  build: SnapshotBuild,
   project: typeof projects.$inferSelect,
   captureConfiguration: Viewport,
 ) => {
@@ -705,13 +702,8 @@ describe("snapshots", () => {
     });
 
     const seedHomeAndCheckout = async (
-      build: { id: string },
-      captureConfiguration: {
-        browser: string;
-        viewportWidth: number;
-        viewportHeight: number;
-        viewportName: string;
-      },
+      build: SnapshotBuild,
+      captureConfiguration: CaptureConfiguration,
     ) => {
       const [unchanged, needsReview] = await dbClient.snapshots.createMany({
         values: [
@@ -747,13 +739,8 @@ describe("snapshots", () => {
     };
 
     const seedStories = (
-      build: { id: string },
-      captureConfiguration: {
-        browser: string;
-        viewportWidth: number;
-        viewportHeight: number;
-        viewportName: string;
-      },
+      build: SnapshotBuild,
+      captureConfiguration: CaptureConfiguration,
       count: number,
     ) =>
       dbClient.snapshots.createMany({

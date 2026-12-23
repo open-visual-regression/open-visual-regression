@@ -127,10 +127,12 @@ type CaptureKey = {
   targetId: string;
 };
 
+type CapturedImage = { imageHash: string; imagePath: string };
+
 /** The images of the latest other captures of a story that look exactly like the given one, newest first. */
 export const findIdenticalCaptures = (
   { projectId, browser, viewportWidth, viewportHeight, targetId }: CaptureKey,
-  { imageHash, imagePath }: { imageHash: string; imagePath: string },
+  { imageHash, imagePath }: CapturedImage,
   limit: number,
 ) =>
   db

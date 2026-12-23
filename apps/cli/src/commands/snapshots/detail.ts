@@ -22,7 +22,9 @@ export type SnapshotDetailFields = {
   errorLogs: { id: string; level: string; message: string; timestamp: string }[];
 };
 
-const formatLog = (log: { level: string; message: string; timestamp: string }): string =>
+type SnapshotLog = { level: string; message: string; timestamp: string };
+
+const formatLog = (log: SnapshotLog): string =>
   `  [${log.level}] ${log.message} (${log.timestamp})`;
 
 export const formatSnapshotDetail = (snapshot: SnapshotDetailFields): string => {

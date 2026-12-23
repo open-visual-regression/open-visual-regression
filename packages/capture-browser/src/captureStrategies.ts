@@ -44,13 +44,19 @@ declare global {
   var __STORYBOOK_PREVIEW__: StorybookPreview | undefined;
 }
 
+type WaitForTargetOptions = {
+  targetId: string;
+  timeoutMs: number;
+};
+
+type StoryErroredPayload = { description?: string };
+
+type StoryExceptionPayload = { message?: string };
+
 const waitForStorybookTargetRendered = ({
   targetId,
   timeoutMs,
-}: {
-  targetId: string;
-  timeoutMs: number;
-}): Promise<RenderResult> =>
+}: WaitForTargetOptions): Promise<RenderResult> =>
   new Promise((resolve) => {
     const channel = globalThis.__STORYBOOK_ADDONS_CHANNEL__;
 
@@ -96,14 +102,14 @@ const waitForStorybookTargetRendered = ({
         remounted = true;
         channel.emit("forceRemount", { storyId: targetId });
       },
-      storyErrored: (payload?: { description?: string }) => {
+      storyErrored: (payload?: StoryErroredPayload) => {
         cleanup();
         resolve({
           ok: false,
           error: { kind: "render", message: payload?.description ?? "story errored" },
         });
       },
-      storyThrewException: (error?: { message?: string }) => {
+      storyThrewException: (error?: StoryExceptionPayload) => {
         cleanup();
         resolve({
           ok: false,
@@ -128,13 +134,12 @@ const waitForStorybookTargetRendered = ({
     channel.emit("setCurrentStory", { storyId: targetId, viewMode: "story" });
   });
 
+type StoryFinishedPayload = { storyId?: string; status?: "error" | "success" };
+
 const waitForStorybookTargetPlayed = ({
   targetId,
   timeoutMs,
-}: {
-  targetId: string;
-  timeoutMs: number;
-}): Promise<RenderResult> =>
+}: WaitForTargetOptions): Promise<RenderResult> =>
   new Promise((resolve) => {
     const channel = globalThis.__STORYBOOK_ADDONS_CHANNEL__;
 
@@ -169,7 +174,7 @@ const waitForStorybookTargetPlayed = ({
     let remounted = false;
 
     const listeners: Record<string, (...args: never[]) => void> = {
-      storyFinished: (payload?: { storyId?: string; status?: "error" | "success" }) => {
+      storyFinished: (payload?: StoryFinishedPayload) => {
         if (payload?.storyId !== targetId) {
           return;
         }
@@ -196,17 +201,17 @@ const waitForStorybookTargetPlayed = ({
         remounted = true;
         channel.emit("forceRemount", { storyId: targetId });
       },
-      storyErrored: (payload?: { description?: string }) => {
+      storyErrored: (payload?: StoryErroredPayload) => {
         if (payload?.description) {
           errorMessages.push(payload.description);
         }
       },
-      storyThrewException: (error?: { message?: string }) => {
+      storyThrewException: (error?: StoryExceptionPayload) => {
         if (error?.message) {
           errorMessages.push(error.message);
         }
       },
-      playFunctionThrewException: (error?: { message?: string }) => {
+      playFunctionThrewException: (error?: StoryExceptionPayload) => {
         interactionFailed = true;
         if (error?.message) {
           errorMessages.push(error.message);

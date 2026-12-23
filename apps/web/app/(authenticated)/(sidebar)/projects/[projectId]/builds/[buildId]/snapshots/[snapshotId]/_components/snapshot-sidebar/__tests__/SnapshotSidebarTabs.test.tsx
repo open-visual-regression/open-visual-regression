@@ -7,7 +7,9 @@ import { describe, expect, it, render, screen } from "@/test-utils";
 import { SnapshotSidebarTabs } from "../SnapshotSidebarTabs";
 import { SnapshotSidebarTabsList } from "../SnapshotSidebarTabsList";
 
-const Sidebar = ({ snapshotId }: { snapshotId: string }) => (
+type SidebarProps = { snapshotId: string };
+
+const Sidebar = ({ snapshotId }: SidebarProps) => (
   <SnapshotSidebarTabs key={snapshotId}>
     <SnapshotSidebarTabsList
       historyTrigger={

@@ -78,6 +78,10 @@ export const ResponsiveActionButton = ({
   );
 };
 
-export const ResponsiveActionButtonSkeleton = ({ className }: { className?: string }) => (
+type ResponsiveActionButtonSkeletonProps = { className?: string };
+
+export const ResponsiveActionButtonSkeleton = ({
+  className,
+}: ResponsiveActionButtonSkeletonProps) => (
   <Skeleton className={cn("h-7 w-7 shrink-0 rounded-md", className)} />
 );
