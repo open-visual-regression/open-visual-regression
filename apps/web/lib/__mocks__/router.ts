@@ -3,6 +3,10 @@ import { vi } from "vitest";
 import type { serverClient as ServerClient } from "../router";
 
 export const serverClient = {
+  auth: {
+    signIn: vi.fn(),
+    signOut: vi.fn(),
+  },
   setup: {
     status: vi.fn(),
     exec: vi.fn(),

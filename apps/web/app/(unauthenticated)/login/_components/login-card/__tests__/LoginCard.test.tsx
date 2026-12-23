@@ -1,22 +1,21 @@
 import { afterEach, beforeEach, vi } from "vitest";
 
-import { authClient } from "@/lib/auth/client";
+import { serverClient } from "@/lib/router";
+import { createORPCError } from "@/lib/testing/orpc";
 import { describe, expect, it, render, screen, waitFor } from "@/test-utils";
 
 import { LoginCard } from "../LoginCard";
 
-vi.mock("@/lib/auth/client");
+vi.mock("@/lib/router");
 
-const mockSignIn = vi.mocked(authClient.signIn.email);
+const mockSignIn = vi.mocked(serverClient.auth.signIn);
 
 const renderComponent = ({ redirectPath = "/projects" }: { redirectPath?: string } = {}) =>
   render(<LoginCard redirectPath={redirectPath} />);
 
 describe("InvitationCard", () => {
   beforeEach(() => {
-    mockSignIn.mockResolvedValue({ error: null } as Awaited<
-      ReturnType<typeof authClient.signIn.email>
-    >);
+    mockSignIn.mockResolvedValue([null, undefined]);
 
     let href = "http://localhost:3000/login";
     vi.stubGlobal("location", {
@@ -89,9 +88,7 @@ describe("InvitationCard", () => {
   });
 
   it("should show an error if logging in fails", async ({ user }) => {
-    const errorMessage = "something went wrong";
-
-    mockSignIn.mockResolvedValue({ error: { message: errorMessage } });
+    mockSignIn.mockResolvedValue([createORPCError("UNAUTHORIZED"), undefined]);
 
     renderComponent();
 
@@ -99,6 +96,6 @@ describe("InvitationCard", () => {
     await user.type(screen.getByLabelText("password"), "hunter123");
     await user.click(screen.getByRole("button", { name: "sign in" }));
 
-    expect(await screen.findByText(errorMessage)).toBeVisible();
+    expect(await screen.findByText("UNAUTHORIZED")).toBeVisible();
   });
 });

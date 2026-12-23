@@ -2,7 +2,6 @@ import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
 import { headers } from "next/headers";
 import { connection } from "next/server";
 
-import { getSignOutUrl } from "@/lib/auth/config";
 import { toRole } from "@/lib/auth/roles";
 import { getCachedSession } from "@/lib/auth/session";
 import {
@@ -68,7 +67,6 @@ export const NavigationBarContainer = async () => {
       }
       userName={userName}
       userImage={session?.user?.image}
-      signOutUrl={getSignOutUrl()}
     />
   );
 };

@@ -10,6 +10,7 @@ import { setupServer } from "msw/node";
 import { headers } from "next/headers";
 import { test as vitest, vi } from "vitest";
 
+import { dbClient } from "@ovr/db/client";
 import { metricsFixture, type TestMetrics } from "@ovr/metrics/testing";
 import { mocks } from "@ovr/mocks";
 
@@ -36,6 +37,18 @@ export type IdentityProvider = {
   ) => Promise<string>;
 };
 
+const joinOrganization = async (userId: string) => {
+  const existing = await dbClient.organizations.getOrganization();
+
+  if (existing) {
+    await auth.api.addMember({ body: { userId, role: "member", organizationId: existing.id } });
+    return;
+  }
+
+  const { name, slug } = mocks.organization.generateOrganization();
+  await auth.api.createOrganization({ body: { name, slug, userId } });
+};
+
 export const test = vitest.extend<{
   admin: User;
   reviewer: User;
@@ -52,10 +65,7 @@ export const test = vitest.extend<{
     const { user } = await auth.api.createUser({
       body: { name, email, password: TEST_PASSWORD, role: "admin" },
     });
-    const org = mocks.organization.generateOrganization();
-    await auth.api.createOrganization({
-      body: { name: org.name, slug: org.slug, userId: user.id },
-    });
+    await joinOrganization(user.id);
     const response = await auth.api.signInEmail({
       body: { email, password: TEST_PASSWORD },
       asResponse: true,
@@ -71,10 +81,7 @@ export const test = vitest.extend<{
     const { user } = await auth.api.createUser({
       body: { name, email, password: TEST_PASSWORD, role: "reviewer" },
     });
-    const org = mocks.organization.generateOrganization();
-    await auth.api.createOrganization({
-      body: { name: org.name, slug: org.slug, userId: user.id },
-    });
+    await joinOrganization(user.id);
     const response = await auth.api.signInEmail({
       body: { email, password: TEST_PASSWORD },
       asResponse: true,
@@ -90,10 +97,7 @@ export const test = vitest.extend<{
     const { user } = await auth.api.createUser({
       body: { name, email, password: TEST_PASSWORD, role: "viewer" },
     });
-    const org = mocks.organization.generateOrganization();
-    await auth.api.createOrganization({
-      body: { name: org.name, slug: org.slug, userId: user.id },
-    });
+    await joinOrganization(user.id);
     const response = await auth.api.signInEmail({
       body: { email, password: TEST_PASSWORD },
       asResponse: true,

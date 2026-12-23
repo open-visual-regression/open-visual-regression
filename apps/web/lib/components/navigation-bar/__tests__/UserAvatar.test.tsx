@@ -1,31 +1,18 @@
-import { afterEach, beforeEach, vi } from "vitest";
+import { vi } from "vitest";
 
-import { authClient } from "@/lib/auth/client";
+import { Toaster } from "@ovr/ui/components/sonner";
+
+import { serverClient } from "@/lib/router";
+import { createORPCError } from "@/lib/testing/orpc";
 import { describe, expect, it, render, screen, waitFor, within } from "@/test-utils";
 
 import { UserAvatar } from "../UserAvatar";
 
-vi.mock("@/lib/auth/client");
+vi.mock("@/lib/router");
 
-const mockSignOut = vi.mocked(authClient.signOut);
+const mockSignOut = vi.mocked(serverClient.auth.signOut);
 
 describe("UserAvatar", () => {
-  beforeEach(() => {
-    let href = "http://localhost:3000/projects";
-    vi.stubGlobal("location", {
-      get href() {
-        return href;
-      },
-      set href(value: string) {
-        href = new URL(value, href).href;
-      },
-    });
-  });
-
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
   it("should show settings and sign out in the menu, and close it when settings is selected", async ({
     user,
   }) => {
@@ -54,51 +41,19 @@ describe("UserAvatar", () => {
     ).toHaveAttribute("src", "https://idp.example.com/tom.png");
   });
 
-  it("should redirect to login after successfully signing out", async ({ user }) => {
-    mockSignOut.mockImplementation(async (options) => {
-      await options?.fetchOptions?.onSuccess?.({} as never);
-      return {};
-    });
+  it("should show an error toast if signing out fails", async ({ user }) => {
+    mockSignOut.mockResolvedValue([createORPCError("INTERNAL_SERVER_ERROR"), undefined]);
 
-    render(<UserAvatar name="Tom Fischer" />);
-
-    await user.click(screen.getByRole("button", { name: "User menu for Tom Fischer" }));
-    await user.click(await screen.findByRole("menuitem", { name: /sign out/i }));
-
-    await waitFor(() => {
-      expect(window.location.href).toBe("http://localhost:3000/login");
-    });
-  });
-
-  it("should still redirect to login if signing out fails", async ({ user }) => {
-    mockSignOut.mockImplementation(async (options) => {
-      await options?.fetchOptions?.onError?.({} as never);
-      return {};
-    });
-
-    render(<UserAvatar name="Tom Fischer" />);
+    render(
+      <>
+        <UserAvatar name="Tom Fischer" />
+        <Toaster />
+      </>,
+    );
 
     await user.click(screen.getByRole("button", { name: "User menu for Tom Fischer" }));
     await user.click(await screen.findByRole("menuitem", { name: /sign out/i }));
 
-    await waitFor(() => {
-      expect(window.location.href).toBe("http://localhost:3000/login");
-    });
-  });
-
-  it("should redirect to the sign-out URL it is given", async ({ user }) => {
-    mockSignOut.mockImplementation(async (options) => {
-      await options?.fetchOptions?.onSuccess?.({} as never);
-      return {};
-    });
-
-    render(<UserAvatar name="Tom Fischer" signOutUrl="https://sso.example.com/oauth2/sign_out" />);
-
-    await user.click(screen.getByRole("button", { name: "User menu for Tom Fischer" }));
-    await user.click(await screen.findByRole("menuitem", { name: /sign out/i }));
-
-    await waitFor(() => {
-      expect(window.location.href).toBe("https://sso.example.com/oauth2/sign_out");
-    });
+    expect(await screen.findByText("INTERNAL_SERVER_ERROR")).toBeVisible();
   });
 });

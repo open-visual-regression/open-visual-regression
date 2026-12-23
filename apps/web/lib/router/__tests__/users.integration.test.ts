@@ -1,7 +1,12 @@
+import { convertSetCookieToCookie } from "better-auth/test";
+import { eq } from "drizzle-orm";
+import { headers } from "next/headers";
 import { vi } from "vitest";
 
 import type { UsersCursor } from "@ovr/api/contracts/users";
 import { dbClient } from "@ovr/db/client";
+import { db } from "@ovr/db/db";
+import { member, session } from "@ovr/db/schema";
 import { mocks } from "@ovr/mocks";
 
 import { auth } from "@/lib/auth/auth";
@@ -11,6 +16,14 @@ import { test, describe, expect } from "@/lib/testing/fixtures";
 vi.mock("next/headers");
 
 const TEST_PASSWORD = "securepass123";
+
+const signIn = async (email: string) => {
+  const response = await auth.api.signInEmail({
+    body: { email, password: TEST_PASSWORD },
+    asResponse: true,
+  });
+  vi.mocked(headers).mockResolvedValue(convertSetCookieToCookie(response.headers));
+};
 
 describe("users", () => {
   describe("list", () => {
@@ -310,6 +323,32 @@ describe("users", () => {
       expect(error).toBeNull();
       const updated = await dbClient.users.findById(target.id);
       expect(updated?.role).toBe("viewer");
+    });
+  });
+
+  describe("remove", () => {
+    test("should end the sessions of a removed member", async ({ admin, reviewer }) => {
+      const reviewerHeaders = await headers();
+      await signIn(admin.email);
+
+      await serverClient.users.remove({ users: [{ status: "active", email: reviewer.email }] });
+
+      vi.mocked(headers).mockResolvedValue(reviewerHeaders);
+      const [error] = await serverClient.builds.list();
+      expect(error?.code).toBe("UNAUTHORIZED");
+      expect(await db.query.session.findFirst({ where: eq(session.userId, reviewer.id) })).toBe(
+        undefined,
+      );
+    });
+
+    test("should not let the open session of a removed member use the app", async ({
+      reviewer,
+    }) => {
+      await db.delete(member).where(eq(member.userId, reviewer.id));
+
+      const [error] = await serverClient.builds.list();
+
+      expect(error?.code).toBe("UNAUTHORIZED");
     });
   });
 });

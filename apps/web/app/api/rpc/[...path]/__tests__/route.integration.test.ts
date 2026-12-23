@@ -33,4 +33,10 @@ describe("POST /api/rpc/[...path]", () => {
     expect(response.headers.get("content-type")).toBeNull();
     expect(response.headers.get(SERVER_VERSION_HEADER)).toBe(APP_VERSION);
   });
+
+  test("should not serve signing in", async () => {
+    const response = await callProcedure("auth/signIn");
+
+    expect(response.status).toBe(404);
+  });
 });

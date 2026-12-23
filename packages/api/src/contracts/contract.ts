@@ -1,6 +1,7 @@
 import { contract as accessTokensContract } from "./accessTokens";
 import { contract as accountContract } from "./account";
 import { contract as apiKeysContract } from "./apiKeys";
+import { contract as authContract } from "./auth";
 import { contract as baselineContract } from "./baseline";
 import { contract as buildsContract } from "./builds";
 import { contract as commitsContract } from "./commits";
@@ -16,9 +17,12 @@ import { contract as setupContract } from "./setup";
 import { contract as snapshotsContract } from "./snapshots";
 import { contract as storageContract } from "./storage";
 import { contract as storybookContract } from "./storybook";
+import { contract as trustedProxyContract } from "./trustedProxy";
 import { contract as usersContract } from "./users";
 
 export const contract = {
+  auth: { ...authContract },
+  trustedProxy: { ...trustedProxyContract },
   apiKeys: { ...apiKeysContract },
   health: { ...healthContract },
   setup: { ...setupContract },
