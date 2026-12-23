@@ -17,13 +17,12 @@ export const findById = (id: string) => db.query.user.findFirst({ where: eq(user
 export const findInvitationById = (id: string) =>
   db.query.invitation.findFirst({ where: eq(invitation.id, id), with: { organization: true } });
 
-export const cancelInvitations = ({
-  ids,
-  organizationId,
-}: {
+type CancelInvitationsInput = {
   ids: string[];
   organizationId: string;
-}) =>
+};
+
+export const cancelInvitations = ({ ids, organizationId }: CancelInvitationsInput) =>
   db
     .update(invitation)
     .set({ status: "canceled" })
