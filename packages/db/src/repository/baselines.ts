@@ -1,7 +1,8 @@
 import { and, type AnyColumn, eq, gte, inArray, or } from "drizzle-orm";
 
 import { db, type DbClient } from "../db";
-import { baselineRevisions, baselines, builds, snapshots } from "../schema";
+import type { baselineRevisions } from "../schema";
+import { baselines, builds, snapshots } from "../schema";
 
 type FindInput = {
   projectId: string;

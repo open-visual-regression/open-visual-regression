@@ -16,7 +16,7 @@ describe("resolveReducedMotion", () => {
   });
 
   it("should throw a clear error for a value that isn't a boolean", () => {
-    const config = { reducedMotion: "reduce" as unknown as boolean };
+    const config = { reducedMotion: "reduce" as never };
     expect(() => resolveReducedMotion(config)).toThrow(
       'ovr.config: "reducedMotion" must be true or false',
     );

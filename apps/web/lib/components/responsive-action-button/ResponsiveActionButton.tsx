@@ -1,5 +1,5 @@
 import { cva, type VariantProps } from "class-variance-authority";
-import { ComponentProps } from "react";
+import type { ComponentProps } from "react";
 
 import { Button } from "@ovr/ui/components/button";
 import { Icon, type LucideIcon } from "@ovr/ui/components/icon";

@@ -1,4 +1,4 @@
-import { SnapshotSchema } from "@ovr/api/contracts/snapshots";
+import type { SnapshotSchema } from "@ovr/api/contracts/snapshots";
 
 import { SnapshotLogs } from "./SnapshotLogs";
 

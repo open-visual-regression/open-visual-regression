@@ -1,5 +1,4 @@
-import { TabsContent } from "@ovr/ui/components/tabs";
-import { TabsTrigger } from "@ovr/ui/components/tabs";
+import { TabsContent, TabsTrigger } from "@ovr/ui/components/tabs";
 
 import { type SnapshotSidebarTab } from "@/lib/preferences/snapshotPreferences";
 import { SnapshotPreferencesProvider } from "@/lib/providers/SnapshotPreferencesProvider";

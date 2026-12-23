@@ -24,7 +24,7 @@ describe("resolveTargetWaitForTimeout", () => {
   });
 
   it("should fall back to the build default when the override isn't a number", () => {
-    const override = { waitForTimeout: "1000" as unknown as number };
+    const override = { waitForTimeout: "1000" as never };
     expect(resolveTargetWaitForTimeout(500, override)).toBe(500);
   });
 });

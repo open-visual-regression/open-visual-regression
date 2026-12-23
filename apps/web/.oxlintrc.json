@@ -3,12 +3,60 @@
   "plugins": ["nextjs"],
   "rules": {
     "nextjs/no-img-element": "off",
+    "no-restricted-imports": [
+      "warn",
+      {
+        "paths": [
+          {
+            "name": "@ovr/db/client",
+            "message": "Call the database from an oRPC procedure in lib/router."
+          },
+          {
+            "name": "@ovr/db/db",
+            "message": "Call the database from an oRPC procedure in lib/router."
+          }
+        ]
+      }
+    ],
     "react/incompatible-library": "off",
     "react/jsx-handler-names": ["warn", { "ignoreComponentNames": ["Select", "Switch"] }],
     "jsx-a11y/control-has-associated-label": ["warn", { "ignoreElements": ["a"] }],
     "vitest/require-mock-type-parameters": "off"
   },
   "overrides": [
+    {
+      "files": [
+        "**/lib/router/**",
+        "**/lib/auth/auth.ts",
+        "**/lib/auth/trustedProxy.ts",
+        "**/lib/announcements/banner.ts",
+        "**/lib/metrics.ts",
+        "**/lib/testing/**",
+        "**/__tests__/**"
+      ],
+      "rules": { "no-restricted-imports": "off" }
+    },
+    {
+      "files": ["**/*.test.ts", "**/*.test.tsx"],
+      "excludeFiles": ["**/*.integration.test.ts"],
+      "rules": {
+        "eslint-js/no-restricted-syntax": [
+          "warn",
+          {
+            "selector": "TSAsExpression > TSAsExpression[typeAnnotation.type='TSUnknownKeyword']",
+            "message": "Don't cast through unknown. Fix the type instead."
+          },
+          {
+            "selector": "JSXAttribute[name.name='data-testid']",
+            "message": "Query by role, label or text instead of a test id."
+          },
+          {
+            "selector": "CallExpression[callee.object.name='vi'][callee.property.name=/^(mock|doMock)$/][arguments.length>1]",
+            "message": "Use a bare vi.mock() with a __mocks__ file."
+          }
+        ]
+      }
+    },
     {
       "files": [
         "**/SnapshotFrameImage.tsx",

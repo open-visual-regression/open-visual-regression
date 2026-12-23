@@ -1,7 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import type { SnapshotFlagDetail } from "@ovr/api/contracts/snapshots";
-
 import { formatSnapshotDetail } from "../detail";
 
 const SNAPSHOT = {
@@ -91,7 +89,7 @@ describe("formatSnapshotDetail", () => {
   it("should name a flag from a newer server instead of calling it flaky", () => {
     const output = formatSnapshotDetail({
       ...SNAPSHOT,
-      flags: [{ flag: "renamed" } as unknown as SnapshotFlagDetail, { flag: "warning" }],
+      flags: [{ flag: "renamed" } as never, { flag: "warning" }],
     });
 
     expect(output).toContain("Flags:    renamed, warning");

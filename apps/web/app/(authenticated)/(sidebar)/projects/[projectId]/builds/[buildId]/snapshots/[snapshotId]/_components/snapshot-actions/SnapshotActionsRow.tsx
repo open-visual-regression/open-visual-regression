@@ -1,5 +1,5 @@
-import { DiffSchema } from "@ovr/api/contracts/diffs";
-import { SnapshotSchema } from "@ovr/api/contracts/snapshots";
+import type { DiffSchema } from "@ovr/api/contracts/diffs";
+import type { SnapshotSchema } from "@ovr/api/contracts/snapshots";
 import { Button } from "@ovr/ui/components/button";
 import {
   ArrowLeftFromLineIcon,

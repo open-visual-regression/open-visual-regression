@@ -1,7 +1,7 @@
 "use client";
 
-import { BuildSchema } from "@ovr/api/contracts/builds";
-import { ProjectDto } from "@ovr/api/contracts/projects";
+import type { BuildSchema } from "@ovr/api/contracts/builds";
+import type { ProjectDto } from "@ovr/api/contracts/projects";
 
 import { ProjectsSidebarLinks } from "@/lib/components/sidebar/ProjectsSidebarLinks";
 import { RecentBuildsSidebarLinks } from "@/lib/components/sidebar/RecentBuildsSidebarLinks";

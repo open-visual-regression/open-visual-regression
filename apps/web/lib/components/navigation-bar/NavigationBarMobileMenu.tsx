@@ -3,8 +3,8 @@
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 
-import { BuildSchema } from "@ovr/api/contracts/builds";
-import { ProjectDto } from "@ovr/api/contracts/projects";
+import type { BuildSchema } from "@ovr/api/contracts/builds";
+import type { ProjectDto } from "@ovr/api/contracts/projects";
 import { Button } from "@ovr/ui/components/button";
 import { Icon, MenuIcon, XIcon } from "@ovr/ui/components/icon";
 import {

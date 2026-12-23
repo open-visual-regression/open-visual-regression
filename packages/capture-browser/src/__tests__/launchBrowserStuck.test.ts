@@ -21,7 +21,6 @@ describe.each(BROWSER_TYPES)("launchBrowser ($name)", ({ browserType, installed 
     const page = await browser.newPage();
     await page.evaluate(() => {
       setTimeout(() => {
-        // oxlint-disable-next-line no-constant-condition
         while (true) {}
       });
     });

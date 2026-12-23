@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { VariantProps } from "class-variance-authority";
 
-import { Badge, BadgeSkeleton, badgeVariants } from "../badge";
+import type { badgeVariants } from "../badge";
+import { Badge, BadgeSkeleton } from "../badge";
 
 const meta: Meta<typeof Badge> = {
   title: "UI/Badge",

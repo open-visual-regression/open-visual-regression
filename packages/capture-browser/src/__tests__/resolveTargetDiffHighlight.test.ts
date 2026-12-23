@@ -13,7 +13,7 @@ describe("resolveTargetDiffHighlight", () => {
   });
 
   it("should fall back to the build default for an unknown value", () => {
-    const override = { diff: { highlight: "fuzzy" as unknown as "smart" } };
+    const override = { diff: { highlight: "fuzzy" as never } };
     expect(resolveTargetDiffHighlight("smart", override)).toBe("smart");
   });
 });

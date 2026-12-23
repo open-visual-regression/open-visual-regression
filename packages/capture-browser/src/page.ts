@@ -149,9 +149,10 @@ export const CHROMIUM_COLLECT_GARBAGE_ARG = `--js-flags=--expose-gc-as=${COLLECT
 // collection drops it. Does nothing in a browser launched without CHROMIUM_COLLECT_GARBAGE_ARG.
 export const forgetEarlierImages = async (page: Page): Promise<void> => {
   await page.evaluate(async (name) => {
-    const collectGarbage = (
-      globalThis as unknown as Record<string, ((options: object) => Promise<void>) | undefined>
-    )[name];
+    const collectGarbage: ((options: object) => Promise<void>) | undefined = Reflect.get(
+      globalThis,
+      name,
+    );
     await collectGarbage?.({ type: "major", execution: "async" });
   }, COLLECT_GARBAGE);
 };
