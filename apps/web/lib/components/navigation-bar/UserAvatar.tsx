@@ -1,8 +1,9 @@
 "use client";
 
-import { onFinish } from "@orpc/client";
+import { onError } from "@orpc/client";
 import { useServerAction } from "@orpc/react/hooks";
 import Link from "next/link";
+import { unstable_rethrow } from "next/navigation";
 
 import { Button } from "@ovr/ui/components/button";
 import {
@@ -13,6 +14,7 @@ import {
   DropdownMenuTrigger,
 } from "@ovr/ui/components/dropdown-menu";
 import { Icon, LogOutIcon, SettingsIcon } from "@ovr/ui/components/icon";
+import { toast } from "@ovr/ui/components/toast";
 
 import { Avatar } from "@/lib/components/avatar/Avatar";
 import { serverClient } from "@/lib/router";
@@ -20,14 +22,14 @@ import { serverClient } from "@/lib/router";
 type UserAvatarProps = {
   name: string;
   image?: string | null;
-  signOutUrl?: string;
 };
 
-const UserAvatar = ({ name, image, signOutUrl = "/login" }: UserAvatarProps) => {
+const UserAvatar = ({ name, image }: UserAvatarProps) => {
   const { execute: signOut } = useServerAction(serverClient.auth.signOut, {
     interceptors: [
-      onFinish(() => {
-        window.location.href = signOutUrl;
+      onError((err) => {
+        unstable_rethrow(err);
+        toast.error(err.message);
       }),
     ],
   });

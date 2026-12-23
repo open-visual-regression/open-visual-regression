@@ -2,8 +2,10 @@
 
 import { ORPCError } from "@orpc/client";
 import { isAPIError } from "better-auth/api";
+import { redirect } from "next/navigation";
 
 import { authServerClient } from "../auth";
+import { getSignOutUrl } from "../auth/config";
 import { localAuthMiddleware, signInRatelimitMiddleware } from "./middleware";
 import { os } from "./os";
 
@@ -34,5 +36,9 @@ export const signOut = os.auth.signOut
     if (error) {
       throw error;
     }
+
+    // Next re-renders the current page after the cookies change, which would send an SSO user
+    // back through sign-in. Redirecting from here skips that render.
+    redirect(getSignOutUrl());
   })
   .actionable();

@@ -77,10 +77,19 @@ describe("auth", () => {
   });
 
   describe("signOut", () => {
-    test("should end the session", async ({ reviewer }) => {
-      const [error] = await serverClient.auth.signOut();
+    test("should end the session and redirect to the sign-out page", async ({ reviewer }) => {
+      vi.stubEnv("OVR_AUTH_MODE", "trusted-proxy");
+      vi.stubEnv("OVR_AUTH_PROXY_TOKEN_HEADER", "x-forwarded-id-token");
+      vi.stubEnv("OVR_AUTH_PROXY_ISSUER", "https://idp.example.com");
+      vi.stubEnv("OVR_AUTH_PROXY_JWKS_URL", "https://idp.example.com/keys");
+      vi.stubEnv("OVR_AUTH_PROXY_LOGOUT_URL", "https://sso.example.com/oauth2/sign_out");
+      vi.stubEnv("OVR_AUTH_ROLE_GROUPS", JSON.stringify({ reviewer: ["ovr-reviewers"] }));
 
-      expect(error).toBeNull();
+      const signOut = serverClient.auth.signOut();
+
+      await expect(signOut).rejects.toMatchObject({
+        digest: expect.stringContaining("https://sso.example.com/oauth2/sign_out"),
+      });
       expect(
         await db.query.session.findFirst({ where: eq(session.userId, reviewer.id) }),
       ).toBeUndefined();
