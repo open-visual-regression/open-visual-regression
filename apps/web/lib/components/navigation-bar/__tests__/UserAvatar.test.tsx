@@ -1,5 +1,7 @@
 import { vi } from "vitest";
 
+import { Toaster } from "@ovr/ui/components/sonner";
+
 import { serverClient } from "@/lib/router";
 import { createORPCError } from "@/lib/testing/orpc";
 import { describe, expect, it, render, screen, waitFor, within } from "@/test-utils";
@@ -42,7 +44,12 @@ describe("UserAvatar", () => {
   it("should show an error toast if signing out fails", async ({ user }) => {
     mockSignOut.mockResolvedValue([createORPCError("INTERNAL_SERVER_ERROR"), undefined]);
 
-    render(<UserAvatar name="Tom Fischer" />);
+    render(
+      <>
+        <UserAvatar name="Tom Fischer" />
+        <Toaster />
+      </>,
+    );
 
     await user.click(screen.getByRole("button", { name: "User menu for Tom Fischer" }));
     await user.click(await screen.findByRole("menuitem", { name: /sign out/i }));
