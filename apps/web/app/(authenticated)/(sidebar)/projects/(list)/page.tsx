@@ -1,4 +1,4 @@
-import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
+import { dehydrate, HydrationBoundary, noop } from "@tanstack/react-query";
 
 import { getCachedSession } from "@/lib/auth/session";
 import { projectsListInfiniteOptions } from "@/lib/orpc/projects-query";
@@ -18,9 +18,9 @@ export default async function ProjectsPage() {
   const [[countError, countResult], sessionResult] = await Promise.all([
     serverClient.projects.count(),
     getCachedSession(),
-    queryClient.prefetchInfiniteQuery(
-      orpcServer.projects.list.infiniteOptions(projectsListInfiniteOptions()),
-    ),
+    queryClient
+      .infiniteQuery(orpcServer.projects.list.infiniteOptions(projectsListInfiniteOptions()))
+      .catch(noop),
   ]);
 
   if (countError) {

@@ -1,4 +1,4 @@
-import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
+import { dehydrate, HydrationBoundary, noop } from "@tanstack/react-query";
 import { notFound } from "next/navigation";
 
 import { toRole } from "@/lib/auth/roles";
@@ -45,28 +45,30 @@ export default async function ProjectPage(props: ProjectPageProps) {
   const [session, statusesResult, branchesResult, authorsResult, commitShasResult] =
     await Promise.all([
       getCachedSession(),
-      queryClient.fetchQuery(orpcServer.builds.listStatuses.queryOptions({ input: { projectId } })),
-      queryClient.fetchQuery(
+      queryClient.query(orpcServer.builds.listStatuses.queryOptions({ input: { projectId } })),
+      queryClient.query(
         orpcServer.builds.listBranches.queryOptions({ input: { projectId, search: undefined } }),
       ),
-      queryClient.fetchQuery(
+      queryClient.query(
         orpcServer.builds.listAuthors.queryOptions({ input: { projectId, search: undefined } }),
       ),
-      queryClient.fetchQuery(
+      queryClient.query(
         orpcServer.builds.listCommitShas.queryOptions({ input: { projectId, search: undefined } }),
       ),
-      queryClient.prefetchInfiniteQuery(
-        orpcServer.builds.list.infiniteOptions(
-          buildsListInfiniteOptions({
-            projectIds: [projectId],
-            search,
-            statuses,
-            branches,
-            authors,
-            commitShas,
-          }),
-        ),
-      ),
+      queryClient
+        .infiniteQuery(
+          orpcServer.builds.list.infiniteOptions(
+            buildsListInfiniteOptions({
+              projectIds: [projectId],
+              search,
+              statuses,
+              branches,
+              authors,
+              commitShas,
+            }),
+          ),
+        )
+        .catch(noop),
     ]);
 
   const statusOptions = statusesResult.statuses.map((status) => ({

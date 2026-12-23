@@ -1,4 +1,4 @@
-import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
+import { dehydrate, HydrationBoundary, noop } from "@tanstack/react-query";
 import { notFound } from "next/navigation";
 
 import { usesTrustedProxy } from "@/lib/auth/config";
@@ -32,9 +32,9 @@ export default async function SettingsUsersPage({ searchParams }: SettingsUsersP
 
   const [session] = await Promise.all([
     getCachedSession(),
-    queryClient.prefetchInfiniteQuery(
-      orpcServer.users.list.infiniteOptions(usersListInfiniteOptions({ search })),
-    ),
+    queryClient
+      .infiniteQuery(orpcServer.users.list.infiniteOptions(usersListInfiniteOptions({ search })))
+      .catch(noop),
   ]);
 
   if (!session) {

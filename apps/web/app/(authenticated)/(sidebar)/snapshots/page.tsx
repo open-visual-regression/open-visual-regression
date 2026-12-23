@@ -1,4 +1,4 @@
-import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
+import { dehydrate, HydrationBoundary, noop } from "@tanstack/react-query";
 
 import { Typography } from "@ovr/ui/components/typography";
 
@@ -25,17 +25,19 @@ export default async function SnapshotsPage(props: SnapshotsPageProps) {
   const queryClient = getQueryClient();
 
   const [projectsResult, browsersResult, viewportsResult, flagsResult] = await Promise.all([
-    queryClient.fetchQuery(
+    queryClient.query(
       orpcServer.projects.list.queryOptions({ input: { limit: PROJECT_OPTIONS_LIMIT } }),
     ),
-    queryClient.fetchQuery(orpcServer.snapshots.listBrowsers.queryOptions({ input: {} })),
-    queryClient.fetchQuery(orpcServer.snapshots.listViewports.queryOptions({ input: {} })),
-    queryClient.fetchQuery(orpcServer.snapshots.listFlags.queryOptions({ input: {} })),
-    queryClient.prefetchInfiniteQuery(
-      orpcServer.snapshots.list.infiniteOptions(
-        snapshotsListInfiniteOptions({ sort: "name" }, filters),
-      ),
-    ),
+    queryClient.query(orpcServer.snapshots.listBrowsers.queryOptions({ input: {} })),
+    queryClient.query(orpcServer.snapshots.listViewports.queryOptions({ input: {} })),
+    queryClient.query(orpcServer.snapshots.listFlags.queryOptions({ input: {} })),
+    queryClient
+      .infiniteQuery(
+        orpcServer.snapshots.list.infiniteOptions(
+          snapshotsListInfiniteOptions({ sort: "name" }, filters),
+        ),
+      )
+      .catch(noop),
   ]);
 
   const projectOptions = await toProjectOptions(projectsResult.projects, projectIds);

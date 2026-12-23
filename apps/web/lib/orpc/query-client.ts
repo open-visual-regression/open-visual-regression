@@ -1,4 +1,8 @@
-import { defaultShouldDehydrateQuery, isServer, QueryClient } from "@tanstack/react-query";
+import {
+  defaultShouldDehydrateQuery,
+  environmentManager,
+  QueryClient,
+} from "@tanstack/react-query";
 
 const makeQueryClient = () =>
   new QueryClient({
@@ -16,7 +20,7 @@ const makeQueryClient = () =>
 let browserQueryClient: QueryClient | undefined;
 
 export const getQueryClient = () => {
-  if (isServer) {
+  if (environmentManager.isServer()) {
     return makeQueryClient();
   }
 
