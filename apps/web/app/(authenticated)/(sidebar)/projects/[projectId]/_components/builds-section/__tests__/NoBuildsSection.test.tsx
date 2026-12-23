@@ -7,6 +7,6 @@ describe("NoBuildsSection", () => {
     render(<NoBuildsSection />);
 
     expect(screen.getByRole("heading", { name: "no builds yet" })).toBeVisible();
-    expect(screen.getByText(/ovr snapshot storybook/)).toBeVisible();
+    expect(screen.getByText(/ovr upload storybook/)).toBeVisible();
   });
 });
