@@ -6,7 +6,9 @@ import { runMigrations } from "./src/migrate";
 let container: StartedPostgreSqlContainer;
 
 export async function setup() {
-  container = await new PostgreSqlContainer("postgres:16-alpine").start();
+  container = await new PostgreSqlContainer("postgres:16-alpine")
+    .withCommand(["postgres", "-c", "fsync=off"])
+    .start();
   process.env.DATABASE_URL = container.getConnectionUri();
   await runMigrations(process.env.DATABASE_URL);
 }
