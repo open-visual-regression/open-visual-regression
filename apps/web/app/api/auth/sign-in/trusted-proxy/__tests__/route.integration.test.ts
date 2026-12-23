@@ -1,57 +1,42 @@
 import { headers } from "next/headers";
 import { vi } from "vitest";
 
-import { getAuthConfig } from "@/lib/auth/config";
 import { describe, expect, test } from "@/lib/testing/fixtures";
 
 import { GET } from "../route";
 
 vi.mock("next/headers");
-vi.mock("@/lib/auth/config", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/auth/config")>()),
-  getAuthConfig: vi.fn(),
-}));
 
 const TOKEN_HEADER = "x-forwarded-id-token";
 
-const signIn = () =>
-  GET(new Request("http://localhost/api/auth/sign-in/trusted-proxy?callbackURL=/projects/1"));
+const buildRequest = async (callbackURL: string) =>
+  GET(
+    new Request(`http://localhost/api/auth/sign-in/trusted-proxy?callbackURL=${callbackURL}`, {
+      headers: await headers(),
+    }),
+  );
 
 describe("GET /api/auth/sign-in/trusted-proxy", () => {
   test("should redirect to the requested page after signing in", async ({
     identityProvider,
     organization: _,
   }) => {
-    vi.mocked(getAuthConfig).mockReturnValue({
-      mode: "trusted-proxy",
-      tokenHeader: TOKEN_HEADER,
-      issuer: identityProvider.issuer,
-      jwksUrl: identityProvider.jwksUrl,
-      algorithms: ["ES256"],
-      emailClaim: "email",
-      nameClaim: "name",
-      pictureClaim: "picture",
-      groupsClaim: "groups",
-      roleGroups: { reviewer: ["ovr-reviewers"] },
-      organizationName: "OVR",
-    });
-    vi.mocked(headers).mockResolvedValue(
-      new Headers({
-        [TOKEN_HEADER]: await identityProvider.signToken({ groups: ["ovr-reviewers"] }),
-      }),
-    );
+    vi.stubEnv("OVR_AUTH_MODE", "trusted-proxy");
+    vi.stubEnv("OVR_AUTH_PROXY_TOKEN_HEADER", TOKEN_HEADER);
+    vi.stubEnv("OVR_AUTH_PROXY_ISSUER", identityProvider.issuer);
+    vi.stubEnv("OVR_AUTH_PROXY_JWKS_URL", identityProvider.jwksUrl);
+    vi.stubEnv("OVR_AUTH_ROLE_GROUPS", JSON.stringify({ reviewer: ["ovr-reviewers"] }));
+    const token = await identityProvider.signToken({ groups: ["ovr-reviewers"] });
+    vi.mocked(headers).mockResolvedValue(new Headers({ [TOKEN_HEADER]: token }));
 
-    const response = await signIn();
+    const response = await buildRequest("/projects/1");
 
     expect(response.status).toBe(302);
     expect(response.headers.get("location")).toBe("/projects/1");
   });
 
-  test("should return 404 outside trusted-proxy mode", async () => {
-    vi.mocked(getAuthConfig).mockReturnValue({ mode: "local" });
-    vi.mocked(headers).mockResolvedValue(new Headers());
-
-    const response = await signIn();
+  test("should return 404 when sign-in doesn't go through a trusted proxy", async () => {
+    const response = await buildRequest("/projects/1");
 
     expect(response.status).toBe(404);
   });
