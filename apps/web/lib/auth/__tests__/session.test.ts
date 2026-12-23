@@ -12,7 +12,9 @@ vi.mock("next/headers");
 vi.mock("next/navigation");
 vi.mock("next/server");
 vi.mock("../auth");
-vi.mock("../membership");
+vi.mock("@ovr/db/client", () => ({
+  dbClient: { organizations: { isMember: () => Promise.resolve(true) } },
+}));
 
 describe("requireSession", () => {
   it("should return the session when signed in", async () => {

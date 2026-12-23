@@ -10,7 +10,9 @@ import { verifyRole } from "../authorization";
 vi.mock("next/headers");
 vi.mock("next/server");
 vi.mock("@/lib/auth/auth");
-vi.mock("@/lib/auth/membership");
+vi.mock("@ovr/db/client", () => ({
+  dbClient: { organizations: { isMember: () => Promise.resolve(true) } },
+}));
 
 const mockGetSession = vi.mocked(auth.api.getSession);
 
