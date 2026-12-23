@@ -55,6 +55,9 @@ const pageBoxes = (offsetY = 0, offsetX = 0): Box[] => [
   ...text(10 + offsetX, 80 + offsetY, 6, 3),
 ];
 
+const pageBoxesWithGrownGap = () =>
+  pageBoxes().map((box) => (box.y >= 30 ? { ...box, y: box.y + 10 } : box));
+
 /** What a plain position-by-position pixelmatch reports, for comparison. */
 const plainPixelMatch = (baseline: RgbaImage, current: RgbaImage) => {
   const width = Math.max(baseline.width, current.width);
@@ -246,11 +249,7 @@ describe("alignedDiff", () => {
 
   it("should mark the space a gap grew by on the new image, and not what moved down", () => {
     const baseline = drawImage(200, 120, pageBoxes());
-    const current = drawImage(
-      200,
-      130,
-      pageBoxes(0).map((box) => (box.y >= 30 ? { ...box, y: box.y + 10 } : box)),
-    );
+    const current = drawImage(200, 130, pageBoxesWithGrownGap());
 
     const diff = alignedDiff(baseline, current);
 
@@ -261,11 +260,7 @@ describe("alignedDiff", () => {
   });
 
   it("should mark the space a gap shrank by on the baseline, and not what moved up", () => {
-    const baseline = drawImage(
-      200,
-      130,
-      pageBoxes(0).map((box) => (box.y >= 30 ? { ...box, y: box.y + 10 } : box)),
-    );
+    const baseline = drawImage(200, 130, pageBoxesWithGrownGap());
     const current = drawImage(200, 120, pageBoxes());
 
     const diff = alignedDiff(baseline, current);
@@ -341,11 +336,7 @@ describe("alignedDiff", () => {
   });
 
   it("should not mark the blank space that pads a page out to its height when content moved up", () => {
-    const baseline = drawImage(
-      200,
-      100,
-      pageBoxes().map((box) => (box.y >= 30 ? { ...box, y: box.y + 10 } : box)),
-    );
+    const baseline = drawImage(200, 100, pageBoxesWithGrownGap());
     const current = drawImage(200, 100, pageBoxes());
 
     const diff = alignedDiff(baseline, current);

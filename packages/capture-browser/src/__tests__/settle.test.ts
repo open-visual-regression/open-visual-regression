@@ -319,9 +319,9 @@ describe("settlePage", () => {
     expect(
       await page.evaluate(() => {
         const image = document.getElementById("late") as HTMLImageElement;
-        return image.complete && image.naturalWidth > 0;
+        return { complete: image.complete, hasPixels: image.naturalWidth > 0 };
       }),
-    ).toBe(true);
+    ).toEqual({ complete: true, hasPixels: true });
   }, 30_000);
 
   test("does not wait for a lazy image outside the viewport", async () => {

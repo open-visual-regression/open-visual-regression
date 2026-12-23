@@ -39,6 +39,10 @@
     "eslint-js/no-restricted-syntax": [
       "warn",
       {
+        "selector": ":matches([callee.name='describe'], [callee.object.name='describe'][callee.property.name!=/^(each|for|skipIf|runIf)$/], [callee.callee.object.name='describe']) :matches([callee.name='describe'], [callee.object.name='describe'][callee.property.name!=/^(each|for|skipIf|runIf)$/], [callee.callee.object.name='describe']) :matches([callee.name='describe'], [callee.object.name='describe'][callee.property.name!=/^(each|for|skipIf|runIf)$/], [callee.callee.object.name='describe'])",
+        "message": "Nest describes at most once: one for the file, one for each function."
+      },
+      {
         "selector": ":function > * > TSTypeAnnotation > TSTypeLiteral, :function > * > TSTypeAnnotation > TSArrayType > TSTypeLiteral, :function > AssignmentPattern > * > TSTypeAnnotation > TSTypeLiteral",
         "message": "Name the type above the function instead of writing it inline."
       },
@@ -51,6 +55,7 @@
         "message": "Query by role, label or text instead of a test id."
       }
     ],
+    "vitest/no-conditional-in-test": "warn",
     "typescript/prefer-reduce-type-parameter": "warn",
     "typescript/consistent-type-definitions": ["warn", "type"],
     "jsx-a11y/aria-role": ["warn", { "ignoreNonDOM": true }],
