@@ -1,5 +1,4 @@
--- Safe for the previous release, which never writes "token". Releases before it could still store
--- one while they were being upgraded.
+-- Safe for the previous release, which never writes "token".
 UPDATE "git_integrations" SET "auth_type" = 'github_app', "encrypted_token" = NULL WHERE "auth_type" = 'token' OR "encrypted_token" IS NOT NULL;--> statement-breakpoint
 -- squawk-ignore renaming-object
 ALTER TYPE "public"."git_auth_type" RENAME TO "git_auth_type_old";--> statement-breakpoint
