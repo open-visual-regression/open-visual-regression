@@ -8,32 +8,29 @@ import { test, describe, expect, type IdentityProvider } from "@/lib/testing/fix
 
 import { authServerClient } from "..";
 import { auth } from "../auth";
-import { getAuthConfig } from "../config";
 import { getCachedSession } from "../session";
 
 vi.mock("next/headers");
-vi.mock("@/lib/auth/config", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/auth/config")>()),
-  getAuthConfig: vi.fn(),
-  usesTrustedProxy: () => true,
-}));
 
-const TOKEN_HEADER = "x-forwarded-id-token";
+// auth.ts reads the auth mode when it's imported, so this has to be set before the imports run.
+const { TOKEN_HEADER } = vi.hoisted(() => {
+  const TOKEN_HEADER = "x-forwarded-id-token";
+
+  process.env.OVR_AUTH_MODE = "trusted-proxy";
+  process.env.OVR_AUTH_PROXY_TOKEN_HEADER = TOKEN_HEADER;
+  process.env.OVR_AUTH_PROXY_ISSUER = "https://idp.example.com";
+  process.env.OVR_AUTH_PROXY_JWKS_URL = "https://idp.example.com/keys";
+  process.env.OVR_AUTH_ROLE_GROUPS = JSON.stringify({
+    admin: ["ovr-admins"],
+    reviewer: ["ovr-reviewers"],
+  });
+
+  return { TOKEN_HEADER };
+});
 
 const signIn = async (identityProvider: IdentityProvider, claims: Record<string, unknown> = {}) => {
-  vi.mocked(getAuthConfig).mockReturnValue({
-    mode: "trusted-proxy",
-    tokenHeader: TOKEN_HEADER,
-    issuer: identityProvider.issuer,
-    jwksUrl: identityProvider.jwksUrl,
-    algorithms: ["ES256"],
-    emailClaim: "email",
-    nameClaim: "name",
-    pictureClaim: "picture",
-    groupsClaim: "groups",
-    roleGroups: { admin: ["ovr-admins"], reviewer: ["ovr-reviewers"] },
-    organizationName: "OVR",
-  });
+  vi.stubEnv("OVR_AUTH_PROXY_ISSUER", identityProvider.issuer);
+  vi.stubEnv("OVR_AUTH_PROXY_JWKS_URL", identityProvider.jwksUrl);
 
   return authServerClient.signInTrustedProxy({
     callbackURL: "/projects/1",
@@ -176,7 +173,7 @@ describe("trustedProxy", () => {
     });
 
     test("should not be served outside trusted-proxy mode", async () => {
-      vi.mocked(getAuthConfig).mockReturnValue({ mode: "local" });
+      vi.stubEnv("OVR_AUTH_MODE", "local");
 
       const response = await authServerClient.signInTrustedProxy({ headers: new Headers() });
 
