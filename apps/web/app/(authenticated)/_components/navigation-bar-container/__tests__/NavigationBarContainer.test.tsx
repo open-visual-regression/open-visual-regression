@@ -17,9 +17,6 @@ vi.mock("next/headers");
 vi.mock("next/server");
 vi.mock("next/navigation");
 vi.mock("@/lib/auth/auth");
-vi.mock("@ovr/db/client", () => ({
-  dbClient: { organizations: { isMember: () => Promise.resolve(true) } },
-}));
 vi.mock("@/lib/router");
 vi.mock("@/lib/orpc/server");
 

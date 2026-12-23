@@ -3,8 +3,6 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { cache } from "react";
 
-import { dbClient } from "@ovr/db/client";
-
 import { getLoginPath, REQUEST_PATH_HEADER } from "@/lib/utils/redirects";
 
 import { auth } from "./auth";
@@ -54,12 +52,11 @@ export const getCachedSession = cache(async () => {
   await connection();
   const config = getAuthConfig();
 
-  const session =
-    config.mode === "trusted-proxy"
-      ? await getTrustedProxySession(requestHeaders, config)
-      : await auth.api.getSession({ headers: requestHeaders });
+  if (config.mode !== "trusted-proxy") {
+    return auth.api.getSession({ headers: requestHeaders });
+  }
 
-  return session && (await dbClient.organizations.isMember(session.user.id)) ? session : null;
+  return getTrustedProxySession(requestHeaders, config);
 });
 
 export const requireSession = async () => {
