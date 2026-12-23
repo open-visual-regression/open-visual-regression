@@ -89,29 +89,28 @@ export const remove = os.users.remove
       throw new ORPCError("BAD_REQUEST", { message: "you cannot remove yourself" });
     }
 
-    const [results] = await Promise.all([
-      Promise.all(
-        activeUsers.map((user) =>
-          authServerClient.removeMember({
-            email: user.email,
-            organizationId: context.organizationId,
-            headers: context.headers,
-          }),
-        ),
+    const results = await Promise.all(
+      activeUsers.map((user) =>
+        authServerClient.removeMember({
+          email: user.email,
+          organizationId: context.organizationId,
+          headers: context.headers,
+        }),
       ),
-      // better-auth only lets organization owners and admins cancel an invitation, and admins who
-      // joined through SSO are plain members.
-      dbClient.users.cancelInvitations({
-        ids: invitedUsers.map((user) => user.invitationId),
-        organizationId: context.organizationId,
-      }),
-    ]);
+    );
 
     const [error] = results.find(([error]) => error) ?? [];
 
     if (error) {
       throw new ORPCError("BAD_REQUEST", { message: error.message });
     }
+
+    // better-auth only lets organization owners and admins cancel an invitation, and most OVR
+    // admins are plain members.
+    await dbClient.users.cancelInvitations({
+      ids: invitedUsers.map((user) => user.invitationId),
+      organizationId: context.organizationId,
+    });
   })
   .actionable();
 
