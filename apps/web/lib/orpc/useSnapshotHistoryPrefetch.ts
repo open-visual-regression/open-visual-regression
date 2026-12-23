@@ -10,7 +10,7 @@ export const useSnapshotHistoryPrefetch = (snapshotId: string): (() => void) => 
   const queryClient = useQueryClient();
 
   return useCallback(() => {
-    void queryClient
+    queryClient
       .infiniteQuery(
         orpc.snapshots.getHistory.infiniteOptions(snapshotHistoryInfiniteOptions(snapshotId)),
       )

@@ -15,11 +15,9 @@ const ProjectsSidebarPrefetch = async () => {
 
   const queryClient = getQueryClient();
 
-  void queryClient.query(orpcServer.projects.list.queryOptions(SIDEBAR_PROJECTS_QUERY)).catch(noop);
-  void queryClient.query(orpcServer.projects.count.queryOptions()).catch(noop);
-  void queryClient
-    .query(orpcServer.builds.list.queryOptions(SIDEBAR_RECENT_BUILDS_QUERY))
-    .catch(noop);
+  queryClient.query(orpcServer.projects.list.queryOptions(SIDEBAR_PROJECTS_QUERY)).catch(noop);
+  queryClient.query(orpcServer.projects.count.queryOptions()).catch(noop);
+  queryClient.query(orpcServer.builds.list.queryOptions(SIDEBAR_RECENT_BUILDS_QUERY)).catch(noop);
 
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
