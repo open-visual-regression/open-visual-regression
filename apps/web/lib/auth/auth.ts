@@ -15,7 +15,6 @@ import * as schema from "@ovr/db/schema";
 import { createLogger } from "@ovr/logger";
 
 import { usesTrustedProxy } from "./config";
-import { isMember } from "./membership";
 import { API_KEY_PREFIX } from "./tokens";
 import { trustedProxy as trustedProxyPlugin } from "./trustedProxy";
 
@@ -129,7 +128,7 @@ export const auth = betterAuth({
         disableRefresh: true,
       });
 
-      if (session && !(await isMember(session.user.id))) {
+      if (session && !(await dbClient.organizations.isMember(session.user.id))) {
         throw new APIError("FORBIDDEN");
       }
     }),
@@ -142,7 +141,7 @@ export const auth = betterAuth({
           // membership exists.
           const isLogin = ctx?.path === "/sign-in/email" && ctx.request !== undefined;
 
-          if (isLogin && !(await isMember(session.userId))) {
+          if (isLogin && !(await dbClient.organizations.isMember(session.userId))) {
             throw new APIError("FORBIDDEN", {
               message: "this account no longer has access. ask an admin to invite you again",
             });
