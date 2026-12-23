@@ -357,6 +357,16 @@ describe("users", () => {
       expect(response.status).toBe(403);
     });
 
+    test("should not let the open session of a removed member use the app", async ({
+      reviewer,
+    }) => {
+      await db.delete(member).where(eq(member.userId, reviewer.id));
+
+      const [error] = await serverClient.builds.list();
+
+      expect(error?.code).toBe("UNAUTHORIZED");
+    });
+
     test("should not let the open session of a removed admin use the auth endpoints", async ({
       admin,
     }) => {

@@ -132,6 +132,17 @@ export const auth = betterAuth({
         throw new APIError("FORBIDDEN");
       }
     }),
+    after: createAuthMiddleware(async (ctx) => {
+      if (ctx.path !== "/get-session") {
+        return;
+      }
+
+      const session = ctx.context.returned as { user: User } | null;
+
+      if (session?.user && !(await dbClient.organizations.isMember(session.user.id))) {
+        return ctx.json(null);
+      }
+    }),
   },
   databaseHooks: {
     session: {
