@@ -1,21 +1,16 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { onError, onSuccess } from "@orpc/client";
+import { useServerAction } from "@orpc/react/hooks";
 import { useForm } from "react-hook-form";
-import { z } from "zod";
 
+import { signInInputSchema, type SignInInputSchema } from "@ovr/api/contracts/auth";
 import { Button } from "@ovr/ui/components/button";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@ovr/ui/components/field";
 import { Input } from "@ovr/ui/components/input";
 
-import { authClient } from "@/lib/auth/client";
-
-const loginSchema = z.object({
-  email: z.email("invalid email address"),
-  password: z.string().min(1, "you must enter your password"),
-});
-
-type LoginFormValues = z.infer<typeof loginSchema>;
+import { serverClient } from "@/lib/router";
 
 type LoginFormProps = {
   redirectPath: string;
@@ -26,31 +21,25 @@ export const LoginForm = ({ redirectPath }: LoginFormProps) => {
     register,
     handleSubmit,
     setError,
-    formState: { errors, isSubmitting, isSubmitSuccessful },
-  } = useForm<LoginFormValues>({
-    resolver: zodResolver(loginSchema),
+    formState: { errors },
+  } = useForm<SignInInputSchema>({
+    resolver: zodResolver(signInInputSchema),
     defaultValues: { email: "", password: "" },
   });
 
-  const onSubmit = async (values: LoginFormValues) => {
-    const result = await authClient.signIn.email({
-      email: values.email,
-      password: values.password,
-    });
+  const { execute, status } = useServerAction(serverClient.auth.signIn, {
+    interceptors: [
+      onSuccess(() => {
+        window.location.href = redirectPath;
+      }),
+      onError((error) => setError("root", { message: error.message })),
+    ],
+  });
 
-    if (result.error) {
-      setError("root", {
-        message: result.error.message ?? "invalid email or password",
-      });
-
-      return;
-    }
-
-    window.location.href = redirectPath;
-  };
+  const isPending = status === "pending" || status === "success";
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate>
+    <form onSubmit={handleSubmit((values) => execute(values))} noValidate>
       <FieldGroup>
         <Field data-invalid={!!errors.email}>
           <FieldLabel htmlFor="email">email</FieldLabel>
@@ -76,13 +65,8 @@ export const LoginForm = ({ redirectPath }: LoginFormProps) => {
           <FieldError errors={[errors.password]} />
         </Field>
         <FieldError errors={[errors.root]} />
-        <Button
-          type="submit"
-          size="lg"
-          className="w-full"
-          disabled={isSubmitting || isSubmitSuccessful}
-        >
-          {isSubmitting || isSubmitSuccessful ? "signing in..." : "sign in"}
+        <Button type="submit" size="lg" className="w-full" disabled={isPending}>
+          {isPending ? "signing in..." : "sign in"}
         </Button>
       </FieldGroup>
     </form>

@@ -1,5 +1,7 @@
 "use client";
 
+import { onFinish } from "@orpc/client";
+import { useServerAction } from "@orpc/react/hooks";
 import Link from "next/link";
 
 import { Button } from "@ovr/ui/components/button";
@@ -12,8 +14,8 @@ import {
 } from "@ovr/ui/components/dropdown-menu";
 import { Icon, LogOutIcon, SettingsIcon } from "@ovr/ui/components/icon";
 
-import { authClient } from "@/lib/auth/client";
 import { Avatar } from "@/lib/components/avatar/Avatar";
+import { serverClient } from "@/lib/router";
 
 type UserAvatarProps = {
   name: string;
@@ -22,18 +24,13 @@ type UserAvatarProps = {
 };
 
 const UserAvatar = ({ name, image, signOutUrl = "/login" }: UserAvatarProps) => {
-  const handleSignOut = async () => {
-    await authClient.signOut({
-      fetchOptions: {
-        onSuccess: () => {
-          window.location.href = signOutUrl;
-        },
-        onError: () => {
-          window.location.href = signOutUrl;
-        },
-      },
-    });
-  };
+  const { execute: signOut } = useServerAction(serverClient.auth.signOut, {
+    interceptors: [
+      onFinish(() => {
+        window.location.href = signOutUrl;
+      }),
+    ],
+  });
 
   return (
     <DropdownMenu>
@@ -55,7 +52,7 @@ const UserAvatar = ({ name, image, signOutUrl = "/login" }: UserAvatarProps) => 
           settings
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onClick={handleSignOut}>
+        <DropdownMenuItem onClick={() => signOut()}>
           <Icon icon={LogOutIcon} size={14} />
           sign out
         </DropdownMenuItem>

@@ -6,6 +6,7 @@ import { dbClient } from "@ovr/db/client";
 
 import { test, describe, expect, type IdentityProvider } from "@/lib/testing/fixtures";
 
+import { authServerClient } from "..";
 import { auth } from "../auth";
 import { getAuthConfig } from "../config";
 import { getCachedSession } from "../session";
@@ -34,11 +35,10 @@ const signIn = async (identityProvider: IdentityProvider, claims: Record<string,
     organizationName: "OVR",
   });
 
-  return auth.handler(
-    new Request("http://localhost:3000/api/auth/sign-in/trusted-proxy?callbackURL=/projects/1", {
-      headers: { [TOKEN_HEADER]: await identityProvider.signToken(claims) },
-    }),
-  );
+  return authServerClient.signInTrustedProxy({
+    callbackURL: "/projects/1",
+    headers: new Headers({ [TOKEN_HEADER]: await identityProvider.signToken(claims) }),
+  });
 };
 
 describe("trustedProxy", () => {
@@ -178,9 +178,7 @@ describe("trustedProxy", () => {
     test("should not be served outside trusted-proxy mode", async () => {
       vi.mocked(getAuthConfig).mockReturnValue({ mode: "local" });
 
-      const response = await auth.handler(
-        new Request("http://localhost:3000/api/auth/sign-in/trusted-proxy"),
-      );
+      const response = await authServerClient.signInTrustedProxy({ headers: new Headers() });
 
       expect(response.status).toBe(404);
     });

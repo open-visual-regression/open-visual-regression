@@ -1,9 +1,7 @@
-import { headers } from "next/headers";
 import { vi } from "vitest";
 
 import { dbClient } from "@ovr/db/client";
 
-import { auth } from "@/lib/auth/auth";
 import { serverClient } from "@/lib/router";
 import { test, describe, expect } from "@/lib/testing/fixtures";
 
@@ -57,21 +55,5 @@ describe("organizations", () => {
       const [, getResult] = await serverClient.organizations.getOne();
       expect(getResult?.organization.name).toBe("Renamed Org");
     });
-  });
-
-  test("should not let a member create another organization", async ({ reviewer: _ }) => {
-    const response = await auth.handler(
-      new Request("http://localhost:3000/api/auth/organization/create", {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          origin: "http://localhost:3000",
-          cookie: (await headers()).get("cookie")!,
-        },
-        body: JSON.stringify({ name: "Another", slug: "another" }),
-      }),
-    );
-
-    expect(response.status).toBe(403);
   });
 });

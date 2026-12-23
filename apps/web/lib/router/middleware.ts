@@ -1,6 +1,9 @@
 "server only";
 
+import { createRatelimitMiddleware } from "@orpc/experimental-ratelimit";
+import { MemoryRatelimiter } from "@orpc/experimental-ratelimit/memory";
 import { ORPCError, os } from "@orpc/server";
+import { getIP } from "better-auth/api";
 
 import { tokenPermissionsSchema } from "@ovr/api/contracts/accessTokens";
 import { dbClient } from "@ovr/db/client";
@@ -137,6 +140,19 @@ export const localAuthMiddleware = os.$context<RequestContext>().middleware(asyn
   }
 
   return next();
+});
+
+const getClientKey = ({ context }: { context: RequestContext }) =>
+  getIP(context.headers, auth.options) ?? "unknown";
+
+export const signInRatelimitMiddleware = createRatelimitMiddleware<RequestContext>({
+  limiter: new MemoryRatelimiter({ maxRequests: 3, window: 10_000 }),
+  key: getClientKey,
+});
+
+export const trustedProxyRatelimitMiddleware = createRatelimitMiddleware<RequestContext>({
+  limiter: new MemoryRatelimiter({ maxRequests: 100, window: 60_000 }),
+  key: getClientKey,
 });
 
 export const authenticatedMiddleware = os

@@ -5,7 +5,11 @@ import { SERVER_VERSION_HEADER } from "@ovr/api/contracts/contract";
 import { serverClient } from "@/lib/router";
 import { APP_VERSION } from "@/lib/utils/version";
 
-const handler = new RPCHandler(serverClient);
+const handler = new RPCHandler(serverClient, {
+  // This endpoint accepts forms posted from other sites, which could sign a visitor in to someone
+  // else's account. Server actions check the origin.
+  filter: ({ path }) => path[0] !== "auth",
+});
 
 const withServerVersion = (response: Response): Response => {
   const headers = new Headers(response.headers);

@@ -1,13 +1,14 @@
 import { afterEach, beforeEach, vi } from "vitest";
 
-import { authClient } from "@/lib/auth/client";
+import { serverClient } from "@/lib/router";
+import { createORPCError } from "@/lib/testing/orpc";
 import { describe, expect, it, render, screen, waitFor, within } from "@/test-utils";
 
 import { UserAvatar } from "../UserAvatar";
 
-vi.mock("@/lib/auth/client");
+vi.mock("@/lib/router");
 
-const mockSignOut = vi.mocked(authClient.signOut);
+const mockSignOut = vi.mocked(serverClient.auth.signOut);
 
 describe("UserAvatar", () => {
   beforeEach(() => {
@@ -55,10 +56,7 @@ describe("UserAvatar", () => {
   });
 
   it("should redirect to login after successfully signing out", async ({ user }) => {
-    mockSignOut.mockImplementation(async (options) => {
-      await options?.fetchOptions?.onSuccess?.({} as never);
-      return {};
-    });
+    mockSignOut.mockResolvedValue([null, undefined]);
 
     render(<UserAvatar name="Tom Fischer" />);
 
@@ -71,10 +69,7 @@ describe("UserAvatar", () => {
   });
 
   it("should still redirect to login if signing out fails", async ({ user }) => {
-    mockSignOut.mockImplementation(async (options) => {
-      await options?.fetchOptions?.onError?.({} as never);
-      return {};
-    });
+    mockSignOut.mockResolvedValue([createORPCError("INTERNAL_SERVER_ERROR"), undefined]);
 
     render(<UserAvatar name="Tom Fischer" />);
 
@@ -87,10 +82,7 @@ describe("UserAvatar", () => {
   });
 
   it("should redirect to the sign-out URL it is given", async ({ user }) => {
-    mockSignOut.mockImplementation(async (options) => {
-      await options?.fetchOptions?.onSuccess?.({} as never);
-      return {};
-    });
+    mockSignOut.mockResolvedValue([null, undefined]);
 
     render(<UserAvatar name="Tom Fischer" signOutUrl="https://sso.example.com/oauth2/sign_out" />);
 

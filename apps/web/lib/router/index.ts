@@ -1,6 +1,7 @@
 import * as accessTokens from "./accessTokens";
 import * as account from "./account";
 import * as apiKeys from "./apiKeys";
+import * as auth from "./auth";
 import * as baseline from "./baseline";
 import * as builds from "./builds";
 import * as commits from "./commits";
@@ -16,9 +17,12 @@ import * as setup from "./setup";
 import * as snapshots from "./snapshots";
 import * as storage from "./storage";
 import * as storybook from "./storybook";
+import * as trustedProxy from "./trustedProxy";
 import * as users from "./users";
 
 export const serverClient = {
+  auth,
+  trustedProxy,
   apiKeys,
   health,
   setup,
