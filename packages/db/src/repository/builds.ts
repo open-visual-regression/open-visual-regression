@@ -25,7 +25,6 @@ import {
   diffs,
   gitIntegrations,
   projects,
-  readAuthType,
   snapshots,
   type BuildProcessingStatus,
   type BuildReviewStatus,
@@ -248,11 +247,8 @@ type FindLatestForCommitInput = {
   commitSha: string;
 };
 
-export const findLatestForCommit = async ({
-  organizationId,
-  commitSha,
-}: FindLatestForCommitInput) => {
-  const commitBuilds = await db
+export const findLatestForCommit = ({ organizationId, commitSha }: FindLatestForCommitInput) =>
+  db
     .selectDistinctOn([builds.projectId], {
       id: builds.id,
       projectId: builds.projectId,
@@ -275,12 +271,6 @@ export const findLatestForCommit = async ({
     .leftJoin(gitIntegrations, eq(gitIntegrations.projectId, builds.projectId))
     .where(and(eq(builds.commitSha, commitSha), eq(projects.organizationId, organizationId)))
     .orderBy(asc(builds.projectId), desc(builds.createdAt), desc(builds.id));
-
-  return commitBuilds.map(({ integration, ...build }) => ({
-    ...build,
-    integration: integration && { ...integration, authType: readAuthType(integration.authType) },
-  }));
-};
 
 export type CommitBuildDbSchema = Awaited<ReturnType<typeof findLatestForCommit>>[number];
 
