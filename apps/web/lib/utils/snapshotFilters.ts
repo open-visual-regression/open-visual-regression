@@ -14,8 +14,13 @@ export type SnapshotFilters = {
   projectIds?: string[];
 };
 
-const toArray = (value: string | string[] | undefined) =>
-  value === undefined ? undefined : Array.isArray(value) ? value : [value];
+const toArray = (value: string | string[] | undefined) => {
+  if (value === undefined) {
+    return undefined;
+  }
+
+  return Array.isArray(value) ? value : [value];
+};
 
 const searchParamsSchema = z.object({
   search: z

@@ -2,14 +2,14 @@ import { cn } from "@ovr/ui/lib/utils";
 
 type LogoSize = "sm" | "lg";
 
-interface LogoProps {
+type LogoProps = {
   size?: LogoSize;
   className?: string;
-}
+};
 
-interface LogoFullProps {
+type LogoFullProps = {
   className?: string;
-}
+};
 
 const Mark = ({ w, h }: { w: number; h: number }) => (
   <svg

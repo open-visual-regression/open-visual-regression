@@ -1,7 +1,24 @@
 {
+  "extends": ["../../.oxlintrc.json"],
   "plugins": ["nextjs"],
   "rules": {
-    "no-unused-vars": ["warn", { "argsIgnorePattern": "^_", "varsIgnorePattern": "^_" }],
-    "nextjs/no-img-element": "off"
-  }
+    "nextjs/no-img-element": "off",
+    "react/incompatible-library": "off",
+    "react/jsx-handler-names": ["warn", { "ignoreComponentNames": ["Select", "Switch"] }],
+    "jsx-a11y/control-has-associated-label": ["warn", { "ignoreElements": ["a"] }],
+    "vitest/require-mock-type-parameters": "off"
+  },
+  "overrides": [
+    {
+      "files": [
+        "**/SnapshotFrameImage.tsx",
+        "**/SnapshotGrid.tsx",
+        "**/SnapshotHistoryList.tsx",
+        "**/SnapshotPaneFrame.tsx",
+        "**/SnapshotZoomViewport.tsx",
+        "**/UsersTable.tsx"
+      ],
+      "rules": { "react/forbid-dom-props": "off" }
+    }
+  ]
 }
