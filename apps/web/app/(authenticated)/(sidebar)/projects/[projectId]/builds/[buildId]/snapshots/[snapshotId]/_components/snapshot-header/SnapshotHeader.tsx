@@ -54,7 +54,8 @@ export const SnapshotHeader = ({ snapshot, build, storybookHref }: SnapshotHeade
           {snapshot.errorMessage ?? "This snapshot failed to capture."}
         </AlertDescription>
       </Alert>
-    ) : snapshot.hasUncaughtPageError ? (
+    ) : null}
+    {snapshot.status !== "error" && snapshot.hasUncaughtPageError ? (
       <Alert color="amber">
         <AlertTitle>Warning</AlertTitle>
         <AlertDescription>

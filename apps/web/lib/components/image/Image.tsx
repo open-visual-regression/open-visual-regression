@@ -9,7 +9,7 @@ export type ImageProps = React.ComponentProps<"img"> & {
   errorFallback: React.ReactNode;
 };
 
-export const Image = ({ errorFallback, className, onLoad, onError, ...props }: ImageProps) => {
+export const Image = ({ errorFallback, alt, className, onLoad, onError, ...props }: ImageProps) => {
   const [status, setStatus] = useState<"loading" | "loaded" | "error">("loading");
 
   if (status === "error") {
@@ -20,6 +20,7 @@ export const Image = ({ errorFallback, className, onLoad, onError, ...props }: I
     <>
       <img
         {...props}
+        alt={alt}
         ref={(img) => {
           if (img?.complete) {
             setStatus(img.naturalWidth > 0 ? "loaded" : "error");

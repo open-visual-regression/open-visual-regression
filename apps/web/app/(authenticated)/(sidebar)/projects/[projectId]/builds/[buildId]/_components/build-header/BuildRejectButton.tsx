@@ -28,6 +28,7 @@ export const BuildRejectButton = ({ buildId, rejected }: BuildRejectButtonProps)
   });
 
   const pending = status === "pending";
+  const actionLabel = pending ? "rejecting..." : "reject all";
 
   return (
     <Button
@@ -40,7 +41,7 @@ export const BuildRejectButton = ({ buildId, rejected }: BuildRejectButtonProps)
       )}
       onClick={() => execute({ buildId, vote: "reject" })}
     >
-      {rejected ? "rejected" : pending ? "rejecting..." : "reject all"}
+      {rejected ? "rejected" : actionLabel}
     </Button>
   );
 };

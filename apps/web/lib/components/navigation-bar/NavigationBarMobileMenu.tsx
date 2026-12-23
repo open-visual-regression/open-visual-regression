@@ -19,6 +19,20 @@ import { ProjectsSidebarLinks } from "@/lib/components/sidebar/ProjectsSidebarLi
 import { RecentBuildsSidebarLinks } from "@/lib/components/sidebar/RecentBuildsSidebarLinks";
 import { SettingsSidebarLinks } from "@/lib/components/sidebar/SettingsSidebarLinks";
 
+const getSection = (pathname: string) => {
+  if (pathname.startsWith("/settings")) {
+    return "settings";
+  }
+
+  const isProjectsPath =
+    pathname === "/" ||
+    pathname.startsWith("/projects") ||
+    pathname.startsWith("/builds") ||
+    pathname.startsWith("/snapshots");
+
+  return isProjectsPath ? "projects" : null;
+};
+
 type NavigationBarMobileMenuProps = {
   role: string | null | undefined;
   projects: Pick<ProjectDto, "id" | "name">[];
@@ -35,14 +49,7 @@ const NavigationBarMobileMenu = ({
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
-  const section = pathname.startsWith("/settings")
-    ? "settings"
-    : pathname === "/" ||
-        pathname.startsWith("/projects") ||
-        pathname.startsWith("/builds") ||
-        pathname.startsWith("/snapshots")
-      ? "projects"
-      : null;
+  const section = getSection(pathname);
 
   if (!section) {
     return null;

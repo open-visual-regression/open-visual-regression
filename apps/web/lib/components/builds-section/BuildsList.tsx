@@ -47,19 +47,18 @@ export const BuildsList = ({
       data-scroll-restoration-id="builds-list"
       className="min-h-0 flex-1 divide-y divide-ovr-border-subtle overflow-x-hidden overflow-y-auto rounded-card border border-ovr-border bg-ovr-elevated"
     >
-      {isLoading ? (
-        Array.from({ length: INITIAL_SKELETON_ROW_COUNT }, (_, index) => (
-          <BuildRowSkeleton key={index} />
-        ))
-      ) : data.length === 0 ? (
+      {isLoading
+        ? Array.from({ length: INITIAL_SKELETON_ROW_COUNT }, (_, index) => (
+            <BuildRowSkeleton key={index} />
+          ))
+        : data.map((build) => <BuildRow key={build.id} build={build} />)}
+      {!isLoading && data.length === 0 ? (
         <li className="flex h-20 items-center justify-center px-3 text-center">
           <Typography variant="body-sm" className="text-ovr-fg-secondary">
             {search ? `no builds found matching "${search}"` : "no builds found"}
           </Typography>
         </li>
-      ) : (
-        data.map((build) => <BuildRow key={build.id} build={build} />)
-      )}
+      ) : null}
       {!isLoading && hasNextPage ? <BuildRowSkeleton ref={sentinelRef} /> : null}
     </ul>
   );

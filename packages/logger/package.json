@@ -13,8 +13,8 @@
     "build": "tsc",
     "dev": "tsc --watch --preserveWatchOutput",
     "tsc": "tsc --noEmit",
-    "lint": "oxlint src",
-    "format": "oxfmt src",
+    "lint": "oxlint .",
+    "format": "oxfmt .",
     "test": "vitest run"
   },
   "dependencies": {
