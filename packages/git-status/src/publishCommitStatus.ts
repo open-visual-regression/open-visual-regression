@@ -118,7 +118,7 @@ export const publishCommitStatus = async (
     ? sumSnapshotTotals(allTotals)
     : null;
   const summary = { url: targetUrl, totals, builds: summaryBuilds };
-  let retryableError: unknown;
+  const retryableErrors: unknown[] = [];
 
   for (const repoBuilds of groupByRepo(connected)) {
     const latest = latestOf(repoBuilds);
@@ -143,11 +143,11 @@ export const publishCommitStatus = async (
       );
     } catch (error) {
       // Post to the other repositories before retrying.
-      retryableError ??= error;
+      retryableErrors.push(error);
     }
   }
 
-  if (retryableError !== undefined) {
-    throw retryableError;
+  if (retryableErrors.length > 0) {
+    throw retryableErrors[0];
   }
 };

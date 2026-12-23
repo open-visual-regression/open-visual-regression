@@ -716,13 +716,13 @@ describe("snapshots", () => {
       await captureBuildGroup(
         mainBuild.id,
         captureConfiguration.browser,
-        snapshots.map((snapshot) => snapshot!.id),
+        snapshots.map((snapshot) => snapshot.id),
       );
 
       expect(launchSpy).toHaveBeenCalledTimes(1);
 
       for (const snapshot of snapshots) {
-        expect(await dbClient.snapshots.findById(snapshot!.id)).toMatchObject({
+        expect(await dbClient.snapshots.findById(snapshot.id)).toMatchObject({
           status: "success",
           hasRenderError: false,
         });
@@ -766,11 +766,11 @@ describe("snapshots", () => {
       await captureBuildGroup(
         mainBuild.id,
         captureConfiguration.browser,
-        snapshots.map((snapshot) => snapshot!.id),
+        snapshots.map((snapshot) => snapshot.id),
       );
 
       for (const snapshot of snapshots) {
-        expect(await dbClient.snapshots.findById(snapshot!.id)).toMatchObject({
+        expect(await dbClient.snapshots.findById(snapshot.id)).toMatchObject({
           status: "success",
           hasRenderError: false,
         });
@@ -1006,13 +1006,13 @@ describe("snapshots", () => {
       const downloadSpy = vi.spyOn(storage, "getFileStream");
 
       for (const snapshot of snapshots) {
-        await captureBuildGroup(mainBuild.id, captureConfiguration.browser, [snapshot!.id]);
+        await captureBuildGroup(mainBuild.id, captureConfiguration.browser, [snapshot.id]);
       }
 
       expect(downloadSpy).toHaveBeenCalledTimes(1);
 
       for (const snapshot of snapshots) {
-        expect(await dbClient.snapshots.findById(snapshot!.id)).toMatchObject({
+        expect(await dbClient.snapshots.findById(snapshot.id)).toMatchObject({
           status: "success",
           hasRenderError: false,
         });
@@ -1050,11 +1050,11 @@ describe("snapshots", () => {
       await captureBuildGroup(
         mainBuild.id,
         captureConfiguration.browser,
-        snapshots.map((snapshot) => snapshot!.id),
+        snapshots.map((snapshot) => snapshot.id),
       );
 
       for (const snapshot of snapshots) {
-        expect(await dbClient.snapshots.findById(snapshot!.id)).toMatchObject({
+        expect(await dbClient.snapshots.findById(snapshot.id)).toMatchObject({
           status: "success",
           hasRenderError: false,
         });
@@ -1685,7 +1685,7 @@ describe("snapshots", () => {
         })),
       });
       const diffs = await Promise.all(
-        snapshots.map((snapshot) => dbClient.diffs.create({ snapshotId: snapshot!.id })),
+        snapshots.map((snapshot) => dbClient.diffs.create({ snapshotId: snapshot.id })),
       );
       const rssBefore = process.memoryUsage().rss;
 

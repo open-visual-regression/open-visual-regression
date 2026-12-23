@@ -4,7 +4,7 @@
     { "name": "eslint-js", "specifier": "oxlint-plugin-eslint" },
     "@tanstack/eslint-plugin-query"
   ],
-  "options": { "reportUnusedDisableDirectives": "warn" },
+  "options": { "typeAware": true, "reportUnusedDisableDirectives": "warn" },
   "env": { "browser": true, "node": true },
   "ignorePatterns": ["packages/storybook-compat/fixtures/**"],
   "rules": {
@@ -23,6 +23,14 @@
     "typescript/ban-ts-comment": "warn",
     "typescript/consistent-type-imports": ["warn", { "disallowTypeAnnotations": false }],
     "typescript/no-explicit-any": "warn",
+    "typescript/no-floating-promises": "warn",
+    "typescript/no-misused-promises": ["warn", { "checksVoidReturn": { "attributes": false } }],
+    "typescript/no-unnecessary-type-assertion": "warn",
+    "typescript/only-throw-error": "warn",
+    "typescript/switch-exhaustiveness-check": [
+      "warn",
+      { "considerDefaultExhaustiveForUnions": true }
+    ],
     "@tanstack/query/exhaustive-deps": "warn",
     "@tanstack/query/no-rest-destructuring": "warn",
     "@tanstack/query/no-unstable-deps": "warn",
@@ -48,6 +56,10 @@
     "jsx-a11y/click-events-have-key-events": "warn"
   },
   "overrides": [
+    {
+      "files": ["**/*.test.tsx"],
+      "rules": { "typescript/unbound-method": "off" }
+    },
     {
       "files": ["**/fixtures.ts", "**/testing.ts", "**/test-utils.tsx", "**/*.test.ts"],
       "rules": { "react/rules-of-hooks": "off" }

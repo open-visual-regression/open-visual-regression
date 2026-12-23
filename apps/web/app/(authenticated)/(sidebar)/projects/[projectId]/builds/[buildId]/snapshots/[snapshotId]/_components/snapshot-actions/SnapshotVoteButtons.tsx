@@ -48,7 +48,7 @@ export const SnapshotVoteButtons = ({ diffId, status, nextHref }: SnapshotVoteBu
 
   const castVote = (vote: DiffReviewVote) => {
     setCastingVote(vote);
-    execute({ diffId, vote });
+    void execute({ diffId, vote });
     if (nextHref) {
       router.push(nextHref);
     }

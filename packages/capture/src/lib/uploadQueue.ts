@@ -29,7 +29,7 @@ export const createUploadQueue = (limit: number): UploadQueue => {
       await Promise.all(inFlight);
 
       if (failure !== undefined) {
-        const error = failure;
+        const error: unknown = failure;
         failure = undefined;
         throw error;
       }

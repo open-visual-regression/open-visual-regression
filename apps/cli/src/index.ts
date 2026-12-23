@@ -22,4 +22,4 @@ program.addCommand(snapshotsCommand);
 program.addCommand(diffsCommand);
 program.addCommand(deprecatedSnapshotCommand);
 
-program.parseAsync();
+await program.parseAsync();

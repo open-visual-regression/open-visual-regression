@@ -20,9 +20,12 @@ const getAdminToken = async (): Promise<string> => {
 };
 
 const adminFetch = async (path: string, init: RequestInit = {}) => {
+  const headers = new Headers(init.headers);
+  headers.set("authorization", `Bearer ${await getAdminToken()}`);
+
   const response = await fetch(`${getIdentityProviderURL()}/admin/realms/${REALM}${path}`, {
     ...init,
-    headers: { authorization: `Bearer ${await getAdminToken()}`, ...init.headers },
+    headers,
   });
 
   if (!response.ok) {

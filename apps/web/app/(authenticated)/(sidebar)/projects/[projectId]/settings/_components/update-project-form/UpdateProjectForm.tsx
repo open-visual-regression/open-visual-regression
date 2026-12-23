@@ -97,7 +97,7 @@ export const UpdateProjectForm = ({ project }: UpdateProjectFormProps) => {
   });
 
   const handleFormSubmit = (values: UpdateProjectFormValues) => {
-    execute({ id: project.id, patch: values });
+    void execute({ id: project.id, patch: values });
   };
 
   const isSubmitting = status === "pending";

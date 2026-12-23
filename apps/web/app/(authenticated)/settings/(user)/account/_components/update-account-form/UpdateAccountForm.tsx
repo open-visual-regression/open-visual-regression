@@ -49,7 +49,7 @@ export const UpdateAccountForm = ({ user, readOnly = false }: UpdateAccountFormP
   });
 
   const handleFormSubmit = (values: UpdateAccountFormValues) => {
-    execute(values);
+    void execute(values);
   };
 
   const isSubmitting = status === "pending";

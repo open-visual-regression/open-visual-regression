@@ -134,7 +134,7 @@ export const GitIntegrationForm = ({
       return;
     }
 
-    save.execute({
+    void save.execute({
       projectId,
       provider: values.provider,
       repoIdentifier: values.repoIdentifier,

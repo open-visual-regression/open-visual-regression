@@ -22,7 +22,7 @@ const readPrivateKeyFile = (path: string): string => {
   try {
     return readFileSync(path, "utf8");
   } catch (error) {
-    const reason = error instanceof Error && "code" in error ? ` (${error.code})` : "";
+    const reason = error instanceof Error && "code" in error ? ` (${String(error.code)})` : "";
     throw new GitHubAppConfigError(
       `${PRIVATE_KEY_FILE_VAR} points to ${path}, which could not be read${reason}`,
     );

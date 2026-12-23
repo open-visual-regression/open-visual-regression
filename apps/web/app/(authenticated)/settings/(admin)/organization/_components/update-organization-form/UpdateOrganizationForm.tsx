@@ -43,7 +43,7 @@ export const UpdateOrganizationForm = ({ organization }: UpdateOrganizationFormP
   });
 
   const handleFormSubmit = (values: UpdateOrganizationFormValues) => {
-    execute(values);
+    void execute(values);
   };
 
   const isSubmitting = status === "pending";

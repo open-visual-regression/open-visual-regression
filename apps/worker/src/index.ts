@@ -253,5 +253,5 @@ const onShutdown = async (): Promise<void> => {
   process.exit(0);
 };
 
-process.on("SIGTERM", onShutdown);
-process.on("SIGINT", onShutdown);
+process.on("SIGTERM", () => void onShutdown());
+process.on("SIGINT", () => void onShutdown());

@@ -22,7 +22,7 @@ const allowedHostSchema = z
     },
     {
       error: (issue) =>
-        `"${issue.input}" must be a host like example.com, example.com:8443 or *.example.com`,
+        `"${String(issue.input)}" must be a host like example.com, example.com:8443 or *.example.com`,
     },
   );
 
