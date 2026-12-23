@@ -89,6 +89,7 @@ export const WithProject: Story = {
 
 export const WithProjectMenuOpen: Story = {
   args: PROJECT_ARGS,
+  globals: { viewport: { value: "mobile1" } },
   parameters: {
     ovr: {
       viewports: ["tablet", "mobile"],
@@ -182,6 +183,7 @@ export const MobileMenuOpen: Story = {
     viewports: [],
     flags: [],
   },
+  globals: { viewport: { value: "mobile1" } },
   parameters: {
     ovr: {
       viewports: ["mobile"],
@@ -200,6 +202,7 @@ export const MobileFacetDialogOpen: Story = {
     viewports: [],
     flags: [],
   },
+  globals: { viewport: { value: "mobile1" } },
   parameters: {
     ovr: {
       viewports: ["mobile"],
