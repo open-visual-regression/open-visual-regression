@@ -85,16 +85,13 @@ export const acceptInvitation = os.invitations.acceptInvitation
       .getSetCookie()
       .map((c) => c.split(";")[0])
       .join("; ");
-    const sessionHeaders = new Headers({ cookie: sessionCookie });
 
     const [acceptError] = await authServerClient.acceptInvitation({
       invitationId: input.invitationId,
-      headers: sessionHeaders,
+      headers: new Headers({ cookie: sessionCookie }),
     });
 
     if (acceptError) {
-      // Someone who is signed in can't accept an invitation, so they couldn't try again.
-      await authServerClient.signOut({ headers: sessionHeaders });
       throw new ORPCError("BAD_REQUEST", { message: acceptError.message });
     }
   })

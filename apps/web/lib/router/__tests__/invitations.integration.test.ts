@@ -1,13 +1,10 @@
-import { randomUUID } from "node:crypto";
-
 import { eq } from "drizzle-orm";
 import { headers } from "next/headers";
 import { vi } from "vitest";
 
 import { dbClient } from "@ovr/db/client";
 import { db } from "@ovr/db/db";
-import { member, session, user } from "@ovr/db/schema";
-import { mocks } from "@ovr/mocks";
+import { user } from "@ovr/db/schema";
 
 import { auth } from "@/lib/auth/auth";
 import { serverClient } from "@/lib/router";
@@ -35,23 +32,6 @@ const acceptAsInvitee = async (invitationId: string, password = TEST_PASSWORD) =
 
 const createAccount = (email: string, role: "admin" | "reviewer" = "reviewer") =>
   auth.api.createUser({ body: { name: "Former Member", email, password: TEST_PASSWORD, role } });
-
-// Better Auth allows 100 members in an organization.
-const fillOrganization = async () => {
-  const organization = await dbClient.organizations.getOrganization();
-  const users = await db
-    .insert(user)
-    .values(Array.from({ length: 100 }, () => mocks.user.generateAuthUser()))
-    .returning();
-  await db.insert(member).values(
-    users.map(({ id }) => ({
-      id: randomUUID(),
-      organizationId: organization!.id,
-      userId: id,
-      createdAt: new Date(),
-    })),
-  );
-};
 
 const findOrganizationUsers = async () => {
   const organization = await dbClient.organizations.getOrganization();
@@ -138,21 +118,6 @@ describe("invitations", () => {
       expect(await dbClient.users.findByEmail("former-admin@example.com")).toMatchObject({
         role: "reviewer",
       });
-    });
-
-    test("should not leave the invited user signed in when the organization is full", async ({
-      admin: _,
-    }) => {
-      const invitationId = await inviteUser("organization-full@example.com");
-      await fillOrganization();
-
-      const [error] = await acceptAsInvitee(invitationId);
-
-      const account = await dbClient.users.findByEmail("organization-full@example.com");
-      expect(error?.code).toBe("BAD_REQUEST");
-      expect(await db.query.session.findFirst({ where: eq(session.userId, account!.id) })).toBe(
-        undefined,
-      );
     });
 
     test("should return BAD_REQUEST when a member has since changed their email to the invited one", async ({
