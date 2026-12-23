@@ -40,22 +40,44 @@ export const acceptInvitation = os.invitations.acceptInvitation
       });
     }
 
-    // TODO: if createUser succeeds but acceptInvitation fails, the user account exists with no
-    // org membership and cannot retry (email taken). Risk is low — sequential server-side calls.
-    const [createUserError] = await authServerClient.createUser({
-      name: input.name,
-      email: invitation.email,
-      password: input.password,
-    });
+    const existingUser = await dbClient.users.findByEmail(invitation.email);
 
-    if (createUserError) {
-      throw new ORPCError("BAD_REQUEST", { message: createUserError.message });
+    if (existingUser) {
+      const membership = await dbClient.organizations.findMembership({
+        userId: existingUser.id,
+        organizationId: invitation.organizationId,
+      });
+
+      if (membership) {
+        throw new ORPCError("BAD_REQUEST", {
+          message: "this email already belongs to a member. sign in instead",
+        });
+      }
+
+      // Before signing in, because the session cookie caches the role.
+      await authServerClient.resetRole(existingUser.id);
+    } else {
+      const [createUserError] = await authServerClient.createUser({
+        name: input.name,
+        email: invitation.email,
+        password: input.password,
+      });
+
+      if (createUserError) {
+        throw new ORPCError("BAD_REQUEST", { message: createUserError.message });
+      }
     }
 
     const signInResponse = await authServerClient.signInEmail({
       email: invitation.email,
       password: input.password,
     });
+
+    if (!signInResponse.ok) {
+      throw new ORPCError("BAD_REQUEST", {
+        message: "this email already has an account. enter its password to join",
+      });
+    }
 
     const sessionCookie = signInResponse.headers
       .getSetCookie()

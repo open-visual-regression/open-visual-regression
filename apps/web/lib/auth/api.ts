@@ -125,6 +125,11 @@ export const cancelInvitation = ({ invitationId, headers }: CancelInvitationInpu
 export const setRole = ({ userId, role, headers }: SetRoleInput) =>
   safeAuth(auth.api.setRole({ body: { userId, role }, headers }));
 
+export const resetRole = async (userId: string) => {
+  const { internalAdapter } = await auth.$context;
+  await internalAdapter.updateUser(userId, { role: "reviewer" });
+};
+
 export const updateOrganization = ({ organizationId, name, headers }: UpdateOrganizationInput) =>
   safeAuth(auth.api.updateOrganization({ body: { organizationId, data: { name } }, headers }));
 
