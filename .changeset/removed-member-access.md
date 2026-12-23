@@ -1,5 +1,6 @@
 ---
 "@ovr/web": patch
+"@ovr/api": patch
 "@ovr/db": patch
 ---
 
