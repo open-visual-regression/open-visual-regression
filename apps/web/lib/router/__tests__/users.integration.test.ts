@@ -1,7 +1,10 @@
+import { eq } from "drizzle-orm";
 import { vi } from "vitest";
 
 import type { UsersCursor } from "@ovr/api/contracts/users";
 import { dbClient } from "@ovr/db/client";
+import { db } from "@ovr/db/db";
+import { member } from "@ovr/db/schema";
 import { mocks } from "@ovr/mocks";
 
 import { auth } from "@/lib/auth/auth";
@@ -259,6 +262,33 @@ describe("users", () => {
 
       const [error] = await serverClient.users.invite({ email: "duplicate@example.com" });
       expect(error?.code).toBe("BAD_REQUEST");
+    });
+  });
+
+  describe("remove", () => {
+    test("should return FORBIDDEN when the session user is not an admin", async ({
+      reviewer: _,
+    }) => {
+      const [error] = await serverClient.users.remove({
+        users: [{ status: "invited", invitationId: "00000000-0000-0000-0000-000000000000" }],
+      });
+      expect(error?.code).toBe("FORBIDDEN");
+    });
+
+    test("should cancel an invitation for an admin who is a plain organization member", async ({
+      admin,
+    }) => {
+      const [, invitation] = await serverClient.users.invite({ email: "pending@example.com" });
+      const invitationId = invitation!.invitationUrl.split("/").at(-1)!;
+      await db.update(member).set({ role: "member" }).where(eq(member.userId, admin.id));
+
+      const [error] = await serverClient.users.remove({
+        users: [{ status: "invited", invitationId }],
+      });
+
+      expect(error).toBeNull();
+      const [, result] = await serverClient.users.list();
+      expect(result?.users).toEqual([expect.objectContaining({ id: admin.id })]);
     });
   });
 

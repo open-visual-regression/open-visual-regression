@@ -5,6 +5,7 @@ import { ORPCError } from "@orpc/client";
 import { dbClient } from "@ovr/db/client";
 
 import { authServerClient } from "../auth";
+import { usesTrustedProxy } from "../auth/config";
 import { authenticatedMiddleware, adminMiddleware, localAuthMiddleware } from "./middleware";
 import { os } from "./os";
 
@@ -74,32 +75,37 @@ export const invite = os.users.invite
   .actionable();
 
 export const remove = os.users.remove
-  .use(localAuthMiddleware)
   .use(authenticatedMiddleware)
   .use(adminMiddleware)
   .handler(async ({ input, context }) => {
-    const removingSelf = input.users.some(
-      (user) => user.status === "active" && user.email === context.user.email,
-    );
+    const activeUsers = input.users.filter((user) => user.status === "active");
+    const invitedUsers = input.users.filter((user) => user.status === "invited");
 
-    if (removingSelf) {
+    if (activeUsers.length > 0 && usesTrustedProxy()) {
+      throw new ORPCError("FORBIDDEN", { message: "this is managed by your identity provider" });
+    }
+
+    if (activeUsers.some((user) => user.email === context.user.email)) {
       throw new ORPCError("BAD_REQUEST", { message: "you cannot remove yourself" });
     }
 
-    const results = await Promise.all(
-      input.users.map((user) =>
-        user.status === "active"
-          ? authServerClient.removeMember({
-              email: user.email,
-              organizationId: context.organizationId,
-              headers: context.headers,
-            })
-          : authServerClient.cancelInvitation({
-              invitationId: user.invitationId,
-              headers: context.headers,
-            }),
+    const [results] = await Promise.all([
+      Promise.all(
+        activeUsers.map((user) =>
+          authServerClient.removeMember({
+            email: user.email,
+            organizationId: context.organizationId,
+            headers: context.headers,
+          }),
+        ),
       ),
-    );
+      // better-auth only lets organization owners and admins cancel an invitation, and admins who
+      // joined through SSO are plain members.
+      dbClient.users.cancelInvitations({
+        ids: invitedUsers.map((user) => user.invitationId),
+        organizationId: context.organizationId,
+      }),
+    ]);
 
     const [error] = results.find(([error]) => error) ?? [];
 

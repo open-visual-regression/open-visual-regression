@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, ilike, or, type SQL, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, ilike, inArray, or, type SQL, sql } from "drizzle-orm";
 import { type PgColumn, unionAll } from "drizzle-orm/pg-core";
 
 import { db } from "../db";
@@ -16,6 +16,31 @@ export const findById = (id: string) => db.query.user.findFirst({ where: eq(user
 
 export const findInvitationById = (id: string) =>
   db.query.invitation.findFirst({ where: eq(invitation.id, id), with: { organization: true } });
+
+export const cancelInvitations = ({
+  ids,
+  organizationId,
+}: {
+  ids: string[];
+  organizationId: string;
+}) =>
+  db
+    .update(invitation)
+    .set({ status: "canceled" })
+    .where(
+      and(
+        inArray(invitation.id, ids),
+        eq(invitation.organizationId, organizationId),
+        eq(invitation.status, "pending"),
+      ),
+    );
+
+export const cancelAllInvitations = () =>
+  db
+    .update(invitation)
+    .set({ status: "canceled" })
+    .where(eq(invitation.status, "pending"))
+    .returning({ id: invitation.id });
 
 export type UsersSortField = "name" | "email" | "createdAt" | "status";
 

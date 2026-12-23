@@ -154,7 +154,8 @@ export const UsersTable = ({
     data,
     features,
     getRowId: (row) => row.id,
-    enableRowSelection: (row) => !readOnly && row.original.id !== currentUserId,
+    enableRowSelection: (row) =>
+      row.original.status === "invited" || (!readOnly && row.original.id !== currentUserId),
   });
 
   useTanStackTableDevtools(table);
