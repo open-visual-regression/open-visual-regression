@@ -11,6 +11,15 @@ const os = implement(contract);
 const fakeUuid = "00000000-0000-7000-8000-000000000000";
 
 export const serverClient: typeof RealServerClient = {
+  auth: {
+    signIn: os.auth.signIn.handler(() => undefined).actionable(),
+    signOut: os.auth.signOut.handler(() => undefined).actionable(),
+  },
+  trustedProxy: {
+    signIn: os.trustedProxy.signIn
+      .handler(() => ({ status: 302 as const, headers: { location: "" } }))
+      .actionable(),
+  },
   apiKeys: {
     create: os.apiKeys.create.handler(() => ({ key: "" })).actionable(),
     list: os.apiKeys.list.handler(() => ({ apiKeys: [], total: 0 })).actionable(),
