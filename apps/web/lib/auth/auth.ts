@@ -94,6 +94,7 @@ export const auth = betterAuth({
       permissions: { defaultPermissions: { builds: ["write"] } },
     }),
     organization({
+      allowUserToCreateOrganization: false,
       requireEmailVerificationOnInvitation: false,
       organizationHooks: {
         afterRemoveMember: async ({ user }) => {
