@@ -13,6 +13,7 @@ export const orpcServerClient = {
     listBranches: vi.fn(),
     listAuthors: vi.fn(),
     listCommitShas: vi.fn(),
+    getThroughput: vi.fn(),
   },
   projects: {
     getOne: vi.fn(),

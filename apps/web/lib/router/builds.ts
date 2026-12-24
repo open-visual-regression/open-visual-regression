@@ -38,6 +38,7 @@ import {
   isTerminalBuildStatus,
 } from "./utils/buildStatus";
 import { getBuildTimings } from "./utils/buildTimings";
+import { fillThroughputBuckets, getThroughputBuckets } from "./utils/throughput";
 
 const UPLOAD_URL_TTL_SECONDS = 3600;
 
@@ -446,5 +447,18 @@ export const getOne = os.builds.getOne
         baseBuild: baseBuild ? { id: baseBuild.id, commitSha: baseBuild.commitSha } : null,
       },
     };
+  })
+  .actionable();
+
+export const getThroughput = os.builds.getThroughput
+  .use(authenticatedMiddleware)
+  .handler(async ({ context }) => {
+    const buckets = getThroughputBuckets();
+    const rows = await dbClient.builds.countCreatedByStatus({
+      organizationId: context.organizationId,
+      buckets,
+    });
+
+    return { buckets: fillThroughputBuckets(buckets, rows) };
   })
   .actionable();

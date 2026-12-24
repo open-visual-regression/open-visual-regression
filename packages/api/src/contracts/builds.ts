@@ -326,6 +326,26 @@ export const rebuildBuildContract = oc
   .input(rebuildBuildInputSchema)
   .output(rebuildBuildOutputSchema);
 
+export const buildThroughputStatusSchema = buildStatusSchema.exclude(["approved", "rejected"]);
+
+export type BuildThroughputStatus = z.infer<typeof buildThroughputStatusSchema>;
+
+export const getThroughputOutputSchema = z.object({
+  buckets: z.array(
+    z.object({
+      startsAt: z.iso.datetime(),
+      endsAt: z.iso.datetime(),
+      counts: z.array(
+        z.object({ status: buildThroughputStatusSchema, count: z.number().int().positive() }),
+      ),
+    }),
+  ),
+});
+
+export type GetThroughputOutputSchema = z.infer<typeof getThroughputOutputSchema>;
+
+export const getThroughputContract = oc.output(getThroughputOutputSchema);
+
 export const contract = {
   createBuild: createBuildContract,
   confirmUpload: confirmUploadContract,
@@ -340,4 +360,5 @@ export const contract = {
   listAuthors: listAuthorsContract,
   listCommitShas: listCommitShasContract,
   listStatuses: listStatusesContract,
+  getThroughput: getThroughputContract,
 } as const;

@@ -47,6 +47,17 @@ const createProjectWithApiKey = async () => {
   return { projectId, apiKey: keyResult!.key };
 };
 
+const hoursAgo = (hours: number) => new Date(Date.now() - hours * 60 * 60 * 1000).toISOString();
+
+const seedBuildCreatedAt = (projectId: string, createdAt: string) =>
+  dbClient.builds.create({
+    projectId,
+    branch: "main",
+    commitSha: "a".repeat(40),
+    artifactPath: "builds/seed/artifact",
+    createdAt,
+  });
+
 describe("builds", () => {
   describe("createBuild", () => {
     test("should return UNAUTHORIZED when no api key is provided", async () => {
@@ -2061,6 +2072,85 @@ describe("builds", () => {
       });
 
       expect(error?.code).toBe("UNAUTHORIZED");
+    });
+  });
+
+  describe("getThroughput", () => {
+    test("should return UNAUTHORIZED without a session", async () => {
+      const [error] = await serverClient.builds.getThroughput();
+
+      expect(error?.code).toBe("UNAUTHORIZED");
+    });
+
+    test("should count builds by status in the hour they were created in", async ({ admin: _ }) => {
+      const { projectId } = await createProjectWithApiKey();
+      const createdAt = hoursAgo(30);
+      const errored = await seedBuildCreatedAt(projectId, createdAt);
+      await dbClient.builds.updateProcessingStatus(errored!.id, "error");
+      await seedBuildCreatedAt(projectId, createdAt);
+
+      const [error, result] = await serverClient.builds.getThroughput();
+
+      expect(error).toBeNull();
+      expect(result?.buckets).toHaveLength(72);
+      const bucket = result?.buckets.find(
+        ({ startsAt, endsAt }) => startsAt <= createdAt && createdAt < endsAt,
+      );
+      expect(bucket?.counts).toHaveLength(2);
+      expect(bucket?.counts).toEqual(
+        expect.arrayContaining([
+          { status: "error", count: 1 },
+          { status: "queued", count: 1 },
+        ]),
+      );
+    });
+
+    test("should count reviewed builds as needing review", async ({ admin: _ }) => {
+      const { projectId } = await createProjectWithApiKey();
+      const approved = await seedBuildCreatedAt(projectId, hoursAgo(1));
+      const rejected = await seedBuildCreatedAt(projectId, hoursAgo(1));
+      await dbClient.builds.updateResult(approved!.id, {
+        processingStatus: "success",
+        reviewStatus: "approved",
+        errorMessage: null,
+      });
+      await dbClient.builds.updateResult(rejected!.id, {
+        processingStatus: "success",
+        reviewStatus: "rejected",
+        errorMessage: null,
+      });
+
+      const [, result] = await serverClient.builds.getThroughput();
+
+      expect(result?.buckets.flatMap(({ counts }) => counts)).toEqual([
+        { status: "needs_review", count: 2 },
+      ]);
+    });
+
+    test("should leave out builds older than three days", async ({ admin: _ }) => {
+      const { projectId } = await createProjectWithApiKey();
+      await seedBuildCreatedAt(projectId, hoursAgo(4 * 24));
+
+      const [, result] = await serverClient.builds.getThroughput();
+
+      expect(result?.buckets.flatMap(({ counts }) => counts)).toEqual([]);
+    });
+
+    test("should leave out other organizations", async ({ admin, organization: other }) => {
+      const [project] = await db
+        .insert(projects)
+        .values({
+          name: "Other Project",
+          gitMainBranch: "main",
+          organizationId: other.id,
+          creatorId: admin.id,
+        })
+        .returning();
+      await seedBuildCreatedAt(project!.id, hoursAgo(1));
+
+      const [, result] = await serverClient.builds.getThroughput();
+
+      expect(result?.buckets.flatMap(({ counts }) => counts)).toEqual([]);
     });
   });
 });
