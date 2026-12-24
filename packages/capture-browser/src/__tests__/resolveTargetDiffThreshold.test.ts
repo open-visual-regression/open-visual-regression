@@ -18,7 +18,7 @@ describe("resolveTargetDiffThreshold", () => {
   });
 
   it("should fall back to the build default when the override isn't a number", () => {
-    const override = { diff: { threshold: "0.2" as unknown as number } };
+    const override = { diff: { threshold: "0.2" as never } };
     expect(resolveTargetDiffThreshold(0.05, override)).toBe(0.05);
   });
 });

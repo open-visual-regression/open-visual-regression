@@ -25,7 +25,7 @@ describe("resolveDeviceScaleFactor", () => {
   );
 
   it("should throw a clear error for a string", () => {
-    const config = { deviceScaleFactor: "2" as unknown as number };
+    const config = { deviceScaleFactor: "2" as never };
     expect(() => resolveDeviceScaleFactor(config)).toThrow(/deviceScaleFactor/);
   });
 });

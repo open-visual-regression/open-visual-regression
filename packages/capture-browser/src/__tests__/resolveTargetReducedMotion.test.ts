@@ -12,7 +12,7 @@ describe("resolveTargetReducedMotion", () => {
   });
 
   it("should fall back to the build default for a value that isn't a boolean", () => {
-    const override = { reducedMotion: "reduce" as unknown as boolean };
+    const override = { reducedMotion: "reduce" as never };
     expect(resolveTargetReducedMotion(true, override)).toBe(true);
   });
 });

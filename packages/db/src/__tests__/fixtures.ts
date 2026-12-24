@@ -10,7 +10,8 @@ import { dbClient } from "../client";
 import { db } from "../db";
 import { createPool } from "../pool";
 import type { BaselineRevisionDbSchema } from "../repository/baselineRevisions";
-import { baselineRevisions, organization, projects, user as userTable } from "../schema";
+import type { baselineRevisions } from "../schema";
+import { organization, projects, user as userTable } from "../schema";
 
 export { describe, expect } from "vitest";
 

@@ -5,7 +5,7 @@ import { unstable_rethrow } from "next/navigation";
 import { type Role } from "@/lib/auth/roles";
 import { getCachedSession } from "@/lib/auth/session";
 
-import { Result } from "../types";
+import type { Result } from "../types";
 
 export const verifyRole = async (role: Role): Promise<Result<boolean>> => {
   try {

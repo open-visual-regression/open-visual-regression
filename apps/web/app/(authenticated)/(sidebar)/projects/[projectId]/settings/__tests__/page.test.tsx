@@ -8,7 +8,8 @@ import { serverClient } from "@/lib/router";
 import { createORPCError } from "@/lib/testing/orpc";
 import { describe, expect, it, render, screen } from "@/test-utils";
 
-import ProjectSettingsPage, { ProjectSettingsPageProps } from "../page";
+import type { ProjectSettingsPageProps } from "../page";
+import ProjectSettingsPage from "../page";
 
 vi.mock("next/headers");
 vi.mock("next/server");

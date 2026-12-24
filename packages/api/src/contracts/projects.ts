@@ -1,4 +1,5 @@
-import { InferContractRouterOutputs, oc } from "@orpc/contract";
+import type { InferContractRouterOutputs } from "@orpc/contract";
+import { oc } from "@orpc/contract";
 import { z } from "zod";
 
 export const projectCreatorSchema = z.object({

@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { useInView } from "react-intersection-observer";
 
-import { ProjectDto } from "@ovr/api/contracts/projects";
+import type { ProjectDto } from "@ovr/api/contracts/projects";
 import { cn } from "@ovr/ui/lib/utils";
 
 import { ProjectCardListItem } from "./ProjectCardListItem";

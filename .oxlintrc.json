@@ -1,5 +1,10 @@
 {
   "plugins": ["react", "typescript", "import", "unicorn", "jsx-a11y", "vitest"],
+  "jsPlugins": [
+    { "name": "eslint-js", "specifier": "oxlint-plugin-eslint" },
+    "@tanstack/eslint-plugin-query"
+  ],
+  "options": { "reportUnusedDisableDirectives": "warn" },
   "env": { "browser": true, "node": true },
   "ignorePatterns": ["packages/storybook-compat/fixtures/**"],
   "rules": {
@@ -10,6 +15,29 @@
     "react/rules-of-hooks": "error",
     "react/jsx-handler-names": "warn",
     "no-nested-ternary": "warn",
+    "eqeqeq": ["warn", "always", { "null": "ignore" }],
+    "prefer-const": "warn",
+    "import/no-cycle": "warn",
+    "import/no-duplicates": "warn",
+    "unicorn/prefer-node-protocol": "warn",
+    "typescript/ban-ts-comment": "warn",
+    "typescript/consistent-type-imports": ["warn", { "disallowTypeAnnotations": false }],
+    "typescript/no-explicit-any": "warn",
+    "@tanstack/query/exhaustive-deps": "warn",
+    "@tanstack/query/no-rest-destructuring": "warn",
+    "@tanstack/query/no-unstable-deps": "warn",
+    "@tanstack/query/stable-query-client": "warn",
+    "eslint-js/no-restricted-syntax": [
+      "warn",
+      {
+        "selector": "TSAsExpression > TSAsExpression[typeAnnotation.type='TSUnknownKeyword']",
+        "message": "Don't cast through unknown. Fix the type instead."
+      },
+      {
+        "selector": "JSXAttribute[name.name='data-testid']",
+        "message": "Query by role, label or text instead of a test id."
+      }
+    ],
     "typescript/prefer-reduce-type-parameter": "warn",
     "typescript/consistent-type-definitions": ["warn", "type"],
     "jsx-a11y/aria-role": ["warn", { "ignoreNonDOM": true }],

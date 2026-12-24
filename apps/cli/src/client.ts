@@ -3,7 +3,8 @@ import { RPCLink } from "@orpc/client/fetch";
 import { ClientRetryPlugin } from "@orpc/client/plugins";
 import type { ContractRouterClient } from "@orpc/contract";
 
-import { contract, SERVER_VERSION_HEADER } from "@ovr/api/contracts/contract";
+import type { contract } from "@ovr/api/contracts/contract";
+import { SERVER_VERSION_HEADER } from "@ovr/api/contracts/contract";
 
 import { describeError, UnsupportedByServerError } from "./errors";
 

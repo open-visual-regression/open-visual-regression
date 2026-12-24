@@ -1,14 +1,17 @@
 import { vi } from "vitest";
 
-import { usesTrustedProxy } from "@/lib/auth/config";
 import { serverClient } from "@/lib/router";
 import { test, describe, expect } from "@/lib/testing/fixtures";
 
 vi.mock("next/headers");
-vi.mock("@/lib/auth/config", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/auth/config")>()),
-  usesTrustedProxy: vi.fn(() => false),
-}));
+
+const stubTrustedProxyEnv = () => {
+  vi.stubEnv("OVR_AUTH_MODE", "trusted-proxy");
+  vi.stubEnv("OVR_AUTH_PROXY_TOKEN_HEADER", "x-forwarded-id-token");
+  vi.stubEnv("OVR_AUTH_PROXY_ISSUER", "https://example.okta.com");
+  vi.stubEnv("OVR_AUTH_PROXY_JWKS_URL", "https://example.okta.com/keys");
+  vi.stubEnv("OVR_AUTH_ROLE_GROUPS", JSON.stringify({ reviewer: ["ovr-reviewers"] }));
+};
 
 const ID = "00000000-0000-0000-0000-000000000000";
 
@@ -63,7 +66,7 @@ describe("localAuthMiddleware", () => {
   ] as const)(
     "should forbid %s when sign-in goes through a trusted proxy",
     async ([, call], { admin: _ }) => {
-      vi.mocked(usesTrustedProxy).mockReturnValue(true);
+      stubTrustedProxyEnv();
 
       const [error] = await call();
 
@@ -75,8 +78,6 @@ describe("localAuthMiddleware", () => {
   );
 
   test("should allow local auth procedures in local mode", async ({ admin: _ }) => {
-    vi.mocked(usesTrustedProxy).mockReturnValue(false);
-
     const [error] = await serverClient.users.invite({ email: "jane@example.com" });
 
     expect(error).toBeNull();
