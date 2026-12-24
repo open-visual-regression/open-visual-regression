@@ -12,13 +12,20 @@ import { toRole } from "./roles";
 import { TRUSTED_PROXY_PROVIDER_ID } from "./trustedProxy";
 
 const getTrustedProxySession = async (requestHeaders: Headers, config: TrustedProxyConfig) => {
-  const [session, [, identity]] = await Promise.all([
-    auth.api.getSession({ headers: requestHeaders, query: { disableCookieCache: true } }),
-    verifyProxyToken(requestHeaders, config),
-  ]);
+  const [, identity] = await verifyProxyToken(requestHeaders, config);
 
-  if (!session || !identity) {
-    return session;
+  if (!identity) {
+    return null;
+  }
+
+  // Looking a session up can extend it, so this has to wait until the identity is verified.
+  const session = await auth.api.getSession({
+    headers: requestHeaders,
+    query: { disableCookieCache: true },
+  });
+
+  if (!session) {
+    return null;
   }
 
   const { internalAdapter } = await auth.$context;

@@ -26,6 +26,8 @@ The proxy must authenticate every browser request and forward the identity provi
 - **AWS ALB** with an `authenticate-oidc` action: the token arrives in `x-amzn-oidc-data`, signed with ES256 by the load balancer. Set `OVR_AUTH_PROXY_KEY_URL` to `https://public-keys.auth.elb.<region>.amazonaws.com/{kid}` and `OVR_AUTH_PROXY_SIGNER` to the load balancer's ARN.
 - **Pomerium, Cloudflare Access, Google IAP**: each forwards a signed assertion header and publishes a JWKS. See your proxy's docs for the header name, issuer and JWKS URL.
 
+OVR only accepts a session while the proxy forwards a token that's still valid. Make sure the proxy renews the token before it expires, or people are shown the forbidden page once it does. oauth2-proxy doesn't renew it by default: set `cookie_refresh` to less than the token's lifetime, and make sure your identity provider gives oauth2-proxy a refresh token.
+
 ## Configure OVR
 
 | Variable | Helm value | Description |
@@ -52,17 +54,21 @@ OVR refuses to start if the configuration is invalid, and the error names the va
 
 Each person's role comes from their groups claim on every request. The highest matching role wins, and someone in none of the mapped groups is shown a forbidden page. OVR logs why it turned someone away, so check the web logs when a person can't get in.
 
-Make sure your identity provider puts a groups claim in the token. In Okta, add a `groups` claim to the app or authorization server, filtered to the groups OVR uses. A change to someone's groups takes effect on their next page load, and removing them from every mapped group signs them out.
+Make sure your identity provider puts a groups claim in the token. In Okta, add a `groups` claim to the app or authorization server, filtered to the groups OVR uses. A change to someone's groups takes effect on their next page load once the proxy's token includes it. Removing them from every mapped group signs them out.
 
 ## Let CI through
 
-CI uploads and the `ovr` CLI authenticate with OVR tokens (`Authorization: Bearer ovr_…`), and can't sign in to your identity provider. Let requests carrying that header bypass the proxy's sign-in, for example with an ALB listener rule matching the header, or oauth2-proxy's `skip_auth_routes` for `^/api/rpc/`. OVR still checks the OVR token on these requests, and never signs anyone in from a request that skipped the proxy.
+CI uploads and the `ovr` CLI authenticate with OVR tokens (`Authorization: Bearer ovr_…`), and can't sign in to your identity provider. Let requests carrying that header bypass the proxy's sign-in, for example with an ALB listener rule matching the header, or oauth2-proxy's `skip_auth_routes` for `^/api/rpc/`. OVR still checks the OVR token on these requests, and ignores anyone's web session on a request that arrives without the proxy's token.
 
-With oauth2-proxy's `pass_authorization_header`, also set `skip_auth_strip_headers` to `false`. Otherwise oauth2-proxy removes the `Authorization` header from skipped routes, and the CLI's token never reaches OVR. Before turning it off, check whether anything else behind the same proxy trusts headers like `X-Forwarded-User`. Bypassing the proxy at the ingress instead avoids the question.
+The web app also calls `/api/rpc/`, so don't let that whole path bypass the proxy at an ingress or load balancer. Match the `Authorization` header instead. `skip_auth_routes` is fine, because oauth2-proxy still forwards the token for people who are signed in.
+
+With oauth2-proxy's `pass_authorization_header`, also set `skip_auth_strip_headers` to `false`. Otherwise oauth2-proxy removes the `Authorization` header from skipped routes, and the CLI's token never reaches OVR. Before turning it off, check whether anything else behind the same proxy trusts headers like `X-Forwarded-User`. Bypassing the proxy at the ingress for requests with a `Bearer ovr_` header avoids the question.
 
 ## Personal access tokens
 
-In `trusted-proxy` mode, a personal access token only works while its owner has an OVR session from signing in through SSO. Sessions last 7 days and are extended as the person keeps using OVR, so a token stops working about a week after its owner was last seen, or as soon as their groups stop granting a role. Project API keys aren't tied to a person and aren't affected.
+In `trusted-proxy` mode, a personal access token only works while its owner has an OVR session from signing in through SSO. Sessions last 7 days and are extended as the person keeps using the web app, so a token stops working within a week of its owner's last visit through SSO. Using the token doesn't extend the session.
+
+When someone leaves, or loses their groups, their tokens stop working within that week without anyone removing them from OVR. If they open OVR after losing every mapped group, their tokens stop working right away. API keys aren't tied to a person, so they keep working until an admin revokes them.
 
 ## Moving an existing deployment to SSO
 

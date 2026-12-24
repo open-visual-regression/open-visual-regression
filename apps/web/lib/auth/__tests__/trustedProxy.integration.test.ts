@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { vi } from "vitest";
 
 import { dbClient } from "@ovr/db/client";
+import { db, sql } from "@ovr/db/db";
 
 import { test, describe, expect, type IdentityProvider } from "@/lib/testing/fixtures";
 
@@ -211,13 +212,44 @@ describe("trustedProxy", () => {
       });
     });
 
-    test("should keep the session when the request carries no proxy identity", async ({
+    test("should ignore the session when the request carries no proxy identity", async ({
       identityProvider,
       organization: _,
     }) => {
       vi.mocked(headers).mockResolvedValue(await signInAsJane(identityProvider));
 
-      expect((await getCachedSession())?.user.email).toBe("jane@example.com");
+      expect(await getCachedSession()).toBeNull();
+    });
+
+    test("should ignore the session when the proxy token has expired", async ({
+      identityProvider,
+      organization: _,
+    }) => {
+      const requestHeaders = await signInAsJane(identityProvider);
+      requestHeaders.set(
+        TOKEN_HEADER,
+        await identityProvider.signToken(
+          { groups: ["ovr-reviewers"] },
+          { expiresIn: "1 minute ago" },
+        ),
+      );
+      vi.mocked(headers).mockResolvedValue(requestHeaders);
+
+      expect(await getCachedSession()).toBeNull();
+    });
+
+    test("should not extend the session when the request carries no proxy identity", async ({
+      identityProvider,
+      organization: _,
+    }) => {
+      const cookie = await signInAsJane(identityProvider);
+      await db.execute(sql`UPDATE session SET expires_at = now() + interval '1 day'`);
+      const before = await db.query.session.findFirst();
+      vi.mocked(headers).mockResolvedValue(cookie);
+
+      await getCachedSession();
+
+      expect((await db.query.session.findFirst())?.expiresAt).toEqual(before!.expiresAt);
     });
 
     test("should drop the session when the proxy identity is someone else", async ({
@@ -254,7 +286,7 @@ describe("trustedProxy", () => {
 
       expect(await getCachedSession()).toBeNull();
 
-      vi.mocked(headers).mockResolvedValue(cookie);
+      await forward(identityProvider, cookie, { groups: ["ovr-reviewers"] });
       expect(await getCachedSession()).toBeNull();
     });
   });

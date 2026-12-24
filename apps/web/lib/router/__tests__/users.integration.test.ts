@@ -10,8 +10,9 @@ import { member, session } from "@ovr/db/schema";
 import { mocks } from "@ovr/mocks";
 
 import { auth } from "@/lib/auth/auth";
+import { TRUSTED_PROXY_PROVIDER_ID } from "@/lib/auth/trustedProxy";
 import { serverClient } from "@/lib/router";
-import { test, describe, expect } from "@/lib/testing/fixtures";
+import { test, describe, expect, type IdentityProvider } from "@/lib/testing/fixtures";
 
 vi.mock("next/headers");
 
@@ -23,6 +24,26 @@ const signIn = async (email: string) => {
     asResponse: true,
   });
   vi.mocked(headers).mockResolvedValue(convertSetCookieToCookie(response.headers));
+};
+
+const forwardAdminIdentity = async (userId: string, identityProvider: IdentityProvider) => {
+  vi.stubEnv("OVR_AUTH_MODE", "trusted-proxy");
+  vi.stubEnv("OVR_AUTH_PROXY_TOKEN_HEADER", "x-forwarded-id-token");
+  vi.stubEnv("OVR_AUTH_PROXY_ISSUER", identityProvider.issuer);
+  vi.stubEnv("OVR_AUTH_PROXY_JWKS_URL", identityProvider.jwksUrl);
+  vi.stubEnv("OVR_AUTH_ROLE_GROUPS", JSON.stringify({ admin: ["ovr-admins"] }));
+  const { internalAdapter } = await auth.$context;
+  await internalAdapter.linkAccount({
+    providerId: TRUSTED_PROXY_PROVIDER_ID,
+    accountId: "jane",
+    userId,
+  });
+  const requestHeaders = new Headers(await headers());
+  requestHeaders.set(
+    "x-forwarded-id-token",
+    await identityProvider.signToken({ groups: ["ovr-admins"] }),
+  );
+  vi.mocked(headers).mockResolvedValue(requestHeaders);
 };
 
 describe("users", () => {
@@ -336,15 +357,11 @@ describe("users", () => {
       expect(error?.code).toBe("FORBIDDEN");
     });
 
-    test("should cancel an invitation for an SSO admin", async ({ admin }) => {
+    test("should cancel an invitation for an SSO admin", async ({ admin, identityProvider }) => {
       const [, invitation] = await serverClient.users.invite({ email: "pending@example.com" });
       const invitationId = invitation!.invitationUrl.split("/").at(-1)!;
       await db.update(member).set({ role: "member" }).where(eq(member.userId, admin.id));
-      vi.stubEnv("OVR_AUTH_MODE", "trusted-proxy");
-      vi.stubEnv("OVR_AUTH_PROXY_TOKEN_HEADER", "x-forwarded-id-token");
-      vi.stubEnv("OVR_AUTH_PROXY_ISSUER", "https://idp.example.com");
-      vi.stubEnv("OVR_AUTH_PROXY_JWKS_URL", "https://idp.example.com/keys");
-      vi.stubEnv("OVR_AUTH_ROLE_GROUPS", JSON.stringify({ admin: ["ovr-admins"] }));
+      await forwardAdminIdentity(admin.id, identityProvider);
 
       const [error] = await serverClient.users.remove({
         users: [{ status: "invited", invitationId }],
@@ -353,6 +370,22 @@ describe("users", () => {
       expect(error).toBeNull();
       const [, result] = await serverClient.users.list();
       expect(result?.users).toEqual([expect.objectContaining({ id: admin.id })]);
+    });
+
+    test("should not let an SSO admin remove an active user", async ({
+      admin,
+      identityProvider,
+    }) => {
+      await forwardAdminIdentity(admin.id, identityProvider);
+
+      const [error] = await serverClient.users.remove({
+        users: [{ status: "active", email: "jane@example.com" }],
+      });
+
+      expect(error).toMatchObject({
+        code: "FORBIDDEN",
+        message: "this is managed by your identity provider",
+      });
     });
 
     test("should end the sessions of a removed member", async ({ admin, reviewer }) => {

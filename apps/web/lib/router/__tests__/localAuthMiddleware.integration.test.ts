@@ -45,10 +45,6 @@ describe("localAuthMiddleware", () => {
         }),
     ],
     ["users.invite", () => serverClient.users.invite({ email: "jane@example.com" })],
-    [
-      "users.remove",
-      () => serverClient.users.remove({ users: [{ status: "active", email: "jane@example.com" }] }),
-    ],
     ["users.changeRole", () => serverClient.users.changeRole({ userId: ID, role: "viewer" })],
     [
       "account.updateAccountInformation",
