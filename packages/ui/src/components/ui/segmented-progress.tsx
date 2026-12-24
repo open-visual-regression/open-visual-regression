@@ -46,7 +46,7 @@ const SegmentLegend = ({ segments }: SegmentLegendProps) => (
     {segments.map((s, i) => (
       <li
         key={i}
-        className="flex items-center gap-1"
+        className="flex items-baseline gap-1"
         aria-label={`${s.count.toLocaleString("en-US")} ${s.label}`}
       >
         <span className={cn("size-2 shrink-0", getColor(s.color))} />
