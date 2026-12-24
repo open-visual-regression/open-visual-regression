@@ -645,6 +645,13 @@
       "when": 1797970405881,
       "tag": "0091_stop_using_unused_columns",
       "breakpoints": true
+    },
+    {
+      "idx": 92,
+      "version": "7",
+      "when": 1798112758456,
+      "tag": "0092_add_scim_tables",
+      "breakpoints": true
     }
   ]
 }
