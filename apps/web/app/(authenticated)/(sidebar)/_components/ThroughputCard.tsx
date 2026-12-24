@@ -10,7 +10,7 @@ type ThroughputBucket = GetThroughputOutputSchema["buckets"][number];
 
 const STATUS_SERIES: (StackedBarSeries & { key: BuildThroughputStatus })[] = [
   { key: "unchanged", label: "unchanged", color: "blue" },
-  { key: "auto_approved", label: "auto approved", color: "green" },
+  { key: "auto_approved", label: "approved", color: "green" },
   { key: "needs_review", label: "needs review", color: "amber" },
   { key: "error", label: "error", color: "red" },
   { key: "processing", label: "processing", color: "purple" },
