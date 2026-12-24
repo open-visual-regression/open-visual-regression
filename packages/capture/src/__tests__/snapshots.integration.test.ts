@@ -1127,6 +1127,28 @@ describe("snapshots", () => {
       const logs = await captureLogs(mainBuild, captureConfiguration, 2500);
       expect(logs.map((log) => log.message)).toContain(LATE_LOG);
     });
+
+    test("should count the snapshot's waitForTimeout in its capture duration", async ({
+      mainBuild,
+      captureConfiguration,
+    }) => {
+      await uploadArtifactWithIframe(mainBuild.artifactPath, IFRAME_HTML);
+      const [snapshot] = await dbClient.snapshots.createMany({
+        values: [
+          {
+            buildId: mainBuild.id,
+            ...captureConfiguration,
+            targetId: "story-a",
+            waitForTimeout: 300,
+          },
+        ],
+      });
+
+      await captureBuildGroup(mainBuild.id, captureConfiguration.browser, [snapshot!.id]);
+
+      const captured = await dbClient.snapshots.findById(snapshot!.id);
+      expect(captured?.captureDurationMs).toBeGreaterThanOrEqual(300);
+    });
   });
 
   describe("captureBuildGroup screenshotStability", () => {

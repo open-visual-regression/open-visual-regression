@@ -75,6 +75,7 @@ describe("captureBuildGroup", () => {
     expect(await dbClient.snapshots.findById(hanging!.id)).toMatchObject({
       status: "error",
       errorMessage: `Snapshot capture timed out after ${SNAPSHOT_CAPTURE_TIMEOUT_MS}ms during render`,
+      captureDurationMs: null,
     });
     expect(await dbClient.snapshots.findById(after!.id)).toMatchObject({ status: "success" });
   }, 60_000);
