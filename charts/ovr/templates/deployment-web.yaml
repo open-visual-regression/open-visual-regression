@@ -66,6 +66,9 @@ spec:
                 name: {{ include "ovr.fullname" . }}-config
           env:
             {{- include "ovr.appSecretEnv" . | nindent 12 }}
+            {{- if ne .Values.auth.mode "local" }}
+            {{- include "ovr.secretEnvVar" (dict "root" . "key" "OVR_SCIM_TOKEN" "optional" true) | nindent 12 }}
+            {{- end }}
             - name: PORT
               value: {{ .Values.web.port | quote }}
             {{- with (include "ovr.databaseEnv" (dict "root" . "component" "web") | trim) }}

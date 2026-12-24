@@ -61,10 +61,10 @@ ingested artifacts with `OVR_CLI_ENTRY` / `OVR_STORYBOOK_DIR` / `OVR_STORYBOOK_P
 
 `tests/sso` runs against a separate stack where OVR sits behind
 [oauth2-proxy](https://oauth2-proxy.github.io/oauth2-proxy/) and a Keycloak
-realm (`sso/realm.json`) with an admin, a reviewer, and a user in no group. It
+realm (`sso/realm.json`) with an admin, two reviewers, and a user in no group. It
 covers signing in without an OVR password, role mapping, the forbidden page,
-losing access when a group is removed, signing out through the proxy, and
-personal access tokens on routes the proxy lets through.
+losing access when a group is removed or SCIM deactivates someone, signing out
+through the proxy, and personal access tokens on routes the proxy lets through.
 
 ```bash
 docker compose --env-file .env --env-file apps/e2e/sso/sso.env --profile sso up -d --build

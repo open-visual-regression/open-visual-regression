@@ -83,6 +83,8 @@ auth:
     roleGroups: {}
     logoutUrl: ""
     organizationName: ""
+    # Turns on SCIM, so your identity provider can deactivate people. Generate: openssl rand -hex 32
+    scimToken: ""
 
 # GitHub App that projects post status checks as. Set both, or set appId and
 # put the key in existingSecret under github-app-private-key.pem. See the

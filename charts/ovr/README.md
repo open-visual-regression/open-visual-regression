@@ -19,8 +19,9 @@ Projects publish as that GitHub App. The key is mounted into the pods as a file.
 
 Or set `existingSecret` to the name of a Secret you manage yourself with keys:
 `DATABASE_URL`, `REDIS_URL`, `BETTER_AUTH_SECRET`, `STORAGE_ACCESS_KEY`,
-`STORAGE_SECRET_KEY`, and `github-app-private-key.pem` if you set
-`githubApp.appId`. Only these keys are read from it.
+`STORAGE_SECRET_KEY`, `github-app-private-key.pem` if you set
+`githubApp.appId`, and `OVR_SCIM_TOKEN` if you use SCIM. Only these keys are
+read from it.
 
 ## 2. Install
 

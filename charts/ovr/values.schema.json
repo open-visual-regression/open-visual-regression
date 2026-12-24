@@ -186,7 +186,8 @@
               }
             },
             "logoutUrl": { "type": "string" },
-            "organizationName": { "type": "string" }
+            "organizationName": { "type": "string" },
+            "scimToken": { "type": "string" }
           }
         }
       }

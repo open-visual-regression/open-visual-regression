@@ -11,8 +11,11 @@ export const SSO_PASSWORD = "e2e-password-123";
 export const SSO_USERS = {
   admin: "admin@ovr.test",
   reviewer: "reviewer@ovr.test",
+  leaver: "leaver@ovr.test",
   outsider: "outsider@ovr.test",
 } as const;
+
+export const SCIM_TOKEN = "ovr-e2e-scim-token-32-characters";
 
 export const getIdentityProviderURL = (): string =>
   process.env.OVR_E2E_IDP_URL ?? "http://localhost:8081";

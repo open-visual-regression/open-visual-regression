@@ -113,7 +113,7 @@ const resolveTokenCaller = async (
     }),
   ]);
 
-  if (!owner || !membership) {
+  if (!owner || owner.banned || !membership) {
     throw new ORPCError("UNAUTHORIZED");
   }
 

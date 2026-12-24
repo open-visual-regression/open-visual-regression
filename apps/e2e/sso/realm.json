@@ -25,6 +25,16 @@
       "groups": ["/ovr-reviewers"]
     },
     {
+      "username": "leaver@ovr.test",
+      "email": "leaver@ovr.test",
+      "firstName": "SSO",
+      "lastName": "Leaver",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "e2e-password-123", "temporary": false }],
+      "groups": ["/ovr-reviewers"]
+    },
+    {
       "username": "outsider@ovr.test",
       "email": "outsider@ovr.test",
       "firstName": "SSO",

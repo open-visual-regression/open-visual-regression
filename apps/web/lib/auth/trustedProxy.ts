@@ -1,5 +1,5 @@
 import type { BetterAuthPlugin } from "better-auth";
-import { APIError, createAuthEndpoint } from "better-auth/api";
+import { APIError, createAuthEndpoint, isAPIError } from "better-auth/api";
 import { setSessionCookie } from "better-auth/cookies";
 import { handleOAuthUserInfo } from "better-auth/oauth2";
 import { z } from "zod";
@@ -90,6 +90,16 @@ export const trustedProxy = () =>
               accountId: identity.subject,
             },
             source: { method: "oauth", oauth: { providerId: TRUSTED_PROXY_PROVIDER_ID } },
+          }).catch((error: unknown) => {
+            if (isAPIError(error) && error.body?.code === "BANNED_USER") {
+              logger.warn(
+                { email: identity.email },
+                "refused sign-in: this person was deactivated through SCIM",
+              );
+              throw ctx.redirect(FORBIDDEN_PATH);
+            }
+
+            throw error;
           });
 
           if (result.error || !result.data) {

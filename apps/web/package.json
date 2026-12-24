@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@better-auth/api-key": "^1.7.31",
+    "@better-auth/scim": "^1.7.31",
     "@fontsource-variable/jetbrains-mono": "^5.3.1",
     "@hookform/resolvers": "^7.0.24",
     "@orpc/client": "^1.17.4",

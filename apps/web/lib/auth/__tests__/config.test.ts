@@ -74,6 +74,8 @@ describe("config", () => {
       ["OVR_AUTH_ROLE_GROUPS", '{"owner":["a"]}', "OVR_AUTH_ROLE_GROUPS must map"],
       ["OVR_AUTH_PROXY_ALGORITHMS", "HS256", "OVR_AUTH_PROXY_ALGORITHMS must only list"],
       ["OVR_AUTH_PROXY_KEY_URL", "https://keys.example.com", "must contain {kid}"],
+      ["OVR_SCIM_TOKEN", "secret", "OVR_SCIM_TOKEN must be at least 32 characters"],
+      ["OVR_SCIM_TOKEN", `${"a".repeat(32)}\n`, "OVR_SCIM_TOKEN must not contain whitespace"],
       [
         "OVR_AUTH_PROXY_JWKS_URL",
         "",
