@@ -5,6 +5,7 @@ import * as baselineRevisions from "./repository/baselineRevisions";
 import * as baselines from "./repository/baselines";
 import * as buildExtractDefaults from "./repository/buildExtractDefaults";
 import * as builds from "./repository/builds";
+import * as buildSnapshotCounts from "./repository/buildSnapshotCounts";
 import * as commitFinalizations from "./repository/commitFinalizations";
 import * as diffReviews from "./repository/diffReviews";
 import * as diffs from "./repository/diffs";
@@ -29,6 +30,7 @@ export const dbClient = {
   accessTokens,
   builds,
   buildExtractDefaults,
+  buildSnapshotCounts,
   snapshots,
   snapshotLogs,
   snapshotVariants,

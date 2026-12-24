@@ -26,6 +26,7 @@ import {
   projects,
   snapshots,
   type SnapshotStatus,
+  type SnapshotThroughputStatus,
 } from "../schema";
 
 export type SnapshotDisplayStatusCounts = {
@@ -732,6 +733,19 @@ export const count = async (filters: ListFilters = {}) => {
     .where(listWhere(filters));
   return result?.count ?? 0;
 };
+
+const throughputStatusExpr = sql<SnapshotThroughputStatus>`case
+  when ${displayStatusExpr} in ('approved', 'rejected') then 'needs_review'
+  else ${displayStatusExpr}
+end`;
+
+export const countCapturedByStatus = (buildId: string, tx: DbClient = db) =>
+  tx
+    .select({ status: throughputStatusExpr, count: countRows() })
+    .from(snapshots)
+    .leftJoinLateral(snapshotDiff, sql`true`)
+    .where(and(eq(snapshots.buildId, buildId), inArray(snapshots.status, ["success", "error"])))
+    .groupBy(throughputStatusExpr);
 
 export type SnapshotHistoryCursor = {
   createdAt: string;

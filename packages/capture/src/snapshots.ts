@@ -903,6 +903,7 @@ export const diffSnapshot = async (snapshotId: string, diffId: string): Promise<
     const diff = await dbClient.diffs.findById(diffId);
     if (diff?.processingStatus === "pending") {
       await dbClient.diffs.updateProcessingStatus(diffId, "error");
+      await dbClient.buildSnapshotCounts.refresh(build.id);
     }
     return;
   }

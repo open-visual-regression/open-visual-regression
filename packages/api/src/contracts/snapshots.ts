@@ -354,6 +354,29 @@ export const rebuildOutputSchema = z.object({
 
 export const rebuildContract = oc.input(rebuildInputSchema).output(rebuildOutputSchema);
 
+export const snapshotThroughputStatusSchema = snapshotDisplayStatusSchema.exclude([
+  "approved",
+  "rejected",
+]);
+
+export type SnapshotThroughputStatus = z.infer<typeof snapshotThroughputStatusSchema>;
+
+export const getThroughputOutputSchema = z.object({
+  buckets: z.array(
+    z.object({
+      startsAt: z.iso.datetime(),
+      endsAt: z.iso.datetime(),
+      counts: z.array(
+        z.object({ status: snapshotThroughputStatusSchema, count: z.number().int().positive() }),
+      ),
+    }),
+  ),
+});
+
+export type GetThroughputOutputSchema = z.infer<typeof getThroughputOutputSchema>;
+
+export const getThroughputContract = oc.output(getThroughputOutputSchema);
+
 export const contract = {
   getOne: getOneContract,
   getBaseline: getBaselineContract,
@@ -367,4 +390,5 @@ export const contract = {
   listViewports: listViewportsContract,
   listFlags: listFlagsContract,
   rebuild: rebuildContract,
+  getThroughput: getThroughputContract,
 } as const;

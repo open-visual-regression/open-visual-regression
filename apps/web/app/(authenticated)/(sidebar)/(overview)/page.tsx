@@ -14,6 +14,7 @@ import { BuildThroughputCard } from "../_components/BuildThroughputCard";
 import { FlakySnapshotsSection } from "../_components/FlakySnapshotsSection";
 import { OverviewButtonLinksList } from "../_components/OverviewButtonLinksList";
 import { OverviewPageShell } from "../_components/OverviewPageShell";
+import { SnapshotThroughputCard } from "../_components/SnapshotThroughputCard";
 import { WarningSnapshotsSection } from "../_components/WarningSnapshotsSection";
 
 export default async function OverviewPage() {
@@ -23,6 +24,7 @@ export default async function OverviewPage() {
 
   await Promise.all([
     queryClient.query(orpcServer.builds.getThroughput.queryOptions()).catch(noop),
+    queryClient.query(orpcServer.snapshots.getThroughput.queryOptions()).catch(noop),
     queryClient
       .infiniteQuery(
         orpcServer.snapshots.listFlaky.infiniteOptions(flakySnapshotsListInfiniteOptions()),
@@ -44,7 +46,12 @@ export default async function OverviewPage() {
           </Typography>
         }
         links={<OverviewButtonLinksList />}
-        charts={<BuildThroughputCard />}
+        charts={
+          <>
+            <BuildThroughputCard />
+            <SnapshotThroughputCard />
+          </>
+        }
         carousels={
           <>
             <FlakySnapshotsSection />

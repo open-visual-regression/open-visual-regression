@@ -25,6 +25,7 @@ import { getSnapshotFlagDetails, getSnapshotFlags } from "./utils/snapshotFlags"
 import { getSnapshotImageSize } from "./utils/snapshotImageSize";
 import { getSnapshotDisplayStatus } from "./utils/snapshotStatus";
 import { getSnapshotTimings } from "./utils/snapshotTimings";
+import { fillThroughputBuckets, getThroughputBuckets } from "./utils/throughput";
 
 export const getOne = os.snapshots.getOne
   .use(callerMiddleware("builds", "read"))
@@ -302,5 +303,18 @@ export const rebuild = os.snapshots.rebuild
     }
 
     return { ok: true as const };
+  })
+  .actionable();
+
+export const getThroughput = os.snapshots.getThroughput
+  .use(authenticatedMiddleware)
+  .handler(async ({ context }) => {
+    const buckets = getThroughputBuckets();
+    const rows = await dbClient.buildSnapshotCounts.sumByStatus({
+      organizationId: context.organizationId,
+      buckets,
+    });
+
+    return { buckets: fillThroughputBuckets(buckets, rows) };
   })
   .actionable();

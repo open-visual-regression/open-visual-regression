@@ -1315,6 +1315,9 @@ describe("snapshots", () => {
       expect(await dbClient.builds.findById(featureBuild.id)).toMatchObject({
         processingStatus: "error",
       });
+      expect(await dbClient.buildSnapshotCounts.findByBuild(featureBuild.id)).toEqual([
+        { status: "error", count: 1 },
+      ]);
     });
 
     test("should ask a reviewer to approve the story when it has never been approved before, and move the build toward done once every story has a verdict", async ({

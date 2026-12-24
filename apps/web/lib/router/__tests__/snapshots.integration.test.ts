@@ -8,7 +8,7 @@ import type { AddProjectInputSchema } from "@ovr/api/contracts/projects";
 import { dbClient } from "@ovr/db/client";
 import { db } from "@ovr/db/db";
 import type { SnapshotDbSchema } from "@ovr/db/repository/snapshots";
-import { flakySnapshots, organization, projects, snapshots } from "@ovr/db/schema";
+import { builds, flakySnapshots, organization, projects, snapshots } from "@ovr/db/schema";
 import { storage } from "@ovr/storage";
 
 import type { User } from "@/lib/auth/auth";
@@ -143,6 +143,8 @@ const createOtherOrganizationBuild = async (admin: User) => {
     createdBy: admin.id,
   });
 };
+
+const hoursAgo = (hours: number) => new Date(Date.now() - hours * 60 * 60 * 1000).toISOString();
 
 describe("snapshots", () => {
   describe("getOne", () => {
@@ -2378,6 +2380,61 @@ describe("snapshots", () => {
       });
 
       expect(error?.code).toBe("PRECONDITION_FAILED");
+    });
+  });
+
+  describe("getThroughput", () => {
+    test("should return UNAUTHORIZED without a session", async () => {
+      const [error] = await serverClient.snapshots.getThroughput();
+
+      expect(error?.code).toBe("UNAUTHORIZED");
+    });
+
+    test("should count snapshots by status in the hour their build was created in", async ({
+      admin,
+    }) => {
+      const { build } = await createProjectAndBuild(admin);
+      const createdAt = hoursAgo(30);
+      await db.update(builds).set({ createdAt }).where(eq(builds.id, build.id));
+      await seedSnapshotsWithAndWithoutBaseline(build.id);
+      await dbClient.buildSnapshotCounts.refresh(build.id);
+
+      const [error, result] = await serverClient.snapshots.getThroughput();
+
+      expect(error).toBeNull();
+      expect(result?.buckets).toHaveLength(72);
+      const bucket = result?.buckets.find(
+        ({ startsAt, endsAt }) => startsAt <= createdAt && createdAt < endsAt,
+      );
+      expect(bucket?.counts).toEqual([{ status: "needs_review", count: 2 }]);
+    });
+
+    test("should leave out snapshots that weren't captured", async ({ admin }) => {
+      const { build } = await createProjectAndBuild(admin);
+      await dbClient.snapshots.createMany({
+        values: [
+          { targetId: "a", status: "canceled" as const },
+          { targetId: "b", status: "skipped" as const },
+          { targetId: "c", status: "processing" as const },
+        ].map((snapshot) => ({ buildId: build.id, ...VIEWPORT, ...snapshot })),
+      });
+      await dbClient.buildSnapshotCounts.refresh(build.id);
+
+      const [, result] = await serverClient.snapshots.getThroughput();
+
+      expect(result?.buckets.flatMap(({ counts }) => counts)).toEqual([]);
+    });
+
+    test("should leave out other organizations", async ({ admin }) => {
+      const build = await createOtherOrganizationBuild(admin);
+      await dbClient.snapshots.createMany({
+        values: [{ buildId: build!.id, ...VIEWPORT, targetId: "a", status: "error" }],
+      });
+      await dbClient.buildSnapshotCounts.refresh(build!.id);
+
+      const [, result] = await serverClient.snapshots.getThroughput();
+
+      expect(result?.buckets.flatMap(({ counts }) => counts)).toEqual([]);
     });
   });
 });

@@ -67,6 +67,9 @@ describe("reaper", () => {
         processingStatus: "error",
       });
       expect(await dbClient.diffs.hasAllDoneForBuild(build!.id)).toBe(true);
+      expect(await dbClient.buildSnapshotCounts.findByBuild(build!.id)).toEqual([
+        { status: "error", count: 2 },
+      ]);
     });
 
     test("should leave a build untouched while its capture groups wait behind a long backlog", async ({

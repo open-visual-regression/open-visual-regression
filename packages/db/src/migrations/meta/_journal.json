@@ -652,6 +652,13 @@
       "when": 1798112758456,
       "tag": "0092_add_scim_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 93,
+      "version": "7",
+      "when": 1798128484125,
+      "tag": "0093_add_build_snapshot_counts",
+      "breakpoints": true
     }
   ]
 }
