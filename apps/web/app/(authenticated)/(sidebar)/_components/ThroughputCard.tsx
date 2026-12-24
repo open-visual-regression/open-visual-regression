@@ -1,14 +1,14 @@
 import {
-  type BuildThroughputStatus,
   type GetThroughputOutputSchema,
-} from "@ovr/api/contracts/builds";
+  type SnapshotThroughputStatus,
+} from "@ovr/api/contracts/snapshots";
 import { type StackedBarSeries } from "@ovr/ui/components/stacked-bar-chart";
 
 import { StackedBarChartCard } from "./StackedBarChartCard";
 
 type ThroughputBucket = GetThroughputOutputSchema["buckets"][number];
 
-const STATUS_SERIES: (StackedBarSeries & { key: BuildThroughputStatus })[] = [
+const STATUS_SERIES: (StackedBarSeries & { key: SnapshotThroughputStatus })[] = [
   { key: "unchanged", label: "unchanged", color: "blue" },
   { key: "auto_approved", label: "auto approved", color: "green" },
   { key: "needs_review", label: "needs review", color: "amber" },

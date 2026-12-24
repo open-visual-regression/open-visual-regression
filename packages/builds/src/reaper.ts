@@ -51,6 +51,7 @@ const reapIdleBuilds = async (
         `Build timed out: no processing activity for ${staleMinutes} minutes`,
         tx,
       );
+      await dbClient.buildSnapshotCounts.refresh(build.id, tx);
       return erroredDiffIds;
     });
     buildsFinished.add(1, { processing_status: "error", reason: "timed_out" });

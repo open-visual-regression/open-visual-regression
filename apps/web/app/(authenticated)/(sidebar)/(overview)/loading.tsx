@@ -9,7 +9,12 @@ export default function Loading() {
     <OverviewPageShell
       heading={<TypographySkeleton variant="h1" className="w-40" />}
       links={<OverviewButtonLinksListSkeleton />}
-      charts={<StackedBarChartCardSkeleton />}
+      charts={
+        <>
+          <StackedBarChartCardSkeleton />
+          <StackedBarChartCardSkeleton />
+        </>
+      }
     />
   );
 }

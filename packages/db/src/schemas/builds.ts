@@ -8,6 +8,7 @@ import {
   numeric,
   pgEnum,
   pgTable,
+  primaryKey,
   real,
   text,
   uniqueIndex,
@@ -51,6 +52,19 @@ export const snapshotStatusEnum = pgEnum("snapshot_status", [
 ]);
 
 export type SnapshotStatus = (typeof snapshotStatusEnum.enumValues)[number];
+
+export const snapshotThroughputStatusEnum = pgEnum("snapshot_throughput_status", [
+  "queued",
+  "processing",
+  "unchanged",
+  "auto_approved",
+  "needs_review",
+  "error",
+  "canceled",
+  "skipped",
+]);
+
+export type SnapshotThroughputStatus = (typeof snapshotThroughputStatusEnum.enumValues)[number];
 
 export const diffProcessingStatusEnum = pgEnum("diff_processing_status", [
   "pending",
@@ -262,6 +276,18 @@ export const snapshots = pgTable(
       .where(sql`${table.status} in ('queued', 'processing')`)
       .concurrently(),
   ],
+);
+
+export const buildSnapshotCounts = pgTable(
+  "build_snapshot_counts",
+  {
+    buildId: uuid("build_id")
+      .references(() => builds.id, { onDelete: "cascade" })
+      .notNull(),
+    status: snapshotThroughputStatusEnum().notNull(),
+    count: integer().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.buildId, table.status] })],
 );
 
 export const snapshotVariants = pgTable(

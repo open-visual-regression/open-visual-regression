@@ -27,6 +27,7 @@ export const orpcServerClient = {
     listBrowsers: vi.fn(),
     listViewports: vi.fn(),
     listFlags: vi.fn(),
+    getThroughput: vi.fn(),
   },
   users: {
     list: vi.fn(),

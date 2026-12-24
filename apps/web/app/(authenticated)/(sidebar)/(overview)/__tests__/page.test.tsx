@@ -16,6 +16,7 @@ const listFlakySnapshots = vi.mocked(orpcServerClient.snapshots.listFlaky);
 const listSnapshots = vi.mocked(orpcServerClient.snapshots.list);
 
 const getBuildThroughput = vi.mocked(orpcServerClient.builds.getThroughput);
+const getSnapshotThroughput = vi.mocked(orpcServerClient.snapshots.getThroughput);
 
 const renderPage = async () =>
   render(await OverviewPage(), {
@@ -27,6 +28,7 @@ const renderPage = async () =>
 describe("OverviewPage", () => {
   beforeEach(() => {
     getBuildThroughput.mockResolvedValue({ buckets: [] });
+    getSnapshotThroughput.mockResolvedValue({ buckets: [] });
     listFlakySnapshots.mockResolvedValue({ snapshots: [], total: 0, nextCursor: null });
     listSnapshots.mockResolvedValue({ snapshots: [], total: 0, nextCursor: null });
   });
@@ -42,7 +44,7 @@ describe("OverviewPage", () => {
     expect(screen.getByRole("link", { name })).toHaveAttribute("href", href);
   });
 
-  it("should show recent builds by status", async () => {
+  it("should show recent builds and snapshots by status", async () => {
     getBuildThroughput.mockResolvedValue({
       buckets: [
         {
@@ -56,20 +58,34 @@ describe("OverviewPage", () => {
         {
           startsAt: "2026-01-01T06:00:00.000Z",
           endsAt: "2026-01-01T12:00:00.000Z",
+          counts: [{ status: "unchanged", count: 7 }],
+        },
+      ],
+    });
+    getSnapshotThroughput.mockResolvedValue({
+      buckets: [
+        {
+          startsAt: "2026-01-01T00:00:00.000Z",
+          endsAt: "2026-01-01T06:00:00.000Z",
           counts: [
-            { status: "unchanged", count: 7 },
+            { status: "unchanged", count: 3477 },
             { status: "auto_approved", count: 3 },
+            { status: "needs_review", count: 2 },
           ],
         },
       ],
     });
+
     await renderPage();
 
     const builds = within(screen.getByRole("region", { name: "builds published" }));
-    expect(builds.getByText("15")).toBeVisible();
+    expect(builds.getByText("12")).toBeVisible();
     expect(builds.getByRole("listitem", { name: "11 unchanged" })).toBeVisible();
-    expect(builds.getByRole("listitem", { name: "3 auto approved" })).toBeVisible();
     expect(builds.getByRole("listitem", { name: "1 error" })).toBeVisible();
+    const snapshots = within(screen.getByRole("region", { name: "snapshots processed" }));
+    expect(snapshots.getByText("3,482")).toBeVisible();
+    expect(snapshots.getByRole("listitem", { name: "3 auto approved" })).toBeVisible();
+    expect(snapshots.getByRole("listitem", { name: "2 needs review" })).toBeVisible();
   });
 
   it("should show the flaky snapshots and the snapshots with warnings", async () => {

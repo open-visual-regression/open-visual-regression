@@ -204,6 +204,7 @@ export const serverClient: typeof RealServerClient = {
         },
       }))
       .actionable(),
+    getThroughput: os.snapshots.getThroughput.handler(() => ({ buckets: [] })).actionable(),
     list: os.snapshots.list
       .handler(() => ({ snapshots: [], total: 0, nextCursor: null }))
       .actionable(),

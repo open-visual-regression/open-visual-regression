@@ -1990,6 +1990,26 @@ describe("builds", () => {
       expect(await dbClient.diffs.findBySnapshot(untouched!.id)).toBeDefined();
     });
 
+    test("should stop counting a snapshot while it's rebuilt", async ({
+      project,
+      user,
+      captureConfiguration,
+    }) => {
+      const { buildId, snapshots } = await seedFinalizedBuild({
+        projectId: project.id,
+        userId: user.id,
+        viewport: captureConfiguration,
+        browsers: ["chromium", "firefox"],
+      });
+      await dbClient.buildSnapshotCounts.refresh(buildId);
+
+      await rebuildSnapshots(buildId, [snapshots[0]!.id], user.id);
+
+      expect(await dbClient.buildSnapshotCounts.findByBuild(buildId)).toEqual([
+        { status: "needs_review", count: 1 },
+      ]);
+    });
+
     test("errors the build and its requeued snapshots when their capture can't be queued", async ({
       project,
       user,
@@ -2086,6 +2106,25 @@ describe("builds", () => {
       });
     });
 
+    test("should count the snapshots captured before the build was canceled", async ({
+      featureBuild,
+      captureConfiguration,
+      user,
+    }) => {
+      await seedSnapshot(featureBuild.id, captureConfiguration, "queued");
+      await seedDiffs(featureBuild.id, captureConfiguration, [
+        { processingStatus: "success", reviewStatus: "unchanged" },
+        { processingStatus: "pending", reviewStatus: "not_required" },
+      ]);
+
+      await cancelBuild(featureBuild.id, user.id);
+
+      expect(await dbClient.buildSnapshotCounts.findByBuild(featureBuild.id)).toEqual([
+        { status: "unchanged", count: 1 },
+        { status: "canceled", count: 1 },
+      ]);
+    });
+
     test("enqueues a status publish so the commit check reflects the cancellation", async ({
       featureBuild,
       user,
@@ -2141,6 +2180,24 @@ describe("builds", () => {
       expect(await dbClient.builds.findById(featureBuild.id)).toMatchObject({
         processingStatus: "canceled",
       });
+    });
+
+    test("should count the build's snapshots by status", async ({
+      mainBuild,
+      captureConfiguration,
+    }) => {
+      await seedDiffs(mainBuild.id, captureConfiguration, [
+        { processingStatus: "success", reviewStatus: "unchanged" },
+        { processingStatus: "success", reviewStatus: "unchanged" },
+        { processingStatus: "error", reviewStatus: "not_required" },
+      ]);
+
+      await finalizeBuild(mainBuild.id);
+
+      expect(await dbClient.buildSnapshotCounts.findByBuild(mainBuild.id)).toEqual([
+        { status: "unchanged", count: 2 },
+        { status: "error", count: 1 },
+      ]);
     });
 
     test("marks the build as error when any diff errored", async ({

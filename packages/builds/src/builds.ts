@@ -127,6 +127,7 @@ export const failBuild = async (
   reason: BuildFinishReason,
 ): Promise<void> => {
   await dbClient.builds.updateProcessingStatus(buildId, "error", message);
+  await dbClient.buildSnapshotCounts.refresh(buildId);
   buildsFinished.add(1, { processing_status: "error", reason });
   await publishStatus(buildId);
 };
@@ -143,7 +144,9 @@ const cancelInProgressBuild = async (
     }
 
     await dbClient.snapshots.markUnfinishedAs(buildId, "canceled", tx);
-    return dbClient.diffs.markPendingAs(buildId, "canceled", tx);
+    const canceledDiffIds = await dbClient.diffs.markPendingAs(buildId, "canceled", tx);
+    await dbClient.buildSnapshotCounts.refresh(buildId, tx);
+    return canceledDiffIds;
   });
 
   if (diffIds) {
@@ -680,6 +683,7 @@ export const rebuildSnapshots = async (
       await dbClient.builds.updateProcessingStatus(buildId, "queued", null, tx);
     }
   });
+  await dbClient.buildSnapshotCounts.refresh(buildId);
 
   try {
     await enqueueCaptureGroups(buildId, toCaptureGroups(snapshots));
@@ -689,6 +693,7 @@ export const rebuildSnapshots = async (
     await dbClient.transaction(async (tx) => {
       await dbClient.snapshots.markUnfinishedAs(buildId, "error", tx);
       await dbClient.builds.updateProcessingStatus(buildId, "error", message, tx);
+      await dbClient.buildSnapshotCounts.refresh(buildId, tx);
     });
     buildsFinished.add(1, { processing_status: "error", reason: "enqueue_failed" });
     try {
@@ -758,6 +763,8 @@ const computeBuildReviewStatus = (diffs: BuildDiff[]): BuildReviewStatus => {
 const SNAPSHOT_ERROR_MESSAGE = "Some snapshots encountered an error";
 
 export const finalizeBuild = async (buildId: string): Promise<void> => {
+  await dbClient.buildSnapshotCounts.refresh(buildId);
+
   const build = await dbClient.builds.findById(buildId);
   if (build?.processingStatus === "canceled") {
     return;
