@@ -76,7 +76,7 @@ const StackedBarTooltip = ({ active, label, series, points }: StackedBarTooltipP
 };
 
 const StackedBarChart = ({ label, series, points, syncId }: StackedBarChartProps) => (
-  <div className="h-44">
+  <div className="h-44" onTouchMoveCapture={(event) => event.stopPropagation()}>
     <ResponsiveContainer>
       <BarChart
         aria-label={label}

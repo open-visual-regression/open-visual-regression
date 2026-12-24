@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { fireEvent, within } from "storybook/test";
 
 import type { StackedBarPoint, StackedBarSeries } from "../stacked-bar-chart";
 import { StackedBarChart } from "../stacked-bar-chart";
@@ -36,5 +37,25 @@ export const NoData: Story = {
     label: "snapshots per day",
     series: SERIES,
     points: POINTS.map((point) => ({ ...point, counts: {} })),
+  },
+};
+
+export const TouchDrag: Story = {
+  args: Default.args,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByText("Wed");
+    const chart = canvas.getByLabelText("snapshots per day");
+    const { left, top, width, height } = chart.getBoundingClientRect();
+    const touch = new Touch({
+      identifier: 0,
+      target: chart,
+      clientX: left + width / 2,
+      clientY: top + height / 2,
+    });
+
+    await fireEvent.touchStart(chart, { touches: [touch] });
+    await fireEvent.touchMove(chart, { touches: [touch] });
+    await fireEvent.touchEnd(chart);
   },
 };
