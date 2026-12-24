@@ -8,5 +8,6 @@ export default defineConfig({
     unstubEnvs: true,
     restoreMocks: true,
     testTimeout: 30_000,
+    hookTimeout: 30_000,
   },
 });
