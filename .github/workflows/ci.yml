@@ -70,9 +70,7 @@ jobs:
           node-version: 26
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm turbo run lint --affected -- --deny-warnings
-        env:
-          TURBO_SCM_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+      - run: pnpm lint:ci
 
   format-check:
     name: Format check

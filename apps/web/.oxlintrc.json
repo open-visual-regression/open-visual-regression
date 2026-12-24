@@ -52,7 +52,7 @@
           },
           {
             "selector": "CallExpression[callee.object.name='vi'][callee.property.name=/^(mock|doMock)$/][arguments.length>1]",
-            "message": "Use a bare vi.mock() with a __mocks__ file."
+            "message": "In unit tests, use a bare vi.mock() with a __mocks__ file."
           }
         ]
       }
