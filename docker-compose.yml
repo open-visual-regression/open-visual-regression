@@ -136,6 +136,7 @@ services:
       OVR_AUTH_PROXY_JWKS_URL: ${OVR_AUTH_PROXY_JWKS_URL:-}
       OVR_AUTH_ROLE_GROUPS: ${OVR_AUTH_ROLE_GROUPS:-}
       OVR_AUTH_PROXY_LOGOUT_URL: ${OVR_AUTH_PROXY_LOGOUT_URL:-}
+      OVR_SCIM_TOKEN: ${OVR_SCIM_TOKEN:-}
     healthcheck:
       test:
         [
@@ -231,6 +232,7 @@ services:
       - --pass-authorization-header=true
       - --skip-auth-strip-headers=false
       - --skip-auth-route=^/api/rpc/
+      - --skip-auth-route=^/api/auth/scim/
     ports:
       - 4180:4180
 

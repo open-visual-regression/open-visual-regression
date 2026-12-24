@@ -45,6 +45,7 @@ The proxy must authenticate every browser request and forward the identity provi
 | `OVR_AUTH_ROLE_GROUPS` | `auth.trustedProxy.roleGroups` | JSON mapping roles to groups, e.g. `{"admin":["ovr-admins"],"reviewer":["ovr-reviewers"],"viewer":["engineering"]}`. |
 | `OVR_AUTH_PROXY_LOGOUT_URL` | `auth.trustedProxy.logoutUrl` | Where signing out sends the browser, such as oauth2-proxy's `/oauth2/sign_out`. Without it, the proxy signs people straight back in. |
 | `OVR_ORGANIZATION_NAME` | `auth.trustedProxy.organizationName` | Name for the organization on a fresh install. Defaults to `OVR`. |
+| `OVR_SCIM_TOKEN` | `auth.trustedProxy.scimToken` | Optional. Turns on [SCIM](#deactivate-people-automatically). At least 32 characters. |
 
 OVR refuses to start if the configuration is invalid, and the error names the variable at fault.
 
@@ -62,7 +63,58 @@ With oauth2-proxy's `pass_authorization_header`, also set `skip_auth_strip_heade
 
 ## Personal access tokens
 
-In `trusted-proxy` mode, a personal access token only works while its owner has an OVR session from signing in through SSO. Sessions last 7 days and are extended as the person keeps using OVR, so a token stops working about a week after its owner was last seen, or as soon as their groups stop granting a role. Project API keys aren't tied to a person and aren't affected.
+In `trusted-proxy` mode, a personal access token only works while its owner has an OVR session from signing in through SSO. Sessions last 7 days and are extended as the person keeps using OVR, so a token stops working about a week after its owner was last seen, or as soon as their groups stop granting a role. To stop a token when its owner leaves, [turn on SCIM](#deactivate-people-automatically). Project API keys aren't tied to a person and aren't affected.
+
+## Deactivate people automatically
+
+With SCIM, your identity provider tells OVR when someone leaves. OVR signs them out, stops their personal access tokens, and shows them the forbidden page if they come back. Their reviews and history are kept. If your identity provider reactivates them, they can sign in again, and their tokens that haven't expired work again.
+
+Roles still come from the [groups in the sign-in token](#roles-and-groups), so there's no need to push groups to OVR.
+
+### Turn it on
+
+<Steps>
+<Step title="Set a token">
+
+Generate a token with `openssl rand -hex 32` and set it as `OVR_SCIM_TOKEN`.
+
+<Warning>
+Anyone with this token can deactivate any OVR user. Store it like a password.
+</Warning>
+
+</Step>
+<Step title="Let SCIM through the proxy">
+
+Let requests to `/api/auth/scim/` bypass the proxy's sign-in, the same way as [CI requests](#let-ci-through).
+
+</Step>
+<Step title="Connect your identity provider">
+
+Your identity provider has to reach OVR over the network. In its SCIM or provisioning settings, enter:
+
+| Setting | Value |
+| --- | --- |
+| Base URL | `https://ovr.example.com/api/auth/scim/v2` |
+| Authentication | Bearer token, with your `OVR_SCIM_TOKEN` |
+| Unique identifier | `userName` |
+
+Turn on creating, updating, and deactivating users.
+
+</Step>
+<Step title="Provision everyone who uses OVR">
+
+Identity providers usually only deactivate people they've provisioned. Provision anyone who already had access before you turned SCIM on.
+
+</Step>
+</Steps>
+
+OVR matches each person to their existing OVR user by ID or email. The ID is the SCIM `externalId`, which has to equal the `sub` claim in the sign-in token. If neither matches, deactivating them has no effect on the user they sign in as. Someone new appears in **Settings → Users** after they first sign in.
+
+Some identity providers don't send anything when someone is suspended instead of deactivated. A suspended person's tokens then work until [their session runs out](#personal-access-tokens).
+
+### Turn it off
+
+Unset `OVR_SCIM_TOKEN`. People who are already deactivated stay deactivated, so reactivate anyone who should have access first.
 
 ## Moving an existing deployment to SSO
 
@@ -70,6 +122,6 @@ In `trusted-proxy` mode, a personal access token only works while its owner has 
 2. Make sure each person's email in OVR matches the email your identity provider sends. People can change their own email under **Settings → Account**.
 3. Set `OVR_AUTH_MODE=trusted-proxy` with the rest of the configuration. On their next page load, each person is signed in as the OVR user with their email, and keeps their history and tokens. Someone whose email matches no OVR user gets a new account.
 
-To roll back, set the mode back to `local`. Passwords were never deleted, so everyone who had one can sign in with it again. Users created through SSO have no password and need a new invitation.
+To roll back, set the mode back to `local`. Passwords were never deleted, so everyone who had one can sign in with it again. Users created through SSO have no password and need a new invitation. People deactivated through SCIM still can't sign in, so reactivate anyone who should have access before you switch.
 
 On a fresh install in `trusted-proxy` mode, the first person in an admin group to sign in creates the organization. Until then, everyone else is shown the forbidden page.

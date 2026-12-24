@@ -14,13 +14,18 @@ import { db } from "@ovr/db/db";
 import * as schema from "@ovr/db/schema";
 import { createLogger } from "@ovr/logger";
 
-import { usesTrustedProxy } from "./config";
+import { getAuthConfig } from "./config";
+import { scim } from "./scim";
 import { API_KEY_PREFIX } from "./tokens";
 import { trustedProxy as trustedProxyPlugin } from "./trustedProxy";
 
 const authLogger = createLogger("auth");
 
-const trustedProxy = usesTrustedProxy();
+const config = getAuthConfig();
+
+const trustedProxy = config.mode === "trusted-proxy";
+
+const scimPlugins = trustedProxy && config.scimToken ? [scim(config.scimToken)] : [];
 
 const ac = createAccessControl(defaultStatements);
 
@@ -59,6 +64,9 @@ export const auth = betterAuth({
     schema,
     transaction: true,
   }),
+  rateLimit: {
+    customRules: { "/scim/**": false },
+  },
   plugins: [
     admin({ ac, roles, defaultRole: "reviewer" }),
     apiKey({
@@ -77,6 +85,7 @@ export const auth = betterAuth({
       },
     }),
     trustedProxyPlugin(),
+    ...scimPlugins,
     nextCookies(),
   ],
   session: {

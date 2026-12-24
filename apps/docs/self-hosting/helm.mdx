@@ -45,7 +45,7 @@ cosign verify ghcr.io/open-visual-regression/charts/ovr:X.Y.Z \
 
 Each value is described in [Environment variables](/reference/environment-variables#required).
 
-To keep secrets out of your values file, set `existingSecret` to a Secret you manage, by hand or with a tool like Sealed Secrets or External Secrets. It needs the keys `DATABASE_URL`, `REDIS_URL`, `BETTER_AUTH_SECRET`, `STORAGE_ACCESS_KEY`, and `STORAGE_SECRET_KEY`, plus `github-app-private-key.pem` if you use a GitHub App.
+To keep secrets out of your values file, set `existingSecret` to a Secret you manage, by hand or with a tool like Sealed Secrets or External Secrets. It needs the keys `DATABASE_URL`, `REDIS_URL`, `BETTER_AUTH_SECRET`, `STORAGE_ACCESS_KEY`, and `STORAGE_SECRET_KEY`, plus `github-app-private-key.pem` if you use a GitHub App and `OVR_SCIM_TOKEN` if you use [SCIM](/self-hosting/sso#deactivate-people-automatically).
 
 To sign people in through an SSO proxy in front of OVR instead of OVR's own passwords, set `auth.mode` and `auth.trustedProxy`. See [SSO](/self-hosting/sso).
 

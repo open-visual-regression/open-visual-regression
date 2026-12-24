@@ -17,6 +17,10 @@ const getTrustedProxySession = async (requestHeaders: Headers, config: TrustedPr
     verifyProxyToken(requestHeaders, config),
   ]);
 
+  if (session?.user.banned) {
+    return null;
+  }
+
   if (!session || !identity) {
     return session;
   }

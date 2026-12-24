@@ -1,0 +1,48 @@
+suite: SCIM token
+templates:
+  - templates/deployment-web.yaml
+  - templates/deployment-worker.yaml
+  - templates/secret.yaml
+  - templates/configmap.yaml
+release:
+  name: ovr-app
+values:
+  - ../ci/inline-secret-values.yaml
+set:
+  auth.mode: trusted-proxy
+  auth.trustedProxy.scimToken: ci-not-a-real-scim-token-32-chars
+tests:
+  - it: passes the token to the web pods from the Secret
+    asserts:
+      - equal:
+          path: stringData.OVR_SCIM_TOKEN
+          value: ci-not-a-real-scim-token-32-chars
+        template: templates/secret.yaml
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: OVR_SCIM_TOKEN
+            valueFrom:
+              secretKeyRef:
+                name: ovr-app-secret
+                key: OVR_SCIM_TOKEN
+                optional: true
+        template: templates/deployment-web.yaml
+
+  - it: keeps the token out of the worker
+    template: templates/deployment-worker.yaml
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content: { name: OVR_SCIM_TOKEN }
+          any: true
+
+  - it: leaves the token out of the web pods in local mode
+    set:
+      auth.mode: local
+    template: templates/deployment-web.yaml
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content: { name: OVR_SCIM_TOKEN }
+          any: true

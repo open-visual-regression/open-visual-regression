@@ -18,6 +18,7 @@ const ENV_VARS = {
   roleGroups: "OVR_AUTH_ROLE_GROUPS",
   logoutUrl: "OVR_AUTH_PROXY_LOGOUT_URL",
   organizationName: "OVR_ORGANIZATION_NAME",
+  scimToken: "OVR_SCIM_TOKEN",
 } as const;
 
 const ALGORITHMS = [
@@ -34,6 +35,8 @@ const ALGORITHMS = [
 ] as const;
 
 const KEY_ID_PLACEHOLDER = "{kid}";
+
+const MIN_SCIM_TOKEN_LENGTH = 32;
 
 const required = { error: "is required" };
 
@@ -95,6 +98,13 @@ const trustedProxySchema = z
     roleGroups: roleGroupsSchema,
     logoutUrl: urlSchema.optional(),
     organizationName: z.string().default("OVR"),
+    scimToken: z
+      .string()
+      .min(MIN_SCIM_TOKEN_LENGTH, {
+        error: `must be at least ${MIN_SCIM_TOKEN_LENGTH} characters`,
+      })
+      .regex(/^\S+$/, { error: "must not contain whitespace" })
+      .optional(),
   })
   .refine((config) => Boolean(config.jwksUrl) !== Boolean(config.keyUrl), {
     error: `or ${ENV_VARS.keyUrl} is required, but not both`,
