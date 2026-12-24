@@ -27,6 +27,9 @@ export const orpcServerClient = {
     listViewports: vi.fn(),
     listFlags: vi.fn(),
   },
+  stats: {
+    getPastDay: vi.fn(),
+  },
   users: {
     list: vi.fn(),
   },

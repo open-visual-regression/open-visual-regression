@@ -13,6 +13,7 @@ import {
 import { FlakySnapshotsSection } from "../_components/FlakySnapshotsSection";
 import { OverviewButtonLinksList } from "../_components/OverviewButtonLinksList";
 import { OverviewPageShell } from "../_components/OverviewPageShell";
+import { OverviewStats } from "../_components/OverviewStats";
 import { WarningSnapshotsSection } from "../_components/WarningSnapshotsSection";
 
 export default async function OverviewPage() {
@@ -21,6 +22,7 @@ export default async function OverviewPage() {
   const queryClient = getQueryClient();
 
   await Promise.all([
+    queryClient.query(orpcServer.stats.getPastDay.queryOptions()).catch(noop),
     queryClient
       .infiniteQuery(
         orpcServer.snapshots.listFlaky.infiniteOptions(flakySnapshotsListInfiniteOptions()),
@@ -34,19 +36,22 @@ export default async function OverviewPage() {
   ]);
 
   return (
-    <OverviewPageShell
-      heading={
-        <Typography variant="h1" as="h1">
-          overview
-        </Typography>
-      }
-      links={<OverviewButtonLinksList />}
-      carousels={
-        <HydrationBoundary state={dehydrate(queryClient)}>
-          <FlakySnapshotsSection />
-          <WarningSnapshotsSection />
-        </HydrationBoundary>
-      }
-    />
+    <HydrationBoundary state={dehydrate(queryClient)}>
+      <OverviewPageShell
+        heading={
+          <Typography variant="h1" as="h1">
+            overview
+          </Typography>
+        }
+        stats={<OverviewStats />}
+        links={<OverviewButtonLinksList />}
+        carousels={
+          <>
+            <FlakySnapshotsSection />
+            <WarningSnapshotsSection />
+          </>
+        }
+      />
+    </HydrationBoundary>
   );
 }
