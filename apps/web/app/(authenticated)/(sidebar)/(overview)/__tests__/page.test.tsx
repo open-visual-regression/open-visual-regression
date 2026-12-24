@@ -84,7 +84,7 @@ describe("OverviewPage", () => {
     expect(builds.getByRole("listitem", { name: "1 error" })).toBeVisible();
     const snapshots = within(screen.getByRole("region", { name: "snapshots processed" }));
     expect(snapshots.getByText("3,482")).toBeVisible();
-    expect(snapshots.getByRole("listitem", { name: "3 approved" })).toBeVisible();
+    expect(snapshots.getByRole("listitem", { name: "3 auto approved" })).toBeVisible();
     expect(snapshots.getByRole("listitem", { name: "2 needs review" })).toBeVisible();
   });
 
