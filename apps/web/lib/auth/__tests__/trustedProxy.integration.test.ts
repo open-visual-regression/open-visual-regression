@@ -179,9 +179,7 @@ describe("trustedProxy", () => {
       identityProvider,
       organization: _,
     }) => {
-      vi.spyOn(db, "insert").mockImplementation(() => {
-        throw new Error("simulated db failure");
-      });
+      vi.spyOn(db, "transaction").mockRejectedValue(new Error("simulated db failure"));
 
       const response = await signIn(identityProvider, { groups: ["ovr-reviewers"] });
 
@@ -196,9 +194,7 @@ describe("trustedProxy", () => {
       identityProvider,
       organization: _,
     }) => {
-      vi.spyOn(db, "insert").mockImplementation(() => {
-        throw new Error("simulated db failure");
-      });
+      vi.spyOn(db, "transaction").mockRejectedValue(new Error("simulated db failure"));
 
       await signIn(identityProvider, { groups: ["ovr-reviewers"] });
 

@@ -57,6 +57,7 @@ export const auth = betterAuth({
   database: drizzleAdapter(db, {
     provider: "pg",
     schema,
+    transaction: true,
   }),
   plugins: [
     admin({ ac, roles, defaultRole: "reviewer" }),
