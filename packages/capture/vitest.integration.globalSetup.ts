@@ -16,7 +16,9 @@ let valkey: ValkeyContainer;
 
 export const setup = async () => {
   [postgres, rustfs, valkey] = await Promise.all([
-    new PostgreSqlContainer("postgres:16-alpine").start(),
+    new PostgreSqlContainer("postgres:16-alpine")
+      .withCommand(["postgres", "-c", "fsync=off"])
+      .start(),
     startRustfs(),
     startValkey(),
   ]);
