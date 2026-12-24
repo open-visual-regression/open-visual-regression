@@ -43,7 +43,7 @@
         "eslint-js/no-restricted-syntax": [
           "warn",
           {
-            "selector": ":function > * > TSTypeAnnotation > TSTypeLiteral, :function > AssignmentPattern > * > TSTypeAnnotation > TSTypeLiteral",
+            "selector": ":function > * > TSTypeAnnotation > TSTypeLiteral, :function > * > TSTypeAnnotation > TSArrayType > TSTypeLiteral, :function > AssignmentPattern > * > TSTypeAnnotation > TSTypeLiteral",
             "message": "Name the type above the function instead of writing it inline."
           },
           {

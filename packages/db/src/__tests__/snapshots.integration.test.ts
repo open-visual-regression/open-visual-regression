@@ -14,17 +14,7 @@ import { describe, expect, test, type Viewport } from "./fixtures";
 
 type SnapshotBuild = { id: string };
 
-type CaptureConfiguration = {
-  browser: string;
-  viewportWidth: number;
-  viewportHeight: number;
-  viewportName: string;
-};
-
-const seedReviewQueue = async (
-  build: SnapshotBuild,
-  captureConfiguration: CaptureConfiguration,
-) => {
+const seedReviewQueue = async (build: SnapshotBuild, captureConfiguration: Viewport) => {
   const [first, second, noDiff, errored] = await dbClient.snapshots.createMany({
     values: [
       {
@@ -107,7 +97,7 @@ const CHANGED: ComparisonFields = {
 
 const seedComparison = async (
   buildId: string,
-  captureConfiguration: CaptureConfiguration,
+  captureConfiguration: Viewport,
   targetId: string,
   comparison: ComparisonFields,
 ) => {
@@ -701,10 +691,7 @@ describe("snapshots", () => {
       expect(filtered).toEqual([]);
     });
 
-    const seedHomeAndCheckout = async (
-      build: SnapshotBuild,
-      captureConfiguration: CaptureConfiguration,
-    ) => {
+    const seedHomeAndCheckout = async (build: SnapshotBuild, captureConfiguration: Viewport) => {
       const [unchanged, needsReview] = await dbClient.snapshots.createMany({
         values: [
           {
@@ -738,11 +725,7 @@ describe("snapshots", () => {
       });
     };
 
-    const seedStories = (
-      build: SnapshotBuild,
-      captureConfiguration: CaptureConfiguration,
-      count: number,
-    ) =>
+    const seedStories = (build: SnapshotBuild, captureConfiguration: Viewport, count: number) =>
       dbClient.snapshots.createMany({
         values: Array.from({ length: count }, (_, index) => ({
           buildId: build.id,

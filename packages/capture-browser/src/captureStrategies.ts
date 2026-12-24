@@ -217,7 +217,7 @@ const waitForStorybookTargetPlayed = ({
           errorMessages.push(error.message);
         }
       },
-      unhandledErrorsWhilePlaying: (errors?: { message?: string }[]) => {
+      unhandledErrorsWhilePlaying: (errors?: StoryExceptionPayload[]) => {
         interactionFailed = true;
         for (const error of errors ?? []) {
           if (error.message) {
