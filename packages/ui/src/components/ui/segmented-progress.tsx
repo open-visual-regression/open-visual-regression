@@ -37,6 +37,28 @@ const getColor = (color: SegmentColor) => {
   }
 };
 
+type SegmentLegendProps = {
+  segments: Segment[];
+};
+
+const SegmentLegend = ({ segments }: SegmentLegendProps) => (
+  <ul className="flex flex-wrap gap-x-3.5 gap-y-1">
+    {segments.map((s, i) => (
+      <li
+        key={i}
+        className="flex items-baseline gap-1"
+        aria-label={`${s.count.toLocaleString("en-US")} ${s.label}`}
+      >
+        <span className={cn("size-2 shrink-0", getColor(s.color))} />
+        <span className="font-mono text-badge text-ovr-fg-secondary">
+          {s.count.toLocaleString("en-US")}
+        </span>
+        <span className="font-mono text-badge text-ovr-fg-secondary">{s.label}</span>
+      </li>
+    ))}
+  </ul>
+);
+
 const SegmentedProgress = ({
   segments,
   title,
@@ -79,15 +101,7 @@ const SegmentedProgress = ({
           />
         ))}
       </div>
-      <ul className="flex flex-wrap gap-x-3.5 gap-y-1">
-        {active.map((s, i) => (
-          <li key={i} className="flex items-center gap-1" aria-label={`${s.count} ${s.label}`}>
-            <span className={cn("size-2 shrink-0", getColor(s.color))} />
-            <span className="font-mono text-badge text-ovr-fg-secondary">{s.count}</span>
-            <span className="font-mono text-badge text-ovr-fg-secondary">{s.label}</span>
-          </li>
-        ))}
-      </ul>
+      <SegmentLegend segments={active} />
     </div>
   );
 };
@@ -125,5 +139,5 @@ const SegmentedProgressSkeleton = ({
   </div>
 );
 
-export { SegmentedProgress, SegmentedProgressSkeleton };
-export type { Segment, SegmentedProgressProps, SegmentedProgressSkeletonProps };
+export { SegmentedProgress, SegmentedProgressSkeleton, SegmentLegend };
+export type { Segment, SegmentColor, SegmentedProgressProps, SegmentedProgressSkeletonProps };
