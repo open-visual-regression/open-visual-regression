@@ -3,6 +3,8 @@ import { headers } from "next/headers";
 import { vi } from "vitest";
 
 import { dbClient } from "@ovr/db/client";
+import { db } from "@ovr/db/db";
+import { createLogger } from "@ovr/logger";
 
 import { test, describe, expect, type IdentityProvider } from "@/lib/testing/fixtures";
 
@@ -11,19 +13,7 @@ import { auth } from "../auth";
 import { getCachedSession } from "../session";
 
 vi.mock("next/headers");
-
-const { logError } = vi.hoisted(() => ({ logError: vi.fn() }));
-
-vi.mock("@ovr/logger", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@ovr/logger")>();
-  return {
-    ...actual,
-    createLogger: (name: string) =>
-      name === "auth"
-        ? Object.assign(actual.createLogger(name), { error: logError })
-        : actual.createLogger(name),
-  };
-});
+vi.mock("@ovr/logger");
 
 // auth.ts reads the auth mode when it's imported, so this has to be set before the imports run.
 const { TOKEN_HEADER } = vi.hoisted(() => {
@@ -185,25 +175,36 @@ describe("trustedProxy", () => {
       expect(await dbClient.users.findByEmail("jane@example.com")).toBeUndefined();
     });
 
-    test("should log who couldn't sign in and why when creating their account fails", async ({
+    test("should log who couldn't sign in and why", async ({
       identityProvider,
       organization: _,
     }) => {
-      const { internalAdapter } = await auth.$context;
-      vi.spyOn(internalAdapter, "createAccount").mockRejectedValue(
-        new Error("simulated db failure"),
-      );
+      vi.spyOn(db, "insert").mockImplementation(() => {
+        throw new Error("simulated db failure");
+      });
 
       const response = await signIn(identityProvider, { groups: ["ovr-reviewers"] });
 
       expect(response.status).toBe(500);
-      expect(logError).toHaveBeenCalledWith(
-        { err: expect.objectContaining({ message: "simulated db failure" }) },
-        "Unable to create OAuth user",
-      );
-      expect(logError).toHaveBeenCalledWith(
+      expect(createLogger("auth").error).toHaveBeenCalledWith(
         { email: "jane@example.com", reason: "unable to create user" },
         "sign-in failed",
+      );
+    });
+
+    test("should log the error behind a failed sign-in", async ({
+      identityProvider,
+      organization: _,
+    }) => {
+      vi.spyOn(db, "insert").mockImplementation(() => {
+        throw new Error("simulated db failure");
+      });
+
+      await signIn(identityProvider, { groups: ["ovr-reviewers"] });
+
+      expect(createLogger("auth").error).toHaveBeenCalledWith(
+        { err: expect.objectContaining({ message: "simulated db failure" }) },
+        expect.any(String),
       );
     });
 
