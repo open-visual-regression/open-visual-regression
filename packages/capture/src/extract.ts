@@ -169,19 +169,22 @@ export const extractBuild = async (
     build,
     values.filter((value) => value.status === "skipped" || unaffected.has(value.targetId)),
   );
-  const created = await dbClient.snapshots.createMany({
-    values: values.map((value) => {
-      const baselineSnapshotId = baselines.get(toBaselineKey(value))?.snapshotId ?? null;
+  const created = await dbClient.transaction((tx) =>
+    dbClient.snapshots.createMany({
+      values: values.map((value) => {
+        const baselineSnapshotId = baselines.get(toBaselineKey(value))?.snapshotId ?? null;
 
-      if (value.status === "skipped") {
-        return { ...value, baselineSnapshotId };
-      }
+        if (value.status === "skipped") {
+          return { ...value, baselineSnapshotId };
+        }
 
-      return unaffected.has(value.targetId) && baselineSnapshotId
-        ? { ...value, status: "skipped" as const, baselineSnapshotId }
-        : value;
+        return unaffected.has(value.targetId) && baselineSnapshotId
+          ? { ...value, status: "skipped" as const, baselineSnapshotId }
+          : value;
+      }),
+      tx,
     }),
-  });
+  );
   const skipped = created.filter(({ status }) => status === "skipped").length;
   snapshotsCreated.add(created.length - skipped, { status: "queued" });
   snapshotsCreated.add(skipped, { status: "skipped" });
