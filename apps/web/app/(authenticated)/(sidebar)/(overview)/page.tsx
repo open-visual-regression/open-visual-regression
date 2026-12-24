@@ -10,6 +10,7 @@ import {
   warningSnapshotsListInfiniteOptions,
 } from "@/lib/orpc/snapshots-query";
 
+import { BuildThroughputCard } from "../_components/BuildThroughputCard";
 import { FlakySnapshotsSection } from "../_components/FlakySnapshotsSection";
 import { OverviewButtonLinksList } from "../_components/OverviewButtonLinksList";
 import { OverviewPageShell } from "../_components/OverviewPageShell";
@@ -21,6 +22,7 @@ export default async function OverviewPage() {
   const queryClient = getQueryClient();
 
   await Promise.all([
+    queryClient.query(orpcServer.builds.getThroughput.queryOptions()).catch(noop),
     queryClient
       .infiniteQuery(
         orpcServer.snapshots.listFlaky.infiniteOptions(flakySnapshotsListInfiniteOptions()),
@@ -34,19 +36,22 @@ export default async function OverviewPage() {
   ]);
 
   return (
-    <OverviewPageShell
-      heading={
-        <Typography variant="h1" as="h1">
-          overview
-        </Typography>
-      }
-      links={<OverviewButtonLinksList />}
-      carousels={
-        <HydrationBoundary state={dehydrate(queryClient)}>
-          <FlakySnapshotsSection />
-          <WarningSnapshotsSection />
-        </HydrationBoundary>
-      }
-    />
+    <HydrationBoundary state={dehydrate(queryClient)}>
+      <OverviewPageShell
+        heading={
+          <Typography variant="h1" as="h1">
+            overview
+          </Typography>
+        }
+        links={<OverviewButtonLinksList />}
+        charts={<BuildThroughputCard />}
+        carousels={
+          <>
+            <FlakySnapshotsSection />
+            <WarningSnapshotsSection />
+          </>
+        }
+      />
+    </HydrationBoundary>
   );
 }

@@ -5,6 +5,7 @@ import {
   desc,
   eq,
   gt,
+  gte,
   ilike,
   inArray,
   isNotNull,
@@ -29,6 +30,7 @@ import {
   type BuildProcessingStatus,
   type BuildReviewStatus,
 } from "../schema";
+import { type TimeBuckets, timeBucket } from "../timeBucket";
 
 type CreateInput = typeof builds.$inferInsert & { tx?: DbClient };
 
@@ -385,6 +387,29 @@ export const findStatuses = async (scope: BuildOptionsScope): Promise<BuildDispl
 
   const present = new Set(rows.map((row) => row.status));
   return buildStatusDisplayOrder.filter((status) => present.has(status));
+};
+
+export type BuildThroughputStatus = Exclude<BuildDisplayStatus, "approved" | "rejected">;
+
+const buildThroughputStatusExpr = sql<BuildThroughputStatus>`case
+  when ${buildDisplayStatusExpr} in ('approved', 'rejected') then 'needs_review'
+  else ${buildDisplayStatusExpr}
+end`;
+
+type CountCreatedByStatusInput = {
+  organizationId: string;
+  buckets: TimeBuckets;
+};
+
+export const countCreatedByStatus = ({ organizationId, buckets }: CountCreatedByStatusInput) => {
+  const startsAt = timeBucket(builds.createdAt, buckets);
+
+  return db
+    .select({ startsAt, status: buildThroughputStatusExpr, count: count() })
+    .from(builds)
+    .innerJoin(projects, eq(builds.projectId, projects.id))
+    .where(and(eq(projects.organizationId, organizationId), gte(builds.createdAt, buckets.since)))
+    .groupBy(startsAt, buildThroughputStatusExpr);
 };
 
 type SearchOptions = {
