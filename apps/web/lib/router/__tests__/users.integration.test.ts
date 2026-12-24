@@ -6,7 +6,7 @@ import { vi } from "vitest";
 import type { UsersCursor } from "@ovr/api/contracts/users";
 import { dbClient } from "@ovr/db/client";
 import { db } from "@ovr/db/db";
-import { member, session } from "@ovr/db/schema";
+import { member, session, user } from "@ovr/db/schema";
 import { mocks } from "@ovr/mocks";
 
 import { auth } from "@/lib/auth/auth";
@@ -60,6 +60,19 @@ describe("users", () => {
 
       expect(result?.users).toEqual(
         expect.arrayContaining([expect.objectContaining({ id: admin.id, status: "active" })]),
+      );
+    });
+
+    test("should mark banned members as deactivated", async ({ admin, reviewer }) => {
+      await signIn(admin.email);
+      await db.update(user).set({ banned: true }).where(eq(user.id, reviewer.id));
+
+      const [, result] = await serverClient.users.list();
+
+      expect(result?.users).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ id: reviewer.id, status: "deactivated" }),
+        ]),
       );
     });
 

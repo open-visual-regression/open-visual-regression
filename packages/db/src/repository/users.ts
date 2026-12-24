@@ -55,11 +55,13 @@ type FindAllUsersInput = {
   cursor?: UsersCursor;
 };
 
+type UserStatus = "active" | "deactivated" | "invited";
+
 type SortColumns = {
   name: PgColumn;
   email: PgColumn;
   createdAt: PgColumn;
-  status: "active" | "invited";
+  status: SQL<UserStatus>;
 };
 
 export const findAllUsers = async ({
@@ -81,6 +83,9 @@ export const findAllUsers = async ({
     search ? ilike(invitation.email, `%${search}%`) : undefined,
   );
 
+  const memberStatus = sql<UserStatus>`case when ${user.banned} then 'deactivated' else 'active' end`;
+  const invitedStatus = sql<UserStatus>`'invited'`;
+
   const buildSortKey = (column: SortColumns) => {
     switch (sortBy) {
       case "email":
@@ -88,7 +93,7 @@ export const findAllUsers = async ({
       case "createdAt":
         return sql<string>`${column.createdAt}::text`;
       case "status":
-        return sql<string>`${column.status}::text`;
+        return sql<string>`(${column.status})::text`;
       default:
         return sql<string>`lower(${column.name})`;
     }
@@ -110,14 +115,14 @@ export const findAllUsers = async ({
     name: user.name,
     email: user.email,
     createdAt: user.createdAt,
-    status: "active",
+    status: memberStatus,
   });
 
   const invitedSortKey = buildSortKey({
     name: invitation.email,
     email: invitation.email,
     createdAt: invitation.createdAt,
-    status: "invited",
+    status: invitedStatus,
   });
 
   const activeUsers = db
@@ -126,7 +131,7 @@ export const findAllUsers = async ({
       name: user.name,
       email: user.email,
       role: user.role,
-      status: sql<"active" | "invited">`'active'`.as("status"),
+      status: memberStatus.as("status"),
       createdAt: user.createdAt,
       sortKey: activeSortKey.as("sort_key"),
     })
@@ -141,7 +146,7 @@ export const findAllUsers = async ({
       name: invitation.email,
       email: invitation.email,
       role: invitation.role,
-      status: sql<"active" | "invited">`'invited'`.as("status"),
+      status: invitedStatus.as("status"),
       createdAt: invitation.createdAt,
       sortKey: invitedSortKey.as("sort_key"),
     })

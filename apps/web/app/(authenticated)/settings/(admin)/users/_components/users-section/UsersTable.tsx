@@ -38,6 +38,12 @@ import { UsersTableBulkActions } from "./UsersTableBulkActions";
 const ESTIMATED_ROW_HEIGHT = 41;
 const OVERSCAN_ROWS = 10;
 
+const STATUS_COLORS = {
+  active: "green",
+  deactivated: "red",
+  invited: "gray",
+} as const satisfies Record<UserSchema["status"], string>;
+
 const features = tableFeatures({ rowSelectionFeature });
 const columnHelper = createColumnHelper<typeof features, UserSchema>();
 
@@ -129,12 +135,7 @@ export const UsersTable = ({
         columnHelper.accessor("status", {
           header: "Status",
           meta: { className: "w-28 text-center", skeleton: <BadgeSkeleton className="w-14" /> },
-          cell: ({ getValue }) =>
-            getValue() === "invited" ? (
-              <Badge color="gray">invited</Badge>
-            ) : (
-              <Badge color="green">active</Badge>
-            ),
+          cell: ({ getValue }) => <Badge color={STATUS_COLORS[getValue()]}>{getValue()}</Badge>,
         }),
         columnHelper.display({
           id: "actions",

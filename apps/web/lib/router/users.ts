@@ -28,23 +28,23 @@ export const list = os.users.list
 
     return {
       users: rows.map((row) =>
-        row.status === "active"
+        row.status === "invited"
           ? {
               id: row.id,
               name: row.name,
               email: row.email,
               role: row.role,
-              status: "active" as const,
+              status: row.status,
               createdAt: row.createdAt,
+              invitationUrl: `${baseUrl}/invitations/${row.id}`,
             }
           : {
               id: row.id,
               name: row.name,
               email: row.email,
               role: row.role,
-              status: "invited" as const,
+              status: row.status,
               createdAt: row.createdAt,
-              invitationUrl: `${baseUrl}/invitations/${row.id}`,
             },
       ),
       total,
