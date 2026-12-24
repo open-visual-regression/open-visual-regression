@@ -2,6 +2,7 @@ import { vi } from "vitest";
 
 import type { serverClient as ServerClient } from "../router";
 
+// eslint-disable-next-line eslint-js/no-restricted-syntax
 export const serverClient = {
   auth: {
     signIn: vi.fn(),

@@ -9,8 +9,8 @@
   },
   "scripts": {
     "tsc": "tsc --noEmit",
-    "lint": "oxlint src",
-    "format": "oxfmt src"
+    "lint": "oxlint .",
+    "format": "oxfmt ."
   },
   "dependencies": {
     "@faker-js/faker": "^10.5.0",

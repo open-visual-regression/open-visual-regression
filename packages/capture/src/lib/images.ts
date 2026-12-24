@@ -54,6 +54,16 @@ const toBuffer = (image: Uint8Array | null) =>
 const isMissing = (err: unknown) =>
   err instanceof Error && (err.name === "NoSuchKey" || err.name === "NotFound");
 
+type CompareImagesOptions = {
+  withDiffImage?: boolean;
+  diffHighlight?: DiffHighlight;
+  /** Other captures that look exactly like the baseline, newest first, whose layout can stand in for its own. */
+  identicalToBaseline?: () => Promise<string[]>;
+  /** Each screenshot's deviceScaleFactor. */
+  captureScale?: number;
+  baselineScale?: number;
+};
+
 export const compareImages = async (
   capturePath: string,
   baselinePath: string,
@@ -63,15 +73,7 @@ export const compareImages = async (
     identicalToBaseline = async () => [],
     captureScale = 1,
     baselineScale = 1,
-  }: {
-    withDiffImage?: boolean;
-    diffHighlight?: DiffHighlight;
-    /** Other captures that look exactly like the baseline, newest first, whose layout can stand in for its own. */
-    identicalToBaseline?: () => Promise<string[]>;
-    /** Each screenshot's deviceScaleFactor. */
-    captureScale?: number;
-    baselineScale?: number;
-  } = {},
+  }: CompareImagesOptions = {},
 ): Promise<ImageComparison> => {
   const readStart = performance.now();
   const readLayout = (imagePath: string) =>

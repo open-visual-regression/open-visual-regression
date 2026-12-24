@@ -17,5 +17,5 @@
       "unknown"
     ]
   },
-  "ignorePatterns": ["charts/**"]
+  "ignorePatterns": ["charts/**", "**/*.{md,mdx,toml}"]
 }

@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { describe, expect, it } from "vitest";
+import { assert, describe, expect, it } from "vitest";
 
 import { findAffectedStories } from "../affectedStories";
 import { availableStorybookFixtures } from "../fixtures";
@@ -112,7 +112,8 @@ describe.skipIf(fixtures.length === 0)("built Storybook fixtures", () => {
         changedFiles: [shared],
       });
 
-      expect(result.mode === "some" && result.storyIds.sort()).toEqual(EXPECTED_STORY_IDS);
+      assert(result.mode === "some");
+      expect(result.storyIds.sort()).toEqual(EXPECTED_STORY_IDS);
     },
   );
 
@@ -126,7 +127,8 @@ describe.skipIf(fixtures.length === 0)("built Storybook fixtures", () => {
       changedFiles: [component],
     });
 
-    expect(result.mode === "some" && result.storyIds.sort()).toEqual([
+    assert(result.mode === "some");
+    expect(result.storyIds.sort()).toEqual([
       "components-card--default",
       "components-lazy--default",
     ]);
@@ -160,7 +162,8 @@ describe.skipIf(fixtures.length === 0)("built Storybook fixtures", () => {
         changedFiles: [image],
       });
 
-      expect(result.mode === "some" && result.storyIds.sort()).toEqual(
+      assert(result.mode === "some");
+      expect(result.storyIds.sort()).toEqual(
         EXPECTED_STORY_IDS.filter((id) => id.startsWith("components-button--")),
       );
     },

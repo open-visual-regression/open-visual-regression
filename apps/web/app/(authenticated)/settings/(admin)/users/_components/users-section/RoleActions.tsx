@@ -41,7 +41,7 @@ export const RoleActions = ({ userId, name, role, disabled = false }: RoleAction
 
   const handleValueChange = (value: Role) => {
     if (value !== role) {
-      execute({ userId, role: value });
+      void execute({ userId, role: value });
     }
   };
 

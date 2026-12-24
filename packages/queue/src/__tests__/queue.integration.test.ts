@@ -742,7 +742,8 @@ describe("queue", () => {
 
       try {
         const waiting = await queue.getWaiting();
-        expect(waiting.map((job) => job.data.projectId).sort()).toEqual(["project-a", "project-b"]);
+        const projectIds = waiting.map((job): string => job.data.projectId);
+        expect(projectIds.sort()).toEqual(["project-a", "project-b"]);
       } finally {
         await queue.obliterate({ force: true });
       }

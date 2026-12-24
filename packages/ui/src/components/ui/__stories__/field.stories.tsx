@@ -25,7 +25,9 @@ const meta: Meta<typeof Field> = {
 export default meta;
 type Story = StoryObj<typeof Field>;
 
-const SectionTitle = ({ children }: { children: React.ReactNode }) => (
+type SectionTitleProps = { children: React.ReactNode };
+
+const SectionTitle = ({ children }: SectionTitleProps) => (
   <p className="font-mono text-[11px] text-muted-foreground">{children}</p>
 );
 

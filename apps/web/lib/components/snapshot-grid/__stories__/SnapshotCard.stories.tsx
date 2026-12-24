@@ -33,7 +33,9 @@ const snapshot = (overrides: Parameters<typeof mocks.build.generateBuildSnapshot
     ...overrides,
   });
 
-const Variant = ({ label, children }: { label: string; children: React.ReactNode }) => (
+type VariantProps = { label: string; children: React.ReactNode };
+
+const Variant = ({ label, children }: VariantProps) => (
   <div className="flex flex-col gap-2">
     <p className="font-mono text-[11px] text-muted-foreground">{label}</p>
     {children}

@@ -57,7 +57,7 @@ export const InviteUserModalForm = () => {
   }
 
   const handleFormSubmit = (values: InviteUserFormValues) => {
-    execute(values);
+    void execute(values);
   };
 
   const isSubmitting = status === "pending";

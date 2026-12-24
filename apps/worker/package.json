@@ -8,8 +8,8 @@
     "dev": "tsx watch src/index.ts",
     "start": "node dist/index.js",
     "tsc": "tsc --noEmit",
-    "lint": "oxlint src",
-    "format": "oxfmt src",
+    "lint": "oxlint .",
+    "format": "oxfmt .",
     "test": "vitest run"
   },
   "dependencies": {

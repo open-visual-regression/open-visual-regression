@@ -2,8 +2,13 @@ import { z } from "zod";
 
 import { buildStatusSchema } from "@ovr/api/contracts/builds";
 
-const toArray = (value: string | string[] | undefined) =>
-  value === undefined ? undefined : Array.isArray(value) ? value : [value];
+const toArray = (value: string | string[] | undefined) => {
+  if (value === undefined) {
+    return undefined;
+  }
+
+  return Array.isArray(value) ? value : [value];
+};
 
 const buildsSearchParamsSchema = z.object({
   search: z.string().optional().catch(undefined),

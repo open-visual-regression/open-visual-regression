@@ -46,6 +46,7 @@ pnpm --filter @ovr/worker dev
 | `pnpm build` | Build all packages and apps |
 | `pnpm dev` | Start all in watch/dev mode |
 | `pnpm lint` | Lint all packages |
+| `pnpm lint:ci` | Lint everything and fail on warnings, like the commit hook and CI do |
 | `pnpm check-types` | Type-check all packages |
 | `pnpm format` | Format with oxfmt |
 | `pnpm test` | Run unit/integration tests |

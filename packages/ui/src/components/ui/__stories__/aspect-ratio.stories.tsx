@@ -11,14 +11,18 @@ const meta: Meta<typeof AspectRatio> = {
 export default meta;
 type Story = StoryObj<typeof AspectRatio>;
 
-const Section = ({ label, children }: { label: string; children: React.ReactNode }) => (
+type SectionProps = { label: string; children: React.ReactNode };
+
+const Section = ({ label, children }: SectionProps) => (
   <div className="space-y-1">
     <p className="font-mono text-[11px] text-muted-foreground">{label}</p>
     {children}
   </div>
 );
 
-const Placeholder = ({ label }: { label: string }) => (
+type PlaceholderProps = { label: string };
+
+const Placeholder = ({ label }: PlaceholderProps) => (
   <div className="flex h-full w-full items-center justify-center bg-muted font-mono text-[11px] text-muted-foreground">
     {label}
   </div>

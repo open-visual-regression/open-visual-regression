@@ -3,8 +3,8 @@
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 
-import { BuildSchema } from "@ovr/api/contracts/builds";
-import { ProjectDto } from "@ovr/api/contracts/projects";
+import type { BuildSchema } from "@ovr/api/contracts/builds";
+import type { ProjectDto } from "@ovr/api/contracts/projects";
 import { Button } from "@ovr/ui/components/button";
 import { Icon, MenuIcon, XIcon } from "@ovr/ui/components/icon";
 import {
@@ -18,6 +18,20 @@ import {
 import { ProjectsSidebarLinks } from "@/lib/components/sidebar/ProjectsSidebarLinks";
 import { RecentBuildsSidebarLinks } from "@/lib/components/sidebar/RecentBuildsSidebarLinks";
 import { SettingsSidebarLinks } from "@/lib/components/sidebar/SettingsSidebarLinks";
+
+const getSection = (pathname: string) => {
+  if (pathname.startsWith("/settings")) {
+    return "settings";
+  }
+
+  const isProjectsPath =
+    pathname === "/" ||
+    pathname.startsWith("/projects") ||
+    pathname.startsWith("/builds") ||
+    pathname.startsWith("/snapshots");
+
+  return isProjectsPath ? "projects" : null;
+};
 
 type NavigationBarMobileMenuProps = {
   role: string | null | undefined;
@@ -35,14 +49,7 @@ const NavigationBarMobileMenu = ({
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
-  const section = pathname.startsWith("/settings")
-    ? "settings"
-    : pathname === "/" ||
-        pathname.startsWith("/projects") ||
-        pathname.startsWith("/builds") ||
-        pathname.startsWith("/snapshots")
-      ? "projects"
-      : null;
+  const section = getSection(pathname);
 
   if (!section) {
     return null;

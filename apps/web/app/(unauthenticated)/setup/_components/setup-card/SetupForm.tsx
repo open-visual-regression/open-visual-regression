@@ -49,7 +49,7 @@ export const SetupForm = () => {
     ],
   });
 
-  const handleStep1Submit: React.FormEventHandler<HTMLFormElement> = async (e) => {
+  const handleStep1Submit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
 
     const valid = await trigger("organizationName");
@@ -65,7 +65,7 @@ export const SetupForm = () => {
   };
 
   const handleFormSubmit = (values: SetupFormValues) => {
-    execute(values);
+    void execute(values);
   };
 
   return (

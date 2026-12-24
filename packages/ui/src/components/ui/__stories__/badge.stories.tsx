@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { VariantProps } from "class-variance-authority";
 
-import { Badge, BadgeSkeleton, badgeVariants } from "../badge";
+import type { badgeVariants } from "../badge";
+import { Badge, BadgeSkeleton } from "../badge";
 
 const meta: Meta<typeof Badge> = {
   title: "UI/Badge",
@@ -12,7 +13,9 @@ const meta: Meta<typeof Badge> = {
 export default meta;
 type Story = StoryObj<typeof Badge>;
 
-const Section = ({ label, children }: { label: string; children: React.ReactNode }) => (
+type SectionProps = { label: string; children: React.ReactNode };
+
+const Section = ({ label, children }: SectionProps) => (
   <div className="space-y-1">
     <p className="font-mono text-[11px] text-muted-foreground">{label}</p>
     <div className="flex flex-wrap gap-2">{children}</div>

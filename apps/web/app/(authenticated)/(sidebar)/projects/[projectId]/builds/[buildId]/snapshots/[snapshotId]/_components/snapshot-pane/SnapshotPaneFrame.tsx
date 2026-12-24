@@ -1,4 +1,4 @@
-import { JSX } from "react";
+import type { JSX } from "react";
 
 import { cn } from "@ovr/ui/lib/utils";
 

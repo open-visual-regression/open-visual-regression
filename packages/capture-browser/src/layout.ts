@@ -524,6 +524,8 @@ const collectFrame = async (
   return layout;
 };
 
+type CollectLayoutOptions = { fullPage: boolean };
+
 /**
  * Records the boxes the page laid out, with how each one paints, so a diff can
  * mark whole elements rather than pixels. Call it right after the screenshot,
@@ -531,7 +533,7 @@ const collectFrame = async (
  * it measures, the way Playwright stops them for a screenshot: endless ones at
  * their start, the rest at their end.
  */
-export const collectLayout = (page: Page, { fullPage }: { fullPage: boolean }): Promise<Layout> =>
+export const collectLayout = (page: Page, { fullPage }: CollectLayoutOptions): Promise<Layout> =>
   collectFrame(page.mainFrame(), fullPage, MAX_BOXES).then(
     ({ canvasPainted: _, ...layout }): Layout => ({ version: LAYOUT_VERSION, ...layout }),
   );

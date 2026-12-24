@@ -47,7 +47,9 @@ export const findByUser = async ({ userId, limit, offset }: FindByUserInput) => 
   return { accessTokens, total: totalResult?.count ?? 0 };
 };
 
-export const findByIdForUser = ({ tokenId, userId }: { tokenId: string; userId: string }) =>
+type FindByIdForUserInput = { tokenId: string; userId: string };
+
+export const findByIdForUser = ({ tokenId, userId }: FindByIdForUserInput) =>
   db.query.apikey.findFirst({
     where: and(eq(apikey.id, tokenId), personalTokenFilter(userId)),
     columns: { id: true },

@@ -1,6 +1,7 @@
 "use client";
 
-import { ComponentProps, createContext, ElementType, use, useState } from "react";
+import type { ComponentProps, ElementType } from "react";
+import { createContext, use, useState } from "react";
 
 const ScrollContainerContext = createContext<HTMLElement | null>(null);
 

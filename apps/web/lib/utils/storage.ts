@@ -17,7 +17,9 @@ export const getStorybookStoryPath = (
   storyId: string,
 ) => `${getStorybookPath(build, baselineBuildId)}?path=/story/${encodeURIComponent(storyId)}`;
 
-export const hasHostedStorybook = (build: { buildType: BuildType; status: BuildStatus }) =>
+type HostedStorybookBuild = { buildType: BuildType; status: BuildStatus };
+
+export const hasHostedStorybook = (build: HostedStorybookBuild) =>
   build.buildType === "storybook" &&
   build.status !== "queued" &&
   build.status !== "processing" &&

@@ -19,7 +19,9 @@ const project = mocks.project.generateProject({ name: "checkout-flow" });
 
 const renderComponent = () => render(<DeleteProjectDialog project={project} />);
 
-const openDialog = async (user: { click: (el: Element) => Promise<void> }) => {
+type ClickableUser = { click: (el: Element) => Promise<void> };
+
+const openDialog = async (user: ClickableUser) => {
   await user.click(screen.getByRole("button", { name: /^delete project$/i }));
   const dialog = await screen.findByRole("alertdialog");
   return {

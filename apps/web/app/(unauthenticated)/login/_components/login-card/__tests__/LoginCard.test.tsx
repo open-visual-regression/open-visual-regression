@@ -8,24 +8,19 @@ import { LoginCard } from "../LoginCard";
 
 vi.mock("@/lib/router");
 
+const mockAssign = vi.fn();
 const mockSignIn = vi.mocked(serverClient.auth.signIn);
 
-const renderComponent = ({ redirectPath = "/projects" }: { redirectPath?: string } = {}) =>
+type RenderComponentOptions = { redirectPath?: string };
+
+const renderComponent = ({ redirectPath = "/projects" }: RenderComponentOptions = {}) =>
   render(<LoginCard redirectPath={redirectPath} />);
 
 describe("InvitationCard", () => {
   beforeEach(() => {
     mockSignIn.mockResolvedValue([null, undefined]);
 
-    let href = "http://localhost:3000/login";
-    vi.stubGlobal("location", {
-      get href() {
-        return href;
-      },
-      set href(value: string) {
-        href = new URL(value, href).href;
-      },
-    });
+    vi.stubGlobal("location", { assign: mockAssign });
   });
 
   afterEach(() => {
@@ -45,7 +40,7 @@ describe("InvitationCard", () => {
     expect(await screen.findByRole("button", { name: "signing in..." })).toBeVisible();
 
     await waitFor(() => {
-      expect(window.location.href).toBe("http://localhost:3000/projects");
+      expect(mockAssign).toHaveBeenCalledWith("/projects");
     });
 
     expect(mockSignIn).toHaveBeenCalledWith({
@@ -62,7 +57,7 @@ describe("InvitationCard", () => {
     await user.click(screen.getByRole("button", { name: "sign in" }));
 
     await waitFor(() => {
-      expect(window.location.href).toBe("http://localhost:3000/projects/1/baseline");
+      expect(mockAssign).toHaveBeenCalledWith("/projects/1/baseline");
     });
   });
 

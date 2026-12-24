@@ -4,7 +4,8 @@ import { test as vitest } from "vitest";
 import { dbClient } from "@ovr/db/client";
 import { db } from "@ovr/db/db";
 import type { BaselineRevisionDbSchema } from "@ovr/db/repository/baselineRevisions";
-import { baselineRevisions, organization, projects, user as userTable } from "@ovr/db/schema";
+import type { baselineRevisions } from "@ovr/db/schema";
+import { organization, projects, user as userTable } from "@ovr/db/schema";
 import { metricsFixture, type TestMetrics } from "@ovr/metrics/testing";
 import { buildRedisConnection, type RedisConnection } from "@ovr/queue";
 

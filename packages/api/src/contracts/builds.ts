@@ -102,7 +102,7 @@ export const confirmUploadInputSchema = z.object({
     .min(1)
     .refine(
       (viewports) => new Set(viewports.map((viewport) => viewport.name)).size === viewports.length,
-      { message: "viewport names must be unique" },
+      { error: "viewport names must be unique" },
     ),
   diffThreshold: z.number().min(0.01).max(1).optional(),
   diffHighlight: diffHighlightSchema.optional(),

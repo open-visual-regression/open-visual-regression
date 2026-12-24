@@ -48,6 +48,10 @@ const overlay = (image: RgbaImage, marks: Mark[], side: "baseline" | "current", 
   return { ...image, data };
 };
 
+type MarkPair = { baseline: Mark[]; current: Mark[] };
+
+type RectPair = { baseline: Rect[]; current: Rect[] };
+
 /**
  * The baseline and current images side by side, each with its marks drawn as
  * OVR draws them and the ground truth dotted in blue.
@@ -55,8 +59,8 @@ const overlay = (image: RgbaImage, marks: Mark[], side: "baseline" | "current", 
 export const composePair = (
   baseline: RgbaImage,
   current: RgbaImage,
-  marks: { baseline: Mark[]; current: Mark[] },
-  truth: { baseline: Rect[]; current: Rect[] },
+  marks: MarkPair,
+  truth: RectPair,
 ): Buffer => {
   const left = overlay(baseline, marks.baseline, "baseline", truth.baseline);
   const right = overlay(current, marks.current, "current", truth.current);

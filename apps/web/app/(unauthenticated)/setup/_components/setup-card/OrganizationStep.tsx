@@ -9,7 +9,7 @@ import type { SetupFormValues } from "./schema";
 type OrganizationStepProps = {
   register: UseFormRegister<SetupFormValues>;
   errors: Pick<FieldErrors<SetupFormValues>, "organizationName">;
-  onSubmit: React.FormEventHandler<HTMLFormElement>;
+  onSubmit: React.SubmitEventHandler<HTMLFormElement>;
 };
 
 export const OrganizationStep = ({ register, errors, onSubmit }: OrganizationStepProps) => (

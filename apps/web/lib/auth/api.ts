@@ -35,11 +35,6 @@ export type RemoveMemberInput = {
   headers: Headers;
 };
 
-export type CancelInvitationInput = {
-  invitationId: string;
-  headers: Headers;
-};
-
 export type SetRoleInput = {
   userId: string;
   role: "viewer" | "reviewer" | "admin";
@@ -118,9 +113,6 @@ export const createInvitation = ({ email, organizationId, headers }: CreateInvit
 
 export const removeMember = ({ email, organizationId, headers }: RemoveMemberInput) =>
   safeAuth(auth.api.removeMember({ body: { memberIdOrEmail: email, organizationId }, headers }));
-
-export const cancelInvitation = ({ invitationId, headers }: CancelInvitationInput) =>
-  safeAuth(auth.api.cancelInvitation({ body: { invitationId }, headers }));
 
 export const setRole = ({ userId, role, headers }: SetRoleInput) =>
   safeAuth(auth.api.setRole({ body: { userId, role }, headers }));

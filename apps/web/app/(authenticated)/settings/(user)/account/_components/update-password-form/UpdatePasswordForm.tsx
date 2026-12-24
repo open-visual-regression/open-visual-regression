@@ -44,7 +44,7 @@ export const UpdatePasswordForm = () => {
   });
 
   const handleFormSubmit = (values: UpdatePasswordFormValues) => {
-    execute({
+    void execute({
       currentPassword: values.currentPassword,
       newPassword: values.newPassword,
     });

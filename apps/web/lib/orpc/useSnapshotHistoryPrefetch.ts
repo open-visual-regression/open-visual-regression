@@ -1,6 +1,6 @@
 "use client";
 
-import { useQueryClient } from "@tanstack/react-query";
+import { noop, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 
 import { orpc } from "./client";
@@ -10,8 +10,10 @@ export const useSnapshotHistoryPrefetch = (snapshotId: string): (() => void) => 
   const queryClient = useQueryClient();
 
   return useCallback(() => {
-    void queryClient.prefetchInfiniteQuery(
-      orpc.snapshots.getHistory.infiniteOptions(snapshotHistoryInfiniteOptions(snapshotId)),
-    );
+    queryClient
+      .infiniteQuery(
+        orpc.snapshots.getHistory.infiniteOptions(snapshotHistoryInfiniteOptions(snapshotId)),
+      )
+      .catch(noop);
   }, [queryClient, snapshotId]);
 };

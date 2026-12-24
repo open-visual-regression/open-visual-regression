@@ -6,8 +6,8 @@
   "scripts": {
     "eval": "tsx src/eval.ts",
     "tsc": "tsc --noEmit",
-    "lint": "oxlint src",
-    "format": "oxfmt src"
+    "lint": "oxlint .",
+    "format": "oxfmt ."
   },
   "dependencies": {
     "@ovr/capture-browser": "workspace:*",

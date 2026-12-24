@@ -1,4 +1,4 @@
-import { ComponentProps, ElementType } from "react";
+import type { ComponentProps, ElementType } from "react";
 
 import { cn } from "@ovr/ui/lib/utils";
 

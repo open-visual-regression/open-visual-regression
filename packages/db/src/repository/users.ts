@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, ilike, or, type SQL, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, ilike, inArray, or, type SQL, sql } from "drizzle-orm";
 import { type PgColumn, unionAll } from "drizzle-orm/pg-core";
 
 import { db } from "../db";
@@ -17,6 +17,26 @@ export const findById = (id: string) => db.query.user.findFirst({ where: eq(user
 export const findInvitationById = (id: string) =>
   db.query.invitation.findFirst({ where: eq(invitation.id, id), with: { organization: true } });
 
+type CancelInvitationsInput = {
+  ids: string[];
+  organizationId: string;
+};
+
+export const cancelInvitations = ({ ids, organizationId }: CancelInvitationsInput) =>
+  db
+    .update(invitation)
+    .set({ status: "canceled" })
+    .where(
+      and(
+        inArray(invitation.id, ids),
+        eq(invitation.organizationId, organizationId),
+        eq(invitation.status, "pending"),
+      ),
+    );
+
+export const cancelAllInvitations = () =>
+  db.update(invitation).set({ status: "canceled" }).where(eq(invitation.status, "pending"));
+
 export type UsersSortField = "name" | "email" | "createdAt" | "status";
 
 export type SortDirection = "asc" | "desc";
@@ -33,6 +53,13 @@ type FindAllUsersInput = {
   sortDirection?: SortDirection;
   limit: number;
   cursor?: UsersCursor;
+};
+
+type SortColumns = {
+  name: PgColumn;
+  email: PgColumn;
+  createdAt: PgColumn;
+  status: "active" | "invited";
 };
 
 export const findAllUsers = async ({
@@ -54,12 +81,7 @@ export const findAllUsers = async ({
     search ? ilike(invitation.email, `%${search}%`) : undefined,
   );
 
-  const buildSortKey = (column: {
-    name: PgColumn;
-    email: PgColumn;
-    createdAt: PgColumn;
-    status: "active" | "invited";
-  }) => {
+  const buildSortKey = (column: SortColumns) => {
     switch (sortBy) {
       case "email":
         return sql<string>`lower(${column.email})`;

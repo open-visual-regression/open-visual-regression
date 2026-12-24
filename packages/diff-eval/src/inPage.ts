@@ -30,6 +30,8 @@ export type TruthBox = {
   shape: number;
 };
 
+type EvalWindow = Window & { __ovrEval?: { ids: Map<Element, number> } };
+
 export type Mutation = { type: MutationType; detail: string; target: number | null };
 
 /** Stops animations and transitions, so two captures of an unchanged page match. */
@@ -53,7 +55,7 @@ export const nextFrames = () =>
  * same across calls.
  */
 export const snapshotTruth = (): TruthBox[] => {
-  const holder = window as unknown as { __ovrEval?: { ids: Map<Element, number> } };
+  const holder: EvalWindow = window;
   const state = (holder.__ovrEval ??= { ids: new Map() });
   const hash = (text: string) => {
     let value = 2166136261;
@@ -96,9 +98,12 @@ export const snapshotTruth = (): TruthBox[] => {
   });
 };
 
+type MutateInput = { type: MutationType; seed: number };
+
 /** Applies one seeded random change of the given type to a visible element, or null when none fits. */
-export const mutate = ({ type, seed }: { type: MutationType; seed: number }): Mutation | null => {
-  const state = (window as unknown as { __ovrEval: { ids: Map<Element, number> } }).__ovrEval;
+export const mutate = ({ type, seed }: MutateInput): Mutation | null => {
+  const holder: EvalWindow = window;
+  const state = holder.__ovrEval!;
   const generator = { value: seed >>> 0 };
   const random = () => {
     generator.value = (generator.value + 0x6d2b79f5) >>> 0;

@@ -16,7 +16,7 @@ describe("resolveDiffHighlight", () => {
   });
 
   it("should throw a clear error for an unknown value", () => {
-    const config = { diff: { highlight: "fuzzy" as unknown as "exact" } };
+    const config = { diff: { highlight: "fuzzy" as never } };
     expect(() => resolveDiffHighlight(config)).toThrow(
       'ovr.config: "diff.highlight" must be "exact" or "smart"',
     );

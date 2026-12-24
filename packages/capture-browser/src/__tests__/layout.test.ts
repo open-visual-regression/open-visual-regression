@@ -83,7 +83,7 @@ describe("collectLayout", () => {
   test("records what's in an iframe where it shows on the page", async ({ browser, site }) => {
     const page = await newPage(await browser.newContext({ viewport: { width: 600, height: 400 } }));
     await page.goto(`${site.origin}/iframes.html`);
-    await page.frameLocator("iframe").first().getByLabel("inner").waitFor();
+    await page.locator("iframe").first().contentFrame().getByLabel("inner").waitFor();
 
     const layout = await collectLayout(page, { fullPage: false });
 
@@ -117,7 +117,7 @@ describe("collectLayout", () => {
   test("records a see-through iframe as one box", async ({ browser, site }) => {
     const page = await newPage(await browser.newContext({ viewport: { width: 600, height: 400 } }));
     await page.goto(`${site.origin}/iframes.html`);
-    await page.frameLocator("iframe").nth(1).getByLabel("inner").waitFor();
+    await page.locator("iframe").nth(1).contentFrame().getByLabel("inner").waitFor();
 
     const layout = await collectLayout(page, { fullPage: false });
 

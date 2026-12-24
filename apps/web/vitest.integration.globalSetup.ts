@@ -14,7 +14,7 @@ let postgres: StartedPostgreSqlContainer;
 let rustfs: RustfsContainer;
 let valkey: ValkeyContainer;
 
-export async function setup() {
+export const setup = async () => {
   [postgres, rustfs, valkey] = await Promise.all([
     new PostgreSqlContainer("postgres:16-alpine")
       .withCommand(["postgres", "-c", "fsync=off"])
@@ -35,10 +35,10 @@ export async function setup() {
   await createBucket(rustfs, "ovr");
 
   process.env.REDIS_URL = `redis://${valkey.host}:${valkey.port}`;
-}
+};
 
-export async function teardown() {
+export const teardown = async () => {
   await postgres?.stop();
   await rustfs?.stop();
   await valkey?.stop();
-}
+};

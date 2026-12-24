@@ -1,8 +1,9 @@
-import { dirname, resolve } from "path";
-import { fileURLToPath } from "url";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 import type { StorybookConfig } from "@storybook/nextjs-vite";
 import tailwindcss from "@tailwindcss/vite";
+import { mergeConfig } from "vite";
 
 const storybookDir = dirname(fileURLToPath(import.meta.url));
 
@@ -21,16 +22,11 @@ const config: StorybookConfig = {
     getAbsolutePath("@storybook/addon-mcp"),
   ],
   framework: getAbsolutePath("@storybook/nextjs-vite"),
-  viteFinal: async (config) => {
-    config.plugins = config.plugins ?? [];
-    config.plugins.push(tailwindcss());
-    config.resolve = config.resolve ?? {};
-    config.resolve.alias = {
-      ...config.resolve.alias,
-      "@/lib/router": resolve(storybookDir, "./mocks/router.ts"),
-    };
-    return config;
-  },
+  viteFinal: (config) =>
+    mergeConfig(config, {
+      plugins: [tailwindcss()],
+      resolve: { alias: { "@/lib/router": resolve(storybookDir, "./mocks/router.ts") } },
+    }),
 };
 
 export default config;

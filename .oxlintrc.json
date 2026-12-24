@@ -1,6 +1,12 @@
 {
   "plugins": ["react", "typescript", "import", "unicorn", "jsx-a11y", "vitest"],
+  "jsPlugins": [
+    { "name": "eslint-js", "specifier": "oxlint-plugin-eslint" },
+    "@tanstack/eslint-plugin-query"
+  ],
+  "options": { "typeAware": true, "reportUnusedDisableDirectives": "warn" },
   "env": { "browser": true, "node": true },
+  "ignorePatterns": ["packages/storybook-compat/fixtures/**"],
   "rules": {
     "no-unused-vars": ["warn", { "argsIgnorePattern": "^_", "varsIgnorePattern": "^_" }],
     "curly": "warn",
@@ -9,10 +15,64 @@
     "react/rules-of-hooks": "error",
     "react/jsx-handler-names": "warn",
     "no-nested-ternary": "warn",
+    "eqeqeq": ["warn", "always", { "null": "ignore" }],
+    "prefer-const": "warn",
+    "import/no-cycle": "warn",
+    "import/no-duplicates": "warn",
+    "unicorn/prefer-node-protocol": "warn",
+    "typescript/ban-ts-comment": "warn",
+    "typescript/consistent-type-imports": ["warn", { "disallowTypeAnnotations": false }],
+    "typescript/no-deprecated": ["warn", { "allow": ["diffThreshold"] }],
+    "typescript/no-explicit-any": "warn",
+    "typescript/no-floating-promises": "warn",
+    "typescript/no-misused-promises": ["warn", { "checksVoidReturn": { "attributes": false } }],
+    "typescript/no-unnecessary-type-assertion": "warn",
+    "typescript/only-throw-error": "warn",
+    "typescript/switch-exhaustiveness-check": [
+      "warn",
+      { "considerDefaultExhaustiveForUnions": true }
+    ],
+    "@tanstack/query/exhaustive-deps": "warn",
+    "@tanstack/query/no-rest-destructuring": "warn",
+    "@tanstack/query/no-unstable-deps": "warn",
+    "@tanstack/query/stable-query-client": "warn",
+    "eslint-js/no-restricted-syntax": [
+      "warn",
+      {
+        "selector": ":matches([callee.name='describe'], [callee.object.name='describe'][callee.property.name!=/^(each|for|skipIf|runIf)$/], [callee.callee.object.name='describe']) :matches([callee.name='describe'], [callee.object.name='describe'][callee.property.name!=/^(each|for|skipIf|runIf)$/], [callee.callee.object.name='describe']) :matches([callee.name='describe'], [callee.object.name='describe'][callee.property.name!=/^(each|for|skipIf|runIf)$/], [callee.callee.object.name='describe'])",
+        "message": "Nest describes at most once: one for the file, one for each function."
+      },
+      {
+        "selector": ":function > * > TSTypeAnnotation > TSTypeLiteral, :function > * > TSTypeAnnotation > TSArrayType > TSTypeLiteral, :function > AssignmentPattern > * > TSTypeAnnotation > TSTypeLiteral",
+        "message": "Name the type above the function instead of writing it inline."
+      },
+      {
+        "selector": "TSAsExpression > TSAsExpression[typeAnnotation.type='TSUnknownKeyword']",
+        "message": "Don't cast through unknown. Fix the type instead."
+      },
+      {
+        "selector": "JSXAttribute[name.name='data-testid']",
+        "message": "Query by role, label or text instead of a test id."
+      }
+    ],
+    "vitest/no-conditional-in-test": "warn",
     "typescript/prefer-reduce-type-parameter": "warn",
     "typescript/consistent-type-definitions": ["warn", "type"],
+    "jsx-a11y/aria-role": ["warn", { "ignoreNonDOM": true }],
+    "jsx-a11y/label-has-associated-control": ["warn", { "controlComponents": ["Switch"] }],
+    "jsx-a11y/no-autofocus": ["warn", { "ignoreNonDOM": true }],
     "jsx-a11y/prefer-tag-over-role": "off",
     "jsx-a11y/no-static-element-interactions": "warn",
     "jsx-a11y/click-events-have-key-events": "warn"
-  }
+  },
+  "overrides": [
+    {
+      "files": ["**/*.test.tsx"],
+      "rules": { "typescript/unbound-method": "off" }
+    },
+    {
+      "files": ["**/fixtures.ts", "**/testing.ts", "**/test-utils.tsx", "**/*.test.ts"],
+      "rules": { "react/rules-of-hooks": "off" }
+    }
+  ]
 }

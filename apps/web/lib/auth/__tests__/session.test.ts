@@ -23,7 +23,7 @@ describe("requireSession", () => {
   });
 
   it("should redirect to login with a callback to the requested page", async () => {
-    vi.mocked(auth.api.getSession).mockResolvedValue(null as never);
+    vi.mocked(auth.api.getSession).mockResolvedValue(null);
     vi.mocked(headers).mockResolvedValue(
       new Headers({ [REQUEST_PATH_HEADER]: "/projects/1/builds/2?statuses=approved" }),
     );
@@ -36,7 +36,7 @@ describe("requireSession", () => {
   });
 
   it("should redirect to login when the requested page is unknown", async () => {
-    vi.mocked(auth.api.getSession).mockResolvedValue(null as never);
+    vi.mocked(auth.api.getSession).mockResolvedValue(null);
     vi.mocked(headers).mockResolvedValue(new Headers());
 
     await requireSession();

@@ -1,4 +1,4 @@
-import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
+import { dehydrate, HydrationBoundary, noop } from "@tanstack/react-query";
 import { connection } from "next/server";
 
 import { Typography } from "@ovr/ui/components/typography";
@@ -21,12 +21,16 @@ export default async function OverviewPage() {
   const queryClient = getQueryClient();
 
   await Promise.all([
-    queryClient.prefetchInfiniteQuery(
-      orpcServer.snapshots.listFlaky.infiniteOptions(flakySnapshotsListInfiniteOptions()),
-    ),
-    queryClient.prefetchInfiniteQuery(
-      orpcServer.snapshots.list.infiniteOptions(warningSnapshotsListInfiniteOptions()),
-    ),
+    queryClient
+      .infiniteQuery(
+        orpcServer.snapshots.listFlaky.infiniteOptions(flakySnapshotsListInfiniteOptions()),
+      )
+      .catch(noop),
+    queryClient
+      .infiniteQuery(
+        orpcServer.snapshots.list.infiniteOptions(warningSnapshotsListInfiniteOptions()),
+      )
+      .catch(noop),
   ]);
 
   return (

@@ -13,8 +13,8 @@
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build --stats-json",
     "tsc": "tsc --noEmit",
-    "lint": "oxlint src",
-    "format": "oxfmt src",
+    "lint": "oxlint .",
+    "format": "oxfmt .",
     "test": "vitest run --project unit"
   },
   "dependencies": {

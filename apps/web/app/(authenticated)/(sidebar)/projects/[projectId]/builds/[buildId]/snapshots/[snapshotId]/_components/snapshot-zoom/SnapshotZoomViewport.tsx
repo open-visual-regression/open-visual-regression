@@ -38,7 +38,7 @@ export const SnapshotZoomViewport = ({
 
   useEffect(() => {
     if (isReady) {
-      fitOnReady();
+      void fitOnReady();
     }
   }, [isReady]);
 
