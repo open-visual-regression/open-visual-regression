@@ -50,6 +50,6 @@ export const generateUser = (overrides?: UserOverrides): UserSchema => {
 
   return {
     ...base,
-    status: "active",
+    status: overrides?.status ?? "active",
   };
 };

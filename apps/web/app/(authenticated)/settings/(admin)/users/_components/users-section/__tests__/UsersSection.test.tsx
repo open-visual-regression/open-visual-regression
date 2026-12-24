@@ -128,11 +128,25 @@ describe("UsersSection", () => {
     expect(screen.getByRole("button", { name: `change role for ${invited.name}` })).toBeDisabled();
   });
 
+  it("should render a disabled role switcher for deactivated users", () => {
+    const user = mocks.user.generateUser({ name: "sam chen", status: "deactivated" });
+    renderSection([user]);
+
+    expect(screen.getByRole("button", { name: "change role for sam chen" })).toBeDisabled();
+  });
+
   it("should show an active status badge for active users", () => {
     const user = mocks.user.generateUser({ status: "active" });
     renderSection([user]);
 
     expect(screen.getByRole("cell", { name: "active" })).toBeVisible();
+  });
+
+  it("should show a deactivated status badge for deactivated users", () => {
+    const user = mocks.user.generateUser({ status: "deactivated" });
+    renderSection([user]);
+
+    expect(screen.getByRole("cell", { name: "deactivated" })).toBeVisible();
   });
 
   it("should show an invited status badge for invited users", () => {

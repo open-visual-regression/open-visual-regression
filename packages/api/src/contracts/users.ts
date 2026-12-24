@@ -22,7 +22,17 @@ export const invitedUserSchema = baseUserSchema.extend({
 
 export type InvitedUserSchema = z.infer<typeof invitedUserSchema>;
 
-export const userSchema = z.discriminatedUnion("status", [activeUserSchema, invitedUserSchema]);
+export const deactivatedUserSchema = baseUserSchema.extend({
+  status: z.literal("deactivated"),
+});
+
+export type DeactivatedUserSchema = z.infer<typeof deactivatedUserSchema>;
+
+export const userSchema = z.discriminatedUnion("status", [
+  activeUserSchema,
+  deactivatedUserSchema,
+  invitedUserSchema,
+]);
 
 export type UserSchema = z.infer<typeof userSchema>;
 
