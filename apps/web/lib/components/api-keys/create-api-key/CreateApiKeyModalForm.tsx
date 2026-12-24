@@ -85,9 +85,9 @@ export const CreateApiKeyModalForm = ({ scope }: CreateApiKeyModalFormProps) => 
 
   const handleFormSubmit = (values: CreateApiKeyFormValues) => {
     if (scope.kind === "project") {
-      createProjectKey.execute({ projectId: scope.projectId, ...values });
+      void createProjectKey.execute({ projectId: scope.projectId, ...values });
     } else {
-      createOrganizationKey.execute(values);
+      void createOrganizationKey.execute(values);
     }
   };
 

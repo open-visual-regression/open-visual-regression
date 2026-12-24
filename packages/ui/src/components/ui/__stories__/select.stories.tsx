@@ -73,10 +73,7 @@ export const KitchenSink: Story = {
       </Section>
 
       <Section label="disabled">
-        <BranchSelect
-          defaultValue="main"
-          triggerProps={{ disabled: true } as React.ComponentProps<typeof SelectTrigger>}
-        />
+        <BranchSelect defaultValue="main" triggerProps={{ disabled: true }} />
       </Section>
 
       <Section label="invalid">

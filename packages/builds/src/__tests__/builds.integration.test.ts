@@ -150,6 +150,8 @@ const seedDiffs = async (buildId: string, viewport: Viewport, statuses: SeedDiff
   }
 };
 
+type SeedOptions = { branch?: string; processingStatus?: BuildProcessingStatus };
+
 describe("builds", () => {
   describe("createBuild", () => {
     test("creates a queued build", async ({ project, user, connection }) => {
@@ -932,7 +934,7 @@ describe("builds", () => {
       projectId: string,
       userId: string,
       commitSha: string,
-      { branch = "main", processingStatus = "success" as BuildProcessingStatus } = {},
+      { branch = "main", processingStatus = "success" }: SeedOptions = {},
     ) => {
       const build = await dbClient.builds.create({
         projectId,
@@ -1010,7 +1012,7 @@ describe("builds", () => {
     const seed = async (
       projectId: string,
       userId: string,
-      { branch = "main", processingStatus = "success" as BuildProcessingStatus } = {},
+      { branch = "main", processingStatus = "success" }: SeedOptions = {},
     ) => {
       const build = await dbClient.builds.create({
         projectId,

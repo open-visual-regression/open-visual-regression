@@ -6,7 +6,7 @@
     "build": "turbo run build",
     "dev": "turbo run dev",
     "lint": "turbo run lint",
-    "lint:ci": "oxlint --deny-warnings . && turbo run lint:migrations",
+    "lint:ci": "turbo run build --filter=@ovr/logger --filter=@open-visual-regression/cli && oxlint --deny-warnings . && turbo run lint:migrations",
     "format": "turbo run format",
     "tsc": "tsc --noEmit",
     "check-types": "turbo run tsc",
@@ -32,6 +32,7 @@
     "oxfmt": "^0.83.0",
     "oxlint": "^1.98.0",
     "oxlint-plugin-eslint": "^1.99.0",
+    "oxlint-tsgolint": "^7.1.2000",
     "turbo": "^2.11.17",
     "typescript": "7.1.2",
     "vitest": "^5.1.2"

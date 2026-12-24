@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 
 import type { StorybookConfig } from "@storybook/react-vite";
 import tailwindcss from "@tailwindcss/vite";
+import { mergeConfig } from "vite";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -20,16 +21,11 @@ const config: StorybookConfig = {
     getAbsolutePath("@storybook/addon-mcp"),
   ],
   framework: getAbsolutePath("@storybook/react-vite"),
-  viteFinal: async (config) => {
-    config.plugins = config.plugins ?? [];
-    config.plugins.push(tailwindcss());
-    config.resolve = config.resolve ?? {};
-    config.resolve.alias = {
-      ...config.resolve.alias,
-      "@": resolve(__dirname, ".."),
-    };
-    return config;
-  },
+  viteFinal: (config) =>
+    mergeConfig(config, {
+      plugins: [tailwindcss()],
+      resolve: { alias: { "@": resolve(__dirname, "..") } },
+    }),
 };
 
 export default config;

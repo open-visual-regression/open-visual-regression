@@ -80,7 +80,7 @@ export const CreateAccessTokenModalForm = () => {
   }
 
   const handleFormSubmit = (values: CreateAccessTokenFormValues) => {
-    execute(values);
+    void execute(values);
   };
 
   const isSubmitting = status === "pending";

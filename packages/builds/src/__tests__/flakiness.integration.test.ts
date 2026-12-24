@@ -70,7 +70,7 @@ const seedCaptures = async (
       targetId,
       snapshotId: snapshot!.id,
     }))!.id;
-    await dbClient.snapshots.setVariant(snapshot!.id, variantIds[look]!);
+    await dbClient.snapshots.setVariant(snapshot!.id, variantIds[look]);
   }
 };
 

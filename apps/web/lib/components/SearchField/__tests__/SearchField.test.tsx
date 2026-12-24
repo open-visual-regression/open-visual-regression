@@ -53,7 +53,7 @@ describe("SearchField", () => {
       />,
     );
 
-    const form = screen.getByRole("search") as HTMLFormElement;
+    const form = screen.getByRole<HTMLFormElement>("search");
 
     expect(new FormData(form).getAll("status")).toEqual(["needs_review", "error"]);
   });

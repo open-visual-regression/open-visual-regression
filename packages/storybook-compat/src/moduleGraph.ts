@@ -5,7 +5,7 @@ import { pipeline } from "node:stream/promises";
 import { JSONParser } from "@streamparser/json-node";
 
 import { readViteImporters, type ViteStats } from "./viteStats";
-import { readStoriesIncludes, readWebpackImporters, type WebpackStats } from "./webpackStats";
+import { readStoriesIncludes, readWebpackImporters } from "./webpackStats";
 
 export const STATS_FILENAME = "preview-stats.json";
 
@@ -98,10 +98,10 @@ export const readModuleGraph = async (
   );
   if (stats.version) {
     return {
-      importers: readWebpackImporters(stats as WebpackStats, storyFiles),
+      importers: readWebpackImporters(stats, storyFiles),
       packages,
       bundler: "webpack",
-      storiesIncludes: readStoriesIncludes(stats as WebpackStats),
+      storiesIncludes: readStoriesIncludes(stats),
     };
   }
 

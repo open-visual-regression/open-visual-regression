@@ -40,7 +40,7 @@ export const InvitationForm = ({ invitationId, email }: InvitationFormProps) => 
   });
 
   const onSubmit = (values: AcceptInvitationFormValues) => {
-    execute({ invitationId, name: values.name, password: values.password });
+    void execute({ invitationId, name: values.name, password: values.password });
   };
 
   const isPending = status === "pending" || isSubmitting;

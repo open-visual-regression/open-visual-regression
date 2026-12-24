@@ -1,7 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import type { OvrStoryParameters } from "@ovr/storybook-compat/parameters";
-
 import { resolveTargetExternalRequestAllowlist } from "../storyViewports";
 
 describe("resolveTargetExternalRequestAllowlist", () => {
@@ -30,7 +28,7 @@ describe("resolveTargetExternalRequestAllowlist", () => {
     expect(
       resolveTargetExternalRequestAllowlist(["cdn.example.com"], {
         blockExternalRequests: { allow: ["https://fonts.example.com/"] },
-      } as OvrStoryParameters),
+      }),
     ).toEqual(["cdn.example.com"]);
   });
 });
