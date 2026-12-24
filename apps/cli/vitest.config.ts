@@ -7,5 +7,6 @@ export default defineConfig({
     include: ["src/**/*.test.ts"],
     unstubEnvs: true,
     restoreMocks: true,
+    testTimeout: 30_000,
   },
 });

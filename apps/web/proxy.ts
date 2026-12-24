@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { getLoginPath, isPublicPath, REQUEST_PATH_HEADER } from "@/lib/utils/redirects";
 
-export function proxy(request: NextRequest) {
+export const proxy = (request: NextRequest) => {
   const { pathname, search } = request.nextUrl;
   const requestPath = `${pathname}${search}`;
 
@@ -15,7 +15,7 @@ export function proxy(request: NextRequest) {
   headers.set(REQUEST_PATH_HEADER, requestPath);
 
   return NextResponse.next({ request: { headers } });
-}
+};
 
 export const config = {
   matcher: ["/((?!api|_next/static|_next/image|.*\\..*).*)"],

@@ -97,6 +97,17 @@ const collectDiffJob = async (connection: RedisConnection): Promise<DiffJobPaylo
   }
 };
 
+type CaptureBuild = { id: string; artifactPath: string };
+
+type CaptureConfiguration = {
+  browser: string;
+  viewportWidth: number;
+  viewportHeight?: number;
+  viewportName: string;
+};
+
+type RgbColor = { r: number; g: number; b: number };
+
 describe("snapshots", () => {
   describe("captureBuildGroup", () => {
     test("should let a reviewer see a screenshot of the story, and move the build toward a diff once every story in the build has been captured", async ({
@@ -315,349 +326,6 @@ describe("snapshots", () => {
       expect(logs.some((log) => log.level === "error")).toBe(true);
     });
 
-    describe("external requests", () => {
-      const iframeWithRemoteImages = IFRAME_HTML.replace(
-        "</body>",
-        `<img src="http://images.invalid/a.png" />
-        <img src="http://images.invalid/b.png" />
-        <img src="http://fonts.invalid:8080/c.png" />
-        </body>`,
-      );
-
-      const captureBlockedHostLogs = async (
-        build: { id: string; artifactPath: string },
-        captureConfiguration: Viewport,
-        externalRequestAllowlist: string[] | null,
-      ) => {
-        await uploadArtifactWithIframe(build.artifactPath, iframeWithRemoteImages);
-        const [snapshot] = await dbClient.snapshots.createMany({
-          values: [
-            {
-              buildId: build.id,
-              ...captureConfiguration,
-              targetId: "story-a",
-              externalRequestAllowlist,
-            },
-          ],
-        });
-
-        await captureBuildGroup(build.id, captureConfiguration.browser, [snapshot!.id], {
-          externalRequestAllowlist,
-        });
-
-        const captured = await dbClient.snapshots.findById(snapshot!.id);
-        expect(captured).toMatchObject({ status: "success" });
-
-        const logs = await dbClient.snapshotLogs.findBySnapshot(snapshot!.id);
-        return logs.filter((log) => log.message.startsWith("Blocked requests"));
-      };
-
-      test("should not report blocked hosts when the snapshot doesn't block external requests", async ({
-        mainBuild,
-        captureConfiguration,
-      }) => {
-        expect(await captureBlockedHostLogs(mainBuild, captureConfiguration, null)).toEqual([]);
-      });
-
-      test("should log one warning naming each blocked host", async ({
-        mainBuild,
-        captureConfiguration,
-      }) => {
-        const logs = await captureBlockedHostLogs(mainBuild, captureConfiguration, []);
-
-        expect(logs).toEqual([
-          expect.objectContaining({
-            level: "warning",
-            message: expect.stringContaining("fonts.invalid:8080, images.invalid."),
-          }),
-        ]);
-      });
-
-      test("should leave allowed hosts out of the warning", async ({
-        mainBuild,
-        captureConfiguration,
-      }) => {
-        const logs = await captureBlockedHostLogs(mainBuild, captureConfiguration, [
-          "images.invalid",
-        ]);
-
-        expect(logs).toEqual([
-          expect.objectContaining({
-            message: expect.stringContaining("Blocked requests to fonts.invalid:8080."),
-          }),
-        ]);
-      });
-    });
-
-    describe("requests that never finish", () => {
-      const iframeWithStoryImage = (src: string) =>
-        IFRAME_HTML.replace(
-          'for (const listener of this._l["storyRendered"] || []) {',
-          `document.getElementById("storybook-root").innerHTML = '<img src="${src}" />';
-          for (const listener of this._l["storyRendered"] || []) {`,
-        );
-
-      test("should log a warning naming the request and count it", async ({
-        mainBuild,
-        captureConfiguration,
-        stuckImageUrl,
-        metrics,
-      }) => {
-        vi.stubEnv("OVR_CAPTURE_REQUEST_TIMEOUT_MS", "1000");
-        await uploadArtifactWithIframe(mainBuild.artifactPath, iframeWithStoryImage(stuckImageUrl));
-        const [snapshot] = await dbClient.snapshots.createMany({
-          values: [{ buildId: mainBuild.id, ...captureConfiguration, targetId: "story-a" }],
-        });
-
-        await captureBuildGroup(mainBuild.id, captureConfiguration.browser, [snapshot!.id]);
-
-        expect(await dbClient.snapshots.findById(snapshot!.id)).toMatchObject({
-          status: "success",
-        });
-        expect(await dbClient.snapshotLogs.findBySnapshot(snapshot!.id)).toContainEqual(
-          expect.objectContaining({
-            level: "warning",
-            message: `Requests to ${stuckImageUrl} never finished, so the screenshot may be missing them.`,
-          }),
-        );
-        expect(await metrics.scrape()).toContain("ovr_capture_requests_abandoned_total 1");
-      }, 60_000);
-
-      test("should stop waiting for a request after OVR_CAPTURE_REQUEST_TIMEOUT_MS", async ({
-        mainBuild,
-        captureConfiguration,
-        stuckImageUrl,
-        metrics,
-      }) => {
-        vi.stubEnv("OVR_CAPTURE_REQUEST_TIMEOUT_MS", "1000");
-        await uploadArtifactWithIframe(mainBuild.artifactPath, iframeWithStoryImage(stuckImageUrl));
-        const [snapshot] = await dbClient.snapshots.createMany({
-          values: [{ buildId: mainBuild.id, ...captureConfiguration, targetId: "story-a" }],
-        });
-
-        await captureBuildGroup(mainBuild.id, captureConfiguration.browser, [snapshot!.id]);
-
-        expect(await metrics.scrape()).toContain(
-          'ovr_snapshot_capture_phase_duration_seconds_bucket{browser="chromium",phase="settle",le="2.5"} 1',
-        );
-      }, 60_000);
-    });
-
-    describe("waitForTimeout", () => {
-      const LATE_LOG = "late data loaded";
-      const iframeWithLateLog = IFRAME_HTML.replace(
-        "</body>",
-        `<script>
-          window.__STORYBOOK_ADDONS_CHANNEL__.on("storyFinished", () => {
-            setTimeout(() => console.log(${JSON.stringify(LATE_LOG)}), 2000);
-          });
-        </script></body>`,
-      );
-
-      const captureLogs = async (
-        mainBuild: { id: string; artifactPath: string },
-        captureConfiguration: {
-          browser: string;
-          viewportWidth: number;
-          viewportHeight?: number;
-          viewportName: string;
-        },
-        waitForTimeout: number,
-      ) => {
-        await uploadArtifactWithIframe(mainBuild.artifactPath, iframeWithLateLog);
-        const [snapshot] = await dbClient.snapshots.createMany({
-          values: [
-            {
-              buildId: mainBuild.id,
-              ...captureConfiguration,
-              targetId: "story-a",
-              waitForTimeout,
-            },
-          ],
-        });
-
-        await captureBuildGroup(mainBuild.id, captureConfiguration.browser, [snapshot!.id]);
-
-        const captured = await dbClient.snapshots.findById(snapshot!.id);
-        expect(captured).toMatchObject({ status: "success", hasRenderError: false });
-        return dbClient.snapshotLogs.findBySnapshot(snapshot!.id);
-      };
-
-      test("should take the screenshot before late-loading work finishes when no wait is set", async ({
-        mainBuild,
-        captureConfiguration,
-      }) => {
-        const logs = await captureLogs(mainBuild, captureConfiguration, 0);
-        expect(logs.map((log) => log.message)).not.toContain(LATE_LOG);
-      });
-
-      test("should wait for the snapshot's waitForTimeout before taking the screenshot", async ({
-        mainBuild,
-        captureConfiguration,
-      }) => {
-        const logs = await captureLogs(mainBuild, captureConfiguration, 2500);
-        expect(logs.map((log) => log.message)).toContain(LATE_LOG);
-      });
-    });
-
-    describe("screenshotStability", () => {
-      const iframeWithEndlessCanvas = IFRAME_HTML.replace(
-        "</body>",
-        `<canvas id="pulse" width="100" height="100"></canvas>
-        <script>
-          const ctx = document.getElementById("pulse").getContext("2d");
-          const draw = (now) => {
-            ctx.clearRect(0, 0, 100, 100);
-            ctx.fillRect(0, 0, 50 + Math.sin(now / 50) * 50, 100);
-            requestAnimationFrame(draw);
-          };
-          requestAnimationFrame(draw);
-        </script></body>`,
-      );
-
-      const captureLogs = async (
-        mainBuild: NonNullable<BuildDbSchema>,
-        captureConfiguration: Viewport,
-        screenshotStability: "auto" | "off",
-      ) => {
-        await uploadArtifactWithIframe(mainBuild.artifactPath, iframeWithEndlessCanvas);
-        const [snapshot] = await dbClient.snapshots.createMany({
-          values: [
-            {
-              buildId: mainBuild.id,
-              ...captureConfiguration,
-              targetId: "story-a",
-              screenshotStability,
-            },
-          ],
-        });
-
-        await captureBuildGroup(mainBuild.id, captureConfiguration.browser, [snapshot!.id]);
-
-        expect(await dbClient.snapshots.findById(snapshot!.id)).toMatchObject({
-          status: "success",
-        });
-        return dbClient.snapshotLogs.findBySnapshot(snapshot!.id);
-      };
-
-      test("should warn when a story's screenshot never stops changing", async ({
-        mainBuild,
-        captureConfiguration,
-      }) => {
-        const logs = await captureLogs(mainBuild, captureConfiguration, "auto");
-
-        expect(logs).toContainEqual(
-          expect.objectContaining({
-            level: "warning",
-            message: expect.stringContaining("The screenshot kept changing"),
-          }),
-        );
-      });
-
-      test("should take a single screenshot without a warning when it's off", async ({
-        mainBuild,
-        captureConfiguration,
-      }) => {
-        const logs = await captureLogs(mainBuild, captureConfiguration, "off");
-
-        expect(logs.map((log) => log.message)).not.toContainEqual(
-          expect.stringContaining("The screenshot kept changing"),
-        );
-      });
-    });
-
-    describe("reducedMotion", () => {
-      // The page is blue only if the media query matched when the document was parsed, so before
-      // its first frame. Otherwise it's red, with a box sliding endlessly.
-      const iframeWithMotion = IFRAME_HTML.replace(
-        "<body>",
-        `<body>
-        <style>
-          @keyframes slide { to { transform: translateX(300px); } }
-          body { background: rgb(255, 0, 0); }
-          #box { width: 100px; height: 100px; margin: 200px; background: #000; animation: slide 1s linear infinite; }
-          @media (prefers-reduced-motion: reduce) {
-            #box { animation: none; }
-            .reduced-at-load body { background: rgb(0, 0, 255); }
-          }
-        </style>
-        <div id="box"></div>
-        <script>
-          document.documentElement.classList.toggle(
-            "reduced-at-load",
-            matchMedia("(prefers-reduced-motion: reduce)").matches,
-          );
-        </script>`,
-      );
-
-      const topLeftColor = async (snapshotId: string) => {
-        const { imagePath } = (await dbClient.snapshots.findById(snapshotId))!;
-        const image = Buffer.concat(await (await storage.getFileStream(imagePath!)).toArray());
-        const pixel = sharp(image).extract({ left: 0, top: 0, width: 1, height: 1 });
-        return [...(await pixel.removeAlpha().raw().toBuffer())];
-      };
-
-      test.for([
-        { reducedMotion: true, color: [0, 0, 255] },
-        { reducedMotion: false, color: [255, 0, 0] },
-      ] as const)(
-        "should capture with reducedMotion $reducedMotion from the first frame",
-        async ({ reducedMotion, color }, { mainBuild, captureConfiguration, metrics }) => {
-          await uploadArtifactWithIframe(mainBuild.artifactPath, iframeWithMotion);
-          // The size the page boots at, so only reducedMotion could make it load again.
-          const [snapshot] = await dbClient.snapshots.createMany({
-            values: [
-              {
-                buildId: mainBuild.id,
-                ...captureConfiguration,
-                viewportWidth: 1280,
-                viewportHeight: 720,
-                targetId: "story-a",
-                reducedMotion,
-              },
-            ],
-          });
-
-          await captureBuildGroup(mainBuild.id, captureConfiguration.browser, [snapshot!.id]);
-
-          expect(await topLeftColor(snapshot!.id)).toEqual(color);
-          expect(await metrics.scrape()).toContain(
-            'ovr_capture_page_boot_duration_seconds_count{browser="chromium"} 1',
-          );
-        },
-      );
-
-      test.for([true, false])(
-        "should give each story in a group its own reducedMotion, with reloadBetweenSnapshots %s",
-        async (reloadBetweenSnapshots, { mainBuild, captureConfiguration }) => {
-          await dbClient.projects.updateProject(mainBuild.projectId, { reloadBetweenSnapshots });
-          await uploadArtifactWithIframe(mainBuild.artifactPath, iframeWithMotion);
-          const [before, reduced, after] = await dbClient.snapshots.createMany({
-            values: [
-              { buildId: mainBuild.id, ...captureConfiguration, targetId: "story-a" },
-              {
-                buildId: mainBuild.id,
-                ...captureConfiguration,
-                targetId: "story-b",
-                reducedMotion: true,
-              },
-              { buildId: mainBuild.id, ...captureConfiguration, targetId: "story-c" },
-            ],
-          });
-
-          await captureBuildGroup(mainBuild.id, captureConfiguration.browser, [
-            before!.id,
-            reduced!.id,
-            after!.id,
-          ]);
-
-          expect(await topLeftColor(before!.id)).toEqual([255, 0, 0]);
-          expect(await topLeftColor(reduced!.id)).toEqual([0, 0, 255]);
-          expect(await topLeftColor(after!.id)).toEqual([255, 0, 0]);
-        },
-      );
-    });
-
     test("should flag an uncaught page error separately from a render error when Storybook still reports success", async ({
       mainBuild,
       captureConfiguration,
@@ -716,13 +384,13 @@ describe("snapshots", () => {
       await captureBuildGroup(
         mainBuild.id,
         captureConfiguration.browser,
-        snapshots.map((snapshot) => snapshot!.id),
+        snapshots.map((snapshot) => snapshot.id),
       );
 
       expect(launchSpy).toHaveBeenCalledTimes(1);
 
       for (const snapshot of snapshots) {
-        expect(await dbClient.snapshots.findById(snapshot!.id)).toMatchObject({
+        expect(await dbClient.snapshots.findById(snapshot.id)).toMatchObject({
           status: "success",
           hasRenderError: false,
         });
@@ -766,11 +434,11 @@ describe("snapshots", () => {
       await captureBuildGroup(
         mainBuild.id,
         captureConfiguration.browser,
-        snapshots.map((snapshot) => snapshot!.id),
+        snapshots.map((snapshot) => snapshot.id),
       );
 
       for (const snapshot of snapshots) {
-        expect(await dbClient.snapshots.findById(snapshot!.id)).toMatchObject({
+        expect(await dbClient.snapshots.findById(snapshot.id)).toMatchObject({
           status: "success",
           hasRenderError: false,
         });
@@ -929,7 +597,7 @@ describe("snapshots", () => {
       captureConfiguration,
     }) => {
       // Each candidate is one colour, so the screenshot shows which one was picked.
-      const solidPng = (width: number, background: { r: number; g: number; b: number }) =>
+      const solidPng = (width: number, background: RgbColor) =>
         sharp({ create: { width, height: 10, channels: 3, background } })
           .png()
           .toBuffer();
@@ -1006,13 +674,13 @@ describe("snapshots", () => {
       const downloadSpy = vi.spyOn(storage, "getFileStream");
 
       for (const snapshot of snapshots) {
-        await captureBuildGroup(mainBuild.id, captureConfiguration.browser, [snapshot!.id]);
+        await captureBuildGroup(mainBuild.id, captureConfiguration.browser, [snapshot.id]);
       }
 
       expect(downloadSpy).toHaveBeenCalledTimes(1);
 
       for (const snapshot of snapshots) {
-        expect(await dbClient.snapshots.findById(snapshot!.id)).toMatchObject({
+        expect(await dbClient.snapshots.findById(snapshot.id)).toMatchObject({
           status: "success",
           hasRenderError: false,
         });
@@ -1050,11 +718,11 @@ describe("snapshots", () => {
       await captureBuildGroup(
         mainBuild.id,
         captureConfiguration.browser,
-        snapshots.map((snapshot) => snapshot!.id),
+        snapshots.map((snapshot) => snapshot.id),
       );
 
       for (const snapshot of snapshots) {
-        expect(await dbClient.snapshots.findById(snapshot!.id)).toMatchObject({
+        expect(await dbClient.snapshots.findById(snapshot.id)).toMatchObject({
           status: "success",
           hasRenderError: false,
         });
@@ -1279,6 +947,344 @@ describe("snapshots", () => {
         captureAttempt: snapshot!.captureAttempt + 1,
       });
     });
+  });
+
+  describe("captureBuildGroup external requests", () => {
+    const iframeWithRemoteImages = IFRAME_HTML.replace(
+      "</body>",
+      `<img src="http://images.invalid/a.png" />
+      <img src="http://images.invalid/b.png" />
+      <img src="http://fonts.invalid:8080/c.png" />
+      </body>`,
+    );
+
+    const captureBlockedHostLogs = async (
+      build: CaptureBuild,
+      captureConfiguration: Viewport,
+      externalRequestAllowlist: string[] | null,
+    ) => {
+      await uploadArtifactWithIframe(build.artifactPath, iframeWithRemoteImages);
+      const [snapshot] = await dbClient.snapshots.createMany({
+        values: [
+          {
+            buildId: build.id,
+            ...captureConfiguration,
+            targetId: "story-a",
+            externalRequestAllowlist,
+          },
+        ],
+      });
+
+      await captureBuildGroup(build.id, captureConfiguration.browser, [snapshot!.id], {
+        externalRequestAllowlist,
+      });
+
+      const captured = await dbClient.snapshots.findById(snapshot!.id);
+      expect(captured).toMatchObject({ status: "success" });
+
+      const logs = await dbClient.snapshotLogs.findBySnapshot(snapshot!.id);
+      return logs.filter((log) => log.message.startsWith("Blocked requests"));
+    };
+
+    test("should not report blocked hosts when the snapshot doesn't block external requests", async ({
+      mainBuild,
+      captureConfiguration,
+    }) => {
+      expect(await captureBlockedHostLogs(mainBuild, captureConfiguration, null)).toEqual([]);
+    });
+
+    test("should log one warning naming each blocked host", async ({
+      mainBuild,
+      captureConfiguration,
+    }) => {
+      const logs = await captureBlockedHostLogs(mainBuild, captureConfiguration, []);
+
+      expect(logs).toEqual([
+        expect.objectContaining({
+          level: "warning",
+          message: expect.stringContaining("fonts.invalid:8080, images.invalid."),
+        }),
+      ]);
+    });
+
+    test("should leave allowed hosts out of the warning", async ({
+      mainBuild,
+      captureConfiguration,
+    }) => {
+      const logs = await captureBlockedHostLogs(mainBuild, captureConfiguration, [
+        "images.invalid",
+      ]);
+
+      expect(logs).toEqual([
+        expect.objectContaining({
+          message: expect.stringContaining("Blocked requests to fonts.invalid:8080."),
+        }),
+      ]);
+    });
+  });
+
+  describe("captureBuildGroup requests that never finish", () => {
+    const iframeWithStoryImage = (src: string) =>
+      IFRAME_HTML.replace(
+        'for (const listener of this._l["storyRendered"] || []) {',
+        `document.getElementById("storybook-root").innerHTML = '<img src="${src}" />';
+        for (const listener of this._l["storyRendered"] || []) {`,
+      );
+
+    test("should log a warning naming the request and count it", async ({
+      mainBuild,
+      captureConfiguration,
+      stuckImageUrl,
+      metrics,
+    }) => {
+      vi.stubEnv("OVR_CAPTURE_REQUEST_TIMEOUT_MS", "1000");
+      await uploadArtifactWithIframe(mainBuild.artifactPath, iframeWithStoryImage(stuckImageUrl));
+      const [snapshot] = await dbClient.snapshots.createMany({
+        values: [{ buildId: mainBuild.id, ...captureConfiguration, targetId: "story-a" }],
+      });
+
+      await captureBuildGroup(mainBuild.id, captureConfiguration.browser, [snapshot!.id]);
+
+      expect(await dbClient.snapshots.findById(snapshot!.id)).toMatchObject({
+        status: "success",
+      });
+      expect(await dbClient.snapshotLogs.findBySnapshot(snapshot!.id)).toContainEqual(
+        expect.objectContaining({
+          level: "warning",
+          message: `Requests to ${stuckImageUrl} never finished, so the screenshot may be missing them.`,
+        }),
+      );
+      expect(await metrics.scrape()).toContain("ovr_capture_requests_abandoned_total 1");
+    }, 60_000);
+
+    test("should stop waiting for a request after OVR_CAPTURE_REQUEST_TIMEOUT_MS", async ({
+      mainBuild,
+      captureConfiguration,
+      stuckImageUrl,
+      metrics,
+    }) => {
+      vi.stubEnv("OVR_CAPTURE_REQUEST_TIMEOUT_MS", "1000");
+      await uploadArtifactWithIframe(mainBuild.artifactPath, iframeWithStoryImage(stuckImageUrl));
+      const [snapshot] = await dbClient.snapshots.createMany({
+        values: [{ buildId: mainBuild.id, ...captureConfiguration, targetId: "story-a" }],
+      });
+
+      await captureBuildGroup(mainBuild.id, captureConfiguration.browser, [snapshot!.id]);
+
+      expect(await metrics.scrape()).toContain(
+        'ovr_snapshot_capture_phase_duration_seconds_bucket{browser="chromium",phase="settle",le="2.5"} 1',
+      );
+    }, 60_000);
+  });
+
+  describe("captureBuildGroup waitForTimeout", () => {
+    const LATE_LOG = "late data loaded";
+    const iframeWithLateLog = IFRAME_HTML.replace(
+      "</body>",
+      `<script>
+        window.__STORYBOOK_ADDONS_CHANNEL__.on("storyFinished", () => {
+          setTimeout(() => console.log(${JSON.stringify(LATE_LOG)}), 2000);
+        });
+      </script></body>`,
+    );
+
+    const captureLogs = async (
+      mainBuild: CaptureBuild,
+      captureConfiguration: CaptureConfiguration,
+      waitForTimeout: number,
+    ) => {
+      await uploadArtifactWithIframe(mainBuild.artifactPath, iframeWithLateLog);
+      const [snapshot] = await dbClient.snapshots.createMany({
+        values: [
+          {
+            buildId: mainBuild.id,
+            ...captureConfiguration,
+            targetId: "story-a",
+            waitForTimeout,
+          },
+        ],
+      });
+
+      await captureBuildGroup(mainBuild.id, captureConfiguration.browser, [snapshot!.id]);
+
+      const captured = await dbClient.snapshots.findById(snapshot!.id);
+      expect(captured).toMatchObject({ status: "success", hasRenderError: false });
+      return dbClient.snapshotLogs.findBySnapshot(snapshot!.id);
+    };
+
+    test("should take the screenshot before late-loading work finishes when no wait is set", async ({
+      mainBuild,
+      captureConfiguration,
+    }) => {
+      const logs = await captureLogs(mainBuild, captureConfiguration, 0);
+      expect(logs.map((log) => log.message)).not.toContain(LATE_LOG);
+    });
+
+    test("should wait for the snapshot's waitForTimeout before taking the screenshot", async ({
+      mainBuild,
+      captureConfiguration,
+    }) => {
+      const logs = await captureLogs(mainBuild, captureConfiguration, 2500);
+      expect(logs.map((log) => log.message)).toContain(LATE_LOG);
+    });
+  });
+
+  describe("captureBuildGroup screenshotStability", () => {
+    const iframeWithEndlessCanvas = IFRAME_HTML.replace(
+      "</body>",
+      `<canvas id="pulse" width="100" height="100"></canvas>
+      <script>
+        const ctx = document.getElementById("pulse").getContext("2d");
+        const draw = (now) => {
+          ctx.clearRect(0, 0, 100, 100);
+          ctx.fillRect(0, 0, 50 + Math.sin(now / 50) * 50, 100);
+          requestAnimationFrame(draw);
+        };
+        requestAnimationFrame(draw);
+      </script></body>`,
+    );
+
+    const captureLogs = async (
+      mainBuild: NonNullable<BuildDbSchema>,
+      captureConfiguration: Viewport,
+      screenshotStability: "auto" | "off",
+    ) => {
+      await uploadArtifactWithIframe(mainBuild.artifactPath, iframeWithEndlessCanvas);
+      const [snapshot] = await dbClient.snapshots.createMany({
+        values: [
+          {
+            buildId: mainBuild.id,
+            ...captureConfiguration,
+            targetId: "story-a",
+            screenshotStability,
+          },
+        ],
+      });
+
+      await captureBuildGroup(mainBuild.id, captureConfiguration.browser, [snapshot!.id]);
+
+      expect(await dbClient.snapshots.findById(snapshot!.id)).toMatchObject({
+        status: "success",
+      });
+      return dbClient.snapshotLogs.findBySnapshot(snapshot!.id);
+    };
+
+    test("should warn when a story's screenshot never stops changing", async ({
+      mainBuild,
+      captureConfiguration,
+    }) => {
+      const logs = await captureLogs(mainBuild, captureConfiguration, "auto");
+
+      expect(logs).toContainEqual(
+        expect.objectContaining({
+          level: "warning",
+          message: expect.stringContaining("The screenshot kept changing"),
+        }),
+      );
+    });
+
+    test("should take a single screenshot without a warning when it's off", async ({
+      mainBuild,
+      captureConfiguration,
+    }) => {
+      const logs = await captureLogs(mainBuild, captureConfiguration, "off");
+
+      expect(logs.map((log) => log.message)).not.toContainEqual(
+        expect.stringContaining("The screenshot kept changing"),
+      );
+    });
+  });
+
+  describe("captureBuildGroup reducedMotion", () => {
+    // The page is blue only if the media query matched when the document was parsed, so before
+    // its first frame. Otherwise it's red, with a box sliding endlessly.
+    const iframeWithMotion = IFRAME_HTML.replace(
+      "<body>",
+      `<body>
+      <style>
+        @keyframes slide { to { transform: translateX(300px); } }
+        body { background: rgb(255, 0, 0); }
+        #box { width: 100px; height: 100px; margin: 200px; background: #000; animation: slide 1s linear infinite; }
+        @media (prefers-reduced-motion: reduce) {
+          #box { animation: none; }
+          .reduced-at-load body { background: rgb(0, 0, 255); }
+        }
+      </style>
+      <div id="box"></div>
+      <script>
+        document.documentElement.classList.toggle(
+          "reduced-at-load",
+          matchMedia("(prefers-reduced-motion: reduce)").matches,
+        );
+      </script>`,
+    );
+
+    const topLeftColor = async (snapshotId: string) => {
+      const { imagePath } = (await dbClient.snapshots.findById(snapshotId))!;
+      const image = Buffer.concat(await (await storage.getFileStream(imagePath!)).toArray());
+      const pixel = sharp(image).extract({ left: 0, top: 0, width: 1, height: 1 });
+      return [...(await pixel.removeAlpha().raw().toBuffer())];
+    };
+
+    test.for([
+      { reducedMotion: true, color: [0, 0, 255] },
+      { reducedMotion: false, color: [255, 0, 0] },
+    ] as const)(
+      "should capture with reducedMotion $reducedMotion from the first frame",
+      async ({ reducedMotion, color }, { mainBuild, captureConfiguration, metrics }) => {
+        await uploadArtifactWithIframe(mainBuild.artifactPath, iframeWithMotion);
+        // The size the page boots at, so only reducedMotion could make it load again.
+        const [snapshot] = await dbClient.snapshots.createMany({
+          values: [
+            {
+              buildId: mainBuild.id,
+              ...captureConfiguration,
+              viewportWidth: 1280,
+              viewportHeight: 720,
+              targetId: "story-a",
+              reducedMotion,
+            },
+          ],
+        });
+
+        await captureBuildGroup(mainBuild.id, captureConfiguration.browser, [snapshot!.id]);
+
+        expect(await topLeftColor(snapshot!.id)).toEqual(color);
+        expect(await metrics.scrape()).toContain(
+          'ovr_capture_page_boot_duration_seconds_count{browser="chromium"} 1',
+        );
+      },
+    );
+
+    test.for([true, false])(
+      "should give each story in a group its own reducedMotion, with reloadBetweenSnapshots %s",
+      async (reloadBetweenSnapshots, { mainBuild, captureConfiguration }) => {
+        await dbClient.projects.updateProject(mainBuild.projectId, { reloadBetweenSnapshots });
+        await uploadArtifactWithIframe(mainBuild.artifactPath, iframeWithMotion);
+        const [before, reduced, after] = await dbClient.snapshots.createMany({
+          values: [
+            { buildId: mainBuild.id, ...captureConfiguration, targetId: "story-a" },
+            {
+              buildId: mainBuild.id,
+              ...captureConfiguration,
+              targetId: "story-b",
+              reducedMotion: true,
+            },
+            { buildId: mainBuild.id, ...captureConfiguration, targetId: "story-c" },
+          ],
+        });
+
+        await captureBuildGroup(mainBuild.id, captureConfiguration.browser, [
+          before!.id,
+          reduced!.id,
+          after!.id,
+        ]);
+
+        expect(await topLeftColor(before!.id)).toEqual([255, 0, 0]);
+        expect(await topLeftColor(reduced!.id)).toEqual([0, 0, 255]);
+        expect(await topLeftColor(after!.id)).toEqual([255, 0, 0]);
+      },
+    );
   });
 
   describe("diffSnapshot", () => {
@@ -1685,7 +1691,7 @@ describe("snapshots", () => {
         })),
       });
       const diffs = await Promise.all(
-        snapshots.map((snapshot) => dbClient.diffs.create({ snapshotId: snapshot!.id })),
+        snapshots.map((snapshot) => dbClient.diffs.create({ snapshotId: snapshot.id })),
       );
       const rssBefore = process.memoryUsage().rss;
 
@@ -1804,260 +1810,6 @@ describe("snapshots", () => {
       expect(result!.diffImagePath).toBe(
         `${featureBuild.projectId}/builds/${featureBuild.id}/diffs/${diff!.id}.png`,
       );
-    });
-
-    describe("on a branch cut before main changed a target", () => {
-      test("should not show main's later change as the branch's own", async ({
-        captureAndDiff,
-      }) => {
-        const cut = await captureAndDiff(
-          { branch: "main", createdAt: "2026-01-01T00:00:00.000Z" },
-          0,
-        );
-        await captureAndDiff({ branch: "main", createdAt: "2026-01-02T00:00:00.000Z" }, 255);
-
-        const branch = await captureAndDiff(
-          { branch: "feature/x", createdAt: "2026-01-03T00:00:00.000Z", baseBuildId: cut.build.id },
-          0,
-        );
-
-        expect(await dbClient.diffs.findById(branch.diff.id)).toMatchObject({
-          reviewStatus: "unchanged",
-        });
-        expect(await dbClient.snapshots.findById(branch.snapshot.id)).toMatchObject({
-          baselineSnapshotId: cut.snapshot.id,
-        });
-      });
-
-      test("should still show a change the branch made itself", async ({ captureAndDiff }) => {
-        const cut = await captureAndDiff(
-          { branch: "main", createdAt: "2026-01-01T00:00:00.000Z" },
-          0,
-        );
-        await captureAndDiff({ branch: "main", createdAt: "2026-01-02T00:00:00.000Z" }, 255);
-
-        const branch = await captureAndDiff(
-          { branch: "feature/x", createdAt: "2026-01-03T00:00:00.000Z", baseBuildId: cut.build.id },
-          128,
-        );
-
-        expect(await dbClient.diffs.findById(branch.diff.id)).toMatchObject({
-          reviewStatus: "needs_review",
-        });
-        expect(await dbClient.snapshots.findById(branch.snapshot.id)).toMatchObject({
-          baselineSnapshotId: cut.snapshot.id,
-        });
-      });
-
-      test("should compare against main's latest when the branch has no merge base", async ({
-        captureAndDiff,
-      }) => {
-        await captureAndDiff({ branch: "main", createdAt: "2026-01-01T00:00:00.000Z" }, 0);
-        const latest = await captureAndDiff(
-          { branch: "main", createdAt: "2026-01-02T00:00:00.000Z" },
-          255,
-        );
-
-        const branch = await captureAndDiff(
-          { branch: "feature/x", createdAt: "2026-01-03T00:00:00.000Z" },
-          0,
-        );
-
-        expect(await dbClient.diffs.findById(branch.diff.id)).toMatchObject({
-          reviewStatus: "needs_review",
-        });
-        expect(await dbClient.snapshots.findById(branch.snapshot.id)).toMatchObject({
-          baselineSnapshotId: latest.snapshot.id,
-        });
-      });
-
-      test("should compare against main's latest once the merge-base build is purged", async ({
-        project,
-        user,
-        captureConfiguration,
-        captureAndDiff,
-      }) => {
-        const cut = await captureAndDiff(
-          { branch: "main", createdAt: "2026-01-01T00:00:00.000Z" },
-          0,
-        );
-        const latest = await captureAndDiff(
-          { branch: "main", createdAt: "2026-01-02T00:00:00.000Z" },
-          255,
-        );
-        const branchBuild = await dbClient.builds.create({
-          projectId: project.id,
-          branch: "feature/x",
-          commitSha: "b".repeat(40),
-          createdAt: "2026-01-03T00:00:00.000Z",
-          baseBuildId: cut.build.id,
-          artifactPath: "builds/artifact",
-          createdBy: user.id,
-        });
-        const imagePath = `builds/${branchBuild!.id}/snapshots/target-a.png`;
-        await uploadPng(imagePath, 0);
-        const [snapshot] = await dbClient.snapshots.createMany({
-          values: [
-            {
-              buildId: branchBuild!.id,
-              ...captureConfiguration,
-              targetId: "target-a",
-              status: "success",
-              imagePath,
-            },
-          ],
-        });
-        const diff = await dbClient.diffs.create({ snapshotId: snapshot!.id });
-
-        await dbClient.transaction((tx) => dbClient.builds.removeMany(tx, [cut.build.id]));
-        await diffSnapshot(snapshot!.id, diff!.id);
-
-        expect(await dbClient.diffs.findById(diff!.id)).toMatchObject({
-          reviewStatus: "needs_review",
-        });
-        expect(await dbClient.snapshots.findById(snapshot!.id)).toMatchObject({
-          baselineSnapshotId: latest.snapshot.id,
-        });
-      });
-    });
-
-    describe("on a main-branch rebuild", () => {
-      test("should still auto-approve a change the rebuilt build made", async ({
-        captureAndDiff,
-      }) => {
-        const before = await captureAndDiff(
-          { branch: "main", createdAt: "2026-01-01T00:00:00.000Z" },
-          0,
-        );
-        const source = await captureAndDiff(
-          { branch: "main", createdAt: "2026-01-02T00:00:00.000Z" },
-          255,
-        );
-
-        const rebuild = await captureAndDiff(
-          {
-            branch: "main",
-            createdAt: "2026-01-03T00:00:00.000Z",
-            commitSha: source.build.commitSha,
-          },
-          255,
-        );
-
-        expect(await dbClient.diffs.findById(rebuild.diff.id)).toMatchObject({
-          reviewStatus: "auto_approved",
-          diffPercent: 100,
-        });
-        expect(await dbClient.snapshots.findById(rebuild.snapshot.id)).toMatchObject({
-          baselineSnapshotId: before.snapshot.id,
-        });
-      });
-
-      test("should still auto-approve a target the rebuilt build added", async ({
-        captureAndDiff,
-      }) => {
-        const source = await captureAndDiff(
-          { branch: "main", createdAt: "2026-01-02T00:00:00.000Z" },
-          255,
-        );
-
-        const rebuild = await captureAndDiff(
-          {
-            branch: "main",
-            createdAt: "2026-01-03T00:00:00.000Z",
-            commitSha: source.build.commitSha,
-          },
-          255,
-        );
-
-        expect(await dbClient.diffs.findById(rebuild.diff.id)).toMatchObject({
-          reviewStatus: "auto_approved",
-        });
-        expect(await dbClient.snapshots.findById(rebuild.snapshot.id)).toMatchObject({
-          baselineSnapshotId: null,
-        });
-      });
-
-      test("should keep a target the rebuilt build left alone unchanged", async ({
-        captureAndDiff,
-      }) => {
-        await captureAndDiff({ branch: "main", createdAt: "2026-01-01T00:00:00.000Z" }, 255);
-        const source = await captureAndDiff(
-          { branch: "main", createdAt: "2026-01-02T00:00:00.000Z" },
-          255,
-        );
-
-        const rebuild = await captureAndDiff(
-          {
-            branch: "main",
-            createdAt: "2026-01-03T00:00:00.000Z",
-            commitSha: source.build.commitSha,
-          },
-          255,
-        );
-
-        expect(await dbClient.diffs.findById(rebuild.diff.id)).toMatchObject({
-          reviewStatus: "unchanged",
-        });
-      });
-
-      test("should keep auto-approving when the rebuild is rebuilt", async ({ captureAndDiff }) => {
-        const before = await captureAndDiff(
-          { branch: "main", createdAt: "2026-01-01T00:00:00.000Z" },
-          0,
-        );
-        const source = await captureAndDiff(
-          { branch: "main", createdAt: "2026-01-02T00:00:00.000Z" },
-          255,
-        );
-        const rebuild = { branch: "main", commitSha: source.build.commitSha };
-        await captureAndDiff({ ...rebuild, createdAt: "2026-01-03T00:00:00.000Z" }, 255);
-
-        const second = await captureAndDiff(
-          { ...rebuild, createdAt: "2026-01-04T00:00:00.000Z" },
-          255,
-        );
-
-        expect(await dbClient.diffs.findById(second.diff.id)).toMatchObject({
-          reviewStatus: "auto_approved",
-        });
-        expect(await dbClient.snapshots.findById(second.snapshot.id)).toMatchObject({
-          baselineSnapshotId: before.snapshot.id,
-        });
-      });
-
-      test("should not change what a branch cut at the rebuilt build compares against", async ({
-        captureAndDiff,
-      }) => {
-        await captureAndDiff({ branch: "main", createdAt: "2026-01-01T00:00:00.000Z" }, 0);
-        const source = await captureAndDiff(
-          { branch: "main", createdAt: "2026-01-02T00:00:00.000Z" },
-          255,
-        );
-        const rebuild = await captureAndDiff(
-          {
-            branch: "main",
-            createdAt: "2026-01-03T00:00:00.000Z",
-            commitSha: source.build.commitSha,
-          },
-          255,
-        );
-
-        const branch = await captureAndDiff(
-          {
-            branch: "feature/x",
-            createdAt: "2026-01-04T00:00:00.000Z",
-            baseBuildId: source.build.id,
-          },
-          255,
-        );
-
-        expect(await dbClient.diffs.findById(branch.diff.id)).toMatchObject({
-          reviewStatus: "unchanged",
-        });
-        expect(await dbClient.snapshots.findById(branch.snapshot.id)).toMatchObject({
-          baselineSnapshotId: rebuild.snapshot.id,
-        });
-      });
     });
 
     test("promotes the baseline and skips review entirely for a main-branch build with no prior baseline", async ({
@@ -2326,6 +2078,258 @@ describe("snapshots", () => {
         });
       },
     );
+  });
+
+  describe("diffSnapshot on a branch cut before main changed a target", () => {
+    test("should not show main's later change as the branch's own", async ({ captureAndDiff }) => {
+      const cut = await captureAndDiff(
+        { branch: "main", createdAt: "2026-01-01T00:00:00.000Z" },
+        0,
+      );
+      await captureAndDiff({ branch: "main", createdAt: "2026-01-02T00:00:00.000Z" }, 255);
+
+      const branch = await captureAndDiff(
+        { branch: "feature/x", createdAt: "2026-01-03T00:00:00.000Z", baseBuildId: cut.build.id },
+        0,
+      );
+
+      expect(await dbClient.diffs.findById(branch.diff.id)).toMatchObject({
+        reviewStatus: "unchanged",
+      });
+      expect(await dbClient.snapshots.findById(branch.snapshot.id)).toMatchObject({
+        baselineSnapshotId: cut.snapshot.id,
+      });
+    });
+
+    test("should still show a change the branch made itself", async ({ captureAndDiff }) => {
+      const cut = await captureAndDiff(
+        { branch: "main", createdAt: "2026-01-01T00:00:00.000Z" },
+        0,
+      );
+      await captureAndDiff({ branch: "main", createdAt: "2026-01-02T00:00:00.000Z" }, 255);
+
+      const branch = await captureAndDiff(
+        { branch: "feature/x", createdAt: "2026-01-03T00:00:00.000Z", baseBuildId: cut.build.id },
+        128,
+      );
+
+      expect(await dbClient.diffs.findById(branch.diff.id)).toMatchObject({
+        reviewStatus: "needs_review",
+      });
+      expect(await dbClient.snapshots.findById(branch.snapshot.id)).toMatchObject({
+        baselineSnapshotId: cut.snapshot.id,
+      });
+    });
+
+    test("should compare against main's latest when the branch has no merge base", async ({
+      captureAndDiff,
+    }) => {
+      await captureAndDiff({ branch: "main", createdAt: "2026-01-01T00:00:00.000Z" }, 0);
+      const latest = await captureAndDiff(
+        { branch: "main", createdAt: "2026-01-02T00:00:00.000Z" },
+        255,
+      );
+
+      const branch = await captureAndDiff(
+        { branch: "feature/x", createdAt: "2026-01-03T00:00:00.000Z" },
+        0,
+      );
+
+      expect(await dbClient.diffs.findById(branch.diff.id)).toMatchObject({
+        reviewStatus: "needs_review",
+      });
+      expect(await dbClient.snapshots.findById(branch.snapshot.id)).toMatchObject({
+        baselineSnapshotId: latest.snapshot.id,
+      });
+    });
+
+    test("should compare against main's latest once the merge-base build is purged", async ({
+      project,
+      user,
+      captureConfiguration,
+      captureAndDiff,
+    }) => {
+      const cut = await captureAndDiff(
+        { branch: "main", createdAt: "2026-01-01T00:00:00.000Z" },
+        0,
+      );
+      const latest = await captureAndDiff(
+        { branch: "main", createdAt: "2026-01-02T00:00:00.000Z" },
+        255,
+      );
+      const branchBuild = await dbClient.builds.create({
+        projectId: project.id,
+        branch: "feature/x",
+        commitSha: "b".repeat(40),
+        createdAt: "2026-01-03T00:00:00.000Z",
+        baseBuildId: cut.build.id,
+        artifactPath: "builds/artifact",
+        createdBy: user.id,
+      });
+      const imagePath = `builds/${branchBuild!.id}/snapshots/target-a.png`;
+      await uploadPng(imagePath, 0);
+      const [snapshot] = await dbClient.snapshots.createMany({
+        values: [
+          {
+            buildId: branchBuild!.id,
+            ...captureConfiguration,
+            targetId: "target-a",
+            status: "success",
+            imagePath,
+          },
+        ],
+      });
+      const diff = await dbClient.diffs.create({ snapshotId: snapshot!.id });
+
+      await dbClient.transaction((tx) => dbClient.builds.removeMany(tx, [cut.build.id]));
+      await diffSnapshot(snapshot!.id, diff!.id);
+
+      expect(await dbClient.diffs.findById(diff!.id)).toMatchObject({
+        reviewStatus: "needs_review",
+      });
+      expect(await dbClient.snapshots.findById(snapshot!.id)).toMatchObject({
+        baselineSnapshotId: latest.snapshot.id,
+      });
+    });
+  });
+
+  describe("diffSnapshot on a main-branch rebuild", () => {
+    test("should still auto-approve a change the rebuilt build made", async ({
+      captureAndDiff,
+    }) => {
+      const before = await captureAndDiff(
+        { branch: "main", createdAt: "2026-01-01T00:00:00.000Z" },
+        0,
+      );
+      const source = await captureAndDiff(
+        { branch: "main", createdAt: "2026-01-02T00:00:00.000Z" },
+        255,
+      );
+
+      const rebuild = await captureAndDiff(
+        {
+          branch: "main",
+          createdAt: "2026-01-03T00:00:00.000Z",
+          commitSha: source.build.commitSha,
+        },
+        255,
+      );
+
+      expect(await dbClient.diffs.findById(rebuild.diff.id)).toMatchObject({
+        reviewStatus: "auto_approved",
+        diffPercent: 100,
+      });
+      expect(await dbClient.snapshots.findById(rebuild.snapshot.id)).toMatchObject({
+        baselineSnapshotId: before.snapshot.id,
+      });
+    });
+
+    test("should still auto-approve a target the rebuilt build added", async ({
+      captureAndDiff,
+    }) => {
+      const source = await captureAndDiff(
+        { branch: "main", createdAt: "2026-01-02T00:00:00.000Z" },
+        255,
+      );
+
+      const rebuild = await captureAndDiff(
+        {
+          branch: "main",
+          createdAt: "2026-01-03T00:00:00.000Z",
+          commitSha: source.build.commitSha,
+        },
+        255,
+      );
+
+      expect(await dbClient.diffs.findById(rebuild.diff.id)).toMatchObject({
+        reviewStatus: "auto_approved",
+      });
+      expect(await dbClient.snapshots.findById(rebuild.snapshot.id)).toMatchObject({
+        baselineSnapshotId: null,
+      });
+    });
+
+    test("should keep a target the rebuilt build left alone unchanged", async ({
+      captureAndDiff,
+    }) => {
+      await captureAndDiff({ branch: "main", createdAt: "2026-01-01T00:00:00.000Z" }, 255);
+      const source = await captureAndDiff(
+        { branch: "main", createdAt: "2026-01-02T00:00:00.000Z" },
+        255,
+      );
+
+      const rebuild = await captureAndDiff(
+        {
+          branch: "main",
+          createdAt: "2026-01-03T00:00:00.000Z",
+          commitSha: source.build.commitSha,
+        },
+        255,
+      );
+
+      expect(await dbClient.diffs.findById(rebuild.diff.id)).toMatchObject({
+        reviewStatus: "unchanged",
+      });
+    });
+
+    test("should keep auto-approving when the rebuild is rebuilt", async ({ captureAndDiff }) => {
+      const before = await captureAndDiff(
+        { branch: "main", createdAt: "2026-01-01T00:00:00.000Z" },
+        0,
+      );
+      const source = await captureAndDiff(
+        { branch: "main", createdAt: "2026-01-02T00:00:00.000Z" },
+        255,
+      );
+      const rebuild = { branch: "main", commitSha: source.build.commitSha };
+      await captureAndDiff({ ...rebuild, createdAt: "2026-01-03T00:00:00.000Z" }, 255);
+
+      const second = await captureAndDiff(
+        { ...rebuild, createdAt: "2026-01-04T00:00:00.000Z" },
+        255,
+      );
+
+      expect(await dbClient.diffs.findById(second.diff.id)).toMatchObject({
+        reviewStatus: "auto_approved",
+      });
+      expect(await dbClient.snapshots.findById(second.snapshot.id)).toMatchObject({
+        baselineSnapshotId: before.snapshot.id,
+      });
+    });
+
+    test("should not change what a branch cut at the rebuilt build compares against", async ({
+      captureAndDiff,
+    }) => {
+      await captureAndDiff({ branch: "main", createdAt: "2026-01-01T00:00:00.000Z" }, 0);
+      const source = await captureAndDiff(
+        { branch: "main", createdAt: "2026-01-02T00:00:00.000Z" },
+        255,
+      );
+      const rebuild = await captureAndDiff(
+        {
+          branch: "main",
+          createdAt: "2026-01-03T00:00:00.000Z",
+          commitSha: source.build.commitSha,
+        },
+        255,
+      );
+
+      const branch = await captureAndDiff(
+        {
+          branch: "feature/x",
+          createdAt: "2026-01-04T00:00:00.000Z",
+          baseBuildId: source.build.id,
+        },
+        255,
+      );
+
+      expect(await dbClient.diffs.findById(branch.diff.id)).toMatchObject({
+        reviewStatus: "unchanged",
+      });
+      expect(await dbClient.snapshots.findById(branch.snapshot.id)).toMatchObject({
+        baselineSnapshotId: rebuild.snapshot.id,
+      });
+    });
   });
 
   describe("snapshot variants", () => {

@@ -872,8 +872,10 @@ const diffResult = (
 const findSnapshot = async (snapshotId: string | null | undefined) =>
   snapshotId ? ((await dbClient.snapshots.findById(snapshotId)) ?? null) : null;
 
+type BaselineLookupBuild = { id: string; commitSha: string };
+
 const findBaselineSnapshot = async (
-  build: { id: string; commitSha: string },
+  build: BaselineLookupBuild,
   latestSnapshotId: string | null,
   isMainBranch: boolean,
 ) => {

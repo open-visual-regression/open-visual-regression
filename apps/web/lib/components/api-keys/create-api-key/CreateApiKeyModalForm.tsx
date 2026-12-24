@@ -50,6 +50,10 @@ const DESCRIPTIONS = {
   organization: "used to authenticate uploads to any project in the organization",
 } satisfies Record<ApiKeyScope["kind"], string>;
 
+type CreatedKey = { key: string };
+
+type CreateKeyError = { message: string };
+
 export const CreateApiKeyModalForm = ({ scope }: CreateApiKeyModalFormProps) => {
   const [apiKey, setApiKey] = useState<string | null>(null);
   const nameId = useId();
@@ -63,8 +67,8 @@ export const CreateApiKeyModalForm = ({ scope }: CreateApiKeyModalFormProps) => 
     defaultValues: { name: "" },
   });
 
-  const onCreated = ({ key }: { key: string }) => setApiKey(key);
-  const onFailed = (err: { message: string }) => setError("root", { message: err.message });
+  const onCreated = ({ key }: CreatedKey) => setApiKey(key);
+  const onFailed = (err: CreateKeyError) => setError("root", { message: err.message });
   const createProjectKey = useServerAction(serverClient.apiKeys.create, {
     interceptors: [onSuccess(onCreated), onError(onFailed)],
   });
@@ -85,9 +89,9 @@ export const CreateApiKeyModalForm = ({ scope }: CreateApiKeyModalFormProps) => 
 
   const handleFormSubmit = (values: CreateApiKeyFormValues) => {
     if (scope.kind === "project") {
-      createProjectKey.execute({ projectId: scope.projectId, ...values });
+      void createProjectKey.execute({ projectId: scope.projectId, ...values });
     } else {
-      createOrganizationKey.execute(values);
+      void createOrganizationKey.execute(values);
     }
   };
 

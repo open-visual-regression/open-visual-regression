@@ -327,6 +327,34 @@ describe("users", () => {
   });
 
   describe("remove", () => {
+    test("should return FORBIDDEN when the session user is not an admin", async ({
+      reviewer: _,
+    }) => {
+      const [error] = await serverClient.users.remove({
+        users: [{ status: "invited", invitationId: "00000000-0000-0000-0000-000000000000" }],
+      });
+      expect(error?.code).toBe("FORBIDDEN");
+    });
+
+    test("should cancel an invitation for an SSO admin", async ({ admin }) => {
+      const [, invitation] = await serverClient.users.invite({ email: "pending@example.com" });
+      const invitationId = invitation!.invitationUrl.split("/").at(-1)!;
+      await db.update(member).set({ role: "member" }).where(eq(member.userId, admin.id));
+      vi.stubEnv("OVR_AUTH_MODE", "trusted-proxy");
+      vi.stubEnv("OVR_AUTH_PROXY_TOKEN_HEADER", "x-forwarded-id-token");
+      vi.stubEnv("OVR_AUTH_PROXY_ISSUER", "https://idp.example.com");
+      vi.stubEnv("OVR_AUTH_PROXY_JWKS_URL", "https://idp.example.com/keys");
+      vi.stubEnv("OVR_AUTH_ROLE_GROUPS", JSON.stringify({ admin: ["ovr-admins"] }));
+
+      const [error] = await serverClient.users.remove({
+        users: [{ status: "invited", invitationId }],
+      });
+
+      expect(error).toBeNull();
+      const [, result] = await serverClient.users.list();
+      expect(result?.users).toEqual([expect.objectContaining({ id: admin.id })]);
+    });
+
     test("should end the sessions of a removed member", async ({ admin, reviewer }) => {
       const reviewerHeaders = await headers();
       await signIn(admin.email);

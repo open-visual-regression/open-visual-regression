@@ -22,7 +22,7 @@ describe("diff", () => {
       });
 
       const diffs = await Promise.all(
-        snapshots.map((snapshot) => dbClient.diffs.create({ snapshotId: snapshot!.id })),
+        snapshots.map((snapshot) => dbClient.diffs.create({ snapshotId: snapshot.id })),
       );
 
       await Promise.all(
@@ -39,7 +39,7 @@ describe("diff", () => {
       const baselines = await dbClient.baselines.findByProject(project.id);
       expect(baselines.map((baseline) => baseline.targetId).sort()).toEqual(targetIds);
       expect(baselines.map((baseline) => baseline.snapshotId).sort()).toEqual(
-        snapshots.map((snapshot) => snapshot!.id).sort(),
+        snapshots.map((snapshot) => snapshot.id).sort(),
       );
     });
   });

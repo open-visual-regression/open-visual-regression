@@ -30,7 +30,7 @@ export const LoginForm = ({ redirectPath }: LoginFormProps) => {
   const { execute, status } = useServerAction(serverClient.auth.signIn, {
     interceptors: [
       onSuccess(() => {
-        window.location.href = redirectPath;
+        window.location.assign(redirectPath);
       }),
       onError((error) => setError("root", { message: error.message })),
     ],

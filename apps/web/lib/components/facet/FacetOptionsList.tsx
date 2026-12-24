@@ -20,13 +20,13 @@ type FacetOptionsListProps<T extends string> = {
   onClear: () => void;
 };
 
-export function FacetOptionsList<T extends string>({
+export const FacetOptionsList = <T extends string>({
   options,
   selected,
   searchable = false,
   onApply,
   onClear,
-}: FacetOptionsListProps<T>) {
+}: FacetOptionsListProps<T>) => {
   const [draft, setDraft] = useState<T[]>(selected);
   const [query, setQuery] = useState("");
 
@@ -89,4 +89,4 @@ export function FacetOptionsList<T extends string>({
       </div>
     </div>
   );
-}
+};

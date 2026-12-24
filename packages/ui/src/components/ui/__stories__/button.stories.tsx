@@ -17,7 +17,9 @@ const PlusIcon = () => (
   </svg>
 );
 
-const Section = ({ label, children }: { label: string; children: React.ReactNode }) => (
+type SectionProps = { label: string; children: React.ReactNode };
+
+const Section = ({ label, children }: SectionProps) => (
   <div className="space-y-1">
     <p className="text-xs text-muted-foreground font-mono">{label}</p>
     <div className="flex flex-wrap items-end gap-2">{children}</div>

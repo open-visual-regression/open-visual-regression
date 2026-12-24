@@ -46,7 +46,9 @@ export const BuildStatusBadge = ({ status, size, className }: BuildStatusBadgePr
   );
 };
 
-export const BuildStatusStripe = ({ status }: { status: BuildStatus }) => {
+type BuildStatusStripeProps = { status: BuildStatus };
+
+export const BuildStatusStripe = ({ status }: BuildStatusStripeProps) => {
   switch (status) {
     case "queued":
     case "canceled":

@@ -22,7 +22,9 @@ const createUser = async () => {
   return created!;
 };
 
-const createNewerBuild = (build: { projectId: string; branch: string; createdBy: string | null }) =>
+type SourceBuild = { projectId: string; branch: string; createdBy: string | null };
+
+const createNewerBuild = (build: SourceBuild) =>
   dbClient.builds.create({
     projectId: build.projectId,
     branch: build.branch,

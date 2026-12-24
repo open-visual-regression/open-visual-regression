@@ -95,6 +95,8 @@ export class DeletePrefixError extends Error {
   }
 }
 
+type DeletePrefixOptions = { signal?: AbortSignal; reason?: StorageDeleteReason };
+
 export const storage = {
   uploadFile: async (key: string, body: Buffer | Readable, contentType: string): Promise<void> => {
     await client.send(
@@ -159,7 +161,7 @@ export const storage = {
 
   deletePrefix: async (
     prefix: string,
-    { signal, reason = "other" }: { signal?: AbortSignal; reason?: StorageDeleteReason } = {},
+    { signal, reason = "other" }: DeletePrefixOptions = {},
   ): Promise<DeletePrefixResult> => {
     if (prefix === "") {
       throw new Error("Refusing to delete an empty prefix, which would empty the whole bucket");

@@ -1,5 +1,5 @@
 import type { ListReviewsOutputSchema } from "@ovr/api/contracts/diffs";
-import { SnapshotSchema } from "@ovr/api/contracts/snapshots";
+import type { SnapshotSchema } from "@ovr/api/contracts/snapshots";
 import { TabsContent } from "@ovr/ui/components/tabs";
 
 import { getCachedSession } from "@/lib/auth/session";

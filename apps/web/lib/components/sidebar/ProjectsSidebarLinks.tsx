@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 
-import { ProjectDto } from "@ovr/api/contracts/projects";
+import type { ProjectDto } from "@ovr/api/contracts/projects";
 import { FolderIcon } from "@ovr/ui/components/icon";
 
 import { SidebarItem } from "@/lib/components/sidebar/SidebarItem";

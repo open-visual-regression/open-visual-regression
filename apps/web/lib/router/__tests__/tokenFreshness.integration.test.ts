@@ -4,38 +4,24 @@ import { vi } from "vitest";
 import { db, sql } from "@ovr/db/db";
 
 import { auth } from "@/lib/auth/auth";
-import { getAuthConfig, type AuthConfig } from "@/lib/auth/config";
 import { TRUSTED_PROXY_PROVIDER_ID } from "@/lib/auth/trustedProxy";
 import { serverClient } from "@/lib/router";
 import { test, describe, expect } from "@/lib/testing/fixtures";
 
 vi.mock("next/headers");
-vi.mock("@/lib/auth/config", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/auth/config")>()),
-  getAuthConfig: vi.fn(),
-}));
 
-const ISSUER = "https://example.okta.com";
-
-const TRUSTED_PROXY_CONFIG: AuthConfig = {
-  mode: "trusted-proxy",
-  tokenHeader: "x-forwarded-id-token",
-  issuer: ISSUER,
-  jwksUrl: `${ISSUER}/keys`,
-  algorithms: ["RS256"],
-  emailClaim: "email",
-  nameClaim: "name",
-  pictureClaim: "picture",
-  groupsClaim: "groups",
-  roleGroups: { reviewer: ["ovr-reviewers"] },
-  organizationName: "OVR",
+const stubTrustedProxyEnv = () => {
+  vi.stubEnv("OVR_AUTH_MODE", "trusted-proxy");
+  vi.stubEnv("OVR_AUTH_PROXY_TOKEN_HEADER", "x-forwarded-id-token");
+  vi.stubEnv("OVR_AUTH_PROXY_ISSUER", "https://example.okta.com");
+  vi.stubEnv("OVR_AUTH_PROXY_JWKS_URL", "https://example.okta.com/keys");
+  vi.stubEnv("OVR_AUTH_ROLE_GROUPS", JSON.stringify({ reviewer: ["ovr-reviewers"] }));
 };
 
 const createToken = async () => {
-  vi.mocked(getAuthConfig).mockReturnValue({ mode: "local" });
   const [, created] = await serverClient.accessTokens.create({ name: "cursor" });
   vi.mocked(headers).mockResolvedValue(new Headers({ authorization: `Bearer ${created!.token}` }));
-  vi.mocked(getAuthConfig).mockReturnValue(TRUSTED_PROXY_CONFIG);
+  stubTrustedProxyEnv();
 };
 
 const linkIdentity = async (userId: string) => {
@@ -77,7 +63,7 @@ describe("personal access tokens with a trusted proxy", () => {
 
   test("should accept a token without an SSO identity in local mode", async ({ reviewer: _ }) => {
     await createToken();
-    vi.mocked(getAuthConfig).mockReturnValue({ mode: "local" });
+    vi.stubEnv("OVR_AUTH_MODE", "local");
 
     const [error] = await serverClient.builds.list();
 

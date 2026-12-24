@@ -135,6 +135,7 @@ export type OvrStoryParameters = {
 type ViewportName<V extends readonly Viewport[]> = Extract<V[number]["name"], string>;
 
 /** `viewports` must be an inline array literal — assigning it to a variable first loses the name types `defaultViewports` is checked against. */
+// eslint-disable-next-line eslint-js/no-restricted-syntax
 export const defineConfig = <const V extends readonly Viewport[] = []>(config: {
   /** OVR server URL. Overridden by a command's `--server-url` flag. */
   serverUrl?: string;

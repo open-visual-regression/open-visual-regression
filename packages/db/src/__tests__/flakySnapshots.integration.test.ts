@@ -1,5 +1,5 @@
 import { dbClient } from "../client";
-import { projects, user as userTable } from "../schema";
+import type { projects, user as userTable } from "../schema";
 import { describe, expect, test, type Viewport } from "./fixtures";
 
 const OPTIONS = { windowBuilds: 30, minReverts: 2, minSamples: 5, minChangeRate: 0.5 };

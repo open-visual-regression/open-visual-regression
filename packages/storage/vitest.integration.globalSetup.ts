@@ -2,7 +2,7 @@ import { createBucket, startRustfs, type RustfsContainer } from "@ovr/testing";
 
 let rustfs: RustfsContainer;
 
-export async function setup() {
+export const setup = async () => {
   rustfs = await startRustfs();
 
   process.env.STORAGE_ENDPOINT = rustfs.endpoint;
@@ -12,8 +12,8 @@ export async function setup() {
   process.env.STORAGE_REGION = "us-east-1";
 
   await createBucket(rustfs, "ovr");
-}
+};
 
-export async function teardown() {
+export const teardown = async () => {
   await rustfs?.stop();
-}
+};

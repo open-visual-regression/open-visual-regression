@@ -62,6 +62,7 @@ test.describe("Scroll restoration", () => {
     await expect
       .poll(() => buildsPage.scrollOffset(), { timeout: 10_000 })
       .toBeCloseTo(scrolled, -1);
+    // eslint-disable-next-line playwright/no-wait-for-timeout
     await page.waitForTimeout(1_500);
     expect(await buildsPage.scrollOffset()).toBeCloseTo(scrolled, -1);
   });
@@ -105,6 +106,7 @@ test.describe("Scroll restoration", () => {
     expect(movedTo).toBeLessThan(scrolled);
 
     // Nothing should pull them back to the restored offset afterwards.
+    // eslint-disable-next-line playwright/no-wait-for-timeout
     await page.waitForTimeout(1_500);
     expect(await buildPage.scrollOffset()).toBe(movedTo);
   });

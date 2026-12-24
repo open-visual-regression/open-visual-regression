@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
-import { Segment, SegmentedProgress, SegmentedProgressSize } from "../segmented-progress";
+import type { Segment, SegmentedProgressSize } from "../segmented-progress";
+import { SegmentedProgress } from "../segmented-progress";
 
 const meta: Meta<typeof SegmentedProgress> = {
   title: "UI/SegmentedProgress",

@@ -145,7 +145,9 @@ export const trackNetworkActivity = (
   };
 };
 
-const waitForPaint = ({ timeoutMs }: { timeoutMs: number }): Promise<boolean> => {
+type WaitForPaintOptions = { timeoutMs: number };
+
+const waitForPaint = ({ timeoutMs }: WaitForPaintOptions): Promise<boolean> => {
   const elapsed = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
   const nextPaint = () =>

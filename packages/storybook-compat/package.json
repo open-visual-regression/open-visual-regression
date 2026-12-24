@@ -9,8 +9,8 @@
   "scripts": {
     "build": "tsc",
     "tsc": "tsc --noEmit",
-    "lint": "oxlint src",
-    "format": "oxfmt src scripts",
+    "lint": "oxlint .",
+    "format": "oxfmt .",
     "test": "vitest run",
     "fixtures:build": "node scripts/build-fixtures.mjs",
     "fixtures:clean": "node scripts/build-fixtures.mjs --clean"

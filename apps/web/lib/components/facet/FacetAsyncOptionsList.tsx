@@ -23,7 +23,7 @@ type FacetAsyncOptionsListProps<T extends string> = {
   formatLabel?: (value: T) => string;
 };
 
-export function FacetAsyncOptionsList<T extends string>({
+export const FacetAsyncOptionsList = <T extends string>({
   options,
   selected,
   isLoading,
@@ -31,7 +31,7 @@ export function FacetAsyncOptionsList<T extends string>({
   onApply,
   onClear,
   formatLabel = (value) => value,
-}: FacetAsyncOptionsListProps<T>) {
+}: FacetAsyncOptionsListProps<T>) => {
   const [draft, setDraft] = useState<T[]>(selected);
   const [query, setQuery] = useState("");
   const debouncedQuery = useDebouncedValue(query);
@@ -93,4 +93,4 @@ export function FacetAsyncOptionsList<T extends string>({
       </div>
     </div>
   );
-}
+};

@@ -35,19 +35,15 @@ export type FacetConfig = {
 
 type ResolvedFacet = FacetConfig & { onApply: (next: string[]) => void };
 
-const FacetBody = ({
-  options,
-  selected,
-  renderContent,
-  onApply,
-  onClear,
-}: {
+type FacetBodyProps = {
   options: FacetOption<string>[];
   selected: string[];
   renderContent?: (props: FacetContentProps) => React.ReactNode;
   onApply: (next: string[]) => void;
   onClear: () => void;
-}) =>
+};
+
+const FacetBody = ({ options, selected, renderContent, onApply, onClear }: FacetBodyProps) =>
   renderContent ? (
     renderContent({ selected, onApply, onClear })
   ) : (

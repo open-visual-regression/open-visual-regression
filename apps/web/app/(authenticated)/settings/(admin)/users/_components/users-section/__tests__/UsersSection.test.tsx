@@ -91,6 +91,13 @@ describe("UsersSection", () => {
     expect(screen.getByRole("button", { name: "change role for sam chen" })).toBeDisabled();
   });
 
+  it("should allow selecting an invitation when the identity provider manages users", () => {
+    const invited = mocks.user.generateUser({ name: "kira vance", status: "invited" });
+    renderSection([invited], { readOnly: true });
+
+    expect(screen.getByRole("checkbox", { name: "select kira vance" })).toBeVisible();
+  });
+
   it("should treat a null role as a reviewer", () => {
     const user = mocks.user.generateUser({ name: "sam chen", role: null });
     renderSection([user]);

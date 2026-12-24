@@ -1,5 +1,5 @@
 import { cva, type VariantProps } from "class-variance-authority";
-import { ComponentProps } from "react";
+import type { ComponentProps } from "react";
 
 import { Button } from "@ovr/ui/components/button";
 import { Icon, type LucideIcon } from "@ovr/ui/components/icon";
@@ -78,6 +78,10 @@ export const ResponsiveActionButton = ({
   );
 };
 
-export const ResponsiveActionButtonSkeleton = ({ className }: { className?: string }) => (
+type ResponsiveActionButtonSkeletonProps = { className?: string };
+
+export const ResponsiveActionButtonSkeleton = ({
+  className,
+}: ResponsiveActionButtonSkeletonProps) => (
   <Skeleton className={cn("h-7 w-7 shrink-0 rounded-md", className)} />
 );

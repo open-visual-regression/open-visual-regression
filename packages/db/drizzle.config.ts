@@ -2,6 +2,7 @@
 
 import { config } from "dotenv";
 import { defineConfig } from "drizzle-kit";
+
 import { buildDatabaseUrl } from "./src/url";
 
 config({ path: "../../.env.development.local" });

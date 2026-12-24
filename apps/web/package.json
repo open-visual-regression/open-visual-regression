@@ -8,8 +8,8 @@
     "build": "next build",
     "start": "next start",
     "tsc": "tsc --noEmit",
-    "lint": "oxlint app lib",
-    "format": "oxfmt app lib",
+    "lint": "oxlint .",
+    "format": "oxfmt .",
     "test": "vitest run --project unit --project integration",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build --stats-json"

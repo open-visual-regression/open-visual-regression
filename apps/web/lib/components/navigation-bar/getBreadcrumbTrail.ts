@@ -1,4 +1,4 @@
-import { type QueryClient } from "@tanstack/react-query";
+import { noop, type QueryClient } from "@tanstack/react-query";
 
 import { formatCommitSha } from "@/lib/components/builds-section/formatCommitSha";
 import { type orpc } from "@/lib/orpc/client";
@@ -71,26 +71,33 @@ const getBreadcrumbResourceHref = (resource: BreadcrumbResource, value: string) 
 const formatBreadcrumbResourceLabel = (resource: BreadcrumbResource, value: string) =>
   resource === "commit" ? formatCommitSha(value) : value;
 
+type ProjectResult = { project: { name: string } };
+
+type CommitResult = { build: { commitSha: string } };
+
+type BuildResult = { build: { id: string; name: string | null } };
+
+type SnapshotResult = { snapshot: { targetTitle: string; targetName: string } };
+
 const BREADCRUMB_QUERIES = {
   project: (utils: BreadcrumbQueryUtils, projectId: string) => ({
     ...utils.projects.getOne.queryOptions({ input: { projectId } }),
-    select: (result: { project: { name: string } }) => result.project.name,
+    select: (result: ProjectResult) => result.project.name,
     retry: false,
   }),
   commit: (utils: BreadcrumbQueryUtils, buildId: string) => ({
     ...utils.builds.getOne.queryOptions({ input: { buildId } }),
-    select: (result: { build: { commitSha: string } }) => result.build.commitSha,
+    select: (result: CommitResult) => result.build.commitSha,
     retry: false,
   }),
   build: (utils: BreadcrumbQueryUtils, buildId: string) => ({
     ...utils.builds.getOne.queryOptions({ input: { buildId } }),
-    select: (result: { build: { id: string; name: string | null } }) =>
-      result.build.name ?? result.build.id,
+    select: (result: BuildResult) => result.build.name ?? result.build.id,
     retry: false,
   }),
   snapshot: (utils: BreadcrumbQueryUtils, snapshotId: string) => ({
     ...utils.snapshots.getOne.queryOptions({ input: { snapshotId } }),
-    select: (result: { snapshot: { targetTitle: string; targetName: string } }) =>
+    select: (result: SnapshotResult) =>
       `${result.snapshot.targetTitle} ${result.snapshot.targetName}`,
     retry: false,
   }),
@@ -110,13 +117,13 @@ const prefetchBreadcrumbQuery = (
 ) => {
   switch (resource) {
     case "project":
-      return queryClient.prefetchQuery(BREADCRUMB_QUERIES.project(utils, segment));
+      return queryClient.query(BREADCRUMB_QUERIES.project(utils, segment)).catch(noop);
     case "commit":
-      return queryClient.prefetchQuery(BREADCRUMB_QUERIES.commit(utils, segment));
+      return queryClient.query(BREADCRUMB_QUERIES.commit(utils, segment)).catch(noop);
     case "build":
-      return queryClient.prefetchQuery(BREADCRUMB_QUERIES.build(utils, segment));
+      return queryClient.query(BREADCRUMB_QUERIES.build(utils, segment)).catch(noop);
     case "snapshot":
-      return queryClient.prefetchQuery(BREADCRUMB_QUERIES.snapshot(utils, segment));
+      return queryClient.query(BREADCRUMB_QUERIES.snapshot(utils, segment)).catch(noop);
   }
 };
 

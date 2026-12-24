@@ -226,15 +226,17 @@ const neighborsOf = (
   };
 };
 
+type RunHandlers = {
+  matched: (from: number, to: number, count: number) => void;
+  gap: (gap: LineSpan) => void;
+};
+
 /** Calls `matched` for every run of lines between the gaps, and `gap` for every gap, in order. */
 const forEachRun = (
   gaps: LineSpan[],
   baselineCount: number,
   currentCount: number,
-  handlers: {
-    matched: (from: number, to: number, count: number) => void;
-    gap: (gap: LineSpan) => void;
-  },
+  handlers: RunHandlers,
 ) => {
   let baselineLine = 0;
   let currentLine = 0;
@@ -282,6 +284,8 @@ const pairsBetterAtEnd = (
   return end > start;
 };
 
+type MatchedRows = { baselineHashes: Float64Array; alignment: LineAlignment };
+
 /**
  * Lines up a baseline rect with a current rect along an axis, copying the
  * lines that match. Each gap is lined up again along the other axis, up to a
@@ -293,7 +297,7 @@ const alignRects = (
   axis: Axis,
   depth: number,
   parentMatchedNothing: boolean,
-  rows?: { baselineHashes: Float64Array; alignment: LineAlignment },
+  rows?: MatchedRows,
 ) => {
   const baselineHashes = rows?.baselineHashes ?? hashLines(context.baseline, pair.baseline, axis);
   const { gaps, matchedCount } =
@@ -443,19 +447,17 @@ const linesCovered = (
   return covered;
 };
 
+type AlignedRows = {
+  baselineHashes: Float64Array;
+  currentHashes: Float64Array;
+  alignment: LineAlignment;
+};
+
 /**
  * How many pixels lining up the whole image accounts for: rows, plus columns
  * inside the rows that don't line up.
  */
-const wholeCoverage = (
-  baseline: RgbaImage,
-  current: RgbaImage,
-  rows: {
-    baselineHashes: Float64Array;
-    currentHashes: Float64Array;
-    alignment: LineAlignment;
-  },
-) => {
+const wholeCoverage = (baseline: RgbaImage, current: RgbaImage, rows: AlignedRows) => {
   let covered =
     linesCovered(rows.baselineHashes, rows.currentHashes, rows.alignment) * current.width;
   for (const gap of rows.alignment.gaps) {

@@ -62,7 +62,7 @@ export const NewProjectForm = () => {
   });
 
   const handleFormSubmit = (values: NewProjectFormValues) => {
-    execute(values);
+    void execute(values);
   };
 
   const isSubmitting = status === "pending";

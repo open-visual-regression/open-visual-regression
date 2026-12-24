@@ -2,11 +2,12 @@
   "extends": "@ovr/typescript-config/react-library.json",
   "compilerOptions": {
     "outDir": "dist",
+    "rootDir": "src",
     "strictNullChecks": true,
     "module": "preserve",
     "moduleResolution": "bundler",
-    "resolvePackageJsonImports": true,
+    "resolvePackageJsonImports": true
   },
   "include": ["src"],
-  "exclude": ["node_modules", "dist"],
+  "exclude": ["node_modules", "dist"]
 }

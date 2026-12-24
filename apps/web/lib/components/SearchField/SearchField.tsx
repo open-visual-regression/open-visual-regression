@@ -80,7 +80,9 @@ export const SearchField = ({
   );
 };
 
-export const SearchFieldSkeleton = ({ className }: { className?: string }) => (
+type SearchFieldSkeletonProps = { className?: string };
+
+export const SearchFieldSkeleton = ({ className }: SearchFieldSkeletonProps) => (
   <div className={className}>
     <Skeleton className="h-8 w-full rounded-md" />
   </div>

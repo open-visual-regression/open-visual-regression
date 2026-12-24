@@ -5,12 +5,12 @@ import { runMigrations } from "./src/migrate";
 
 let container: StartedPostgreSqlContainer;
 
-export async function setup() {
+export const setup = async () => {
   container = await new PostgreSqlContainer("postgres:16-alpine").start();
   process.env.DATABASE_URL = container.getConnectionUri();
   await runMigrations(process.env.DATABASE_URL);
-}
+};
 
-export async function teardown() {
+export const teardown = async () => {
   await container?.stop();
-}
+};

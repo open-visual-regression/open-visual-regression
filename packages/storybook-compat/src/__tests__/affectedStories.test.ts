@@ -29,10 +29,14 @@ const createRepo = async (files: string[]): Promise<string> => {
   return repoRoot;
 };
 
+type IndexEntry = { id: string; importPath: string; type?: string };
+
+type ArtifactOptions = { stats?: boolean; version?: string; nested?: Record<string, string[]> };
+
 const writeBuild = async (
   graph: Graph,
-  entries: { id: string; importPath: string; type?: string }[],
-  options: { stats?: boolean; version?: string; nested?: Record<string, string[]> } = {},
+  entries: IndexEntry[],
+  options: ArtifactOptions = {},
 ): Promise<string> => {
   const storybookDir = path.join(repoRoot, "apps/web/storybook-static");
   await mkdir(storybookDir, { recursive: true });
@@ -211,11 +215,13 @@ describe("findAffectedStories", () => {
   it("captures everything for a non-code file in a bundled package when the static folders are unknown", async () => {
     const result = await trace(["packages/ui/src/tokens.json"]);
 
-    expect(result).toMatchObject({ mode: "all" });
-    expect(result.mode === "all" && result.reason).toContain("packages/ui/src/tokens.json");
-    expect(result.mode === "all" && result.reason).toContain(
-      "no Storybook main config was found in apps/web/.storybook",
-    );
+    expect(result).toMatchObject({
+      mode: "all",
+      reason: expect.stringContaining("packages/ui/src/tokens.json"),
+    });
+    expect(result).toMatchObject({
+      reason: expect.stringContaining("no Storybook main config was found in apps/web/.storybook"),
+    });
   });
 
   it.each([
@@ -485,10 +491,12 @@ describe("findAffectedStories", () => {
     it("captures everything when the lockfile cannot be parsed", async () => {
       const result = await traceLockfile("yarn.lock", yarnLock(base), "<<<<<<< HEAD\n");
 
-      expect(result).toMatchObject({ mode: "all" });
-      expect(result.mode === "all" && result.reason).toContain(
-        "dependencies changed (yarn.lock) and could not be compared",
-      );
+      expect(result).toMatchObject({
+        mode: "all",
+        reason: expect.stringContaining(
+          "dependencies changed (yarn.lock) and could not be compared",
+        ),
+      });
     });
 
     it("captures everything when the lockfile format is not supported", async () => {
@@ -576,8 +584,10 @@ describe("findAffectedStories", () => {
       changedFiles: [],
     });
 
-    expect(result).toMatchObject({ mode: "all" });
-    expect(result.mode === "all" && result.reason).toContain("could not parse preview-stats.json");
+    expect(result).toMatchObject({
+      mode: "all",
+      reason: expect.stringContaining("could not parse preview-stats.json"),
+    });
   });
 
   it("traces stats written by Webpack", async () => {
@@ -696,10 +706,10 @@ describe("findAffectedStories", () => {
         changedFiles: ["apps/web/src/Button.tsx"],
       });
 
-      expect(result).toMatchObject({ mode: "all" });
-      expect(result.mode === "all" && result.reason).toContain(
-        "is an entry of the Storybook preview",
-      );
+      expect(result).toMatchObject({
+        mode: "all",
+        reason: expect.stringContaining("is an entry of the Storybook preview"),
+      });
     });
   });
 
@@ -876,10 +886,10 @@ describe("findAffectedStories", () => {
     ])("reads the static folders from `%s`", async (main, file) => {
       const result = await traceFiles([file], { files: { [MAIN]: main } });
 
-      expect(result).toMatchObject({ mode: "all" });
-      expect(result.mode === "all" && result.reason).toContain(
-        `${file} is in the Storybook static folder`,
-      );
+      expect(result).toMatchObject({
+        mode: "all",
+        reason: expect.stringContaining(`${file} is in the Storybook static folder`),
+      });
     });
 
     it("ignores files outside the graph when the main config sets no static folders", async () => {
@@ -899,10 +909,12 @@ describe("findAffectedStories", () => {
     ])("captures everything for files outside the graph when `%s` cannot be read", async (main) => {
       const result = await traceFiles(["packages/ui/src/tokens.json"], { files: { [MAIN]: main } });
 
-      expect(result).toMatchObject({ mode: "all" });
-      expect(result.mode === "all" && result.reason).toContain(
-        'could not read "staticDirs" from apps/web/.storybook/main.ts',
-      );
+      expect(result).toMatchObject({
+        mode: "all",
+        reason: expect.stringContaining(
+          'could not read "staticDirs" from apps/web/.storybook/main.ts',
+        ),
+      });
     });
 
     const NO_STATIC_DIRS = `export default { stories: ["../src/**/*.stories.tsx"] };`;
@@ -937,10 +949,10 @@ describe("findAffectedStories", () => {
         files: { [MAIN]: NO_STATIC_DIRS, "apps/web/vite.config.ts": viteConfig },
       });
 
-      expect(result).toMatchObject({ mode: "all" });
-      expect(result.mode === "all" && result.reason).toContain(
-        `${file} is in the Storybook static folder`,
-      );
+      expect(result).toMatchObject({
+        mode: "all",
+        reason: expect.stringContaining(`${file} is in the Storybook static folder`),
+      });
     });
 
     it.each([`export default { publicDir: false };`, `export default { publicDir: "" };`])(
@@ -979,8 +991,7 @@ describe("findAffectedStories", () => {
           files: { [MAIN]: NO_STATIC_DIRS, ...files },
         });
 
-        expect(result).toMatchObject({ mode: "all" });
-        expect(result.mode === "all" && result.reason).toContain(reason);
+        expect(result).toMatchObject({ mode: "all", reason: expect.stringContaining(reason) });
       },
     );
 
@@ -998,10 +1009,12 @@ describe("findAffectedStories", () => {
         files: { [MAIN]: `export default { framework: "@storybook/angular", staticDirs: [] };` },
       });
 
-      expect(result).toMatchObject({ mode: "all" });
-      expect(result.mode === "all" && result.reason).toContain(
-        "uses Angular, which also serves the assets in angular.json",
-      );
+      expect(result).toMatchObject({
+        mode: "all",
+        reason: expect.stringContaining(
+          "uses Angular, which also serves the assets in angular.json",
+        ),
+      });
     });
 
     it("uses the configured static folders over the main config", async () => {
@@ -1132,10 +1145,12 @@ describe("findAffectedStories", () => {
     ])("captures everything when %s", async (_, before, after, reason) => {
       const result = await traceManifest("apps/web/package.json", before, after);
 
-      expect(result).toMatchObject({ mode: "all" });
-      expect(result.mode === "all" && result.reason).toContain(
-        `package manifest changed (apps/web/package.json) ${reason}`,
-      );
+      expect(result).toMatchObject({
+        mode: "all",
+        reason: expect.stringContaining(
+          `package manifest changed (apps/web/package.json) ${reason}`,
+        ),
+      });
     });
 
     it("ignores the manifest of a package the bundle does not use", async () => {
@@ -1233,10 +1248,12 @@ describe("findAffectedStories", () => {
           files: { [file]: source },
         });
 
-        expect(result).toMatchObject({ mode: "all" });
-        expect(result.mode === "all" && result.reason).toContain(
-          `apps/web/src/icons/star.png is not traceable, and ${file} references`,
-        );
+        expect(result).toMatchObject({
+          mode: "all",
+          reason: expect.stringContaining(
+            `apps/web/src/icons/star.png is not traceable, and ${file} references`,
+          ),
+        });
       },
     );
 
@@ -1475,10 +1492,10 @@ describe("findAffectedStories", () => {
         { "packages/ui/package.json": '{ "name": "@acme/tokens" }' },
       );
 
-      expect(result).toMatchObject({ mode: "all" });
-      expect(result.mode === "all" && result.reason).toContain(
-        "could match the bundled package @acme/tokens",
-      );
+      expect(result).toMatchObject({
+        mode: "all",
+        reason: expect.stringContaining("could match the bundled package @acme/tokens"),
+      });
     });
 
     it.each([
@@ -1505,10 +1522,12 @@ describe("findAffectedStories", () => {
     ])("captures everything when %s", async (_, after, reason) => {
       const result = await traceTsconfig("tsconfig.base.json", tsconfig(BASE), after);
 
-      expect(result).toMatchObject({ mode: "all" });
-      expect(result.mode === "all" && result.reason).toContain(
-        `build configuration changed (tsconfig.base.json ${reason}`,
-      );
+      expect(result).toMatchObject({
+        mode: "all",
+        reason: expect.stringContaining(
+          `build configuration changed (tsconfig.base.json ${reason}`,
+        ),
+      });
     });
 
     it.each([

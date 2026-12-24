@@ -41,8 +41,10 @@ export const selectRebuildableSnapshots = (snapshots: RebuildCandidate[]) => {
   };
 };
 
+type SnapshotsRebuildResult = { buildId: string; snapshotIds: string[]; leftOut: number };
+
 export const formatSnapshotsRebuildOutput = (
-  result: { buildId: string; snapshotIds: string[]; leftOut: number },
+  result: SnapshotsRebuildResult,
   json: boolean | undefined,
 ): string => {
   if (json) {

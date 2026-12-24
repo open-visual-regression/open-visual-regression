@@ -242,6 +242,6 @@ export const readConfigField = (program: Program, name: string): Expression | nu
     return mentions === 0 ? null : undefined;
   }
   return property.kind === "init" && !property.method && !property.shorthand
-    ? (property.value as Expression)
+    ? property.value
     : undefined;
 };

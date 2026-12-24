@@ -141,6 +141,7 @@ export const MobileMenuOpen: Story = {
     ...NeedsReview.args,
     snapshot: { ...snapshot, isRebuildable: true },
   },
+  globals: { viewport: { value: "mobile1" } },
   parameters: {
     ovr: {
       viewports: ["mobile"],

@@ -25,6 +25,8 @@ const PAGE: Box[] = [
   { x: 10, y: 60, width: 40, height: 8, color: 0x202020ff },
 ];
 
+const CHANGED_PAGE: Box[] = [PAGE[0]!, { ...PAGE[1]!, color: 0xdc2626ff }, PAGE[2]!];
+
 /** Draws the boxes, `scale` image pixels to each CSS pixel. */
 const drawPng = (height: number, boxes: Box[], colorType: 2 | 6 = 6, scale = 1): Uint8Array => {
   const imageWidth = WIDTH * scale;
@@ -123,12 +125,10 @@ describe("compareImages", async () => {
   });
 
   it("should outline the element that changed on both images when both have layouts", async () => {
-    const changed = PAGE.map((box, index) => (index === 1 ? { ...box, color: 0xdc2626ff } : box));
-
     const result = await compareImages({
-      capture: drawPng(80, changed),
+      capture: drawPng(80, CHANGED_PAGE),
       baseline: drawPng(80, PAGE),
-      captureLayout: layoutOf(80, changed),
+      captureLayout: layoutOf(80, CHANGED_PAGE),
       baselineLayout: layoutOf(80, PAGE),
       withDiffImage: true,
       diffHighlight: "smart",
@@ -144,12 +144,11 @@ describe("compareImages", async () => {
     vi.mocked(elementDiff).mockImplementationOnce(() => {
       throw new Error("no room left");
     });
-    const changed = PAGE.map((box, index) => (index === 1 ? { ...box, color: 0xdc2626ff } : box));
 
     const result = await compareImages({
-      capture: drawPng(80, changed),
+      capture: drawPng(80, CHANGED_PAGE),
       baseline: drawPng(80, PAGE),
-      captureLayout: layoutOf(80, changed),
+      captureLayout: layoutOf(80, CHANGED_PAGE),
       baselineLayout: layoutOf(80, PAGE),
       withDiffImage: true,
       diffHighlight: "smart",
@@ -327,12 +326,10 @@ describe("compareImages", async () => {
     });
 
     it("should outline the element that changed, with each overlay the size of its own image", async () => {
-      const changed = PAGE.map((box, index) => (index === 1 ? { ...box, color: 0xdc2626ff } : box));
-
       const result = await compareImages({
-        capture: drawPng(80, changed, 6, 2),
+        capture: drawPng(80, CHANGED_PAGE, 6, 2),
         baseline: drawPng(80, PAGE),
-        captureLayout: layoutOf(80, changed),
+        captureLayout: layoutOf(80, CHANGED_PAGE),
         baselineLayout: layoutOf(80, PAGE),
         captureScale: 2,
         baselineScale: 1,
@@ -349,10 +346,8 @@ describe("compareImages", async () => {
     });
 
     it("should tint what changed from the screenshots alone, at each image's size", async () => {
-      const changed = PAGE.map((box, index) => (index === 1 ? { ...box, color: 0xdc2626ff } : box));
-
       const result = await compareImages({
-        capture: drawPng(80, changed, 6, 2),
+        capture: drawPng(80, CHANGED_PAGE, 6, 2),
         baseline: drawPng(80, PAGE),
         captureScale: 2,
         baselineScale: 1,

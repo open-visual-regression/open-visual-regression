@@ -227,11 +227,13 @@ const isRetryOfPendingUpload = async (
   return !(await dbClient.buildExtractDefaults.findByBuild(buildId));
 };
 
+type BaselineProject = { id: string; gitMainBranch: string };
+
 // Only a successful main-branch build of the same project can be a branch build's base.
 // Anything else is ignored rather than failing the upload, and the build is compared
 // against the latest baselines instead.
 const resolveBaseBuildId = async (
-  project: { id: string; gitMainBranch: string },
+  project: BaselineProject,
   input: Pick<CreateBuildInput, "baseBuildId" | "branch">,
 ): Promise<string | null> => {
   if (!input.baseBuildId || input.branch === project.gitMainBranch) {
@@ -416,7 +418,7 @@ export const findAncestorBuild = async (
   };
 };
 
-export const findBaselineBuild = async (project: { id: string; gitMainBranch: string }) => {
+export const findBaselineBuild = async (project: BaselineProject) => {
   const [build] = await dbClient.builds.findMany(
     {
       projectIds: [project.id],

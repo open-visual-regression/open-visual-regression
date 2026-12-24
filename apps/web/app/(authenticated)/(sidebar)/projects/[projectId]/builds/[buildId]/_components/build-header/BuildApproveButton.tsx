@@ -28,6 +28,7 @@ export const BuildApproveButton = ({ buildId, approved }: BuildApproveButtonProp
   });
 
   const pending = status === "pending";
+  const actionLabel = pending ? "approving..." : "approve all";
 
   return (
     <Button
@@ -41,7 +42,7 @@ export const BuildApproveButton = ({ buildId, approved }: BuildApproveButtonProp
       )}
       onClick={() => execute({ buildId, vote: "approve" })}
     >
-      {approved ? "approved" : pending ? "approving..." : "approve all"}
+      {approved ? "approved" : actionLabel}
     </Button>
   );
 };

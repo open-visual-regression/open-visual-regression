@@ -12,7 +12,9 @@ const meta: Meta<typeof Banner> = {
 export default meta;
 type Story = StoryObj<typeof Banner>;
 
-const Section = ({ label, children }: { label: string; children: React.ReactNode }) => (
+type SectionProps = { label: string; children: React.ReactNode };
+
+const Section = ({ label, children }: SectionProps) => (
   <div className="space-y-2">
     <p className="font-mono text-[11px] text-muted-foreground">{label}</p>
     <div className="flex flex-col gap-2">{children}</div>

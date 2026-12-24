@@ -117,7 +117,7 @@ export const test = vitest.extend<{
     const organization = await auth.api.createOrganization({
       body: { name: org.name, slug: org.slug, userId: user.id },
     });
-    await use(organization!);
+    await use(organization);
   },
 
   // eslint-disable-next-line no-empty-pattern

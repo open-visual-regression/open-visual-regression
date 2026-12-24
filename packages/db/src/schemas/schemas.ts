@@ -8,8 +8,8 @@ import {
   jsonb,
   boolean,
   pgEnum,
+  customType,
 } from "drizzle-orm/pg-core";
-import { customType } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm/relations";
 import { sql } from "drizzle-orm/sql";
 import { v7 as uuidv7 } from "uuid";

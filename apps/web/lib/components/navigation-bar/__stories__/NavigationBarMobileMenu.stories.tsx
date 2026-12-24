@@ -37,6 +37,7 @@ const meta: Meta<typeof NavigationBarMobileMenu> = {
   title: "Web/NavigationBarMobileMenu",
   component: NavigationBarMobileMenu,
   tags: ["autodocs"],
+  globals: { viewport: { value: "mobile1" } },
   parameters: {
     nextjs: {
       appDirectory: true,

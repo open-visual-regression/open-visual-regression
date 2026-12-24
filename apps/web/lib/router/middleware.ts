@@ -142,7 +142,9 @@ export const localAuthMiddleware = os.$context<RequestContext>().middleware(asyn
   return next();
 });
 
-const getClientKey = ({ context }: { context: RequestContext }) =>
+type ClientKeyOptions = { context: RequestContext };
+
+const getClientKey = ({ context }: ClientKeyOptions) =>
   getIP(context.headers, auth.options) ?? "unknown";
 
 export const signInRatelimitMiddleware = createRatelimitMiddleware<RequestContext>({
@@ -252,9 +254,11 @@ export const callerMiddleware = (resource: string, action: string) =>
     return next({ context: caller });
   });
 
+type ProjectInput = { projectId: string };
+
 export const projectMiddleware = os
   .$context<AuthenticatedContext>()
-  .middleware(async ({ context, next }, input: { projectId: string }) => {
+  .middleware(async ({ context, next }, input: ProjectInput) => {
     const project = await dbClient.projects.getProject({
       projectId: input.projectId,
       organizationId: context.organizationId,
@@ -286,15 +290,19 @@ const findOrganizationBuild = async (buildId: string, organizationId: string) =>
   return { build, project };
 };
 
+type BuildInput = { buildId: string };
+
 export const organizationBuildMiddleware = os
   .$context<OrganizationScopedContext>()
-  .middleware(async ({ context, next }, input: { buildId: string }) =>
+  .middleware(async ({ context, next }, input: BuildInput) =>
     next({ context: await findOrganizationBuild(input.buildId, context.organizationId) }),
   );
 
+type OptionalBuildInput = { buildId?: string };
+
 export const optionalOrganizationBuildMiddleware = os
   .$context<OrganizationScopedContext>()
-  .middleware(async ({ context, next }, input: { buildId?: string }) => {
+  .middleware(async ({ context, next }, input: OptionalBuildInput) => {
     const found = input.buildId
       ? await findOrganizationBuild(input.buildId, context.organizationId)
       : undefined;
@@ -302,9 +310,11 @@ export const optionalOrganizationBuildMiddleware = os
     return next({ context: { build: found?.build, project: found?.project } });
   });
 
+type DiffInput = { diffId: string };
+
 export const organizationDiffMiddleware = os
   .$context<OrganizationScopedContext>()
-  .middleware(async ({ context, next }, input: { diffId: string }) => {
+  .middleware(async ({ context, next }, input: DiffInput) => {
     const diff = await dbClient.diffs.findById(input.diffId);
 
     if (!diff) {
@@ -335,9 +345,11 @@ export const organizationDiffMiddleware = os
     return next({ context: { diff, snapshot, build, project } });
   });
 
+type SnapshotInput = { snapshotId: string };
+
 export const organizationSnapshotMiddleware = os
   .$context<OrganizationScopedContext>()
-  .middleware(async ({ context, next }, input: { snapshotId: string }) => {
+  .middleware(async ({ context, next }, input: SnapshotInput) => {
     const snapshot = await dbClient.snapshots.findById(input.snapshotId);
 
     if (!snapshot) {

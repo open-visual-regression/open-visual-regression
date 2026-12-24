@@ -28,8 +28,8 @@ const prefetchBreadcrumbTrail = async () => {
   const queryClient = getQueryClient();
 
   await Promise.all(
-    getBreadcrumbTrail(toPathSegments(requestPath)).map(({ segment, resource }) =>
-      resource ? prefetchBreadcrumbQuery(queryClient, orpcServer, segment, resource) : undefined,
+    getBreadcrumbTrail(toPathSegments(requestPath)).flatMap(({ segment, resource }) =>
+      resource ? [prefetchBreadcrumbQuery(queryClient, orpcServer, segment, resource)] : [],
     ),
   );
 

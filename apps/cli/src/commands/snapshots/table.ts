@@ -22,14 +22,18 @@ const HEADERS = ["SNAPSHOT", "STATUS", "STORY", "BROWSER", "VIEWPORT", "DIFF%", 
 
 const DIFF_PERCENT_PRECISION = 2;
 
-export const formatStory = (snapshot: { targetTitle: string; targetName: string }): string =>
+type StoryTarget = { targetTitle: string; targetName: string };
+
+export const formatStory = (snapshot: StoryTarget): string =>
   `${snapshot.targetTitle} / ${snapshot.targetName}`;
 
-export const formatViewport = (snapshot: {
+type ViewportTarget = {
   viewportName: string;
   viewportWidth: number;
   viewportHeight: number | null;
-}): string =>
+};
+
+export const formatViewport = (snapshot: ViewportTarget): string =>
   `${snapshot.viewportName} ${snapshot.viewportWidth}x${snapshot.viewportHeight ?? "full"}`;
 
 export const formatDiffPercent = (diffPercent: number | null): string =>

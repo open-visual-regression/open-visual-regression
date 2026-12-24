@@ -1,4 +1,4 @@
-import { ComponentProps } from "react";
+import type { ComponentProps } from "react";
 
 import { Icon, ExternalLinkIcon } from "@ovr/ui/components/icon";
 

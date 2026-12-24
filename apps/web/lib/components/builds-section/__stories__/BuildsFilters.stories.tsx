@@ -122,6 +122,7 @@ export const MobileMenuOpen: Story = {
     authors: [],
     commitShas: [],
   },
+  globals: { viewport: { value: "mobile1" } },
   parameters: {
     ovr: {
       viewports: ["mobile"],
@@ -140,6 +141,7 @@ export const MobileFacetDialogOpen: Story = {
     authors: [],
     commitShas: [],
   },
+  globals: { viewport: { value: "mobile1" } },
   parameters: {
     ovr: {
       viewports: ["mobile"],
@@ -196,6 +198,7 @@ export const MobileBranchFacetDialogOpen: Story = {
     commitShas: [],
     branchOptions: LONG_BRANCH_OPTIONS,
   },
+  globals: { viewport: { value: "mobile1" } },
   parameters: {
     ovr: {
       viewports: ["mobile", "tablet"],
