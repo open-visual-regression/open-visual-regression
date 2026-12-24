@@ -93,6 +93,7 @@ export const trustedProxy = () =>
           });
 
           if (result.error || !result.data) {
+            logger.error({ email: identity.email, reason: result.error }, "sign-in failed");
             throw new APIError("INTERNAL_SERVER_ERROR", { message: result.error ?? undefined });
           }
 
