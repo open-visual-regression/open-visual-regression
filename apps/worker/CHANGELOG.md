@@ -1,5 +1,44 @@
 # @ovr/worker
 
+## 0.39.0
+
+### Minor Changes
+
+- [#825](https://github.com/open-visual-regression/open-visual-regression/pull/825) [`a549616`](https://github.com/open-visual-regression/open-visual-regression/commit/a5496168ebfac5c8ae7fb3f5925c0852e51db4f6) Thanks [@tgfischer](https://github.com/tgfischer)! - The users list shows people your identity provider deactivated as `deactivated`, so you can tell who no longer has access.
+
+- [#829](https://github.com/open-visual-regression/open-visual-regression/pull/829) [`2ac09b3`](https://github.com/open-visual-regression/open-visual-regression/commit/2ac09b3f62814a9351bba1b870d938b0bc71e3d0) Thanks [@tgfischer](https://github.com/tgfischer)! - The overview page also charts the snapshots processed per hour over the past three days. It starts empty and fills in as builds finish after you upgrade.
+
+- [#795](https://github.com/open-visual-regression/open-visual-regression/pull/795) [`65c14d7`](https://github.com/open-visual-regression/open-visual-regression/commit/65c14d72bccf0aad6cc5706443d9675499f83226) Thanks [@tgfischer](https://github.com/tgfischer)! - Diffs catch color changes they used to miss, like white turning pale yellow or a green getting darker. Some snapshots that passed before may now need review.
+
+- [#824](https://github.com/open-visual-regression/open-visual-regression/pull/824) [`7db4a89`](https://github.com/open-visual-regression/open-visual-regression/commit/7db4a897df113b7459b1046e897f181ac674778b) Thanks [@tgfischer](https://github.com/tgfischer)! - Your identity provider can deactivate people in OVR through SCIM, which signs them out and stops their access tokens. Set `OVR_SCIM_TOKEN` to [turn it on](https://docs.openvisualregression.com/self-hosting/sso#deactivate-people-automatically).
+
+- [#778](https://github.com/open-visual-regression/open-visual-regression/pull/778) [`df22452`](https://github.com/open-visual-regression/open-visual-regression/commit/df2245286c060ccc77bef7ca4e95317d8af9be90) Thanks [@tgfischer](https://github.com/tgfischer)! - With SSO through a trusted proxy, the navigation bar shows each person's profile picture from the token's `picture` claim. Set `OVR_AUTH_PROXY_PICTURE_CLAIM` to read a different claim.
+
+### Patch Changes
+
+- [#789](https://github.com/open-visual-regression/open-visual-regression/pull/789) [`d78d36a`](https://github.com/open-visual-regression/open-visual-regression/commit/d78d36a80ffccbe88f451c85e74d2813badfa79a) Thanks [@tgfischer](https://github.com/tgfischer)! - The optional queue inspector runs Bull Board 9, and the metrics endpoints run OpenTelemetry 3. Metric names and labels stay the same.
+
+- [#791](https://github.com/open-visual-regression/open-visual-regression/pull/791) [`59287d2`](https://github.com/open-visual-regression/open-visual-regression/commit/59287d29c32f3e0611dde76d5915f5729b361399) Thanks [@tgfischer](https://github.com/tgfischer)! - Background jobs run on BullMQ 6, and queued jobs carry over. The `ovr_queue_jobs` metric no longer reports `state="paused"`, which was always zero, so drop it from any alerts.
+
+- [#788](https://github.com/open-visual-regression/open-visual-regression/pull/788) [`1d2f871`](https://github.com/open-visual-regression/open-visual-regression/commit/1d2f871291e6b3a410965bb54e29f4338e5def36) Thanks [@tgfischer](https://github.com/tgfischer)! - The CLI and Docker images ship current dependency releases, including Next.js 16.5.3, React 19.3 and Better Auth 1.7.31.
+
+- [#803](https://github.com/open-visual-regression/open-visual-regression/pull/803) [`fc7dbac`](https://github.com/open-visual-regression/open-visual-regression/commit/fc7dbac9353d824104b9f0088ac015947e9f47a1) Thanks [@tgfischer](https://github.com/tgfischer)! - Upgrading deletes any git access token that was saved while 0.36 was being installed. Projects already post checks as the GitHub App, so nothing else changes.
+
+- [#802](https://github.com/open-visual-regression/open-visual-regression/pull/802) [`df628d4`](https://github.com/open-visual-regression/open-visual-regression/commit/df628d4efe2b828163db01e1ca4c09e0ea4caae0) Thanks [@tgfischer](https://github.com/tgfischer)! - Upgrading drops the `job_settings` and `sso_provider` tables, which OVR no longer uses. No settings are lost.
+
+- [#794](https://github.com/open-visual-regression/open-visual-regression/pull/794) [`1874c6c`](https://github.com/open-visual-regression/open-visual-regression/commit/1874c6c851971e1ae34dad7a982747a1d5029491) Thanks [@tgfischer](https://github.com/tgfischer)! - Captures run on Playwright 1.66 and its newer Chromium. Some snapshots may change once where the new browser draws them differently.
+
+- [#823](https://github.com/open-visual-regression/open-visual-regression/pull/823) [`f444432`](https://github.com/open-visual-regression/open-visual-regression/commit/f444432bbe005ec4e38fc749d086ae220007cade) Thanks [@tgfischer](https://github.com/tgfischer)! - A first SSO sign-in that fails while creating the account no longer leaves a user behind. Upgrading also adds the tables SCIM uses.
+
+- [#786](https://github.com/open-visual-regression/open-visual-regression/pull/786) [`c4f03a6`](https://github.com/open-visual-regression/open-visual-regression/commit/c4f03a60b9947d2946e104a3182c5a8029be749a) Thanks [@tgfischer](https://github.com/tgfischer)! - Storybook uploads are extracted with `tar` 8, which stops a crafted archive from writing links outside its folder or exhausting the worker's memory.
+- Updated dependencies [[`59287d2`](https://github.com/open-visual-regression/open-visual-regression/commit/59287d29c32f3e0611dde76d5915f5729b361399), [`a549616`](https://github.com/open-visual-regression/open-visual-regression/commit/a5496168ebfac5c8ae7fb3f5925c0852e51db4f6), [`fc7dbac`](https://github.com/open-visual-regression/open-visual-regression/commit/fc7dbac9353d824104b9f0088ac015947e9f47a1), [`df628d4`](https://github.com/open-visual-regression/open-visual-regression/commit/df628d4efe2b828163db01e1ca4c09e0ea4caae0), [`22ea509`](https://github.com/open-visual-regression/open-visual-regression/commit/22ea509940b5aa08657fd17c144c95ab74c3051a), [`2ac09b3`](https://github.com/open-visual-regression/open-visual-regression/commit/2ac09b3f62814a9351bba1b870d938b0bc71e3d0), [`65c14d7`](https://github.com/open-visual-regression/open-visual-regression/commit/65c14d72bccf0aad6cc5706443d9675499f83226), [`1874c6c`](https://github.com/open-visual-regression/open-visual-regression/commit/1874c6c851971e1ae34dad7a982747a1d5029491), [`1699a22`](https://github.com/open-visual-regression/open-visual-regression/commit/1699a220d59d272450c8670dd848c89efead3d55), [`f444432`](https://github.com/open-visual-regression/open-visual-regression/commit/f444432bbe005ec4e38fc749d086ae220007cade), [`f14b41b`](https://github.com/open-visual-regression/open-visual-regression/commit/f14b41b8e8f29b9b33c2c7347947e75c952c195e), [`c4f03a6`](https://github.com/open-visual-regression/open-visual-regression/commit/c4f03a60b9947d2946e104a3182c5a8029be749a)]:
+  - @ovr/queue@0.4.17
+  - @ovr/db@0.4.27
+  - @ovr/builds@0.2.33
+  - @ovr/capture@0.3.43
+  - @ovr/capture-browser@0.0.17
+  - @ovr/git-status@0.1.40
+
 ## 0.38.0
 
 ### Minor Changes

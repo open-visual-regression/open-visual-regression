@@ -1,5 +1,11 @@
 # @ovr/diff-analysis
 
+## 0.0.5
+
+### Patch Changes
+
+- [#795](https://github.com/open-visual-regression/open-visual-regression/pull/795) [`65c14d7`](https://github.com/open-visual-regression/open-visual-regression/commit/65c14d72bccf0aad6cc5706443d9675499f83226) Thanks [@tgfischer](https://github.com/tgfischer)! - Diffs catch color changes they used to miss, like white turning pale yellow or a green getting darker. Some snapshots that passed before may now need review.
+
 ## 0.0.4
 
 ### Patch Changes

@@ -1,5 +1,25 @@
 # @ovr/db
 
+## 0.4.27
+
+### Patch Changes
+
+- [#825](https://github.com/open-visual-regression/open-visual-regression/pull/825) [`a549616`](https://github.com/open-visual-regression/open-visual-regression/commit/a5496168ebfac5c8ae7fb3f5925c0852e51db4f6) Thanks [@tgfischer](https://github.com/tgfischer)! - The users list shows people your identity provider deactivated as `deactivated`, so you can tell who no longer has access.
+
+- [#803](https://github.com/open-visual-regression/open-visual-regression/pull/803) [`fc7dbac`](https://github.com/open-visual-regression/open-visual-regression/commit/fc7dbac9353d824104b9f0088ac015947e9f47a1) Thanks [@tgfischer](https://github.com/tgfischer)! - Upgrading deletes any git access token that was saved while 0.36 was being installed. Projects already post checks as the GitHub App, so nothing else changes.
+
+- [#802](https://github.com/open-visual-regression/open-visual-regression/pull/802) [`df628d4`](https://github.com/open-visual-regression/open-visual-regression/commit/df628d4efe2b828163db01e1ca4c09e0ea4caae0) Thanks [@tgfischer](https://github.com/tgfischer)! - Upgrading drops the `job_settings` and `sso_provider` tables, which OVR no longer uses. No settings are lost.
+
+- [#828](https://github.com/open-visual-regression/open-visual-regression/pull/828) [`22ea509`](https://github.com/open-visual-regression/open-visual-regression/commit/22ea509940b5aa08657fd17c144c95ab74c3051a) Thanks [@tgfischer](https://github.com/tgfischer)! - The overview page charts the builds published per hour over the past three days, broken down by status.
+
+- [#829](https://github.com/open-visual-regression/open-visual-regression/pull/829) [`2ac09b3`](https://github.com/open-visual-regression/open-visual-regression/commit/2ac09b3f62814a9351bba1b870d938b0bc71e3d0) Thanks [@tgfischer](https://github.com/tgfischer)! - The overview page also charts the snapshots processed per hour over the past three days. It starts empty and fills in as builds finish after you upgrade.
+
+- [#807](https://github.com/open-visual-regression/open-visual-regression/pull/807) [`1699a22`](https://github.com/open-visual-regression/open-visual-regression/commit/1699a220d59d272450c8670dd848c89efead3d55) Thanks [@tgfischer](https://github.com/tgfischer)! - Removing someone from OVR now ends their access. Before, they could stay signed in and sign back in.
+
+- [#823](https://github.com/open-visual-regression/open-visual-regression/pull/823) [`f444432`](https://github.com/open-visual-regression/open-visual-regression/commit/f444432bbe005ec4e38fc749d086ae220007cade) Thanks [@tgfischer](https://github.com/tgfischer)! - A first SSO sign-in that fails while creating the account no longer leaves a user behind. Upgrading also adds the tables SCIM uses.
+
+- [#811](https://github.com/open-visual-regression/open-visual-regression/pull/811) [`f14b41b`](https://github.com/open-visual-regression/open-visual-regression/commit/f14b41b8e8f29b9b33c2c7347947e75c952c195e) Thanks [@tgfischer](https://github.com/tgfischer)! - Signing in through SSO cancels pending invitations, so people who join that way no longer appear twice in the users list. Admins can also remove invitations while SSO is on.
+
 ## 0.4.26
 
 ### Patch Changes

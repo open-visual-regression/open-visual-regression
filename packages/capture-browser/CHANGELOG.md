@@ -1,5 +1,13 @@
 # @ovr/capture-browser
 
+## 0.0.17
+
+### Patch Changes
+
+- [#794](https://github.com/open-visual-regression/open-visual-regression/pull/794) [`1874c6c`](https://github.com/open-visual-regression/open-visual-regression/commit/1874c6c851971e1ae34dad7a982747a1d5029491) Thanks [@tgfischer](https://github.com/tgfischer)! - Captures run on Playwright 1.66 and its newer Chromium. Some snapshots may change once where the new browser draws them differently.
+- Updated dependencies [[`65c14d7`](https://github.com/open-visual-regression/open-visual-regression/commit/65c14d72bccf0aad6cc5706443d9675499f83226)]:
+  - @ovr/diff-analysis@0.0.5
+
 ## 0.0.16
 
 ### Patch Changes

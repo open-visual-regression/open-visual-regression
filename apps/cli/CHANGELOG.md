@@ -1,5 +1,19 @@
 # @open-visual-regression/cli
 
+## 0.22.0
+
+### Minor Changes
+
+- [#795](https://github.com/open-visual-regression/open-visual-regression/pull/795) [`65c14d7`](https://github.com/open-visual-regression/open-visual-regression/commit/65c14d72bccf0aad6cc5706443d9675499f83226) Thanks [@tgfischer](https://github.com/tgfischer)! - Diffs catch color changes they used to miss, like white turning pale yellow or a green getting darker. Some snapshots that passed before may now need review.
+
+### Patch Changes
+
+- [#788](https://github.com/open-visual-regression/open-visual-regression/pull/788) [`1d2f871`](https://github.com/open-visual-regression/open-visual-regression/commit/1d2f871291e6b3a410965bb54e29f4338e5def36) Thanks [@tgfischer](https://github.com/tgfischer)! - The CLI and Docker images ship current dependency releases, including Next.js 16.5.3, React 19.3 and Better Auth 1.7.31.
+
+- [#794](https://github.com/open-visual-regression/open-visual-regression/pull/794) [`1874c6c`](https://github.com/open-visual-regression/open-visual-regression/commit/1874c6c851971e1ae34dad7a982747a1d5029491) Thanks [@tgfischer](https://github.com/tgfischer)! - Captures run on Playwright 1.66 and its newer Chromium. Some snapshots may change once where the new browser draws them differently.
+
+- [#786](https://github.com/open-visual-regression/open-visual-regression/pull/786) [`c4f03a6`](https://github.com/open-visual-regression/open-visual-regression/commit/c4f03a60b9947d2946e104a3182c5a8029be749a) Thanks [@tgfischer](https://github.com/tgfischer)! - Storybook uploads are extracted with `tar` 8, which stops a crafted archive from writing links outside its folder or exhausting the worker's memory.
+
 ## 0.21.0
 
 ### Minor Changes

@@ -1,5 +1,15 @@
 # @ovr/bull-board
 
+## 0.1.42
+
+### Patch Changes
+
+- [#789](https://github.com/open-visual-regression/open-visual-regression/pull/789) [`d78d36a`](https://github.com/open-visual-regression/open-visual-regression/commit/d78d36a80ffccbe88f451c85e74d2813badfa79a) Thanks [@tgfischer](https://github.com/tgfischer)! - The optional queue inspector runs Bull Board 9, and the metrics endpoints run OpenTelemetry 3. Metric names and labels stay the same.
+
+- [#791](https://github.com/open-visual-regression/open-visual-regression/pull/791) [`59287d2`](https://github.com/open-visual-regression/open-visual-regression/commit/59287d29c32f3e0611dde76d5915f5729b361399) Thanks [@tgfischer](https://github.com/tgfischer)! - Background jobs run on BullMQ 6, and queued jobs carry over. The `ovr_queue_jobs` metric no longer reports `state="paused"`, which was always zero, so drop it from any alerts.
+- Updated dependencies [[`59287d2`](https://github.com/open-visual-regression/open-visual-regression/commit/59287d29c32f3e0611dde76d5915f5729b361399)]:
+  - @ovr/queue@0.4.17
+
 ## 0.1.41
 
 ### Patch Changes

@@ -1,5 +1,13 @@
 # @ovr/ui
 
+## 0.1.9
+
+### Patch Changes
+
+- [#827](https://github.com/open-visual-regression/open-visual-regression/pull/827) [`769e3bf`](https://github.com/open-visual-regression/open-visual-regression/commit/769e3bffcf06e9f612917a2c2c5f2714a6e22c27) Thanks [@tgfischer](https://github.com/tgfischer)! - Snapshot counts of 1,000 or more in the build header have a thousands separator, and the coloured squares line up with their labels.
+
+- [#822](https://github.com/open-visual-regression/open-visual-regression/pull/822) [`9892b79`](https://github.com/open-visual-regression/open-visual-regression/commit/9892b790db2bfcc68d274e1a0b999e9c5bcffa00) Thanks [@tgfischer](https://github.com/tgfischer)! - Snapshot cards in the overview page's carousels no longer have their edges cut off when you hover over them or focus them with the keyboard.
+
 ## 0.1.8
 
 ### Patch Changes
