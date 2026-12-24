@@ -42,8 +42,10 @@ sharp.cache(false);
 
 const decodePng = (image: Uint8Array) => rawRgba(sharp(image));
 
+type ImageSize = { width: number; height: number };
+
 /** Encodes an overlay, resized to `size` when it was drawn at another scale than its image. */
-const encodePng = (image: RgbaImage, size?: { width: number; height: number }) =>
+const encodePng = (image: RgbaImage, size?: ImageSize) =>
   (size && (size.width !== image.width || size.height !== image.height)
     ? rawPipeline(image).resize(size.width, size.height, { fit: "fill", kernel: "nearest" })
     : rawPipeline(image)

@@ -27,8 +27,10 @@ export const sumSnapshotTotals = (totals: SnapshotTotals[]): SnapshotTotals =>
     { total: 0, changed: 0, errors: 0 },
   );
 
+type CapturingBuild = { processingStatus: BuildProcessingStatus };
+
 // Totals are partial until a build's snapshots are captured.
-export const isCapturing = ({ processingStatus }: { processingStatus: BuildProcessingStatus }) =>
+export const isCapturing = ({ processingStatus }: CapturingBuild) =>
   processingStatus === "queued" || processingStatus === "processing";
 
 export type BuildSummary = {

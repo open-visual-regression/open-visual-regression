@@ -11,7 +11,9 @@ type LogoFullProps = {
   className?: string;
 };
 
-const Mark = ({ w, h }: { w: number; h: number }) => (
+type MarkProps = { w: number; h: number };
+
+const Mark = ({ w, h }: MarkProps) => (
   <svg
     width={w}
     height={h}

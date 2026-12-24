@@ -15,8 +15,10 @@ import { rawPipeline, rawRgba } from "../lib/rawImage";
 const fixture = async (name: string) =>
   rawRgba(sharp(await readFile(join(import.meta.dirname, "fixtures/scales", name))));
 
+type ImagePair = { baseline: RgbaImage; capture: RgbaImage };
+
 /** The bounds of the pixels that differ, or null when none do. */
-const changedBounds = ({ baseline, capture }: { baseline: RgbaImage; capture: RgbaImage }) => {
+const changedBounds = ({ baseline, capture }: ImagePair) => {
   const { mask, width, height } = diffPixels(baseline, capture);
   let [left, top, right, bottom] = [width, height, -1, -1];
   for (let y = 0; y < height; y++) {

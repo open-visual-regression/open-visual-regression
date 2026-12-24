@@ -12,13 +12,15 @@ import {
   readStorybookBuildVersion,
 } from "../version";
 
+type WriteBuildOptions = {
+  storybookVersion?: string;
+  indexVersion?: number;
+};
+
 const writeBuild = async ({
   storybookVersion,
   indexVersion,
-}: {
-  storybookVersion?: string;
-  indexVersion?: number;
-}): Promise<string> => {
+}: WriteBuildOptions): Promise<string> => {
   const dir = await mkdtemp(path.join(tmpdir(), "ovr-storybook-version-"));
 
   if (indexVersion !== undefined) {

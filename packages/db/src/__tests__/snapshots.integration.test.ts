@@ -12,15 +12,9 @@ import {
 } from "../schema";
 import { describe, expect, test, type Viewport } from "./fixtures";
 
-const seedReviewQueue = async (
-  build: { id: string },
-  captureConfiguration: {
-    browser: string;
-    viewportWidth: number;
-    viewportHeight: number;
-    viewportName: string;
-  },
-) => {
+type SnapshotBuild = { id: string };
+
+const seedReviewQueue = async (build: SnapshotBuild, captureConfiguration: Viewport) => {
   const [first, second, noDiff, errored] = await dbClient.snapshots.createMany({
     values: [
       {
@@ -87,13 +81,6 @@ const flagStory = (projectId: string, captureConfiguration: Viewport, targetId: 
     sameCommitMismatchCount: 0,
   });
 
-type CaptureConfiguration = {
-  browser: string;
-  viewportWidth: number;
-  viewportHeight: number;
-  viewportName: string;
-};
-
 type ComparisonFields = Omit<typeof diffs.$inferInsert, "snapshotId">;
 
 const NO_BASELINE_IMAGE: ComparisonFields = {
@@ -110,7 +97,7 @@ const CHANGED: ComparisonFields = {
 
 const seedComparison = async (
   buildId: string,
-  captureConfiguration: CaptureConfiguration,
+  captureConfiguration: Viewport,
   targetId: string,
   comparison: ComparisonFields,
 ) => {
@@ -122,7 +109,7 @@ const seedComparison = async (
 };
 
 const seedFlags = async (
-  build: { id: string },
+  build: SnapshotBuild,
   project: typeof projects.$inferSelect,
   captureConfiguration: Viewport,
 ) => {
@@ -704,15 +691,7 @@ describe("snapshots", () => {
       expect(filtered).toEqual([]);
     });
 
-    const seedHomeAndCheckout = async (
-      build: { id: string },
-      captureConfiguration: {
-        browser: string;
-        viewportWidth: number;
-        viewportHeight: number;
-        viewportName: string;
-      },
-    ) => {
+    const seedHomeAndCheckout = async (build: SnapshotBuild, captureConfiguration: Viewport) => {
       const [unchanged, needsReview] = await dbClient.snapshots.createMany({
         values: [
           {
@@ -746,16 +725,7 @@ describe("snapshots", () => {
       });
     };
 
-    const seedStories = (
-      build: { id: string },
-      captureConfiguration: {
-        browser: string;
-        viewportWidth: number;
-        viewportHeight: number;
-        viewportName: string;
-      },
-      count: number,
-    ) =>
+    const seedStories = (build: SnapshotBuild, captureConfiguration: Viewport, count: number) =>
       dbClient.snapshots.createMany({
         values: Array.from({ length: count }, (_, index) => ({
           buildId: build.id,

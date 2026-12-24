@@ -43,7 +43,9 @@ const runs = [
   { id: "#38", branch: "main", snapshots: 142, diffs: 0, status: "passed", date: "1d ago" },
 ];
 
-const StatusPill = ({ status }: { status: string }) => (
+type StatusPillProps = { status: string };
+
+const StatusPill = ({ status }: StatusPillProps) => (
   <span
     className={
       status === "passed"

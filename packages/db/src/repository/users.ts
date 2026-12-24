@@ -55,6 +55,13 @@ type FindAllUsersInput = {
   cursor?: UsersCursor;
 };
 
+type SortColumns = {
+  name: PgColumn;
+  email: PgColumn;
+  createdAt: PgColumn;
+  status: "active" | "invited";
+};
+
 export const findAllUsers = async ({
   organizationId,
   search,
@@ -74,12 +81,7 @@ export const findAllUsers = async ({
     search ? ilike(invitation.email, `%${search}%`) : undefined,
   );
 
-  const buildSortKey = (column: {
-    name: PgColumn;
-    email: PgColumn;
-    createdAt: PgColumn;
-    status: "active" | "invited";
-  }) => {
+  const buildSortKey = (column: SortColumns) => {
     switch (sortBy) {
       case "email":
         return sql<string>`lower(${column.email})`;

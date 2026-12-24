@@ -17,10 +17,12 @@ const STATUS_FILTER_COMBOS: Record<BuildStatus, StatusFilter> = {
 export const getBuildStatusFilters = (statuses: BuildStatus[]): StatusFilter[] =>
   statuses.map((status) => STATUS_FILTER_COMBOS[status]);
 
-export const getBuildDisplayStatus = (build: {
+type BuildDisplayStatusInput = {
   processingStatus: BuildProcessingStatus;
   reviewStatus: BuildReviewStatus;
-}): BuildStatus => {
+};
+
+export const getBuildDisplayStatus = (build: BuildDisplayStatusInput): BuildStatus => {
   if (build.processingStatus === "error") {
     return "error";
   }

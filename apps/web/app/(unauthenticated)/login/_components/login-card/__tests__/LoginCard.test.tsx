@@ -11,7 +11,9 @@ vi.mock("@/lib/router");
 const mockAssign = vi.fn();
 const mockSignIn = vi.mocked(serverClient.auth.signIn);
 
-const renderComponent = ({ redirectPath = "/projects" }: { redirectPath?: string } = {}) =>
+type RenderComponentOptions = { redirectPath?: string };
+
+const renderComponent = ({ redirectPath = "/projects" }: RenderComponentOptions = {}) =>
   render(<LoginCard redirectPath={redirectPath} />);
 
 describe("InvitationCard", () => {

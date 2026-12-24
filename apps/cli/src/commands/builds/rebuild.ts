@@ -13,11 +13,15 @@ type BuildsRebuildCommandOptions = {
   json?: boolean;
 };
 
+type BuildsClient = { builds: Pick<OvrClient["builds"], "getOne"> };
+
+type BuildStatusInput = { buildId: string };
+
 // getBuildStatus only accepts a project API key, so read the status from the build itself,
 // which an access token can read.
-export const readStatusFromBuild = (client: { builds: Pick<OvrClient["builds"], "getOne"> }) => ({
+export const readStatusFromBuild = (client: BuildsClient) => ({
   builds: {
-    getBuildStatus: async ({ buildId }: { buildId: string }) => {
+    getBuildStatus: async ({ buildId }: BuildStatusInput) => {
       const { build } = await client.builds.getOne({ buildId });
 
       return { status: build.status, errorMessage: build.errorMessage ?? undefined };

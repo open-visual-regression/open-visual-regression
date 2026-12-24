@@ -98,8 +98,10 @@ export const snapshotTruth = (): TruthBox[] => {
   });
 };
 
+type MutateInput = { type: MutationType; seed: number };
+
 /** Applies one seeded random change of the given type to a visible element, or null when none fits. */
-export const mutate = ({ type, seed }: { type: MutationType; seed: number }): Mutation | null => {
+export const mutate = ({ type, seed }: MutateInput): Mutation | null => {
   const holder: EvalWindow = window;
   const state = holder.__ovrEval!;
   const generator = { value: seed >>> 0 };

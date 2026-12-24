@@ -97,6 +97,17 @@ const collectDiffJob = async (connection: RedisConnection): Promise<DiffJobPaylo
   }
 };
 
+type CaptureBuild = { id: string; artifactPath: string };
+
+type CaptureConfiguration = {
+  browser: string;
+  viewportWidth: number;
+  viewportHeight?: number;
+  viewportName: string;
+};
+
+type RgbColor = { r: number; g: number; b: number };
+
 describe("snapshots", () => {
   describe("captureBuildGroup", () => {
     test("should let a reviewer see a screenshot of the story, and move the build toward a diff once every story in the build has been captured", async ({
@@ -325,7 +336,7 @@ describe("snapshots", () => {
       );
 
       const captureBlockedHostLogs = async (
-        build: { id: string; artifactPath: string },
+        build: CaptureBuild,
         captureConfiguration: Viewport,
         externalRequestAllowlist: string[] | null,
       ) => {
@@ -455,13 +466,8 @@ describe("snapshots", () => {
       );
 
       const captureLogs = async (
-        mainBuild: { id: string; artifactPath: string },
-        captureConfiguration: {
-          browser: string;
-          viewportWidth: number;
-          viewportHeight?: number;
-          viewportName: string;
-        },
+        mainBuild: CaptureBuild,
+        captureConfiguration: CaptureConfiguration,
         waitForTimeout: number,
       ) => {
         await uploadArtifactWithIframe(mainBuild.artifactPath, iframeWithLateLog);
@@ -929,7 +935,7 @@ describe("snapshots", () => {
       captureConfiguration,
     }) => {
       // Each candidate is one colour, so the screenshot shows which one was picked.
-      const solidPng = (width: number, background: { r: number; g: number; b: number }) =>
+      const solidPng = (width: number, background: RgbColor) =>
         sharp({ create: { width, height: 10, channels: 3, background } })
           .png()
           .toBuffer();

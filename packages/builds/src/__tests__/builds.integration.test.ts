@@ -152,6 +152,8 @@ const seedDiffs = async (buildId: string, viewport: Viewport, statuses: SeedDiff
 
 type SeedOptions = { branch?: string; processingStatus?: BuildProcessingStatus };
 
+type BuildTimings = { startedAt: string | null; completedAt: string | null };
+
 describe("builds", () => {
   describe("createBuild", () => {
     test("creates a queued build", async ({ project, user, connection }) => {
@@ -1618,7 +1620,7 @@ describe("builds", () => {
         return { ...seeded, timings: pickTimings(finished) };
       };
 
-      const pickTimings = (build: { startedAt: string | null; completedAt: string | null }) => ({
+      const pickTimings = (build: BuildTimings) => ({
         startedAt: build.startedAt,
         completedAt: build.completedAt,
       });

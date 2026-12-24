@@ -43,7 +43,9 @@ const InvitationDescription = ({ organizationName, role }: InvitationDescription
   </Typography>
 );
 
-const InlineSkeleton = ({ className }: { className: string }) => (
+type InlineSkeletonProps = { className: string };
+
+const InlineSkeleton = ({ className }: InlineSkeletonProps) => (
   <Skeleton className={cn("inline-block h-3 align-middle", className)} />
 );
 
