@@ -68,7 +68,7 @@ describe("OverviewPage", () => {
     const builds = within(screen.getByRole("region", { name: "builds published" }));
     expect(builds.getByText("15")).toBeVisible();
     expect(builds.getByRole("listitem", { name: "11 unchanged" })).toBeVisible();
-    expect(builds.getByRole("listitem", { name: "3 approved" })).toBeVisible();
+    expect(builds.getByRole("listitem", { name: "3 auto approved" })).toBeVisible();
     expect(builds.getByRole("listitem", { name: "1 error" })).toBeVisible();
   });
 
