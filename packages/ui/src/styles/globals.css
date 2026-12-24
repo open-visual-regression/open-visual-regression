@@ -308,3 +308,7 @@
   background-image: var(--pixel-grid);
   background-size: var(--pixel-grid-size);
 }
+
+@utility overflow-clip-margin {
+  overflow-clip-margin: var(--spacing);
+}
