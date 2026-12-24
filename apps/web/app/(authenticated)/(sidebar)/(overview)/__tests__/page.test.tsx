@@ -15,6 +15,8 @@ vi.mock("@/lib/orpc/server");
 const listFlakySnapshots = vi.mocked(orpcServerClient.snapshots.listFlaky);
 const listSnapshots = vi.mocked(orpcServerClient.snapshots.list);
 
+const getPastDayStats = vi.mocked(orpcServerClient.stats.getPastDay);
+
 const renderPage = async () =>
   render(await OverviewPage(), {
     wrapper: ({ children }) => (
@@ -24,6 +26,7 @@ const renderPage = async () =>
 
 describe("OverviewPage", () => {
   beforeEach(() => {
+    getPastDayStats.mockResolvedValue({ buildCount: 0, snapshotCount: 0 });
     listFlakySnapshots.mockResolvedValue({ snapshots: [], total: 0, nextCursor: null });
     listSnapshots.mockResolvedValue({ snapshots: [], total: 0, nextCursor: null });
   });
@@ -37,6 +40,17 @@ describe("OverviewPage", () => {
 
     expect(screen.getByRole("heading", { name: "overview" })).toBeVisible();
     expect(screen.getByRole("link", { name })).toHaveAttribute("href", href);
+  });
+
+  it("should show how many builds and snapshots the past day had", async () => {
+    getPastDayStats.mockResolvedValue({ buildCount: 12, snapshotCount: 3480 });
+
+    await renderPage();
+
+    expect(screen.getByRole("definition", { name: /builds published/ })).toHaveTextContent("12");
+    expect(screen.getByRole("definition", { name: /snapshots processed/ })).toHaveTextContent(
+      "3,480",
+    );
   });
 
   it("should show the flaky snapshots and the snapshots with warnings", async () => {

@@ -107,7 +107,11 @@ const CarouselContent = ({ className, ...props }: React.ComponentProps<"div">) =
   const { carouselRef } = useCarousel();
 
   return (
-    <div ref={carouselRef} data-slot="carousel-content" className="overflow-hidden">
+    <div
+      ref={carouselRef}
+      data-slot="carousel-content"
+      className="overflow-clip overflow-clip-margin"
+    >
       <div className={cn("-ml-3 flex touch-pan-y", className)} {...props} />
     </div>
   );

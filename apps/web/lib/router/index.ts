@@ -15,6 +15,7 @@ import * as projects from "./projects";
 import * as settings from "./settings";
 import * as setup from "./setup";
 import * as snapshots from "./snapshots";
+import * as stats from "./stats";
 import * as storage from "./storage";
 import * as storybook from "./storybook";
 import * as trustedProxy from "./trustedProxy";
@@ -42,4 +43,5 @@ export const serverClient = {
   accessTokens,
   jobs,
   settings,
+  stats,
 } as const;
