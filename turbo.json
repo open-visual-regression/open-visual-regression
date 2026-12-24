@@ -12,11 +12,8 @@
       "cache": false,
       "persistent": true
     },
-    "transit": {
-      "dependsOn": ["^transit"]
-    },
     "lint": {
-      "dependsOn": ["lint:migrations", "transit"],
+      "dependsOn": ["lint:migrations", "^build"],
       "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/.oxlintrc.json"]
     },
     "lint:migrations": {

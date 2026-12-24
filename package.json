@@ -6,7 +6,7 @@
     "build": "turbo run build",
     "dev": "turbo run dev",
     "lint": "turbo run lint",
-    "lint:ci": "oxlint --deny-warnings . && turbo run lint:migrations",
+    "lint:ci": "turbo run build --filter=@ovr/logger --filter=@open-visual-regression/cli && oxlint --deny-warnings . && turbo run lint:migrations",
     "format": "turbo run format",
     "tsc": "tsc --noEmit",
     "check-types": "turbo run tsc",
