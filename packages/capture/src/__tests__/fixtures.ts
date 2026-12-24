@@ -112,8 +112,10 @@ export const iframeWithHangingStory = (hangOnce: boolean) =>
   );
 
 export const markFirstLaunchToHang = () => {
+  // eslint-disable-next-line typescript/no-deprecated
   const connect = chromium.connect.bind(chromium);
   return vi.spyOn(chromium, "connect").mockImplementationOnce(async (...args) => {
+    // eslint-disable-next-line typescript/no-deprecated
     const browser: Browser = await connect(...args);
     const newContext = browser.newContext.bind(browser);
     browser.newContext = async (contextOptions) => {

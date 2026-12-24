@@ -9,7 +9,7 @@ import type { SetupFormValues } from "./schema";
 type AdminStepProps = {
   register: UseFormRegister<SetupFormValues>;
   errors: Pick<FieldErrors<SetupFormValues>, "name" | "email" | "password" | "confirmPassword">;
-  onSubmit: React.FormEventHandler<HTMLFormElement>;
+  onSubmit: React.SubmitEventHandler<HTMLFormElement>;
   onBack: () => void;
   isPending: boolean;
   rootError?: string;

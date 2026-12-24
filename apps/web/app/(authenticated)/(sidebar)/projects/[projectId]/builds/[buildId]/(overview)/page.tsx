@@ -1,4 +1,4 @@
-import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
+import { dehydrate, HydrationBoundary, noop } from "@tanstack/react-query";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 
@@ -49,9 +49,13 @@ export default async function BuildPage({ params, searchParams }: BuildPageProps
     serverClient.snapshots.listViewports({ buildId }),
     serverClient.snapshots.listFlags({ buildId }),
     serverClient.projects.getBaselineBuild({ projectId }),
-    queryClient.prefetchInfiniteQuery(
-      orpcServer.snapshots.list.infiniteOptions(snapshotsListInfiniteOptions({ buildId }, filters)),
-    ),
+    queryClient
+      .infiniteQuery(
+        orpcServer.snapshots.list.infiniteOptions(
+          snapshotsListInfiniteOptions({ buildId }, filters),
+        ),
+      )
+      .catch(noop),
   ]);
 
   if (

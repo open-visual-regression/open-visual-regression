@@ -1,4 +1,4 @@
-import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
+import { dehydrate, HydrationBoundary, noop } from "@tanstack/react-query";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
@@ -15,9 +15,9 @@ const ProjectsSidebarPrefetch = async () => {
 
   const queryClient = getQueryClient();
 
-  void queryClient.prefetchQuery(orpcServer.projects.list.queryOptions(SIDEBAR_PROJECTS_QUERY));
-  void queryClient.prefetchQuery(orpcServer.projects.count.queryOptions());
-  void queryClient.prefetchQuery(orpcServer.builds.list.queryOptions(SIDEBAR_RECENT_BUILDS_QUERY));
+  queryClient.query(orpcServer.projects.list.queryOptions(SIDEBAR_PROJECTS_QUERY)).catch(noop);
+  queryClient.query(orpcServer.projects.count.queryOptions()).catch(noop);
+  queryClient.query(orpcServer.builds.list.queryOptions(SIDEBAR_RECENT_BUILDS_QUERY)).catch(noop);
 
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>

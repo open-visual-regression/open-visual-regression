@@ -1,4 +1,4 @@
-import { type QueryClient } from "@tanstack/react-query";
+import { noop, type QueryClient } from "@tanstack/react-query";
 
 import { formatCommitSha } from "@/lib/components/builds-section/formatCommitSha";
 import { type orpc } from "@/lib/orpc/client";
@@ -110,13 +110,13 @@ const prefetchBreadcrumbQuery = (
 ) => {
   switch (resource) {
     case "project":
-      return queryClient.prefetchQuery(BREADCRUMB_QUERIES.project(utils, segment));
+      return queryClient.query(BREADCRUMB_QUERIES.project(utils, segment)).catch(noop);
     case "commit":
-      return queryClient.prefetchQuery(BREADCRUMB_QUERIES.commit(utils, segment));
+      return queryClient.query(BREADCRUMB_QUERIES.commit(utils, segment)).catch(noop);
     case "build":
-      return queryClient.prefetchQuery(BREADCRUMB_QUERIES.build(utils, segment));
+      return queryClient.query(BREADCRUMB_QUERIES.build(utils, segment)).catch(noop);
     case "snapshot":
-      return queryClient.prefetchQuery(BREADCRUMB_QUERIES.snapshot(utils, segment));
+      return queryClient.query(BREADCRUMB_QUERIES.snapshot(utils, segment)).catch(noop);
   }
 };
 

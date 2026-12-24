@@ -22,6 +22,7 @@
     "unicorn/prefer-node-protocol": "warn",
     "typescript/ban-ts-comment": "warn",
     "typescript/consistent-type-imports": ["warn", { "disallowTypeAnnotations": false }],
+    "typescript/no-deprecated": ["warn", { "allow": ["diffThreshold"] }],
     "typescript/no-explicit-any": "warn",
     "typescript/no-floating-promises": "warn",
     "typescript/no-misused-promises": ["warn", { "checksVoidReturn": { "attributes": false } }],
