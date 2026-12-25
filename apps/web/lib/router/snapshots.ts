@@ -21,7 +21,7 @@ import {
 } from "./middleware";
 import { os } from "./os";
 import { getBaselineSnapshot } from "./utils/baselineSnapshot";
-import { fillCaptureDurationDays, getCaptureDurationBuckets } from "./utils/captureDurations";
+import { fillCaptureDurationDays, getFirstCaptureDurationDay } from "./utils/captureDurations";
 import { getSnapshotFlagDetails, getSnapshotFlags } from "./utils/snapshotFlags";
 import { getSnapshotImageSize } from "./utils/snapshotImageSize";
 import { getSnapshotDisplayStatus } from "./utils/snapshotStatus";
@@ -162,7 +162,7 @@ export const listFlaky = os.snapshots.listFlaky
   .actionable();
 
 const SLOWEST_SNAPSHOT_COUNT = 25;
-const RECENT_CAPTURE_COUNT = 20;
+const RECENT_BUILD_COUNT = 20;
 
 export const listSlowest = os.snapshots.listSlowest
   .use(callerMiddleware("builds", "read"))
@@ -170,7 +170,7 @@ export const listSlowest = os.snapshots.listSlowest
     const rows = await dbClient.snapshots.findSlowest({
       organizationId: context.organizationId,
       limit: SLOWEST_SNAPSHOT_COUNT,
-      recentCaptureLimit: RECENT_CAPTURE_COUNT,
+      recentBuildLimit: RECENT_BUILD_COUNT,
     });
 
     return {
@@ -344,15 +344,15 @@ export const getThroughput = os.snapshots.getThroughput
 export const getCaptureDurations = os.snapshots.getCaptureDurations
   .use(authenticatedMiddleware)
   .handler(async ({ context: { organizationId } }) => {
-    const buckets = getCaptureDurationBuckets();
-    const [days, [overall]] = await Promise.all([
-      dbClient.buildCaptureDurations.findPercentiles({ organizationId, buckets: buckets.daily }),
-      dbClient.buildCaptureDurations.findPercentiles({ organizationId, buckets: buckets.overall }),
-    ]);
+    const firstDay = getFirstCaptureDurationDay();
+    const rows = await dbClient.dailyCaptureDurations.findPercentiles({
+      organizationId,
+      since: firstDay,
+    });
 
     return {
-      overall: overall ?? null,
-      days: fillCaptureDurationDays(buckets.daily, days),
+      overall: rows.find(({ day }) => day === null) ?? null,
+      days: fillCaptureDurationDays(firstDay, rows),
     };
   })
   .actionable();

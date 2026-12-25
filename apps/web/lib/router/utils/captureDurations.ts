@@ -1,33 +1,20 @@
 import type { CaptureDurationPercentiles } from "@ovr/api/contracts/snapshots";
-import type { TimeBuckets } from "@ovr/db/timeBucket";
 
-const DAY_HOURS = 24;
-const DAY_MS = DAY_HOURS * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
 const DAY_COUNT = 30;
 
-type DailyPercentiles = CaptureDurationPercentiles & { startsAt: string };
+type DayPercentiles = CaptureDurationPercentiles & { day: string | null };
 
-type CaptureDurationBuckets = {
-  daily: TimeBuckets;
-  overall: TimeBuckets;
-};
+const toDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 
-export const getCaptureDurationBuckets = (): CaptureDurationBuckets => {
-  const todayMs = Math.floor(Date.now() / DAY_MS) * DAY_MS;
-  const since = new Date(todayMs - (DAY_COUNT - 1) * DAY_MS).toISOString();
+export const getFirstCaptureDurationDay = () => toDay(Date.now() - (DAY_COUNT - 1) * DAY_MS);
 
-  return {
-    daily: { since, hours: DAY_HOURS },
-    overall: { since, hours: DAY_COUNT * DAY_HOURS },
-  };
-};
-
-export const fillCaptureDurationDays = ({ since }: TimeBuckets, rows: DailyPercentiles[]) =>
+export const fillCaptureDurationDays = (firstDay: string, rows: DayPercentiles[]) =>
   Array.from({ length: DAY_COUNT }, (_, index) => {
-    const startMs = Date.parse(since) + index * DAY_MS;
+    const startMs = Date.parse(firstDay) + index * DAY_MS;
 
     return {
       startsAt: new Date(startMs).toISOString(),
-      percentiles: rows.find(({ startsAt }) => Date.parse(startsAt) === startMs) ?? null,
+      percentiles: rows.find(({ day }) => day === toDay(startMs)) ?? null,
     };
   });

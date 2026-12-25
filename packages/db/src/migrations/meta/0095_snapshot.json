@@ -1,5 +1,5 @@
 {
-  "id": "4e7e95f3-b864-445a-a0b9-0f30d3bac2cf",
+  "id": "4f53bcd7-15ec-448f-9e05-d4e190b7c817",
   "prevId": "150d605b-153d-4e00-b085-da80c9d3fb89",
   "version": "7",
   "dialect": "postgresql",
@@ -2208,52 +2208,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.build_capture_durations": {
-      "name": "build_capture_durations",
-      "schema": "",
-      "columns": {
-        "build_id": {
-          "name": "build_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "duration_ms": {
-          "name": "duration_ms",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "count": {
-          "name": "count",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "build_capture_durations_build_id_builds_id_fk": {
-          "name": "build_capture_durations_build_id_builds_id_fk",
-          "tableFrom": "build_capture_durations",
-          "tableTo": "builds",
-          "columnsFrom": ["build_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "build_capture_durations_build_id_duration_ms_pk": {
-          "name": "build_capture_durations_build_id_duration_ms_pk",
-          "columns": ["build_id", "duration_ms"]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.build_extract_defaults": {
       "name": "build_extract_defaults",
       "schema": "",
@@ -3593,6 +3547,27 @@
           ],
           "isUnique": false,
           "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "snapshots_buildId_captureDurationMs_idx": {
+          "name": "snapshots_buildId_captureDurationMs_idx",
+          "columns": [
+            {
+              "expression": "build_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "capture_duration_ms",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": true,
           "method": "btree",
           "with": {}
         },

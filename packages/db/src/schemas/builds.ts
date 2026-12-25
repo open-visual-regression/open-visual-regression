@@ -2,6 +2,7 @@ import { relations } from "drizzle-orm";
 import {
   type AnyPgColumn,
   boolean,
+  date,
   index,
   integer,
   jsonb,
@@ -18,7 +19,7 @@ import {
 import { sql } from "drizzle-orm/sql";
 import { v7 as uuidv7 } from "uuid";
 
-import { user } from "./auth";
+import { organization, user } from "./auth";
 import { diffHighlightEnum, projects, utcTimestamp } from "./schemas";
 
 export const buildProcessingStatusEnum = pgEnum("build_processing_status", [
@@ -259,7 +260,9 @@ export const snapshots = pgTable(
       .notNull(),
   },
   (table) => [
-    index("snapshots_buildId_idx").on(table.buildId),
+    index("snapshots_buildId_captureDurationMs_idx")
+      .on(table.buildId, table.captureDurationMs)
+      .concurrently(),
     index("snapshots_variantId_idx").on(table.variantId),
     index("snapshots_baselineSnapshotId_idx").on(table.baselineSnapshotId).concurrently(),
     index("snapshots_browser_viewport_target_buildId_idx").on(
@@ -301,6 +304,19 @@ export const buildCaptureDurations = pgTable(
     count: integer().notNull(),
   },
   (table) => [primaryKey({ columns: [table.buildId, table.durationMs] })],
+);
+
+export const dailyCaptureDurations = pgTable(
+  "daily_capture_durations",
+  {
+    organizationId: text("organization_id")
+      .references(() => organization.id, { onDelete: "cascade" })
+      .notNull(),
+    day: date().notNull(),
+    durationMs: integer("duration_ms").notNull(),
+    count: integer().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.organizationId, table.day, table.durationMs] })],
 );
 
 export const snapshotVariants = pgTable(
