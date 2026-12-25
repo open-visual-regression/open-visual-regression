@@ -8,9 +8,6 @@ const CHART_COLORS: Record<SegmentColor, string> = {
   blue: "var(--ovr-color-blue)",
   gray: "var(--ovr-color-gray)",
   purple: "var(--ovr-color-purple)",
-  primary: "var(--ovr-fg-primary)",
-  secondary: "var(--ovr-fg-secondary)",
-  tertiary: "var(--ovr-fg-tertiary)",
 };
 
 const AXIS_TICK = { fill: "var(--ovr-fg-tertiary)", fontSize: "var(--text-label)" };

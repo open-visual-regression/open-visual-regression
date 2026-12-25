@@ -4,16 +4,7 @@ import { TypographySkeleton } from "./typography";
 
 export type SegmentedProgressSize = "sm" | "md" | "lg";
 
-type SegmentColor =
-  | "green"
-  | "amber"
-  | "red"
-  | "blue"
-  | "gray"
-  | "purple"
-  | "primary"
-  | "secondary"
-  | "tertiary";
+type SegmentColor = "green" | "amber" | "red" | "blue" | "gray" | "purple";
 
 type Segment = {
   label: string;
@@ -43,12 +34,6 @@ const getColor = (color: SegmentColor) => {
       return "bg-ovr-gray";
     case "purple":
       return "bg-ovr-purple";
-    case "primary":
-      return "bg-ovr-fg";
-    case "secondary":
-      return "bg-ovr-fg-secondary";
-    case "tertiary":
-      return "bg-ovr-fg-tertiary";
   }
 };
 
