@@ -131,7 +131,7 @@ describe("OverviewPage", () => {
     const slowest = within(screen.getByRole("region", { name: "slowest snapshots" }));
     expect(
       slowest.getByRole("link", {
-        name: "snapshot of Reports Ten Thousand Rows, Storefront, chromium desktop, captured in 3.4s",
+        name: "snapshot of Reports Ten Thousand Rows, Storefront, chromium desktop, took 3.4s",
       }),
     ).toHaveAttribute("href", "/projects/project-1/builds/build-1/snapshots/snapshot-1");
   });
