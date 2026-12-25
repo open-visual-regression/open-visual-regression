@@ -252,6 +252,7 @@ export const snapshots = pgTable(
     queuedAt: utcTimestamp("queued_at").default(sql`now()`),
     startedAt: utcTimestamp("started_at"),
     completedAt: utcTimestamp("completed_at"),
+    captureDurationMs: integer("capture_duration_ms"),
     updatedAt: utcTimestamp("updated_at")
       .default(sql`now()`)
       .$onUpdate(() => sql`now()`)

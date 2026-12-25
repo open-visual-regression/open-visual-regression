@@ -564,6 +564,7 @@ describe("snapshots", () => {
         hasRenderError: false,
         errorMessage: null,
         hasUncaughtPageError: false,
+        captureDurationMs: 1500,
       });
 
       expect(updated).toBeUndefined();
@@ -586,6 +587,7 @@ describe("snapshots", () => {
         hasRenderError: false,
         errorMessage: null,
         hasUncaughtPageError: false,
+        captureDurationMs: 1500,
       });
 
       expect(updated?.completedAt).not.toBeNull();
@@ -633,6 +635,7 @@ describe("snapshots", () => {
             queuedAt: "2026-01-01T00:00:00.000Z",
             startedAt: "2026-01-01T00:00:01.000Z",
             completedAt: "2026-01-01T00:00:02.000Z",
+            captureDurationMs: 1500,
           },
         ],
       });
@@ -652,6 +655,7 @@ describe("snapshots", () => {
         errorMessage: null,
         startedAt: null,
         completedAt: null,
+        captureDurationMs: null,
       });
       expect(requeued?.queuedAt).not.toBe("2026-01-01T00:00:00.000Z");
     });

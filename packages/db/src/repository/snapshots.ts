@@ -87,6 +87,7 @@ type UpdateCaptureResultInput = {
   hasRenderError: boolean;
   hasUncaughtPageError: boolean;
   errorMessage: string | null;
+  captureDurationMs: number;
   tx?: DbClient;
 };
 
@@ -184,6 +185,7 @@ export const requeue = async (id: string, tx: DbClient = db) => {
       queuedAt: sql`now()`,
       startedAt: null,
       completedAt: null,
+      captureDurationMs: null,
     })
     .where(eq(snapshots.id, id))
     .returning();

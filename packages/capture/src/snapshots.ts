@@ -583,6 +583,8 @@ const persistCapturedSnapshot = async (
         hasRenderError: renderError !== null,
         hasUncaughtPageError,
         errorMessage: renderError?.message ?? null,
+        captureDurationMs:
+          captured.renderMs + captured.settleMs + captured.waitMs + captured.screenshotMs,
         tx,
       });
     });
