@@ -19,9 +19,9 @@ import { formatDuration } from "@/lib/utils/date";
 import { StackedBarChartCardSkeleton } from "./StackedBarChartCard";
 
 const PERCENTILE_SERIES: (LineSeries & { key: keyof CaptureDurationPercentiles })[] = [
-  { key: "p50", label: "p50", color: "primary" },
-  { key: "p90", label: "p90", color: "secondary" },
-  { key: "p99", label: "p99", color: "tertiary" },
+  { key: "p50", label: "p50", color: "blue" },
+  { key: "p90", label: "p90", color: "amber" },
+  { key: "p99", label: "p99", color: "red" },
 ];
 
 const DURATION_TICKS_MS = [250, 500, 1000, 2000, 4000, 8000, 16_000, 32_000];
