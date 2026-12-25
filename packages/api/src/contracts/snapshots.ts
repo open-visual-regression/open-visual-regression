@@ -400,6 +400,28 @@ export const listSlowestOutputSchema = z.object({ snapshots: z.array(slowSnapsho
 
 export const listSlowestContract = oc.output(listSlowestOutputSchema);
 
+export const captureDurationPercentilesSchema = z.object({
+  p50: z.number().int().positive(),
+  p90: z.number().int().positive(),
+  p99: z.number().int().positive(),
+});
+
+export type CaptureDurationPercentiles = z.infer<typeof captureDurationPercentilesSchema>;
+
+export const getCaptureDurationsOutputSchema = z.object({
+  overall: captureDurationPercentilesSchema.nullable(),
+  days: z.array(
+    z.object({
+      startsAt: z.iso.datetime(),
+      percentiles: captureDurationPercentilesSchema.nullable(),
+    }),
+  ),
+});
+
+export type GetCaptureDurationsOutputSchema = z.infer<typeof getCaptureDurationsOutputSchema>;
+
+export const getCaptureDurationsContract = oc.output(getCaptureDurationsOutputSchema);
+
 export const contract = {
   getOne: getOneContract,
   getBaseline: getBaselineContract,
@@ -415,4 +437,5 @@ export const contract = {
   listFlags: listFlagsContract,
   rebuild: rebuildContract,
   getThroughput: getThroughputContract,
+  getCaptureDurations: getCaptureDurationsContract,
 } as const;

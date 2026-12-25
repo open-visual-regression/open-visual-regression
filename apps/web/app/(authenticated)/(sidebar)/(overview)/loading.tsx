@@ -14,6 +14,7 @@ export default function Loading() {
         <>
           <StackedBarChartCardSkeleton />
           <StackedBarChartCardSkeleton />
+          <StackedBarChartCardSkeleton />
           <SlowestSnapshotsCardSkeleton />
         </>
       }

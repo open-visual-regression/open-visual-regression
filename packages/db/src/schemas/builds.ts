@@ -291,6 +291,18 @@ export const buildSnapshotCounts = pgTable(
   (table) => [primaryKey({ columns: [table.buildId, table.status] })],
 );
 
+export const buildCaptureDurations = pgTable(
+  "build_capture_durations",
+  {
+    buildId: uuid("build_id")
+      .references(() => builds.id, { onDelete: "cascade" })
+      .notNull(),
+    durationMs: integer("duration_ms").notNull(),
+    count: integer().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.buildId, table.durationMs] })],
+);
+
 export const snapshotVariants = pgTable(
   "snapshot_variants",
   {

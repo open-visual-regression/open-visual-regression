@@ -2578,4 +2578,78 @@ describe("snapshots", () => {
       expect(result?.buckets.flatMap(({ counts }) => counts)).toEqual([]);
     });
   });
+
+  describe("getCaptureDurations", () => {
+    const seedCaptures = (buildId: string, captureDurationsMs: number[]) =>
+      dbClient.snapshots.createMany({
+        values: captureDurationsMs.map((captureDurationMs, index) => ({
+          buildId,
+          ...VIEWPORT,
+          targetId: `target-${index}`,
+          status: "success" as const,
+          captureDurationMs,
+        })),
+      });
+
+    test("should return UNAUTHORIZED without a session", async () => {
+      const [error] = await serverClient.snapshots.getCaptureDurations();
+
+      expect(error?.code).toBe("UNAUTHORIZED");
+    });
+
+    test("should return percentiles for each day and for all 30 days", async ({ admin }) => {
+      const { projectId, build: today } = await createProjectAndBuild(admin);
+      const earlier = await dbClient.builds.create({
+        projectId,
+        branch: "main",
+        commitSha: "b".repeat(40),
+        artifactPath: "builds/seed/artifact",
+        createdAt: hoursAgo(5 * 24),
+      });
+      await seedCaptures(
+        today.id,
+        Array.from({ length: 100 }, (_, index) => (index + 1) * 10),
+      );
+      await seedCaptures(
+        earlier!.id,
+        Array.from({ length: 300 }, () => 2345),
+      );
+      await dbClient.buildSnapshotCounts.refresh(today.id);
+      await dbClient.buildSnapshotCounts.refresh(earlier!.id);
+
+      const [error, result] = await serverClient.snapshots.getCaptureDurations();
+
+      expect(error).toBeNull();
+      expect(result?.overall).toEqual({ p50: 2300, p90: 2300, p99: 2300 });
+      expect(result?.days).toHaveLength(30);
+      expect(result?.days.at(-1)?.percentiles).toEqual({ p50: 500, p90: 900, p99: 990 });
+      expect(result?.days.at(-6)?.percentiles).toEqual({ p50: 2300, p90: 2300, p99: 2300 });
+      expect(result?.days.at(-2)?.percentiles).toBeNull();
+    });
+
+    test("should replace a snapshot's capture time when it's captured again", async ({ admin }) => {
+      const { build } = await createProjectAndBuild(admin);
+      const [snapshot] = await seedCaptures(build.id, [9000]);
+      await dbClient.buildSnapshotCounts.refresh(build.id);
+      await db
+        .update(snapshots)
+        .set({ captureDurationMs: 400 })
+        .where(eq(snapshots.id, snapshot!.id));
+      await dbClient.buildSnapshotCounts.refresh(build.id);
+
+      const [, result] = await serverClient.snapshots.getCaptureDurations();
+
+      expect(result?.overall).toEqual({ p50: 400, p90: 400, p99: 400 });
+    });
+
+    test("should leave out other organizations", async ({ admin }) => {
+      const build = await createOtherOrganizationBuild(admin);
+      await seedCaptures(build!.id, [3000]);
+      await dbClient.buildSnapshotCounts.refresh(build!.id);
+
+      const [, result] = await serverClient.snapshots.getCaptureDurations();
+
+      expect(result?.overall).toBeNull();
+    });
+  });
 });
