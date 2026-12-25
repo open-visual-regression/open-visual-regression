@@ -72,7 +72,7 @@ export const NewProjectForm = () => {
       <NewProjectFormLayout
         name={
           <Field data-invalid={!!errors.projectName}>
-            <FieldLabel>name</FieldLabel>
+            <FieldLabel htmlFor="name">name</FieldLabel>
             <Input
               id="name"
               placeholder="enter the project name"
@@ -84,7 +84,7 @@ export const NewProjectForm = () => {
         }
         description={
           <Field data-invalid={!!errors.projectDescription}>
-            <FieldLabel>description</FieldLabel>
+            <FieldLabel htmlFor="description">description</FieldLabel>
             <Textarea
               id="description"
               placeholder="enter the project description"
@@ -96,7 +96,7 @@ export const NewProjectForm = () => {
         }
         gitMainBranch={
           <Field data-invalid={!!errors.gitMainBranch}>
-            <FieldLabel>git main branch</FieldLabel>
+            <FieldLabel htmlFor="gitMainBranch">git main branch</FieldLabel>
             <Input
               id="gitMainBranch"
               placeholder="enter the baseline git branch"
