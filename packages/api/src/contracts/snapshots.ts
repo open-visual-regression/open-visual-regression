@@ -387,10 +387,10 @@ export const slowSnapshotSchema = z.object({
   viewportWidth: z.number().int(),
   viewportName: z.string().min(1),
   captureDurationMs: z.number().int().nonnegative().meta({
-    description: "How long the snapshot's latest capture on the main branch took",
+    description: "How long the snapshot took in the latest build on the main branch",
   }),
   recentCaptureDurationsMs: z.array(z.number().int().nonnegative()).meta({
-    description: "How long the snapshot's recent captures on the main branch took, oldest first",
+    description: "How long the snapshot took in recent builds on the main branch, oldest first",
   }),
 });
 

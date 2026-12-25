@@ -750,11 +750,8 @@ export const countCapturedByStatus = (buildId: string, tx: DbClient = db) =>
     .where(and(eq(snapshots.buildId, buildId), inArray(snapshots.status, ["success", "error"])))
     .groupBy(throughputStatusExpr);
 
-const capturedSnapshots = alias(snapshots, "captured_snapshots");
-const capturedBuilds = alias(builds, "captured_builds");
-
 const latestMainBuild = db
-  .select({ id: builds.id })
+  .select({ id: builds.id, createdAt: builds.createdAt })
   .from(builds)
   .where(
     and(
@@ -770,77 +767,79 @@ const latestMainBuild = db
   .limit(1)
   .as("latest_main_build");
 
-const selectRecentCaptureDurations = (limit: number) =>
+const hasCaptureDuration = and(
+  isNotNull(snapshots.captureDurationMs),
+  eq(snapshots.hasRenderError, false),
+);
+
+const selectSlowestInLatestMainBuild = (limit: number) =>
   db
-    .select({ captureDurationMs: snapshots.captureDurationMs })
+    .select()
+    .from(snapshots)
+    .where(and(eq(snapshots.buildId, latestMainBuild.id), hasCaptureDuration))
+    .orderBy(desc(snapshots.captureDurationMs))
+    .limit(limit)
+    .as("slowest");
+
+const selectRecentMainBuilds = (limit: number) =>
+  db
+    .select({ id: builds.id, createdAt: builds.createdAt })
     .from(builds)
-    .innerJoin(snapshots, eq(snapshots.buildId, builds.id))
     .where(
       and(
         eq(builds.projectId, projects.id),
         eq(builds.branch, projects.gitMainBranch),
-        lte(builds.createdAt, capturedBuilds.createdAt),
-        eq(snapshots.browser, capturedSnapshots.browser),
-        eq(snapshots.viewportWidth, capturedSnapshots.viewportWidth),
-        eq(snapshots.viewportHeight, capturedSnapshots.viewportHeight),
-        eq(snapshots.targetId, capturedSnapshots.targetId),
-        isNotNull(snapshots.captureDurationMs),
+        lte(builds.createdAt, latestMainBuild.createdAt),
       ),
     )
     .orderBy(desc(builds.createdAt), desc(builds.id))
-    .limit(limit);
+    .limit(limit)
+    .as("recent_main_builds");
 
 export type FindSlowestOptions = {
   organizationId: string;
   limit: number;
-  recentCaptureLimit: number;
+  recentBuildLimit: number;
 };
 
-export const findSlowest = async ({
-  organizationId,
-  limit,
-  recentCaptureLimit,
-}: FindSlowestOptions) => {
-  const rows = await db
+export const findSlowest = ({ organizationId, limit, recentBuildLimit }: FindSlowestOptions) => {
+  const slowest = selectSlowestInLatestMainBuild(limit);
+  const recentMainBuilds = selectRecentMainBuilds(recentBuildLimit);
+  const recentCaptureDurations = db
+    .select({ captureDurationMs: snapshots.captureDurationMs })
+    .from(recentMainBuilds)
+    .innerJoin(snapshots, eq(snapshots.buildId, recentMainBuilds.id))
+    .where(
+      and(
+        eq(snapshots.browser, slowest.browser),
+        eq(snapshots.viewportWidth, slowest.viewportWidth),
+        eq(snapshots.viewportHeight, slowest.viewportHeight),
+        eq(snapshots.targetId, slowest.targetId),
+        hasCaptureDuration,
+      ),
+    )
+    .orderBy(asc(recentMainBuilds.createdAt), asc(recentMainBuilds.id));
+
+  return db
     .select({
-      id: capturedSnapshots.id,
-      buildId: capturedSnapshots.buildId,
+      id: slowest.id,
+      buildId: slowest.buildId,
       projectId: projects.id,
       projectName: projects.name,
-      targetTitle: capturedSnapshots.targetTitle,
-      targetName: capturedSnapshots.targetName,
-      browser: capturedSnapshots.browser,
-      viewportWidth: capturedSnapshots.viewportWidth,
-      viewportName: capturedSnapshots.viewportName,
-      captureDurationMs: sql<number>`${capturedSnapshots.captureDurationMs}`,
-      recentCaptureDurationsMs: sql<
-        number[]
-      >`array(${selectRecentCaptureDurations(recentCaptureLimit)})`,
+      targetTitle: slowest.targetTitle,
+      targetName: slowest.targetName,
+      browser: slowest.browser,
+      viewportWidth: slowest.viewportWidth,
+      viewportName: slowest.viewportName,
+      captureDurationMs: sql<number>`${slowest.captureDurationMs}`,
+      recentCaptureDurationsMs: sql<number[]>`array(${recentCaptureDurations})`,
     })
     .from(projects)
     .innerJoinLateral(latestMainBuild, sql`true`)
-    .innerJoin(snapshots, eq(snapshots.buildId, latestMainBuild.id))
-    .innerJoin(
-      capturedSnapshots,
-      eq(
-        capturedSnapshots.id,
-        sql`case when ${snapshots.captureDurationMs} is null then ${snapshots.baselineSnapshotId} else ${snapshots.id} end`,
-      ),
-    )
-    .innerJoin(capturedBuilds, eq(capturedBuilds.id, capturedSnapshots.buildId))
-    .where(
-      and(
-        eq(projects.organizationId, organizationId),
-        isNotNull(capturedSnapshots.captureDurationMs),
-      ),
-    )
-    .orderBy(desc(capturedSnapshots.captureDurationMs), asc(capturedSnapshots.id))
+    .innerJoinLateral(slowest, sql`true`)
+    .where(eq(projects.organizationId, organizationId))
+    .orderBy(desc(slowest.captureDurationMs), asc(slowest.id))
     .limit(limit);
-
-  return rows.map((row) => ({
-    ...row,
-    recentCaptureDurationsMs: [...row.recentCaptureDurationsMs].reverse(),
-  }));
 };
 
 export type SnapshotHistoryCursor = {
