@@ -7,6 +7,7 @@ import * as buildExtractDefaults from "./repository/buildExtractDefaults";
 import * as builds from "./repository/builds";
 import * as buildSnapshotCounts from "./repository/buildSnapshotCounts";
 import * as commitFinalizations from "./repository/commitFinalizations";
+import * as dailyCaptureDurations from "./repository/dailyCaptureDurations";
 import * as diffReviews from "./repository/diffReviews";
 import * as diffs from "./repository/diffs";
 import * as flakySnapshots from "./repository/flakySnapshots";
@@ -30,6 +31,7 @@ export const dbClient = {
   accessTokens,
   builds,
   buildExtractDefaults,
+  dailyCaptureDurations,
   buildSnapshotCounts,
   snapshots,
   snapshotLogs,

@@ -40,7 +40,7 @@ export const projects = pgTable(
       .references(() => organization.id, { onDelete: "cascade" })
       .notNull(),
     creatorId: text("creator_id").references(() => user.id, { onDelete: "set null" }),
-    retentionDays: integer("retention_days").notNull().default(90),
+    retentionDays: integer("retention_days").notNull().default(30),
     reloadBetweenSnapshots: boolean("reload_between_snapshots").notNull().default(true),
     combinedStatusCheck: boolean("combined_status_check").notNull().default(false),
     totalBuildsCount: integer("total_builds_count").notNull().default(0),

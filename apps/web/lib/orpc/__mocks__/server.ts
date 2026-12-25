@@ -23,11 +23,13 @@ export const orpcServerClient = {
     getOne: vi.fn(),
     list: vi.fn(),
     listFlaky: vi.fn(),
+    listSlowest: vi.fn(),
     listStatuses: vi.fn(),
     listBrowsers: vi.fn(),
     listViewports: vi.fn(),
     listFlags: vi.fn(),
     getThroughput: vi.fn(),
+    getCaptureDurations: vi.fn(),
   },
   users: {
     list: vi.fn(),

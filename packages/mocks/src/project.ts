@@ -7,7 +7,7 @@ export const generateProject = (overrides?: Partial<ProjectDto>): ProjectDto => 
   name: faker.company.name(),
   description: faker.lorem.sentence(),
   gitMainBranch: "main",
-  retentionDays: 90,
+  retentionDays: 30,
   reloadBetweenSnapshots: true,
   requiredReviewerCount: 1,
   combinedStatusCheck: false,

@@ -52,7 +52,7 @@ describe("projects", () => {
         name: TEST_PROJECT.projectName,
         description: TEST_PROJECT.projectDescription,
         gitMainBranch: TEST_PROJECT.gitMainBranch,
-        retentionDays: 90,
+        retentionDays: 30,
       });
     });
 
@@ -134,7 +134,7 @@ describe("projects", () => {
       expect(result?.project).toMatchObject({
         name: TEST_PROJECT.projectName,
         gitMainBranch: TEST_PROJECT.gitMainBranch,
-        retentionDays: 90,
+        retentionDays: 30,
       });
     });
 
