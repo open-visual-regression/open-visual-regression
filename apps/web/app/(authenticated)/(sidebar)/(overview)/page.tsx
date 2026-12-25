@@ -11,6 +11,7 @@ import {
 } from "@/lib/orpc/snapshots-query";
 
 import { BuildThroughputCard } from "../_components/BuildThroughputCard";
+import { CaptureDurationCard } from "../_components/CaptureDurationCard";
 import { FlakySnapshotsSection } from "../_components/FlakySnapshotsSection";
 import { OverviewButtonLinksList } from "../_components/OverviewButtonLinksList";
 import { OverviewPageShell } from "../_components/OverviewPageShell";
@@ -26,6 +27,7 @@ export default async function OverviewPage() {
   await Promise.all([
     queryClient.query(orpcServer.builds.getThroughput.queryOptions()).catch(noop),
     queryClient.query(orpcServer.snapshots.getThroughput.queryOptions()).catch(noop),
+    queryClient.query(orpcServer.snapshots.getCaptureDurations.queryOptions()).catch(noop),
     queryClient.query(orpcServer.snapshots.listSlowest.queryOptions()).catch(noop),
     queryClient
       .infiniteQuery(
@@ -52,6 +54,7 @@ export default async function OverviewPage() {
           <>
             <BuildThroughputCard />
             <SnapshotThroughputCard />
+            <CaptureDurationCard />
             <SlowestSnapshotsCard />
           </>
         }

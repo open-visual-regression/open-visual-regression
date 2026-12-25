@@ -21,6 +21,7 @@ import {
 } from "./middleware";
 import { os } from "./os";
 import { getBaselineSnapshot } from "./utils/baselineSnapshot";
+import { fillCaptureDurationDays, getFirstCaptureDurationDay } from "./utils/captureDurations";
 import { getSnapshotFlagDetails, getSnapshotFlags } from "./utils/snapshotFlags";
 import { getSnapshotImageSize } from "./utils/snapshotImageSize";
 import { getSnapshotDisplayStatus } from "./utils/snapshotStatus";
@@ -337,5 +338,21 @@ export const getThroughput = os.snapshots.getThroughput
     });
 
     return { buckets: fillThroughputBuckets(buckets, rows) };
+  })
+  .actionable();
+
+export const getCaptureDurations = os.snapshots.getCaptureDurations
+  .use(authenticatedMiddleware)
+  .handler(async ({ context: { organizationId } }) => {
+    const firstDay = getFirstCaptureDurationDay();
+    const rows = await dbClient.dailyCaptureDurations.findPercentiles({
+      organizationId,
+      since: firstDay,
+    });
+
+    return {
+      overall: rows.find(({ day }) => day === null) ?? null,
+      days: fillCaptureDurationDays(firstDay, rows),
+    };
   })
   .actionable();

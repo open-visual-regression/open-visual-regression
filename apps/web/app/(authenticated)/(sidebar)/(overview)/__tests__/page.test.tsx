@@ -17,6 +17,7 @@ const listSnapshots = vi.mocked(orpcServerClient.snapshots.list);
 
 const getBuildThroughput = vi.mocked(orpcServerClient.builds.getThroughput);
 const getSnapshotThroughput = vi.mocked(orpcServerClient.snapshots.getThroughput);
+const getCaptureDurations = vi.mocked(orpcServerClient.snapshots.getCaptureDurations);
 const listSlowestSnapshots = vi.mocked(orpcServerClient.snapshots.listSlowest);
 
 const renderPage = async () =>
@@ -30,6 +31,7 @@ describe("OverviewPage", () => {
   beforeEach(() => {
     getBuildThroughput.mockResolvedValue({ buckets: [] });
     getSnapshotThroughput.mockResolvedValue({ buckets: [] });
+    getCaptureDurations.mockResolvedValue({ overall: null, days: [] });
     listSlowestSnapshots.mockResolvedValue({ snapshots: [] });
     listFlakySnapshots.mockResolvedValue({ snapshots: [], total: 0, nextCursor: null });
     listSnapshots.mockResolvedValue({ snapshots: [], total: 0, nextCursor: null });
@@ -88,6 +90,24 @@ describe("OverviewPage", () => {
     expect(snapshots.getByText("3,482")).toBeVisible();
     expect(snapshots.getByRole("listitem", { name: "3 auto approved" })).toBeVisible();
     expect(snapshots.getByRole("listitem", { name: "2 needs review" })).toBeVisible();
+  });
+
+  it("should show the snapshot duration percentiles", async () => {
+    getCaptureDurations.mockResolvedValue({
+      overall: { p50: 570, p90: 960, p99: 2900 },
+      days: [
+        { startsAt: "2026-01-05T00:00:00.000Z", percentiles: { p50: 570, p90: 960, p99: 2900 } },
+      ],
+    });
+
+    await renderPage();
+
+    const snapshotDuration = within(
+      screen.getByRole("region", { name: "median snapshot duration" }),
+    );
+    expect(snapshotDuration.getByRole("listitem", { name: "570ms p50" })).toBeVisible();
+    expect(snapshotDuration.getByRole("listitem", { name: "960ms p90" })).toBeVisible();
+    expect(snapshotDuration.getByRole("listitem", { name: "2.9s p99" })).toBeVisible();
   });
 
   it("should link to the slowest snapshots", async () => {
