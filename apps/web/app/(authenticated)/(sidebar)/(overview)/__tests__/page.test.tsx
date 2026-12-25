@@ -17,6 +17,7 @@ const listSnapshots = vi.mocked(orpcServerClient.snapshots.list);
 
 const getBuildThroughput = vi.mocked(orpcServerClient.builds.getThroughput);
 const getSnapshotThroughput = vi.mocked(orpcServerClient.snapshots.getThroughput);
+const listSlowestSnapshots = vi.mocked(orpcServerClient.snapshots.listSlowest);
 
 const renderPage = async () =>
   render(await OverviewPage(), {
@@ -29,6 +30,7 @@ describe("OverviewPage", () => {
   beforeEach(() => {
     getBuildThroughput.mockResolvedValue({ buckets: [] });
     getSnapshotThroughput.mockResolvedValue({ buckets: [] });
+    listSlowestSnapshots.mockResolvedValue({ snapshots: [] });
     listFlakySnapshots.mockResolvedValue({ snapshots: [], total: 0, nextCursor: null });
     listSnapshots.mockResolvedValue({ snapshots: [], total: 0, nextCursor: null });
   });
@@ -86,6 +88,34 @@ describe("OverviewPage", () => {
     expect(snapshots.getByText("3,482")).toBeVisible();
     expect(snapshots.getByRole("listitem", { name: "3 auto approved" })).toBeVisible();
     expect(snapshots.getByRole("listitem", { name: "2 needs review" })).toBeVisible();
+  });
+
+  it("should link to the slowest snapshots", async () => {
+    listSlowestSnapshots.mockResolvedValue({
+      snapshots: [
+        {
+          id: "snapshot-1",
+          buildId: "build-1",
+          project: { id: "project-1", name: "Storefront" },
+          targetTitle: "Reports",
+          targetName: "Ten Thousand Rows",
+          browser: "chromium",
+          viewportWidth: 1280,
+          viewportName: "desktop",
+          captureDurationMs: 3431,
+          recentCaptureDurationsMs: [3300, 3431],
+        },
+      ],
+    });
+
+    await renderPage();
+
+    const slowest = within(screen.getByRole("region", { name: "slowest snapshots" }));
+    expect(
+      slowest.getByRole("link", {
+        name: "snapshot of Reports Ten Thousand Rows, Storefront, chromium desktop, captured in 3.4s",
+      }),
+    ).toHaveAttribute("href", "/projects/project-1/builds/build-1/snapshots/snapshot-1");
   });
 
   it("should show the flaky snapshots and the snapshots with warnings", async () => {

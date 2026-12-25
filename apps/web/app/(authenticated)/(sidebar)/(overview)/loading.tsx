@@ -2,6 +2,7 @@ import { TypographySkeleton } from "@ovr/ui/components/typography";
 
 import { OverviewButtonLinksListSkeleton } from "../_components/OverviewButtonLinksList";
 import { OverviewPageShell } from "../_components/OverviewPageShell";
+import { SlowestSnapshotsCardSkeleton } from "../_components/SlowestSnapshotsCard";
 import { StackedBarChartCardSkeleton } from "../_components/StackedBarChartCard";
 
 export default function Loading() {
@@ -13,6 +14,7 @@ export default function Loading() {
         <>
           <StackedBarChartCardSkeleton />
           <StackedBarChartCardSkeleton />
+          <SlowestSnapshotsCardSkeleton />
         </>
       }
     />

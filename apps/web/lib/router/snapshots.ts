@@ -160,6 +160,27 @@ export const listFlaky = os.snapshots.listFlaky
   })
   .actionable();
 
+const SLOWEST_SNAPSHOT_COUNT = 25;
+const RECENT_CAPTURE_COUNT = 20;
+
+export const listSlowest = os.snapshots.listSlowest
+  .use(callerMiddleware("builds", "read"))
+  .handler(async ({ context }) => {
+    const rows = await dbClient.snapshots.findSlowest({
+      organizationId: context.organizationId,
+      limit: SLOWEST_SNAPSHOT_COUNT,
+      recentCaptureLimit: RECENT_CAPTURE_COUNT,
+    });
+
+    return {
+      snapshots: rows.map(({ projectId, projectName, ...snapshot }) => ({
+        ...snapshot,
+        project: { id: projectId, name: projectName },
+      })),
+    };
+  })
+  .actionable();
+
 export const getHistory = os.snapshots.getHistory
   .use(callerMiddleware("builds", "read"))
   .use(organizationSnapshotMiddleware)

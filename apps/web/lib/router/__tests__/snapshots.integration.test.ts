@@ -1473,6 +1473,147 @@ describe("snapshots", () => {
     });
   });
 
+  describe("listSlowest", () => {
+    const seedMainBuild = async (projectId: string, createdAt: string) => {
+      const build = await dbClient.builds.create({
+        projectId,
+        branch: "main",
+        commitSha: uuidv7().replaceAll("-", "").padEnd(40, "0"),
+        artifactPath: "builds/seed/artifact",
+        processingStatus: "success",
+        createdAt,
+      });
+
+      return build!;
+    };
+
+    const seedCapture = async (
+      buildId: string,
+      targetId: string,
+      values: Partial<typeof snapshots.$inferInsert>,
+    ) => {
+      const [snapshot] = await dbClient.snapshots.createMany({
+        values: [
+          {
+            buildId,
+            ...VIEWPORT,
+            targetId,
+            targetTitle: "Button",
+            targetName: targetId,
+            status: "success",
+            ...values,
+          },
+        ],
+      });
+
+      return snapshot!;
+    };
+
+    test("should return UNAUTHORIZED without a session", async () => {
+      const [error] = await serverClient.snapshots.listSlowest();
+
+      expect(error?.code).toBe("UNAUTHORIZED");
+    });
+
+    test("should list the latest main build's snapshots from slowest to fastest", async ({
+      admin,
+    }) => {
+      const { projectId, build: featureBuild } = await createProjectAndBuild(admin);
+      const previous = await seedMainBuild(projectId, hoursAgo(2));
+      const latest = await seedMainBuild(projectId, hoursAgo(1));
+      await seedCapture(previous.id, "removed", { captureDurationMs: 9000 });
+      await seedCapture(featureBuild.id, "slow", { captureDurationMs: 8000 });
+      const fast = await seedCapture(latest.id, "fast", { captureDurationMs: 400 });
+      const slow = await seedCapture(latest.id, "slow", { captureDurationMs: 3000 });
+
+      const [error, result] = await serverClient.snapshots.listSlowest();
+
+      expect(error).toBeNull();
+      expect(result?.snapshots).toEqual([
+        {
+          id: slow.id,
+          buildId: latest.id,
+          project: { id: projectId, name: TEST_PROJECT.projectName },
+          targetTitle: "Button",
+          targetName: "slow",
+          browser: "chromium",
+          viewportWidth: 1280,
+          viewportName: "desktop",
+          captureDurationMs: 3000,
+          recentCaptureDurationsMs: [3000],
+        },
+        expect.objectContaining({ id: fast.id, captureDurationMs: 400 }),
+      ]);
+    });
+
+    test("should list a skipped snapshot with the capture it keeps as its baseline", async ({
+      admin: _,
+    }) => {
+      const [, addResult] = await serverClient.projects.add(TEST_PROJECT);
+      const projectId = addResult!.projectId;
+      const previous = await seedMainBuild(projectId, hoursAgo(2));
+      const latest = await seedMainBuild(projectId, hoursAgo(1));
+      const captured = await seedCapture(previous.id, "a", { captureDurationMs: 3000 });
+      await seedCapture(latest.id, "a", { status: "skipped", baselineSnapshotId: captured.id });
+
+      const [, result] = await serverClient.snapshots.listSlowest();
+
+      expect(result?.snapshots).toEqual([
+        expect.objectContaining({
+          id: captured.id,
+          buildId: previous.id,
+          captureDurationMs: 3000,
+          recentCaptureDurationsMs: [3000],
+        }),
+      ]);
+    });
+
+    test("should keep listing a project's snapshots when a later main build has none", async ({
+      admin: _,
+    }) => {
+      const [, addResult] = await serverClient.projects.add(TEST_PROJECT);
+      const projectId = addResult!.projectId;
+      const captured = await seedMainBuild(projectId, hoursAgo(2));
+      const failed = await seedMainBuild(projectId, hoursAgo(1));
+      await dbClient.builds.updateProcessingStatus(failed.id, "error");
+      const snapshot = await seedCapture(captured.id, "a", { captureDurationMs: 3000 });
+
+      const [, result] = await serverClient.snapshots.listSlowest();
+
+      expect(result?.snapshots.map(({ id }) => id)).toEqual([snapshot.id]);
+    });
+
+    test("should return each snapshot's recent capture times on main, oldest first", async ({
+      admin,
+    }) => {
+      const { projectId, build: featureBuild } = await createProjectAndBuild(admin);
+      const first = await seedMainBuild(projectId, hoursAgo(3));
+      const second = await seedMainBuild(projectId, hoursAgo(2));
+      const third = await seedMainBuild(projectId, hoursAgo(1));
+      await seedCapture(first.id, "a", { captureDurationMs: 1000 });
+      await seedCapture(first.id, "a", { captureDurationMs: 100, viewportWidth: 375 });
+      await seedCapture(second.id, "a", { status: "error" });
+      await seedCapture(third.id, "a", { captureDurationMs: 2000 });
+      await seedCapture(featureBuild.id, "a", { captureDurationMs: 9000 });
+
+      const [, result] = await serverClient.snapshots.listSlowest();
+
+      expect(result?.snapshots.map((snapshot) => snapshot.recentCaptureDurationsMs)).toEqual([
+        [1000, 2000],
+      ]);
+    });
+
+    test("should leave out other organizations", async ({ admin }) => {
+      const build = await createOtherOrganizationBuild(admin);
+      await dbClient.builds.updateProcessingStatus(build!.id, "success");
+      await seedCapture(build!.id, "a", { captureDurationMs: 3000 });
+
+      const [, result] = await serverClient.snapshots.listSlowest();
+
+      expect(result?.snapshots).toEqual([]);
+    });
+  });
+
   describe("getHistory", () => {
     const createBuildWithStory = async (
       projectId: string,
