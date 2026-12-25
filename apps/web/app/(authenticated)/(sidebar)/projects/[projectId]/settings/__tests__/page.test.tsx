@@ -86,7 +86,7 @@ describe("ProjectSettingsPage", () => {
 
     render(await ProjectSettingsPage(pageProps));
 
-    expect(screen.getByText(apiKey.name)).toBeVisible();
+    expect(screen.getByRole("cell", { name: apiKey.name })).toBeVisible();
   });
 
   it("should show a not found page for non-admins", async () => {

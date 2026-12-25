@@ -687,6 +687,13 @@
       "when": 1798168407573,
       "tag": "0097_add_capture_durations",
       "breakpoints": true
+    },
+    {
+      "idx": 98,
+      "version": "7",
+      "when": 1798210458111,
+      "tag": "0098_change_default_retention_days",
+      "breakpoints": true
     }
   ]
 }
