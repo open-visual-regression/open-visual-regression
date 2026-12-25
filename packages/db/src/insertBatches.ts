@@ -1,4 +1,3 @@
-// Postgres allows at most 65,535 bound parameters in one statement.
 const INSERT_BATCH_SIZE = 1000;
 
 export const toInsertBatches = <T>(rows: T[]): T[][] =>
