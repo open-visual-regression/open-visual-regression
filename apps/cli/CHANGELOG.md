@@ -1,5 +1,11 @@
 # @open-visual-regression/cli
 
+## 0.22.1
+
+### Patch Changes
+
+- [#844](https://github.com/open-visual-regression/open-visual-regression/pull/844) [`cfbfe03`](https://github.com/open-visual-regression/open-visual-regression/commit/cfbfe0308aa45bbc1435bf7092febd400ba530a3) Thanks [@tgfischer](https://github.com/tgfischer)! - `--only-affected` no longer skips changed snapshots on the project's main branch. Builds there take every snapshot, so your baselines stay up to date.
+
 ## 0.22.0
 
 ### Minor Changes

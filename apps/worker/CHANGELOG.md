@@ -1,5 +1,27 @@
 # @ovr/worker
 
+## 0.40.0
+
+### Minor Changes
+
+- [#842](https://github.com/open-visual-regression/open-visual-regression/pull/842) [`b80057c`](https://github.com/open-visual-regression/open-visual-regression/commit/b80057cb3c2926251ce8870cda854d7fe6b39b8c) Thanks [@tgfischer](https://github.com/tgfischer)! - New projects keep builds for 30 days by default instead of 90. Existing projects keep their current setting. Change **retention days** in a project's settings to keep builds longer.
+
+- [#840](https://github.com/open-visual-regression/open-visual-regression/pull/840) [`feb6128`](https://github.com/open-visual-regression/open-visual-regression/commit/feb61280315f755d9bcbcfdb49e6fd76c6ebcab1) Thanks [@tgfischer](https://github.com/tgfischer)! - The overview page charts how long snapshots take each day, starting from this version. Upgrading runs a quick migration that adds two tables.
+
+### Patch Changes
+
+- [#835](https://github.com/open-visual-regression/open-visual-regression/pull/835) [`64c9143`](https://github.com/open-visual-regression/open-visual-regression/commit/64c9143d633a073f1cf12682cd70ae0d9f6c7d3e) Thanks [@tgfischer](https://github.com/tgfischer)! - Builds no longer capture and list every snapshot twice when the worker restarts or loses its database connection while preparing them.
+
+- [#834](https://github.com/open-visual-regression/open-visual-regression/pull/834) [`41b3c41`](https://github.com/open-visual-regression/open-visual-regression/commit/41b3c410ce850013de113e778ffdac9fbee24514) Thanks [@tgfischer](https://github.com/tgfischer)! - Builds with more than about 3,800 snapshots no longer fail before anything is captured.
+
+- [#833](https://github.com/open-visual-regression/open-visual-regression/pull/833) [`e0b1102`](https://github.com/open-visual-regression/open-visual-regression/commit/e0b1102f9df07c9bad3cdccb722e7bdf288f1336) Thanks [@tgfischer](https://github.com/tgfischer)! - Each snapshot now records how long it took. Upgrading runs a quick migration that adds a column to the snapshots table.
+- Updated dependencies [[`b80057c`](https://github.com/open-visual-regression/open-visual-regression/commit/b80057cb3c2926251ce8870cda854d7fe6b39b8c), [`64c9143`](https://github.com/open-visual-regression/open-visual-regression/commit/64c9143d633a073f1cf12682cd70ae0d9f6c7d3e), [`41b3c41`](https://github.com/open-visual-regression/open-visual-regression/commit/41b3c410ce850013de113e778ffdac9fbee24514), [`feb6128`](https://github.com/open-visual-regression/open-visual-regression/commit/feb61280315f755d9bcbcfdb49e6fd76c6ebcab1), [`e49aa1d`](https://github.com/open-visual-regression/open-visual-regression/commit/e49aa1df964328946de1edf7ab4a963e7faf4ed0), [`e0b1102`](https://github.com/open-visual-regression/open-visual-regression/commit/e0b1102f9df07c9bad3cdccb722e7bdf288f1336)]:
+  - @ovr/db@0.4.28
+  - @ovr/capture@0.3.44
+  - @ovr/builds@0.2.34
+  - @ovr/git-status@0.1.41
+  - @ovr/queue@0.4.18
+
 ## 0.39.0
 
 ### Minor Changes
