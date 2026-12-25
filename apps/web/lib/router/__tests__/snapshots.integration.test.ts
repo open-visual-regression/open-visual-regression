@@ -1546,26 +1546,24 @@ describe("snapshots", () => {
       ]);
     });
 
-    test("should list a skipped snapshot with the capture it keeps as its baseline", async ({
+    test("should leave out snapshots that failed to render or were skipped", async ({
       admin: _,
     }) => {
       const [, addResult] = await serverClient.projects.add(TEST_PROJECT);
       const projectId = addResult!.projectId;
       const previous = await seedMainBuild(projectId, hoursAgo(2));
       const latest = await seedMainBuild(projectId, hoursAgo(1));
-      const captured = await seedCapture(previous.id, "a", { captureDurationMs: 3000 });
-      await seedCapture(latest.id, "a", { status: "skipped", baselineSnapshotId: captured.id });
+      const baseline = await seedCapture(previous.id, "skipped", { captureDurationMs: 9000 });
+      await seedCapture(latest.id, "skipped", {
+        status: "skipped",
+        baselineSnapshotId: baseline.id,
+      });
+      await seedCapture(latest.id, "broken", { captureDurationMs: 30_000, hasRenderError: true });
+      const healthy = await seedCapture(latest.id, "healthy", { captureDurationMs: 400 });
 
       const [, result] = await serverClient.snapshots.listSlowest();
 
-      expect(result?.snapshots).toEqual([
-        expect.objectContaining({
-          id: captured.id,
-          buildId: previous.id,
-          captureDurationMs: 3000,
-          recentCaptureDurationsMs: [3000],
-        }),
-      ]);
+      expect(result?.snapshots.map(({ id }) => id)).toEqual([healthy.id]);
     });
 
     test("should keep listing a project's snapshots when a later main build has none", async ({
@@ -1583,7 +1581,7 @@ describe("snapshots", () => {
       expect(result?.snapshots.map(({ id }) => id)).toEqual([snapshot.id]);
     });
 
-    test("should return each snapshot's recent capture times on main, oldest first", async ({
+    test("should return each snapshot's recent durations on main, oldest first", async ({
       admin,
     }) => {
       const { projectId, build: featureBuild } = await createProjectAndBuild(admin);

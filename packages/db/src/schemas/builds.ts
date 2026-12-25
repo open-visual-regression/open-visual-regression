@@ -259,7 +259,9 @@ export const snapshots = pgTable(
       .notNull(),
   },
   (table) => [
-    index("snapshots_buildId_idx").on(table.buildId),
+    index("snapshots_buildId_captureDurationMs_idx")
+      .on(table.buildId, table.captureDurationMs)
+      .concurrently(),
     index("snapshots_variantId_idx").on(table.variantId),
     index("snapshots_baselineSnapshotId_idx").on(table.baselineSnapshotId).concurrently(),
     index("snapshots_browser_viewport_target_buildId_idx").on(

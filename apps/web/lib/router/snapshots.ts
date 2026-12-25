@@ -161,7 +161,7 @@ export const listFlaky = os.snapshots.listFlaky
   .actionable();
 
 const SLOWEST_SNAPSHOT_COUNT = 25;
-const RECENT_CAPTURE_COUNT = 20;
+const RECENT_BUILD_COUNT = 20;
 
 export const listSlowest = os.snapshots.listSlowest
   .use(callerMiddleware("builds", "read"))
@@ -169,7 +169,7 @@ export const listSlowest = os.snapshots.listSlowest
     const rows = await dbClient.snapshots.findSlowest({
       organizationId: context.organizationId,
       limit: SLOWEST_SNAPSHOT_COUNT,
-      recentCaptureLimit: RECENT_CAPTURE_COUNT,
+      recentBuildLimit: RECENT_BUILD_COUNT,
     });
 
     return {
