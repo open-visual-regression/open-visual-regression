@@ -1,5 +1,11 @@
 # @ovr/ui
 
+## 0.1.10
+
+### Patch Changes
+
+- [#838](https://github.com/open-visual-regression/open-visual-regression/pull/838) [`e49aa1d`](https://github.com/open-visual-regression/open-visual-regression/commit/e49aa1df964328946de1edf7ab4a963e7faf4ed0) Thanks [@tgfischer](https://github.com/tgfischer)! - The overview page lists the 25 slowest snapshots on main, with a small graph of their recent durations. Upgrading replaces an index on the snapshots table. Builds keep running while it does, but it can take a few minutes on large installs.
+
 ## 0.1.9
 
 ### Patch Changes
