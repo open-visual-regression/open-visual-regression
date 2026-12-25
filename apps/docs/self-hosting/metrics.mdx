@@ -3,7 +3,7 @@ title: Monitoring
 description: Monitor builds, queues, and workers with Prometheus, Grafana, Datadog, or any OpenMetrics-compatible tool.
 ---
 
-OVR reports metrics on builds, queues, snapshot captures, object storage, and worker health. The web app and the worker serve them in the OpenMetrics text format, which Prometheus, Grafana Alloy, the Datadog Agent, the OpenTelemetry Collector, and most other monitoring tools can collect.
+OVR reports metrics on builds, queues, snapshots, object storage, and worker health. The web app and the worker serve them in the OpenMetrics text format, which Prometheus, Grafana Alloy, the Datadog Agent, the OpenTelemetry Collector, and most other monitoring tools can collect.
 
 ## Turn on metrics
 
@@ -58,7 +58,7 @@ Without the Operator, add a scrape job for port `9464` on the web and worker. Th
 
 ### Grafana
 
-Import [the OVR dashboard](https://github.com/open-visual-regression/open-visual-regression/blob/main/charts/ovr/files/grafana-dashboard.json) and pick your Prometheus data source. It covers build throughput and success rate, queue backlogs, capture times, object storage requests and cleanup, and worker memory.
+Import [the OVR dashboard](https://github.com/open-visual-regression/open-visual-regression/blob/main/charts/ovr/files/grafana-dashboard.json) and pick your Prometheus data source. It covers build throughput and success rate, queue backlogs, snapshot durations, object storage requests and cleanup, and worker memory.
 
 ### Datadog
 
@@ -101,7 +101,7 @@ See [Metrics](/reference/metrics) for every metric OVR reports, with example que
 
 ## Autoscale workers
 
-With Prometheus and [KEDA](https://keda.sh), you can scale workers on the number of snapshot captures waiting to start. This replaces the chart's [default Redis trigger](/self-hosting/helm#scaling), and works with the default `deadline` capture queue policy:
+With Prometheus and [KEDA](https://keda.sh), you can scale workers on the number of snapshot groups waiting to start. This replaces the chart's [default Redis trigger](/self-hosting/helm#scaling), and works with the default `deadline` snapshot queue policy:
 
 ```yaml
 worker:

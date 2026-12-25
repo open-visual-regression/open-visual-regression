@@ -1,9 +1,9 @@
 ---
 title: Story parameters
-description: Change a story's viewports, diff threshold, or capture settings, or skip it.
+description: Change a story's viewports, diff threshold, or snapshot settings, or skip it.
 ---
 
-[`ovr.config`](/reference/ovr-config) sets the viewports every story is captured at and the diff threshold that decides when a change needs review. A story that doesn't fit those defaults overrides them with Storybook's `parameters.ovr`, which OVR reads from the build you upload.
+[`ovr.config`](/reference/ovr-config) sets the viewports every story's snapshots are taken at and the diff threshold that decides when a change needs review. A story that doesn't fit those defaults overrides them with Storybook's `parameters.ovr`, which OVR reads from the build you upload.
 
 ```tsx
 // Button.stories.tsx
@@ -27,13 +27,13 @@ export const Primary: Story = {
 | `blockExternalRequests` | `boolean \| { allow: string[] }` | Replaces the config's `blockExternalRequests` for this story. See [Blocking external requests](/reference/ovr-config#blocking-external-requests) |
 | `screenshotStability` | `"auto" \| "always" \| "off"` | Replaces the config's `screenshotStability` for this story. See [Stable screenshots](/storybook/stable-screenshots#animations-caught-mid-frame) |
 | `reducedMotion` | `boolean` | Replaces the config's `reducedMotion` for this story. See [Stable screenshots](/storybook/stable-screenshots#animations-that-never-stop) |
-| `skip` | `boolean` | Skips this story; it is listed on the build as skipped, never captured or diffed |
+| `skip` | `boolean` | Skips this story; it is listed on the build as skipped, and no snapshot is taken |
 
 Storybook merges parameters global → component → story, so the same block on a `meta` default export covers every story in the file, and in `.storybook/preview.ts` every story in the project. The most specific level wins.
 
 ## Skipping stories
 
-`skip: true` stops OVR from capturing a story, so it has nothing to review. It's still listed on every build as `skipped`, so you can see which stories aren't checked. Use it for stories that can't produce a [stable screenshot](/storybook/stable-screenshots).
+`skip: true` stops OVR from taking snapshots of a story, so it has nothing to review. It's still listed on every build as `skipped`, so you can see which stories aren't checked. Use it for stories that can't produce a [stable screenshot](/storybook/stable-screenshots).
 
 ```tsx
 export const LiveFeed: Story = {

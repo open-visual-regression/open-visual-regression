@@ -7,16 +7,16 @@ description: What each build and snapshot status means, and the check each build
 
 | Status | Meaning |
 | --- | --- |
-| `queued` | Waiting to be captured or compared |
-| `processing` | Being captured |
+| `queued` | Waiting to be taken or compared |
+| `processing` | Being taken |
 | `unchanged` | Within the diff threshold of its baseline |
 | `auto_approved` | Changed or new on the main branch, so approved automatically. It's the new baseline |
 | `needs_review` | Changed or new on a branch, and waiting for reviewers |
 | `approved` | Approved by enough reviewers |
 | `rejected` | Rejected by a reviewer |
-| `error` | Failed to capture or compare. The snapshot page shows why |
-| `canceled` | Its build was canceled before it was captured |
-| `skipped` | Not captured in this build. It keeps its baseline |
+| `error` | Couldn't be taken or compared. The snapshot page shows why |
+| `canceled` | Its build was canceled before it was taken |
+| `skipped` | Not taken in this build. It keeps its baseline |
 
 ## Build statuses
 
@@ -25,7 +25,7 @@ A build's status comes from its snapshots, in this order: the first row that app
 | Status | Meaning |
 | --- | --- |
 | `queued` | Uploaded and waiting for a worker |
-| `processing` | Being captured and compared |
+| `processing` | Its snapshots are being taken and compared |
 | `error` | The build failed, or some of its snapshots did |
 | `canceled` | Canceled by someone, or replaced by a newer build on the same branch |
 | `rejected` | At least one snapshot is rejected |
@@ -59,4 +59,4 @@ A snapshot can also carry flags, shown as badges and filterable with **flags** o
 | Flag | Meaning |
 | --- | --- |
 | `flaky` | The snapshot changes between builds without a code change. See [Flaky snapshot detection](/flaky-snapshots) |
-| `warning` | The page threw an uncaught error while it was captured. The error is in the snapshot's logs |
+| `warning` | The page threw an uncaught error while the snapshot was taken. The error is in the snapshot's logs |

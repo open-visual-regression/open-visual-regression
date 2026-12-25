@@ -1,9 +1,9 @@
 ---
 title: ovr.config
-description: Set the server URL, viewports, diff threshold, and capture settings for a project.
+description: Set the server URL, viewports, diff threshold, and snapshot settings for a project.
 ---
 
-An `ovr.config.ts` (or `.js`/`.mjs`) file in the directory you run the CLI from configures the server URL, capture viewports, and diff threshold for a project.
+An `ovr.config.ts` (or `.js`/`.mjs`) file in the directory you run the CLI from configures the server URL, viewports, and diff threshold for a project.
 
 ```ts
 // ovr.config.ts
@@ -27,14 +27,14 @@ export default defineConfig({
 | `serverUrl` | `string` | | OVR server URL. Overridden by a command's `--server-url` flag |
 | `project` | `string` | | ID of the project to upload to, from its URL in OVR. Needed with an [organization API key](/manage/api-keys-and-tokens#api-keys). Overridden by `upload storybook --project` |
 | `viewports` | `Viewport[]` | `[]` | Every viewport available, named or not |
-| `defaultViewports` | `string[]` | every named viewport | Names from `viewports` to capture by default |
+| `defaultViewports` | `string[]` | every named viewport | Names from `viewports` to use by default |
 | `diff.threshold` | `number`, `(0, 1]` | `0.05` | Fraction of pixels that may differ before a snapshot needs review |
 | `diff.highlight` | `"exact" \| "smart"` | `"smart"` | How [diff images](/review-builds) mark what changed, for this build |
 | `diffThreshold` | `number` | | Deprecated. Use `diff.threshold`. Setting both is an error |
 | `waitForTimeout` | `number`, `[0, 30000]` | `0` | Milliseconds to wait before each screenshot, e.g. for slow-loading data or images |
 | `blockExternalRequests` | `boolean \| { allow: string[] }` | `false` | Blocks requests to hosts outside your build. See [below](#blocking-external-requests) |
 | `screenshotStability` | `"auto" \| "always" \| "off"` | `"auto"` | When to retake a screenshot until two in a row match. See [Stable screenshots](/storybook/stable-screenshots#animations-caught-mid-frame) |
-| `reducedMotion` | `boolean` | `false` | Captures pages with `prefers-reduced-motion: reduce`. See [Stable screenshots](/storybook/stable-screenshots#animations-that-never-stop) |
+| `reducedMotion` | `boolean` | `false` | Opens pages with `prefers-reduced-motion: reduce`. See [Stable screenshots](/storybook/stable-screenshots#animations-that-never-stop) |
 | `deviceScaleFactor` | `number`, `[1, 3]` | `1` | Image pixels per CSS pixel, e.g. `2` for sharper snapshots shown at the same size. See [below](#sharper-snapshots) |
 
 <Note>
@@ -43,22 +43,22 @@ If `viewports` is omitted, OVR falls back to a single default: 1280px wide, full
 
 ## Viewports
 
-Each entry in `viewports` describes one capture target:
+Each entry in `viewports` describes one size to take snapshots at:
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
 | `name` | `string` | | Refers to this viewport from `defaultViewports` or [story parameters](/storybook/story-parameters) |
 | `browser` | `"chromium" \| "firefox" \| "webkit"` | `"chromium"` | |
 | `width` | `number` | | |
-| `height` | `number` | full page | Omit to capture the full page height instead of a fixed crop |
+| `height` | `number` | full page | Omit to include the full page height instead of a fixed crop |
 
-A viewport without a `name` is never captured by default, since `defaultViewports` can't refer to it.
+A viewport without a `name` is never used by default, since `defaultViewports` can't refer to it.
 
 A Storybook story can override these for itself with [story parameters](/storybook/story-parameters).
 
 ## Blocking external requests
 
-By default, a capture loads whatever the page requests. Set `blockExternalRequests` to keep screenshots from depending on other hosts:
+By default, OVR loads whatever the page requests. Set `blockExternalRequests` to keep screenshots from depending on other hosts:
 
 | Value | Loads |
 |-------|-------|
@@ -84,7 +84,7 @@ Firefox ignores ports, so `example.com:8443` allows every port there.
 
 ## Sharper snapshots
 
-By default, each CSS pixel is one pixel in the snapshot. Set `deviceScaleFactor` to capture at a higher density, like a high-resolution display:
+By default, each CSS pixel is one pixel in the snapshot. Set `deviceScaleFactor` to take snapshots at a higher density, like a high-resolution display:
 
 ```ts
 export default defineConfig({
@@ -94,13 +94,13 @@ export default defineConfig({
 
 A 1280px wide viewport then gives a 2560px wide image with more detail. OVR still shows it 1280px wide, so snapshots look sharper on a high-resolution screen without getting bigger. It applies to every snapshot in the project. Values can have up to two decimal places, like `1.5`.
 
-Changing it doesn't change any snapshot on its own. Until your main branch has baselines at the new value, OVR compares each snapshot with its baseline at the lower of the two, so a very small change, like a single character, can go unnoticed. Higher values also make each image larger to store and slower to capture and compare.
+Changing it doesn't change any snapshot on its own. Until your main branch has baselines at the new value, OVR compares each snapshot with its baseline at the lower of the two, so a very small change, like a single character, can go unnoticed. Higher values also make each image larger to store and slower to take and compare.
 
 ## Storybook
 
 ### Only affected
 
-`onlyAffected` sets options for [capturing only affected stories](/storybook/only-affected). Globs and folders are relative to the directory you run the CLI from.
+`onlyAffected` sets options for [only affected stories](/storybook/only-affected). Globs and folders are relative to the directory you run the CLI from.
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|

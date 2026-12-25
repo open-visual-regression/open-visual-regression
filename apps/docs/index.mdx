@@ -3,9 +3,9 @@ title: Introduction
 description: Self-hosted, scalable visual regression testing.
 ---
 
-OVR catches visual changes to your UI before they merge. It captures screenshots of your components on every commit, compares them with the last approved version, and asks a person to review anything that changed. Pull requests wait until the changes are approved.
+OVR catches visual changes to your UI before they merge. It takes screenshots of your components on every commit, compares them with the last approved version, and asks a person to review anything that changed. Pull requests wait until the changes are approved.
 
-It runs on your own infrastructure: a web app for reviewing, workers that capture screenshots in real browsers, and a CLI that your CI runs. Today, OVR captures [Storybook](/storybook/overview).
+It runs on your own infrastructure: a web app for reviewing, workers that take screenshots in real browsers, and a CLI that your CI runs. Today, OVR supports [Storybook](/storybook/overview).
 
 <CardGroup cols={2}>
   <Card title="Use OVR" icon="eye" href="/quickstart">
@@ -24,7 +24,7 @@ Comparing screenshots is deterministic. Every component, at every viewport, on e
 
 ## What you get
 
-- **No test files to write.** OVR captures the components you already have.
+- **No test files to write.** OVR tests the components you already have.
 - **A review step.** Changes above the diff threshold wait for a reviewer, and [enough approvals](/manage/projects#settings) let the pull request through.
 - **Status checks on GitHub.** Each build posts a [check](/manage/git-status-checks), so branch protection can require a review.
 - **Your infrastructure.** Postgres, Redis, and any S3-compatible storage, run yourself or as managed services.
