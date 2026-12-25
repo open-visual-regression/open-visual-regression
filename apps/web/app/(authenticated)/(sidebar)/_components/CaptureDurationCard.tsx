@@ -74,12 +74,12 @@ export const CaptureDurationCard = () => {
       <CardContent className="flex flex-col gap-3">
         <div className="flex flex-col gap-1">
           <Typography id={titleId} as="h2">
-            median capture time
+            median snapshot duration
           </Typography>
           <Typography variant="h1">{overall ? formatDuration(overall.p50) : "no data"}</Typography>
         </div>
         <LineChart
-          label="capture time"
+          label="snapshot duration"
           series={PERCENTILE_SERIES}
           points={days.map(getPoint)}
           ticks={DURATION_TICKS_MS}

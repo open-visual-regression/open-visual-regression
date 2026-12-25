@@ -92,7 +92,7 @@ describe("OverviewPage", () => {
     expect(snapshots.getByRole("listitem", { name: "2 needs review" })).toBeVisible();
   });
 
-  it("should show the capture time percentiles", async () => {
+  it("should show the snapshot duration percentiles", async () => {
     getCaptureDurations.mockResolvedValue({
       overall: { p50: 570, p90: 960, p99: 2900 },
       days: [
@@ -102,10 +102,12 @@ describe("OverviewPage", () => {
 
     await renderPage();
 
-    const captureTime = within(screen.getByRole("region", { name: "median capture time" }));
-    expect(captureTime.getByRole("listitem", { name: "570ms p50" })).toBeVisible();
-    expect(captureTime.getByRole("listitem", { name: "960ms p90" })).toBeVisible();
-    expect(captureTime.getByRole("listitem", { name: "2.9s p99" })).toBeVisible();
+    const snapshotDuration = within(
+      screen.getByRole("region", { name: "median snapshot duration" }),
+    );
+    expect(snapshotDuration.getByRole("listitem", { name: "570ms p50" })).toBeVisible();
+    expect(snapshotDuration.getByRole("listitem", { name: "960ms p90" })).toBeVisible();
+    expect(snapshotDuration.getByRole("listitem", { name: "2.9s p99" })).toBeVisible();
   });
 
   it("should link to the slowest snapshots", async () => {
