@@ -9,6 +9,7 @@ import {
   inArray,
   isNotNull,
   isNull,
+  lte,
   ne,
   notInArray,
   or,
@@ -769,6 +770,98 @@ export const countCapturedByStatus = (buildId: string, tx: DbClient = db) =>
     .leftJoinLateral(snapshotDiff, sql`true`)
     .where(and(eq(snapshots.buildId, buildId), inArray(snapshots.status, ["success", "error"])))
     .groupBy(throughputStatusExpr);
+
+const latestMainBuild = db
+  .select({ id: builds.id, createdAt: builds.createdAt })
+  .from(builds)
+  .where(
+    and(
+      eq(builds.projectId, projects.id),
+      eq(builds.branch, projects.gitMainBranch),
+      inArray(builds.processingStatus, ["success", "error"]),
+      exists(
+        db.select({ id: snapshots.id }).from(snapshots).where(eq(snapshots.buildId, builds.id)),
+      ),
+    ),
+  )
+  .orderBy(desc(builds.createdAt), desc(builds.id))
+  .limit(1)
+  .as("latest_main_build");
+
+const hasCaptureDuration = and(
+  isNotNull(snapshots.captureDurationMs),
+  eq(snapshots.hasRenderError, false),
+);
+
+const selectSlowestInLatestMainBuild = (limit: number) =>
+  db
+    .select()
+    .from(snapshots)
+    .where(and(eq(snapshots.buildId, latestMainBuild.id), hasCaptureDuration))
+    .orderBy(desc(snapshots.captureDurationMs))
+    .limit(limit)
+    .as("slowest");
+
+const selectRecentMainBuilds = (limit: number) =>
+  db
+    .select({ id: builds.id, createdAt: builds.createdAt })
+    .from(builds)
+    .where(
+      and(
+        eq(builds.projectId, projects.id),
+        eq(builds.branch, projects.gitMainBranch),
+        lte(builds.createdAt, latestMainBuild.createdAt),
+      ),
+    )
+    .orderBy(desc(builds.createdAt), desc(builds.id))
+    .limit(limit)
+    .as("recent_main_builds");
+
+export type FindSlowestOptions = {
+  organizationId: string;
+  limit: number;
+  recentBuildLimit: number;
+};
+
+export const findSlowest = ({ organizationId, limit, recentBuildLimit }: FindSlowestOptions) => {
+  const slowest = selectSlowestInLatestMainBuild(limit);
+  const recentMainBuilds = selectRecentMainBuilds(recentBuildLimit);
+  const recentCaptureDurations = db
+    .select({ captureDurationMs: snapshots.captureDurationMs })
+    .from(recentMainBuilds)
+    .innerJoin(snapshots, eq(snapshots.buildId, recentMainBuilds.id))
+    .where(
+      and(
+        eq(snapshots.browser, slowest.browser),
+        eq(snapshots.viewportWidth, slowest.viewportWidth),
+        eq(snapshots.viewportHeight, slowest.viewportHeight),
+        eq(snapshots.targetId, slowest.targetId),
+        hasCaptureDuration,
+      ),
+    )
+    .orderBy(asc(recentMainBuilds.createdAt), asc(recentMainBuilds.id));
+
+  return db
+    .select({
+      id: slowest.id,
+      buildId: slowest.buildId,
+      projectId: projects.id,
+      projectName: projects.name,
+      targetTitle: slowest.targetTitle,
+      targetName: slowest.targetName,
+      browser: slowest.browser,
+      viewportWidth: slowest.viewportWidth,
+      viewportName: slowest.viewportName,
+      captureDurationMs: sql<number>`${slowest.captureDurationMs}`,
+      recentCaptureDurationsMs: sql<number[]>`array(${recentCaptureDurations})`,
+    })
+    .from(projects)
+    .innerJoinLateral(latestMainBuild, sql`true`)
+    .innerJoinLateral(slowest, sql`true`)
+    .where(eq(projects.organizationId, organizationId))
+    .orderBy(desc(slowest.captureDurationMs), asc(slowest.id))
+    .limit(limit);
+};
 
 export type SnapshotHistoryCursor = {
   createdAt: string;

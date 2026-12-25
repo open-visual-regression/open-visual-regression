@@ -666,6 +666,20 @@
       "when": 1798153959872,
       "tag": "0094_add_snapshot_capture_duration",
       "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "7",
+      "when": 1798168319325,
+      "tag": "0095_add_snapshot_capture_duration_index",
+      "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1798168320719,
+      "tag": "0096_drop_snapshots_build_id_index",
+      "breakpoints": true
     }
   ]
 }

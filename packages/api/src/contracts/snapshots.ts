@@ -377,11 +377,35 @@ export type GetThroughputOutputSchema = z.infer<typeof getThroughputOutputSchema
 
 export const getThroughputContract = oc.output(getThroughputOutputSchema);
 
+export const slowSnapshotSchema = z.object({
+  id: z.uuidv7(),
+  buildId: z.uuidv7(),
+  project: z.object({ id: z.uuidv7(), name: z.string().min(1) }),
+  targetTitle: z.string(),
+  targetName: z.string(),
+  browser: z.string().min(1),
+  viewportWidth: z.number().int(),
+  viewportName: z.string().min(1),
+  captureDurationMs: z.number().int().nonnegative().meta({
+    description: "How long the snapshot took in the latest build on the main branch",
+  }),
+  recentCaptureDurationsMs: z.array(z.number().int().nonnegative()).meta({
+    description: "How long the snapshot took in recent builds on the main branch, oldest first",
+  }),
+});
+
+export type SlowSnapshotSchema = z.infer<typeof slowSnapshotSchema>;
+
+export const listSlowestOutputSchema = z.object({ snapshots: z.array(slowSnapshotSchema) });
+
+export const listSlowestContract = oc.output(listSlowestOutputSchema);
+
 export const contract = {
   getOne: getOneContract,
   getBaseline: getBaselineContract,
   list: listContract,
   listFlaky: listFlakyContract,
+  listSlowest: listSlowestContract,
   getCounts: getCountsContract,
   getAdjacent: getAdjacentContract,
   getHistory: getHistoryContract,
