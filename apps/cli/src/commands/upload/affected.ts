@@ -134,7 +134,7 @@ export const findUnaffectedTargets = async ({
   log = console.log,
 }: FindUnaffectedTargetsInput): Promise<string[]> => {
   const captureAll = (reason: string): string[] => {
-    log(`Capturing every story: ${reason}.`);
+    log(`Taking every snapshot: ${reason}.`);
     return [];
   };
 

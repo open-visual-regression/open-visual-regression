@@ -74,7 +74,7 @@ export const createStorybookCommand = (): Command =>
     .option("--wait", "wait for the build to finish processing before exiting")
     .option(
       "--only-affected",
-      "only capture stories affected by changes since the last main-branch build (needs storybook build --stats-json)",
+      "only take snapshots that changes since the last main-branch build can affect (needs storybook build --stats-json)",
     )
     .option("--timeout <seconds>", "maximum seconds to wait for build result (with --wait)", "600")
     .option("-c, --config <path>", "path to ovr.config file")

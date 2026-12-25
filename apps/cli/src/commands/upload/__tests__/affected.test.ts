@@ -158,7 +158,7 @@ describe("findUnaffectedTargets", () => {
     const { unaffected, output } = await run(clientFor(null));
 
     expect(unaffected).toEqual([]);
-    expect(output).toContain("Capturing every story: no successful main-branch build");
+    expect(output).toContain("Taking every snapshot: no successful main-branch build");
   });
 
   it("captures everything when the server cannot look up a build", async () => {
@@ -193,7 +193,7 @@ describe("findUnaffectedTargets", () => {
     );
 
     expect(unaffected).toEqual([]);
-    expect(output).toContain("Capturing every story: main is the project's main branch.");
+    expect(output).toContain("Taking every snapshot: main is the project's main branch.");
   });
 
   it("captures everything when the tracer cannot explain a change", async () => {
@@ -203,7 +203,7 @@ describe("findUnaffectedTargets", () => {
     const { unaffected, output } = await run(clientFor({ id: "build-1", commitSha: base }));
 
     expect(unaffected).toEqual([]);
-    expect(output).toContain("Capturing every story: dependencies changed (bun.lock)");
+    expect(output).toContain("Taking every snapshot: dependencies changed (bun.lock)");
   });
 
   describe("when the lockfile changes", () => {
@@ -237,7 +237,7 @@ describe("findUnaffectedTargets", () => {
       const { unaffected, output } = await run(clientFor({ id: "build-1", commitSha: base }));
 
       expect(unaffected).toEqual([]);
-      expect(output).toContain("Capturing every story: dependencies changed (yarn.lock: react)");
+      expect(output).toContain("Taking every snapshot: dependencies changed (yarn.lock: react)");
     });
 
     it("compares against an empty lockfile when the base commit has none", async () => {
@@ -303,7 +303,7 @@ describe("findUnaffectedTargets", () => {
 
       expect(unaffected).toEqual([]);
       expect(output).toContain(
-        "Capturing every story: package manifest changed (apps/web/package.json: exports)",
+        "Taking every snapshot: package manifest changed (apps/web/package.json: exports)",
       );
     });
 
