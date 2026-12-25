@@ -65,26 +65,26 @@ Any S3-compatible service works, such as AWS S3, Cloudflare R2, Backblaze B2, Ru
 | `OVR_GITHUB_APP_ID`, `OVR_GITHUB_APP_PRIVATE_KEY_FILE` | [GitHub App](/self-hosting/github-app#configure-ovr) |
 | `OVR_METRICS_PORT`, `OVR_METRICS_HOST` | [Monitoring](/self-hosting/metrics#turn-on-metrics) |
 
-## Capture
+## Snapshots
 
-These set how much work each worker does at once. Each capture group runs its own browser, so CPU and memory grow with `OVR_CAPTURE_GROUP_CONCURRENCY`, not with how many builds you upload.
+These set how much work each worker does at once. Each snapshot group runs its own browser, so CPU and memory grow with `OVR_CAPTURE_GROUP_CONCURRENCY`, not with how many builds you upload.
 
 | Variable | Helm value | Default | Description |
 | --- | --- | --- | --- |
-| `OVR_CAPTURE_GROUP_CONCURRENCY` | `worker.concurrency` | `2` | Capture groups a worker runs at once. Worker only |
-| `OVR_CAPTURE_GROUP_SIZE` | `worker.groupSize` | `10` | Snapshots in each capture group. Worker only |
-| `OVR_CAPTURE_REQUEST_TIMEOUT_MS` | `worker.requestTimeoutMs` | `5000` | How long a capture waits for a network request before taking the screenshot without it. Worker only |
+| `OVR_CAPTURE_GROUP_CONCURRENCY` | `worker.concurrency` | `2` | Snapshot groups a worker runs at once. Worker only |
+| `OVR_CAPTURE_GROUP_SIZE` | `worker.groupSize` | `10` | Snapshots in each group. Worker only |
+| `OVR_CAPTURE_REQUEST_TIMEOUT_MS` | `worker.requestTimeoutMs` | `5000` | How long a snapshot waits for a network request before its screenshot is taken without it. Worker only |
 | `OVR_DIFF_CONCURRENCY` | `worker.diffConcurrency` | `4` | Snapshots a worker compares with their baselines at once. Worker only |
 | `OVR_STORYBOOK_CACHE_BYTES` | `worker.storybookCacheBytes` | `2147483648` (2 GB) | Disk a worker uses for unpacked Storybook builds. Worker only |
 | `OVR_IMAGE_CACHE_BYTES` | `worker.imageCacheBytes` | `536870912` (512 MB) | Disk a worker uses to cache images. Worker only |
 | `OVR_DIFF_ENGINE` | `worker.diffEngine` | `elements` | How **smart** diffs find what changed. `elements` outlines the elements that changed, using the layout recorded with each snapshot. `image` compares the screenshots alone. Worker only |
-| `OVR_CAPTURE_QUEUE_POLICY` | `worker.captureQueuePolicy` | `deadline` | Which build's work runs next when several are waiting. See [Capture queue](#capture-queue) |
+| `OVR_CAPTURE_QUEUE_POLICY` | `worker.captureQueuePolicy` | `deadline` | Which build's work runs next when several are waiting. See [Snapshot queue](#snapshot-queue) |
 | `OVR_CAPTURE_QUEUE_MAX_DEADLINE_MINUTES` | `worker.captureQueueMaxDeadlineMinutes` | `15` | The longest a large build waits behind newer builds under `deadline` |
 | `OVR_REAPER_STALE_MINUTES` | `worker.reaperStaleMinutes` | `30` | Minutes an unfinished build can go without progress, with no work left queued, before it's marked as failed. Worker only |
 
-### Capture queue
+### Snapshot queue
 
-The worker captures a build's snapshots in groups. When several builds are waiting, `OVR_CAPTURE_QUEUE_POLICY` decides which group runs next:
+The worker takes a build's snapshots in groups. When several builds are waiting, `OVR_CAPTURE_QUEUE_POLICY` decides which group runs next:
 
 | Policy | Runs |
 | --- | --- |

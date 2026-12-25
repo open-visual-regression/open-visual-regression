@@ -3,13 +3,13 @@ title: Stable screenshots
 description: Keep stories from changing between builds when their code didn't.
 ---
 
-A story that renders differently from one capture to the next shows up as a change to review, even when nothing about it changed. [Flaky snapshot detection](/flaky-snapshots) points these out. This page covers how to make them stable.
+A story that renders differently from one snapshot to the next shows up as a change to review, even when nothing about it changed. [Flaky snapshot detection](/flaky-snapshots) points these out. This page covers how to make them stable.
 
 ## What OVR waits for
 
 Before taking a story's screenshot, OVR waits for its network requests, images, and fonts to finish loading and for the page to stop changing. It also stops CSS animations.
 
-A request that hasn't finished after 5 seconds is left behind, and the screenshot is taken without it. The snapshot's logs list the requests it was captured without. Operators can change the timeout with [`OVR_CAPTURE_REQUEST_TIMEOUT_MS`](/reference/environment-variables#capture).
+A request that hasn't finished after 5 seconds is left behind, and the screenshot is taken without it. The snapshot's logs list the requests that were left behind. Operators can change the timeout with [`OVR_CAPTURE_REQUEST_TIMEOUT_MS`](/reference/environment-variables#snapshots).
 
 ## Animations caught mid-frame
 
@@ -25,7 +25,7 @@ Each retake adds at least a quarter of a second. If a story is still changing af
 
 ## Animations that never stop
 
-OVR stops CSS animations just before the screenshot, but by then they've run since the story loaded. A story with an endless animation, like a scrolling marquee, or one that animates in as it loads can still come out slightly different from one capture to the next. Waiting longer or retaking the screenshot doesn't help.
+OVR stops CSS animations just before the screenshot, but by then they've run since the story loaded. A story with an endless animation, like a scrolling marquee, or one that animates in as it loads can still come out slightly different from one snapshot to the next. Waiting longer or retaking the screenshot doesn't help.
 
 If the component turns its animations off for `prefers-reduced-motion: reduce`, set `reducedMotion: true`. The page then reports reduced motion from the moment it loads, so the component never starts animating:
 
@@ -41,7 +41,7 @@ Your snapshots then show the component's reduced-motion version, not the one mos
 
 ## Content that loads late
 
-A story that keeps changing after the page goes quiet, like one that loads data on a timer or fades in large images, can be captured too early. `waitForTimeout` adds a fixed wait before the screenshot, in milliseconds:
+A story that keeps changing after the page goes quiet, like one that loads data on a timer or fades in large images, can have its screenshot taken too early. `waitForTimeout` adds a fixed wait before the screenshot, in milliseconds:
 
 ```tsx
 export const Dashboard: Story = {
@@ -49,7 +49,7 @@ export const Dashboard: Story = {
 };
 ```
 
-The wait adds to every capture of the story, up to 30 seconds, so keep it as short as the story needs. Set it in [`ovr.config`](/reference/ovr-config) to apply it to every story.
+The wait adds to every snapshot of the story, up to 30 seconds, so keep it as short as the story needs. Set it in [`ovr.config`](/reference/ovr-config) to apply it to every story.
 
 ## Content from other hosts
 
@@ -57,7 +57,7 @@ Images, fonts, and data loaded from other hosts can change without a code change
 
 ## Reproduce it on your machine
 
-[`ovr capture storybook`](/cli/capture-storybook) captures a story many times in a row and reports whether it changed:
+[`ovr capture storybook`](/cli/capture-storybook) takes screenshots of a story many times in a row and reports whether it changed:
 
 ```sh
 ovr capture storybook --dir storybook-static --story components-dialog--open --repeat 10

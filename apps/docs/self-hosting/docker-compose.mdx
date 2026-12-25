@@ -8,7 +8,7 @@ OVR runs as two containers, `web` and `worker`, plus a `migrate` container that 
 ## Requirements
 
 - Docker Compose v2.20+. Podman works too: `podman compose` (Podman 4.7+) or podman-compose 1.3.0+.
-- CPU and memory grow with how many captures run at once. Each worker runs two by default, each in its own browser. Change that with [`OVR_CAPTURE_GROUP_CONCURRENCY`](/reference/environment-variables#capture), or add workers with `docker compose up -d --scale worker=3`.
+- CPU and memory grow with how many snapshots are taken at once. Each worker takes two at a time by default, each in its own browser. Change that with [`OVR_CAPTURE_GROUP_CONCURRENCY`](/reference/environment-variables#snapshots), or add workers with `docker compose up -d --scale worker=3`.
 
 ## Quick start
 

@@ -9,7 +9,7 @@ OVR runs on your own infrastructure. You run two services, and give them a datab
 | Component | What it does |
 | --- | --- |
 | **Web app** | Serves the dashboard and the API the CLI uploads to |
-| **Worker** | Captures snapshots in headless browsers and compares them with their baselines |
+| **Worker** | Takes snapshots in headless browsers and compares them with their baselines |
 | **Postgres** | Stores projects, builds, reviews, and users |
 | **Redis** | Holds the queue of work for the workers. Any Redis-compatible server works, such as Valkey |
 | **Object storage** | Stores uploaded builds and images. Any S3-compatible service works |
@@ -25,7 +25,7 @@ Either way, you can use managed services, like Amazon RDS, ElastiCache, and S3, 
 
 ## Sizing
 
-The worker does the heavy work. CPU and memory grow with how many captures run at once, not with how many builds you upload. Each worker runs two captures at a time by default, each in its own browser. Run more workers, or raise [`OVR_CAPTURE_GROUP_CONCURRENCY`](/reference/environment-variables#capture), to capture more at once.
+The worker does the heavy work. CPU and memory grow with how many snapshots are taken at once, not with how many builds you upload. Each worker takes two snapshots at a time by default, each in its own browser. Run more workers, or raise [`OVR_CAPTURE_GROUP_CONCURRENCY`](/reference/environment-variables#snapshots), to take more at once.
 
 Object storage grows with the number of builds and how long you keep them, which each project's [retention period](/manage/projects#settings) controls.
 

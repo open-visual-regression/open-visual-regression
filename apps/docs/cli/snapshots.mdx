@@ -32,8 +32,8 @@ ovr snapshots list <buildId> --status needs_review
 | Flag | Description |
 | --- | --- |
 | `--status <status...>` | Only snapshots with these statuses |
-| `--browser <name...>` | Only snapshots captured in these browsers |
-| `--viewport <name...>` | Only snapshots captured at these viewports |
+| `--browser <name...>` | Only snapshots taken in these browsers |
+| `--viewport <name...>` | Only snapshots taken at these viewports |
 | `--flag <flag...>` | Only snapshots with these flags |
 | `--search <text>` | Only snapshots matching this text |
 | `--limit <count>` | Snapshots per page, 1–100. Defaults to `24` |
@@ -45,7 +45,7 @@ SNAPSHOT                              STATUS        STORY                       
 01a092d6-b0aa-71bf-9312-dd8ef48a22fb  needs_review  Components/Button / Primary  chromium  desktop 1280x800   1.23   flaky
 ```
 
-`DIFF%` is the percentage of pixels that differ from the baseline. It's `-` when there was nothing to compare, because the snapshot is new or failed. A viewport that captures the full page shows its height as `full`.
+`DIFF%` is the percentage of pixels that differ from the baseline. It's `-` when there was nothing to compare, because the snapshot is new or failed. A viewport that covers the full page shows its height as `full`.
 
 `--status` takes `unchanged`, `auto_approved`, `approved`, `needs_review`, `rejected`, `error`, `canceled`, `skipped`, `queued`, and `processing`. `--flag` takes `flaky` for [flaky snapshots](/flaky-snapshots), `warning` for snapshots whose page threw an uncaught error, and `new` for snapshots that had no baseline to compare against.
 
@@ -61,7 +61,7 @@ ovr snapshots get <snapshotId>
 | --- | --- |
 | `--download <dir>` | Save the snapshot image to this directory as `snapshot.png` |
 
-Prints the snapshot's details, its flags, and anything it logged to the console while it was captured:
+Prints the snapshot's details, its flags, and anything it logged to the console while it was taken:
 
 ```
 Snapshot: 01a092d6-b0aa-71bf-9312-dd8ef48a22fb
@@ -112,11 +112,11 @@ ovr snapshots rebuild <buildId> --status error
 | Flag | Description |
 | --- | --- |
 | `--status <status...>` | Rebuild snapshots with these statuses |
-| `--browser <name...>` | Rebuild snapshots captured in these browsers |
-| `--viewport <name...>` | Rebuild snapshots captured at these viewports |
+| `--browser <name...>` | Rebuild snapshots taken in these browsers |
+| `--viewport <name...>` | Rebuild snapshots taken at these viewports |
 | `--flag <flag...>` | Rebuild snapshots with these flags |
 | `--search <text>` | Rebuild snapshots matching this text |
 
-Captures some of a build's snapshots again, in the same build. Choose them by ID or with the same filters as [`ovr snapshots list`](#ovr-snapshots-list), but not both. Filters leave out snapshots that are still in progress or skipped. A snapshot you name by ID that can't be rebuilt fails the command. To capture the whole build again, use [`ovr builds rebuild`](/cli/builds#ovr-builds-rebuild).
+Takes some of a build's snapshots again, in the same build. Choose them by ID or with the same filters as [`ovr snapshots list`](#ovr-snapshots-list), but not both. Filters leave out snapshots that are still in progress or skipped. A snapshot you name by ID that can't be rebuilt fails the command. To take the whole build's snapshots again, use [`ovr builds rebuild`](/cli/builds#ovr-builds-rebuild).
 
 <RequiresPermission permission="builds:write" />

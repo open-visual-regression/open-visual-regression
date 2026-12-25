@@ -72,17 +72,17 @@ serviceAccount:
 
 ## Sizing
 
-CPU and memory grow with how many captures run at once. Each worker runs `worker.concurrency` captures at a time, two by default, each in its own browser. The chart sets no requests or limits, so set `worker.resources` from what you see under load.
+CPU and memory grow with how many snapshots are taken at once. Each worker takes `worker.concurrency` snapshots at a time, two by default, each in its own browser. The chart sets no requests or limits, so set `worker.resources` from what you see under load.
 
 | Value | Default | Description |
 | --- | --- | --- |
-| `worker.concurrency` | `2` | Captures a worker runs at once |
+| `worker.concurrency` | `2` | Snapshots a worker takes at once |
 | `worker.shmSize` | `1Gi` | Shared memory for the browser |
-| `worker.terminationGracePeriodSeconds` | `180` | How long a stopping worker gets to finish the snapshots it's capturing |
+| `worker.terminationGracePeriodSeconds` | `180` | How long a stopping worker gets to finish the snapshots it's taking |
 | `web.resources` / `worker.resources` | `{}` | Resource requests and limits |
 | `web.updateStrategy` / `worker.updateStrategy` | `RollingUpdate` | Needs room for two copies of a pod during a rollout. Use `Recreate` if the cluster doesn't have it |
 
-The worker's other settings, like the capture queue and retention, are in [Environment variables](/reference/environment-variables) with their Helm values. The worker's caches count against the pod's ephemeral storage.
+The worker's other settings, like the snapshot queue and retention, are in [Environment variables](/reference/environment-variables) with their Helm values. The worker's caches count against the pod's ephemeral storage.
 
 ## Database connections
 
@@ -129,7 +129,7 @@ All off by default.
 | `web.topologySpreadConstraints` / `worker.topologySpreadConstraints` | Passed through verbatim. Include a `labelSelector`, the chart does not inject one. |
 | `web.priorityClassName` / `worker.priorityClassName` | Passed through verbatim. |
 
-Scale the worker on queue depth rather than CPU. A pod holding an idle browser between snapshots looks unloaded while it is busy, so a CPU-based autoscaler will scale it away mid-capture. KEDA scales on waiting capture groups:
+Scale the worker on queue depth rather than CPU. A pod holding an idle browser between snapshots looks unloaded while it is busy, so a CPU-based autoscaler will scale it away mid-snapshot. KEDA scales on waiting snapshot groups:
 
 ```yaml
 worker:
@@ -141,12 +141,12 @@ worker:
     listLength: 4
 ```
 
-The generated trigger only sees work queued under the `fifo` [capture queue policy](/reference/environment-variables#capture-queue), so with it the chart uses `fifo` and refuses `deadline` and `round-robin`. To keep `deadline`, replace the trigger through `worker.keda.triggers`, for example with the [Prometheus trigger](/self-hosting/metrics#autoscale-workers).
+The generated trigger only sees work queued under the `fifo` [snapshot queue policy](/reference/environment-variables#snapshot-queue), so with it the chart uses `fifo` and refuses `deadline` and `round-robin`. To keep `deadline`, replace the trigger through `worker.keda.triggers`, for example with the [Prometheus trigger](/self-hosting/metrics#autoscale-workers).
 
 If Redis needs a password or TLS, point `worker.keda.authenticationRef` at a KEDA [`TriggerAuthentication`](https://keda.sh/docs/latest/scalers/redis-lists/#authentication-parameters). `worker.keda.triggers` replaces the generated trigger entirely.
 
 <Warning>
-`cooldownPeriod` must outlast the longest capture group, and `worker.terminationGracePeriodSeconds` must cover the in-flight snapshot on top of that. Otherwise a scale-down stops a worker mid-capture.
+`cooldownPeriod` must outlast the longest snapshot group, and `worker.terminationGracePeriodSeconds` must cover the in-flight snapshot on top of that. Otherwise a scale-down stops a worker mid-snapshot.
 </Warning>
 
 ## Network policies
