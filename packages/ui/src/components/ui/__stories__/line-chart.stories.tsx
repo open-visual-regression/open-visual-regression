@@ -4,9 +4,9 @@ import type { LinePoint, LineSeries } from "../line-chart";
 import { LineChart } from "../line-chart";
 
 const SERIES: LineSeries[] = [
-  { key: "p50", label: "p50", color: "primary" },
-  { key: "p90", label: "p90", color: "secondary" },
-  { key: "p99", label: "p99", color: "tertiary" },
+  { key: "p50", label: "p50", color: "blue" },
+  { key: "p90", label: "p90", color: "amber" },
+  { key: "p99", label: "p99", color: "red" },
 ];
 
 const POINTS: LinePoint[] = [
