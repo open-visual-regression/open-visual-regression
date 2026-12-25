@@ -40,7 +40,7 @@ const SlowestSnapshotRow = ({ snapshot }: SlowestSnapshotRowProps) => {
     <li>
       <Link
         href={`/projects/${snapshot.project.id}/builds/${snapshot.buildId}/snapshots/${snapshot.id}`}
-        aria-label={`snapshot of ${snapshot.targetTitle} ${snapshot.targetName}, ${snapshot.project.name}, ${snapshot.browser} ${snapshot.viewportName}, captured in ${duration}`}
+        aria-label={`snapshot of ${snapshot.targetTitle} ${snapshot.targetName}, ${snapshot.project.name}, ${snapshot.browser} ${snapshot.viewportName}, took ${duration}`}
         className="flex min-w-0 items-center justify-between gap-4 px-4 py-1.5 no-underline transition-colors hover:bg-ovr-hover focus-visible:bg-ovr-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ovr-accent"
       >
         <div className="flex min-w-0 flex-col">
@@ -72,7 +72,7 @@ const SlowestSnapshotRow = ({ snapshot }: SlowestSnapshotRowProps) => {
         <div className="flex shrink-0 items-center gap-4">
           {snapshot.recentCaptureDurationsMs.length > 1 ? (
             <div className="hidden sm:block">
-              <Sparkline label="recent capture times" values={snapshot.recentCaptureDurationsMs} />
+              <Sparkline label="recent durations" values={snapshot.recentCaptureDurationsMs} />
             </div>
           ) : null}
           <Typography className="w-12 text-right">{duration}</Typography>
