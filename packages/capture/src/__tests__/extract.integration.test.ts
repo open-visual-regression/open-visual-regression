@@ -260,6 +260,43 @@ describe("extractBuild", () => {
     expect(job!.snapshotIds).toEqual([goodSnapshot!.id]);
   });
 
+  test("captures the same snapshots when it runs again", async ({
+    mainBuild,
+    captureConfiguration,
+    connection,
+  }) => {
+    const tarball = await buildArtifactTarball();
+    await storage.uploadFile(mainBuild.artifactPath, tarball, "application/gzip");
+    const targets = [
+      { id: "story-a", title: "Story", name: "A" },
+      { id: "story-b", title: "Story", name: "B" },
+    ];
+
+    await extractBuild(mainBuild.id, targets, [captureConfiguration], 0.05);
+    const snapshots = await dbClient.snapshots.findByBuild(mainBuild.id);
+    await extractBuild(mainBuild.id, targets, [captureConfiguration], 0.05);
+
+    expect(await dbClient.snapshots.findByBuild(mainBuild.id)).toEqual(snapshots);
+    const [first, second] = await collectCaptureGroupJobs(connection, 2);
+    expect(second!.snapshotIds).toEqual(first!.snapshotIds);
+  });
+
+  test("reports a story that fails to load once when it runs again", async ({
+    mainBuild,
+    captureConfiguration,
+  }) => {
+    const tarball = await buildArtifactTarball({ "story-a": { __throw: true } });
+    await storage.uploadFile(mainBuild.artifactPath, tarball, "application/gzip");
+    const targets = [{ id: "story-a", title: "Story", name: "A" }];
+
+    await extractBuild(mainBuild.id, targets, [captureConfiguration], 0.05);
+    await extractBuild(mainBuild.id, targets, [captureConfiguration], 0.05);
+
+    const snapshots = await dbClient.snapshots.findByBuild(mainBuild.id);
+    expect(snapshots).toHaveLength(1);
+    expect(await dbClient.snapshotLogs.findBySnapshot(snapshots[0]!.id)).toHaveLength(1);
+  });
+
   test("uses the build default diff threshold when a story has no override", async ({
     mainBuild,
     captureConfiguration,
@@ -600,6 +637,7 @@ describe("extractBuild", () => {
 
   test("records the baseline a story with parameters.ovr.skip keeps", async ({
     mainBuild,
+    featureBuild,
     captureConfiguration,
   }) => {
     const { viewportName: _, ...viewport } = captureConfiguration;
@@ -614,16 +652,16 @@ describe("extractBuild", () => {
       approvedBy: mainBuild.createdBy,
     });
     const tarball = await buildArtifactTarball({ "story-a": { skip: true } });
-    await storage.uploadFile(mainBuild.artifactPath, tarball, "application/gzip");
+    await storage.uploadFile(featureBuild.artifactPath, tarball, "application/gzip");
 
     await extractBuild(
-      mainBuild.id,
+      featureBuild.id,
       [{ id: "story-a", title: "Story", name: "A" }],
       [captureConfiguration],
       0.05,
     );
 
-    const skipped = (await dbClient.snapshots.findByBuild(mainBuild.id)).find(
+    const skipped = (await dbClient.snapshots.findByBuild(featureBuild.id)).find(
       (snapshot) => snapshot.status === "skipped",
     );
     expect(skipped).toMatchObject({ targetId: "story-a", baselineSnapshotId: baseline!.id });

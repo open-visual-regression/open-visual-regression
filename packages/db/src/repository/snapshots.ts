@@ -55,6 +55,24 @@ export const createMany = async ({ values, tx = db }: CreateManyInput) => {
   return created;
 };
 
+type CreateForBuildInput = { buildId: string; values: (typeof snapshots.$inferInsert)[] };
+
+export const createForBuild = ({ buildId, values }: CreateForBuildInput) =>
+  db.transaction(async (tx) => {
+    await tx
+      .select({ id: builds.id })
+      .from(builds)
+      .where(eq(builds.id, buildId))
+      .for("no key update");
+
+    const existing = await tx.query.snapshots.findFirst({
+      columns: { id: true },
+      where: (snapshots, { eq }) => eq(snapshots.buildId, buildId),
+    });
+
+    return existing ? [] : createMany({ values, tx });
+  });
+
 export const findByBuild = (buildId: string) =>
   db.query.snapshots.findMany({
     where: (snapshots, { eq }) => eq(snapshots.buildId, buildId),
