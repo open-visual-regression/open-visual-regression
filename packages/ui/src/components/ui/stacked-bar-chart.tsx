@@ -11,6 +11,7 @@ import {
   YAxis,
 } from "recharts";
 
+import { AXIS_TICK, CHART_COLORS, ChartTooltip } from "./chart";
 import { type SegmentColor, SegmentLegend } from "./segmented-progress";
 import { Typography } from "./typography";
 
@@ -33,17 +34,6 @@ type StackedBarChartProps = {
   syncId?: string;
 };
 
-const FILL: Record<SegmentColor, string> = {
-  green: "var(--ovr-color-green)",
-  amber: "var(--ovr-color-amber)",
-  red: "var(--ovr-color-red)",
-  blue: "var(--ovr-color-blue)",
-  gray: "var(--ovr-color-gray)",
-  purple: "var(--ovr-color-purple)",
-};
-
-const AXIS_TICK = { fill: "var(--ovr-fg-tertiary)", fontSize: "var(--text-label)" };
-
 const compactFormatter = new Intl.NumberFormat("en-US", { notation: "compact" });
 
 const getSegments = (series: StackedBarSeries[], point: StackedBarPoint) =>
@@ -65,13 +55,10 @@ const StackedBarTooltip = ({ active, label, series, points }: StackedBarTooltipP
   const total = segments.reduce((sum, { count }) => sum + count, 0);
 
   return (
-    <div className="flex max-w-64 flex-col gap-1 rounded-card bg-ovr-raised px-2.5 py-1.5 shadow-ovr-popover">
-      <Typography variant="caption" className="whitespace-nowrap">
-        {point.title}
-      </Typography>
+    <ChartTooltip title={point.title}>
       <Typography>{total.toLocaleString("en-US")}</Typography>
       <SegmentLegend segments={segments} />
-    </div>
+    </ChartTooltip>
   );
 };
 
@@ -116,7 +103,7 @@ const StackedBarChart = ({ label, series, points, syncId }: StackedBarChartProps
             name={name}
             dataKey={(point: StackedBarPoint) => point.counts[key] ?? 0}
             stackId="total"
-            fill={FILL[color]}
+            fill={CHART_COLORS[color]}
             maxBarSize={24}
             isAnimationActive={false}
           />
