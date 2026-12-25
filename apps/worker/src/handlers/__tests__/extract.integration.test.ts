@@ -45,5 +45,26 @@ describe("extract", () => {
         reviewStatus: "not_required",
       });
     });
+
+    test("should show what the database reported when a query fails", async ({ build }) => {
+      await failed(
+        {
+          data: {
+            buildId: build.id,
+            artifactPath: build.artifactPath,
+            targets: [],
+            viewports: [],
+            diffThreshold: 0.05,
+          },
+        },
+        new Error('Failed query: insert into "snapshots"', {
+          cause: new Error("Connection terminated unexpectedly"),
+        }),
+      );
+
+      expect((await dbClient.builds.findById(build.id))?.errorMessage).toBe(
+        "Connection terminated unexpectedly",
+      );
+    });
   });
 });

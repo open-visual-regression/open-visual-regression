@@ -179,6 +179,23 @@ describe("snapshots", () => {
 
       expect(created).toHaveLength(2);
     });
+
+    test("should create every snapshot of a build with thousands of them", async ({
+      build,
+      captureConfiguration,
+    }) => {
+      const targetIds = Array.from({ length: 10_000 }, (_, index) => `target-${index}`);
+
+      const created = await dbClient.snapshots.createMany({
+        values: targetIds.map((targetId) => ({
+          buildId: build.id,
+          ...captureConfiguration,
+          targetId,
+        })),
+      });
+
+      expect(created.map((snapshot) => snapshot.targetId)).toEqual(targetIds);
+    });
   });
 
   describe("findByBuild", () => {

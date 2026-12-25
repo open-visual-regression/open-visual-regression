@@ -28,5 +28,7 @@ export const run = async (job: ExtractJob): Promise<void> => {
 };
 
 export const failed = async (job: ExtractJob, error?: Error): Promise<void> => {
-  await failBuild(job.data.buildId, error?.message, "extract_failed");
+  const reason = error?.cause instanceof Error ? error.cause : error;
+
+  await failBuild(job.data.buildId, reason?.message, "extract_failed");
 };

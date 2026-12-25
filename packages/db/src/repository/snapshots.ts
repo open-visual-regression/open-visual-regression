@@ -18,6 +18,7 @@ import {
 import { alias } from "drizzle-orm/pg-core";
 
 import { db, type DbClient } from "../db";
+import { toInsertBatches } from "../insertBatches";
 import {
   baselines,
   builds,
@@ -45,11 +46,13 @@ export type SnapshotDisplayStatusCounts = {
 type CreateManyInput = { values: (typeof snapshots.$inferInsert)[]; tx?: DbClient };
 
 export const createMany = async ({ values, tx = db }: CreateManyInput) => {
-  if (values.length === 0) {
-    return [];
+  const created: (typeof snapshots.$inferSelect)[] = [];
+
+  for (const batch of toInsertBatches(values)) {
+    created.push(...(await tx.insert(snapshots).values(batch).returning()));
   }
 
-  return tx.insert(snapshots).values(values).returning();
+  return created;
 };
 
 export const findByBuild = (buildId: string) =>
