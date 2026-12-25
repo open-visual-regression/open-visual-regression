@@ -113,6 +113,7 @@ export const createStorybookCommand = (): Command =>
         const unaffectedTargetIds = options.onlyAffected
           ? await findUnaffectedTargets({
               base,
+              branch,
               storybookDir: options.dir,
               cwd: process.cwd(),
               targets,

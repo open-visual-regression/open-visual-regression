@@ -92,11 +92,13 @@ const clientFor = (build: AncestorBuild | Error, mainBranch?: string) => ({
 const run = async (
   client: ReturnType<typeof clientFor>,
   config?: Parameters<typeof findUnaffectedTargets>[0]["config"],
+  branch = "feature",
 ) => {
   const log = vi.fn<(message: string) => void>();
   const base = await findBaseBuild({ client: client as never, cwd: projectDir, log });
   const unaffected = await findUnaffectedTargets({
     base,
+    branch,
     storybookDir: await writeStorybookBuild(),
     cwd: projectDir,
     targets,
@@ -177,6 +179,21 @@ describe("findUnaffectedTargets", () => {
 
     expect(unaffected).toEqual([]);
     expect(output).toContain("the server returned a build that is not in this commit's history");
+  });
+
+  it("captures everything on the main branch", async () => {
+    const base = commitAll();
+    await write("apps/web/src/Form.tsx", "changed");
+    commitAll();
+
+    const { unaffected, output } = await run(
+      clientFor({ id: "build-1", commitSha: base }, "main"),
+      undefined,
+      "main",
+    );
+
+    expect(unaffected).toEqual([]);
+    expect(output).toContain("Capturing every story: main is the project's main branch.");
   });
 
   it("captures everything when the tracer cannot explain a change", async () => {
