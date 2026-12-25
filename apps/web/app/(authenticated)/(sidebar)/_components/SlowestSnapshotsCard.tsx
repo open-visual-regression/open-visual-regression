@@ -43,7 +43,7 @@ const SlowestSnapshotRow = ({ snapshot }: SlowestSnapshotRowProps) => {
         aria-label={`snapshot of ${snapshot.targetTitle} ${snapshot.targetName}, ${snapshot.project.name}, ${snapshot.browser} ${snapshot.viewportName}, took ${duration}`}
         className="flex min-w-0 items-center justify-between gap-4 px-4 py-1.5 no-underline transition-colors hover:bg-ovr-hover focus-visible:bg-ovr-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ovr-accent"
       >
-        <div className="flex min-w-0 flex-col">
+        <div className="flex min-w-0 flex-col gap-1">
           <Typography variant="code" className="truncate">
             {snapshot.targetName}
           </Typography>
@@ -97,7 +97,7 @@ export const SlowestSnapshotsCard = () => {
   return (
     <CardSurface as="section" aria-labelledby={titleId} className="gap-3 pb-0">
       <CardContent>
-        <Typography id={titleId} as="h2">
+        <Typography id={titleId} variant="h3" as="h2">
           slowest snapshots
         </Typography>
       </CardContent>
@@ -122,12 +122,12 @@ const SKELETON_ROW_COUNT = 4;
 export const SlowestSnapshotsCardSkeleton = () => (
   <CardSurface aria-hidden className="gap-3 pb-0">
     <CardContent>
-      <TypographySkeleton className="w-32" />
+      <TypographySkeleton variant="h3" className="w-40" />
     </CardContent>
     <SlowestSnapshotsList>
       {Array.from({ length: SKELETON_ROW_COUNT }, (_, index) => (
         <li key={index} className="flex items-center justify-between gap-4 px-4 py-1.5">
-          <div className="flex min-w-0 flex-1 flex-col">
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
             <TypographySkeleton variant="code" className="w-1/2" />
             <TypographySkeleton variant="caption" className="w-1/3" />
             <TypographySkeleton variant="caption" className="w-2/3" />
