@@ -24,6 +24,7 @@ const DEEPEN_STEPS = [100, 1000];
 
 type FindUnaffectedTargetsInput = {
   base: BaseBuildLookup;
+  branch: string;
   storybookDir: string;
   cwd: string;
   targets: StoryTarget[];
@@ -125,6 +126,7 @@ const resolveDiffBase = async ({
 
 export const findUnaffectedTargets = async ({
   base,
+  branch,
   storybookDir,
   cwd,
   targets,
@@ -132,12 +134,16 @@ export const findUnaffectedTargets = async ({
   log = console.log,
 }: FindUnaffectedTargetsInput): Promise<string[]> => {
   const captureAll = (reason: string): string[] => {
-    log(`Capturing every story: ${reason}.`);
+    log(`Taking every snapshot: ${reason}.`);
     return [];
   };
 
   if (base.status === "missing") {
     return captureAll(base.reason);
+  }
+
+  if (branch === base.mainBranch) {
+    return captureAll(`${branch} is the project's main branch`);
   }
 
   let repoRoot: string;

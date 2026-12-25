@@ -24,7 +24,7 @@ import {
 import { assertSupportedStorybookBuild } from "@ovr/storybook-compat/version";
 
 import { snapshotsCreated } from "./lib/metrics";
-import { markSnapshotErrored } from "./snapshots";
+import { enqueueSnapshotDiff, markSnapshotErrored } from "./snapshots";
 
 type Target = { id: string; title: string; name: string };
 
@@ -59,28 +59,25 @@ const toUncapturedSnapshot = (
 
 const failUnreadableTargets = async (
   buildId: string,
-  targets: Target[],
-  viewports: NamedViewport[],
-  diffThreshold: number,
   failures: Map<string, string>,
 ): Promise<void> => {
   if (failures.size === 0) {
     return;
   }
 
-  const viewport = resolveDefaultViewport(viewports);
-
-  for (const target of targets) {
-    const message = failures.get(target.id);
+  for (const snapshot of await dbClient.snapshots.findByBuild(buildId)) {
+    const message = failures.get(snapshot.targetId);
     if (message === undefined) {
       continue;
     }
 
-    const [snapshot] = await dbClient.snapshots.createMany({
-      values: [toUncapturedSnapshot(buildId, target, viewport, diffThreshold, "queued")],
-    });
+    if (snapshot.status === "queued") {
+      await markSnapshotErrored(snapshot.id, new Error(`Story failed to load: ${message}`));
+    }
 
-    await markSnapshotErrored(snapshot!.id, new Error(`Story failed to load: ${message}`));
+    if (snapshot.status === "error") {
+      await enqueueSnapshotDiff(snapshot.id);
+    }
   }
 };
 
@@ -118,23 +115,19 @@ export const extractBuild = async (
     },
   );
 
-  const unaffected = new Set(unaffectedTargetIds);
+  const unaffected = new Set(unaffectedTargetIds.filter((targetId) => !failures.has(targetId)));
 
   const values = targets.flatMap((target) => {
-    if (failures.has(target.id)) {
-      return [];
-    }
-
     const override = overrides.get(target.id);
 
-    if (override?.skip) {
+    if (failures.has(target.id) || override?.skip) {
       return [
         toUncapturedSnapshot(
           buildId,
           target,
           resolveDefaultViewport(viewports),
           diffThreshold,
-          "skipped",
+          failures.has(target.id) ? "queued" : "skipped",
         ),
       ];
     }
@@ -169,7 +162,8 @@ export const extractBuild = async (
     build,
     values.filter((value) => value.status === "skipped" || unaffected.has(value.targetId)),
   );
-  const created = await dbClient.snapshots.createMany({
+  const created = await dbClient.snapshots.createForBuild({
+    buildId,
     values: values.map((value) => {
       const baselineSnapshotId = baselines.get(toBaselineKey(value))?.snapshotId ?? null;
 
@@ -182,11 +176,12 @@ export const extractBuild = async (
         : value;
     }),
   });
-  const skipped = created.filter(({ status }) => status === "skipped").length;
-  snapshotsCreated.add(created.length - skipped, { status: "queued" });
+  const readable = created.filter(({ targetId }) => !failures.has(targetId));
+  const skipped = readable.filter(({ status }) => status === "skipped").length;
+  snapshotsCreated.add(readable.length - skipped, { status: "queued" });
   snapshotsCreated.add(skipped, { status: "skipped" });
 
-  await failUnreadableTargets(buildId, targets, viewports, diffThreshold, failures);
+  await failUnreadableTargets(buildId, failures);
 
   const current = await dbClient.builds.findById(buildId);
   if (current?.processingStatus === "canceled") {

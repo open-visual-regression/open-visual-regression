@@ -1,5 +1,5 @@
 {
-  "id": "6f962d65-6e95-4e7d-819c-3c33c48a9e19",
+  "id": "4f53bcd7-15ec-448f-9e05-d4e190b7c817",
   "prevId": "150d605b-153d-4e00-b085-da80c9d3fb89",
   "version": "7",
   "dialect": "postgresql",
@@ -3550,6 +3550,27 @@
           "method": "btree",
           "with": {}
         },
+        "snapshots_buildId_captureDurationMs_idx": {
+          "name": "snapshots_buildId_captureDurationMs_idx",
+          "columns": [
+            {
+              "expression": "build_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "capture_duration_ms",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": true,
+          "method": "btree",
+          "with": {}
+        },
         "snapshots_variantId_idx": {
           "name": "snapshots_variantId_idx",
           "columns": [
@@ -4119,7 +4140,7 @@
           "type": "integer",
           "primaryKey": false,
           "notNull": true,
-          "default": 30
+          "default": 90
         },
         "reload_between_snapshots": {
           "name": "reload_between_snapshots",

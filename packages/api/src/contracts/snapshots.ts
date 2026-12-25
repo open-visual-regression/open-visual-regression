@@ -377,11 +377,57 @@ export type GetThroughputOutputSchema = z.infer<typeof getThroughputOutputSchema
 
 export const getThroughputContract = oc.output(getThroughputOutputSchema);
 
+export const slowSnapshotSchema = z.object({
+  id: z.uuidv7(),
+  buildId: z.uuidv7(),
+  project: z.object({ id: z.uuidv7(), name: z.string().min(1) }),
+  targetTitle: z.string(),
+  targetName: z.string(),
+  browser: z.string().min(1),
+  viewportWidth: z.number().int(),
+  viewportName: z.string().min(1),
+  captureDurationMs: z.number().int().nonnegative().meta({
+    description: "How long the snapshot took in the latest build on the main branch",
+  }),
+  recentCaptureDurationsMs: z.array(z.number().int().nonnegative()).meta({
+    description: "How long the snapshot took in recent builds on the main branch, oldest first",
+  }),
+});
+
+export type SlowSnapshotSchema = z.infer<typeof slowSnapshotSchema>;
+
+export const listSlowestOutputSchema = z.object({ snapshots: z.array(slowSnapshotSchema) });
+
+export const listSlowestContract = oc.output(listSlowestOutputSchema);
+
+export const captureDurationPercentilesSchema = z.object({
+  p50: z.number().int().positive(),
+  p90: z.number().int().positive(),
+  p99: z.number().int().positive(),
+});
+
+export type CaptureDurationPercentiles = z.infer<typeof captureDurationPercentilesSchema>;
+
+export const getCaptureDurationsOutputSchema = z.object({
+  overall: captureDurationPercentilesSchema.nullable(),
+  days: z.array(
+    z.object({
+      startsAt: z.iso.datetime(),
+      percentiles: captureDurationPercentilesSchema.nullable(),
+    }),
+  ),
+});
+
+export type GetCaptureDurationsOutputSchema = z.infer<typeof getCaptureDurationsOutputSchema>;
+
+export const getCaptureDurationsContract = oc.output(getCaptureDurationsOutputSchema);
+
 export const contract = {
   getOne: getOneContract,
   getBaseline: getBaselineContract,
   list: listContract,
   listFlaky: listFlakyContract,
+  listSlowest: listSlowestContract,
   getCounts: getCountsContract,
   getAdjacent: getAdjacentContract,
   getHistory: getHistoryContract,
@@ -391,4 +437,5 @@ export const contract = {
   listFlags: listFlagsContract,
   rebuild: rebuildContract,
   getThroughput: getThroughputContract,
+  getCaptureDurations: getCaptureDurationsContract,
 } as const;

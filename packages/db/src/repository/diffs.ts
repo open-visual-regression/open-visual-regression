@@ -2,6 +2,7 @@ import { and, eq, exists, inArray, ne, not, notExists, or, sql } from "drizzle-o
 import { alias } from "drizzle-orm/pg-core";
 
 import { db, type DbClient } from "../db";
+import { toInsertBatches } from "../insertBatches";
 import {
   builds,
   diffs,
@@ -18,11 +19,13 @@ export const create = async (values: typeof diffs.$inferInsert) => {
 type CreateManyInput = { values: (typeof diffs.$inferInsert)[]; tx?: DbClient };
 
 export const createMany = async ({ values, tx = db }: CreateManyInput) => {
-  if (values.length === 0) {
-    return [];
+  const created: (typeof diffs.$inferSelect)[] = [];
+
+  for (const batch of toInsertBatches(values)) {
+    created.push(...(await tx.insert(diffs).values(batch).onConflictDoNothing().returning()));
   }
 
-  return tx.insert(diffs).values(values).onConflictDoNothing().returning();
+  return created;
 };
 
 export const findById = (id: string) =>

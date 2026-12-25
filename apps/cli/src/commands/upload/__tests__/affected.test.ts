@@ -92,11 +92,13 @@ const clientFor = (build: AncestorBuild | Error, mainBranch?: string) => ({
 const run = async (
   client: ReturnType<typeof clientFor>,
   config?: Parameters<typeof findUnaffectedTargets>[0]["config"],
+  branch = "feature",
 ) => {
   const log = vi.fn<(message: string) => void>();
   const base = await findBaseBuild({ client: client as never, cwd: projectDir, log });
   const unaffected = await findUnaffectedTargets({
     base,
+    branch,
     storybookDir: await writeStorybookBuild(),
     cwd: projectDir,
     targets,
@@ -156,7 +158,7 @@ describe("findUnaffectedTargets", () => {
     const { unaffected, output } = await run(clientFor(null));
 
     expect(unaffected).toEqual([]);
-    expect(output).toContain("Capturing every story: no successful main-branch build");
+    expect(output).toContain("Taking every snapshot: no successful main-branch build");
   });
 
   it("captures everything when the server cannot look up a build", async () => {
@@ -179,6 +181,21 @@ describe("findUnaffectedTargets", () => {
     expect(output).toContain("the server returned a build that is not in this commit's history");
   });
 
+  it("captures everything on the main branch", async () => {
+    const base = commitAll();
+    await write("apps/web/src/Form.tsx", "changed");
+    commitAll();
+
+    const { unaffected, output } = await run(
+      clientFor({ id: "build-1", commitSha: base }, "main"),
+      undefined,
+      "main",
+    );
+
+    expect(unaffected).toEqual([]);
+    expect(output).toContain("Taking every snapshot: main is the project's main branch.");
+  });
+
   it("captures everything when the tracer cannot explain a change", async () => {
     const base = commitAll();
     await write("bun.lock", "changed");
@@ -186,7 +203,7 @@ describe("findUnaffectedTargets", () => {
     const { unaffected, output } = await run(clientFor({ id: "build-1", commitSha: base }));
 
     expect(unaffected).toEqual([]);
-    expect(output).toContain("Capturing every story: dependencies changed (bun.lock)");
+    expect(output).toContain("Taking every snapshot: dependencies changed (bun.lock)");
   });
 
   describe("when the lockfile changes", () => {
@@ -220,7 +237,7 @@ describe("findUnaffectedTargets", () => {
       const { unaffected, output } = await run(clientFor({ id: "build-1", commitSha: base }));
 
       expect(unaffected).toEqual([]);
-      expect(output).toContain("Capturing every story: dependencies changed (yarn.lock: react)");
+      expect(output).toContain("Taking every snapshot: dependencies changed (yarn.lock: react)");
     });
 
     it("compares against an empty lockfile when the base commit has none", async () => {
@@ -286,7 +303,7 @@ describe("findUnaffectedTargets", () => {
 
       expect(unaffected).toEqual([]);
       expect(output).toContain(
-        "Capturing every story: package manifest changed (apps/web/package.json: exports)",
+        "Taking every snapshot: package manifest changed (apps/web/package.json: exports)",
       );
     });
 

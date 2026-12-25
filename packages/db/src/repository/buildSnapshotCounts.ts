@@ -3,6 +3,7 @@ import { and, eq, gte, sum } from "drizzle-orm";
 import { db, type DbClient } from "../db";
 import { builds, buildSnapshotCounts, projects } from "../schema";
 import { type TimeBuckets, timeBucket } from "../timeBucket";
+import { replaceForBuild } from "./buildCaptureDurations";
 import { countCapturedByStatus } from "./snapshots";
 
 export const refresh = (buildId: string, client: DbClient = db): Promise<void> =>
@@ -20,6 +21,8 @@ export const refresh = (buildId: string, client: DbClient = db): Promise<void> =
     if (counts.length > 0) {
       await tx.insert(buildSnapshotCounts).values(counts.map((row) => ({ buildId, ...row })));
     }
+
+    await replaceForBuild(buildId, tx);
   });
 
 export const findByBuild = (buildId: string) =>
