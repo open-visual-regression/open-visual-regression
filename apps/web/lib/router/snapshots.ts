@@ -23,6 +23,7 @@ import {
 import { os } from "./os";
 import { getBaselineSnapshot } from "./utils/baselineSnapshot";
 import { fillCaptureDurationDays, getFirstCaptureDurationDay } from "./utils/captureDurations";
+import { getCodeTokens } from "./utils/codeTokens";
 import { getSnapshotFlagDetails, getSnapshotFlags } from "./utils/snapshotFlags";
 import { getSnapshotImageSize } from "./utils/snapshotImageSize";
 import { getSnapshotDisplayStatus } from "./utils/snapshotStatus";
@@ -205,9 +206,17 @@ export const getCode = os.snapshots.getCode
 
     const content = await readTargetFile(build, snapshot.targetFile);
 
+    if (content === null) {
+      return { code: null };
+    }
+
     return {
-      code:
-        content === null ? null : { file: snapshot.targetFile, line: snapshot.targetLine, content },
+      code: {
+        file: snapshot.targetFile,
+        line: snapshot.targetLine,
+        content,
+        tokens: await getCodeTokens(snapshot.targetFile, content),
+      },
     };
   })
   .actionable();

@@ -52,6 +52,7 @@
     "react-intersection-observer": "^11.0.1",
     "react-markdown": "^10.1.0",
     "react-zoom-pan-pinch": "^4.4.0",
+    "shiki": "^4.8.2",
     "tw-animate-css": "^1.5.0",
     "unist-util-visit": "^5.2.0",
     "zustand": "^5.1.0"

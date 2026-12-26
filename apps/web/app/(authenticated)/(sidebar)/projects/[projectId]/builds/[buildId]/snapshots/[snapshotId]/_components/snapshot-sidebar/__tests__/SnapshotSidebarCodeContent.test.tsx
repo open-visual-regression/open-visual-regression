@@ -30,7 +30,14 @@ describe("SnapshotSidebarCodeContent", () => {
     const queryClient = createQueryClient();
     queryClient.setQueryData(
       orpc.snapshots.getCode.queryKey({ input: { snapshotId: SNAPSHOT_ID } }),
-      { code: { file: "src/Button.stories.tsx", line: 1, content: "export const Default = {};" } },
+      {
+        code: {
+          file: "src/Button.stories.tsx",
+          line: 1,
+          content: "export const Default = {};",
+          tokens: null,
+        },
+      },
     );
 
     renderContent(queryClient);

@@ -15,6 +15,7 @@ import { MultiLineCodeBlockHeader } from "@/lib/components/multi-line-code-block
 import { MultiLineCodeBlockLabel } from "@/lib/components/multi-line-code-block/MultiLineCodeBlockLabel";
 import { MultiLineCodeBlockLine } from "@/lib/components/multi-line-code-block/MultiLineCodeBlockLine";
 import { MultiLineCodeBlockLineCount } from "@/lib/components/multi-line-code-block/MultiLineCodeBlockLineCount";
+import { MultiLineCodeBlockToken } from "@/lib/components/multi-line-code-block/MultiLineCodeBlockToken";
 
 export type SnapshotCodeProps = {
   code: GetCodeOutputSchema["code"];
@@ -67,7 +68,11 @@ export const SnapshotCode = ({ code, fileUrl }: SnapshotCodeProps) => {
               lineNumber={lineNumber}
               highlighted={highlighted}
             >
-              {line}
+              {code.tokens?.[index]?.map((token, tokenIndex) => (
+                <MultiLineCodeBlockToken key={tokenIndex} tone={token.tone}>
+                  {token.content}
+                </MultiLineCodeBlockToken>
+              )) ?? line}
             </MultiLineCodeBlockLine>
           );
         })}

@@ -351,12 +351,33 @@ export const getCodeInputSchema = z.object({
   snapshotId: z.uuidv7(),
 });
 
+export const codeTokenToneSchema = z.enum([
+  "default",
+  "comment",
+  "keyword",
+  "string",
+  "function",
+  "constant",
+]);
+
+export type CodeTokenTone = z.infer<typeof codeTokenToneSchema>;
+
+export const codeTokenSchema = z.object({
+  content: z.string(),
+  tone: codeTokenToneSchema,
+});
+
+export type CodeTokenSchema = z.infer<typeof codeTokenSchema>;
+
 export const getCodeOutputSchema = z.object({
   code: z
     .object({
       file: z.string(),
       line: z.number().int().positive().nullable(),
       content: z.string(),
+      tokens: z.array(z.array(codeTokenSchema)).nullable().meta({
+        description: "The tokens on each line, or null for a file type without syntax highlighting",
+      }),
     })
     .nullable()
     .meta({

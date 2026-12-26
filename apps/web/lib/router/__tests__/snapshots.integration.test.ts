@@ -1692,6 +1692,7 @@ describe("snapshots", () => {
         file: "src/Button.stories.tsx",
         line: 1,
         content: "export const Default = {};",
+        tokens: [expect.arrayContaining([{ content: "export", tone: "keyword" }])],
       });
     });
 

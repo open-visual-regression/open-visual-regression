@@ -15,6 +15,41 @@ export const Default: StoryObj<typeof Button> = {
   args: { children: "Save" },
 };
 `,
+  tokens: null,
+};
+
+const HIGHLIGHTED_CODE: SnapshotCodeProps["code"] = {
+  file: "src/components/__stories__/Button.stories.tsx",
+  line: 2,
+  content: `// The size most pages use
+export const Large: Story = {
+  render: () => <Button size="lg" width={320} />,
+};
+`,
+  tokens: [
+    [{ content: "// The size most pages use", tone: "comment" }],
+    [
+      { content: "export const", tone: "keyword" },
+      { content: " Large", tone: "default" },
+      { content: ": ", tone: "keyword" },
+      { content: "Story", tone: "constant" },
+      { content: " = ", tone: "keyword" },
+      { content: "{", tone: "default" },
+    ],
+    [
+      { content: "  render", tone: "function" },
+      { content: ": () ", tone: "default" },
+      { content: "=>", tone: "keyword" },
+      { content: " <", tone: "default" },
+      { content: "Button", tone: "function" },
+      { content: " size=", tone: "default" },
+      { content: `"lg"`, tone: "string" },
+      { content: " width={", tone: "default" },
+      { content: "320", tone: "constant" },
+      { content: "} />,", tone: "default" },
+    ],
+    [{ content: "};", tone: "default" }],
+  ],
 };
 
 const meta: Meta<typeof SnapshotCode> = {
@@ -39,6 +74,10 @@ export default meta;
 type Story = StoryObj<typeof SnapshotCode>;
 
 export const Default: Story = {};
+
+export const Highlighted: Story = {
+  args: { code: HIGHLIGHTED_CODE },
+};
 
 export const NoGitIntegration: Story = {
   args: { fileUrl: null },
