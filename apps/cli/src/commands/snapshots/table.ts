@@ -28,13 +28,15 @@ export const formatStory = (snapshot: StoryTarget): string =>
   `${snapshot.targetTitle} / ${snapshot.targetName}`;
 
 type ViewportTarget = {
-  viewportName: string;
-  viewportWidth: number;
+  viewportName: string | null;
+  viewportWidth: number | null;
   viewportHeight: number | null;
 };
 
 export const formatViewport = (snapshot: ViewportTarget): string =>
-  `${snapshot.viewportName} ${snapshot.viewportWidth}x${snapshot.viewportHeight ?? "full"}`;
+  snapshot.viewportWidth === null
+    ? "-"
+    : `${snapshot.viewportName} ${snapshot.viewportWidth}x${snapshot.viewportHeight ?? "full"}`;
 
 export const formatDiffPercent = (diffPercent: number | null): string =>
   diffPercent === null ? "-" : diffPercent.toFixed(DIFF_PERCENT_PRECISION);
@@ -77,7 +79,7 @@ export const formatSnapshotsOutput = (
       id: snapshot.id,
       status: snapshot.status,
       story: formatStory(snapshot),
-      browser: snapshot.browser,
+      browser: snapshot.browser ?? "-",
       viewport: formatViewport(snapshot),
       diffPercent: formatDiffPercent(snapshot.diffPercent),
       flags: formatFlags(getSnapshotFlags(snapshot)),

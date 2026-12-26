@@ -11,8 +11,8 @@ export type ReviewableSnapshot = {
   snapshotId: string;
   targetTitle: string;
   targetName: string;
-  browser: string;
-  viewportName: string;
+  browser: string | null;
+  viewportName: string | null;
 };
 
 export const seedReviewableSnapshot = async (

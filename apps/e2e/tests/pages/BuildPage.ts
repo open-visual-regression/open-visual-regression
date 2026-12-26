@@ -3,8 +3,8 @@ import type { Locator, Page } from "@playwright/test";
 export type SnapshotCardTarget = {
   targetTitle: string;
   targetName: string;
-  browser: string;
-  viewportName: string;
+  browser: string | null;
+  viewportName: string | null;
 };
 
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

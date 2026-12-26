@@ -56,7 +56,17 @@ export const SnapshotCard = ({
     snapshot.imagePath ?? (snapshot.status === "skipped" ? snapshot.baselineImagePath : null),
   );
   const isNew = snapshot.flags.includes("new");
-  const label = `snapshot of ${snapshot.targetTitle} ${snapshot.targetName}, ${showProject ? `${snapshot.project.name}, ` : ""}${snapshot.browser} ${snapshot.viewportName}${showStatus ? `, ${getSnapshotStatusLabel(snapshot.status)}` : ""}${isNew ? ", new" : ""}${snapshot.hasUncaughtPageError ? ", has warnings" : ""}${snapshot.isFlaky ? ", flaky" : ""}`;
+  const label = [
+    `snapshot of ${snapshot.targetTitle} ${snapshot.targetName}`,
+    showProject ? snapshot.project.name : null,
+    [snapshot.browser, snapshot.viewportName].filter(Boolean).join(" "),
+    showStatus ? getSnapshotStatusLabel(snapshot.status) : null,
+    isNew ? "new" : null,
+    snapshot.hasUncaughtPageError ? "has warnings" : null,
+    snapshot.isFlaky ? "flaky" : null,
+  ]
+    .filter(Boolean)
+    .join(", ");
 
   return (
     <CardLink
@@ -109,14 +119,20 @@ export const SnapshotCard = ({
               <span className="truncate">{snapshot.project.name}</span>
             </MetadataItem>
           ) : null}
-          <MetadataItem icon={<Icon icon={GlobeIcon} size={12} className="shrink-0" />}>
-            {snapshot.browser}
-          </MetadataItem>
-          <MetadataItem
-            icon={<ResolutionIcon width={snapshot.viewportWidth} size={12} className="shrink-0" />}
-          >
-            {snapshot.viewportName}
-          </MetadataItem>
+          {snapshot.browser ? (
+            <MetadataItem icon={<Icon icon={GlobeIcon} size={12} className="shrink-0" />}>
+              {snapshot.browser}
+            </MetadataItem>
+          ) : null}
+          {snapshot.viewportWidth ? (
+            <MetadataItem
+              icon={
+                <ResolutionIcon width={snapshot.viewportWidth} size={12} className="shrink-0" />
+              }
+            >
+              {snapshot.viewportName}
+            </MetadataItem>
+          ) : null}
           {snapshot.processingMs ? (
             <MetadataItem
               icon={

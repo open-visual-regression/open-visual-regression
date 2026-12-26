@@ -9,9 +9,9 @@ export type SnapshotDetailFields = {
   status: string;
   targetTitle: string;
   targetName: string;
-  browser: string;
-  viewportName: string;
-  viewportWidth: number;
+  browser: string | null;
+  viewportName: string | null;
+  viewportWidth: number | null;
   viewportHeight: number | null;
   imagePath: string | null;
   isFlaky: boolean;
@@ -32,7 +32,7 @@ export const formatSnapshotDetail = (snapshot: SnapshotDetailFields): string => 
     ["Snapshot", snapshot.id],
     ["Status", snapshot.status],
     ["Story", formatStory(snapshot)],
-    ["Browser", snapshot.browser],
+    ["Browser", snapshot.browser ?? "-"],
     ["Viewport", formatViewport(snapshot)],
     ["Image", snapshot.imagePath ?? ""],
   ];
