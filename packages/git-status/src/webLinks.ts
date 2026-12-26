@@ -4,6 +4,7 @@ type WebLinks = {
   commitUrl: (sha: string) => string;
   branchUrl: (branch: string) => string;
   pullRequestUrl: (pullRequestNumber: number) => string;
+  fileUrl: (sha: string, file: string) => string;
 };
 
 export const buildWebLinks = (provider: GitProvider, repoIdentifier: string): WebLinks => {
@@ -14,6 +15,8 @@ export const buildWebLinks = (provider: GitProvider, repoIdentifier: string): We
         commitUrl: (sha) => `${base}/commit/${sha}`,
         branchUrl: (branch) => `${base}/tree/${branch}`,
         pullRequestUrl: (pullRequestNumber) => `${base}/pull/${pullRequestNumber}`,
+        fileUrl: (sha, file) =>
+          `${base}/blob/${sha}/${file.split("/").map(encodeURIComponent).join("/")}`,
       };
     }
   }

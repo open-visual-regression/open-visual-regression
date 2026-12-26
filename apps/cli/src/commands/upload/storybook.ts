@@ -30,6 +30,7 @@ import {
   BuildTimeoutError,
   pollBuildStatus,
 } from "./poll";
+import { resolveTargetFiles } from "./targetFiles";
 
 type StorybookCommandOptions = {
   dir: string;
@@ -121,6 +122,8 @@ export const createStorybookCommand = (): Command =>
             })
           : [];
 
+        const uploadTargets = await resolveTargetFiles({ targets, cwd: process.cwd() });
+
         console.log(`Creating build for ${branch}@${commitSha} (${targets.length} stories)...`);
         const { buildId, uploadUrl, buildUrl } = await runStep("creating the build", () =>
           client.builds.createBuild({
@@ -143,7 +146,7 @@ export const createStorybookCommand = (): Command =>
         await runStep("confirming the upload", () =>
           client.builds.confirmUpload({
             buildId,
-            targets,
+            targets: uploadTargets,
             viewports,
             diffThreshold,
             ...(diffHighlight && { diffHighlight }),

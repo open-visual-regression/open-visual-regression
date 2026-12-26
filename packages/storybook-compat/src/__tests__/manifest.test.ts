@@ -16,12 +16,23 @@ describe("readStoryTargets", () => {
   it("returns only the story targets, leaving out docs pages so they're never captured", async () => {
     const dir = await writeManifest({
       "button--docs": { id: "button--docs", title: "Button", name: "Docs", type: "docs" },
-      "button--default": { id: "button--default", title: "Button", name: "Default", type: "story" },
+      "button--default": {
+        id: "button--default",
+        title: "Button",
+        name: "Default",
+        importPath: "./src/Button.stories.tsx",
+        type: "story",
+      },
     });
 
     try {
       expect(await readStoryTargets(dir)).toEqual([
-        { id: "button--default", title: "Button", name: "Default" },
+        {
+          id: "button--default",
+          title: "Button",
+          name: "Default",
+          importPath: "./src/Button.stories.tsx",
+        },
       ]);
     } finally {
       await rm(dir, { recursive: true, force: true });

@@ -20,4 +20,10 @@ describe("buildWebLinks", () => {
       "https://github.com/acme/web/pull/42",
     );
   });
+
+  it("links to a file at a commit on github.com for the github provider", () => {
+    expect(
+      buildWebLinks("github", "acme/web").fileUrl("abc123", "app/[id]/Button.stories.tsx"),
+    ).toBe("https://github.com/acme/web/blob/abc123/app/%5Bid%5D/Button.stories.tsx");
+  });
 });

@@ -14,6 +14,7 @@ const SNAPSHOT: SnapshotSchema = {
   targetId: "components-button--primary",
   targetName: "Primary",
   targetTitle: "Components/Button",
+  fileUrl: null,
   imagePath: "project/builds/build/snapshots/snap.png",
   imageWidth: 1280,
   imageHeight: 800,

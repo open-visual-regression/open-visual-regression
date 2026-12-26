@@ -206,6 +206,29 @@ describe("extractBuild", () => {
     expect(snapshot!.viewportName).toBe("1280xauto");
   });
 
+  test("records the file each story is in", async ({ mainBuild, captureConfiguration }) => {
+    const tarball = await buildArtifactTarball({ "story-b": { skip: true } });
+    await storage.uploadFile(mainBuild.artifactPath, tarball, "application/gzip");
+
+    await extractBuild(
+      mainBuild.id,
+      [
+        { id: "story-a", title: "Story", name: "A", file: "src/A.stories.tsx" },
+        { id: "story-b", title: "Story", name: "B", file: "src/B.stories.tsx" },
+        { id: "story-c", title: "Story", name: "C" },
+      ],
+      [captureConfiguration],
+      0.05,
+    );
+
+    const snapshots = await dbClient.snapshots.findByBuild(mainBuild.id);
+    expect(snapshots.map((snapshot) => snapshot.targetFile)).toEqual([
+      "src/A.stories.tsx",
+      "src/B.stories.tsx",
+      null,
+    ]);
+  });
+
   test("marks a story's snapshot as errored when the story fails to load", async ({
     mainBuild,
     captureConfiguration,

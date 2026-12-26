@@ -132,7 +132,13 @@ export enum QueueName {
 export type ExtractJobPayload = {
   buildId: string;
   artifactPath: string;
-  targets: { id: string; title: string; name: string }[];
+  targets: {
+    id: string;
+    title: string;
+    name: string;
+    /** Absent on jobs queued before uploads could include story files. */
+    file?: string;
+  }[];
   viewports: {
     name?: string;
     browser: string;

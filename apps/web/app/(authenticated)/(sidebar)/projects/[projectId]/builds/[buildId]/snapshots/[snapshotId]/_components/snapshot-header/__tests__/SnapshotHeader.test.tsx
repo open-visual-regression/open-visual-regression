@@ -15,6 +15,7 @@ const snapshot: SnapshotSchema = {
   targetId: "ui-button--primary",
   targetName: "Kitchen Sink",
   targetTitle: "UI/Button",
+  fileUrl: null,
   imagePath: "new.png",
   imageWidth: 1280,
   imageHeight: 800,
@@ -151,6 +152,23 @@ describe("SnapshotHeader", () => {
     render(<SnapshotHeader snapshot={snapshot} build={build} storybookHref={null} />);
 
     expect(screen.queryByRole("link", { name: /view story/i })).not.toBeInTheDocument();
+  });
+
+  it("should link to the story's code when the project has a git integration", () => {
+    const build = mocks.build.generateBuild();
+    const fileUrl = "https://github.com/acme/web/blob/abc123/src/Button.stories.tsx";
+    render(
+      <SnapshotHeader snapshot={{ ...snapshot, fileUrl }} build={build} storybookHref={null} />,
+    );
+
+    expect(screen.getByRole("link", { name: /view code/i })).toHaveAttribute("href", fileUrl);
+  });
+
+  it("should not render the view code link when there is no link to the code", () => {
+    const build = mocks.build.generateBuild();
+    render(<SnapshotHeader snapshot={snapshot} build={build} storybookHref={null} />);
+
+    expect(screen.queryByRole("link", { name: /view code/i })).not.toBeInTheDocument();
   });
 
   it("should show how long the snapshot took to process", () => {

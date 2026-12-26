@@ -4,13 +4,17 @@ import path from "node:path";
 import { MINIMUM_STORYBOOK_VERSION, assertSupportedStorybookBuild } from "./version";
 
 type StorybookManifest = {
-  entries?: Record<string, { id: string; title: string; name: string; type?: string }>;
+  entries?: Record<
+    string,
+    { id: string; title: string; name: string; importPath: string; type?: string }
+  >;
 };
 
 export type StoryTarget = {
   id: string;
   title: string;
   name: string;
+  importPath: string;
 };
 
 export const readStoryTargets = async (dir: string): Promise<StoryTarget[]> => {
@@ -37,5 +41,10 @@ export const readStoryTargets = async (dir: string): Promise<StoryTarget[]> => {
 
   return Object.values(manifest.entries)
     .filter((entry) => entry.type !== "docs")
-    .map((entry) => ({ id: entry.id, title: entry.title, name: entry.name }));
+    .map((entry) => ({
+      id: entry.id,
+      title: entry.title,
+      name: entry.name,
+      importPath: entry.importPath,
+    }));
 };

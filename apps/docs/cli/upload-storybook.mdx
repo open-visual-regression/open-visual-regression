@@ -32,6 +32,8 @@ ovr upload storybook \
 
 Without `--wait`, the command prints the build's URL and exits as soon as the upload is done. With `--wait`, it waits for OVR to take and compare the build's snapshots, and its [exit code](/cli/overview#exit-codes) tells your CI whether the build passed.
 
+Run the command from the directory you ran `storybook build` in, inside your git repository. OVR uses it to find each story's file, so the snapshot page can [link to its code](/review-builds#compare-a-snapshot).
+
 ## In CI
 
 See [Run OVR in CI](/run-in-ci) for a complete GitHub Actions workflow, and the variables other CI providers use.
