@@ -1,7 +1,11 @@
-import { createServer } from "node:http";
+import { once } from "node:events";
+import { mkdtemp, rm } from "node:fs/promises";
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
+import path from "node:path";
 
-import { test as vitest } from "vitest";
+import { test as vitest, vi } from "vitest";
 
 export { describe, expect, vi } from "vitest";
 
@@ -13,14 +17,23 @@ type StorageServer = {
   url: string;
 };
 
+type SlowStorageServer = {
+  url: string;
+  uploadStarted: () => Promise<void>;
+  finishUpload: () => Promise<void>;
+};
+
 type UnknownProcedureServer = {
   url: string;
   requestCount: () => number;
 };
 
 type Fixtures = {
+  advanceClock: (ms: number) => void;
+  dir: string;
   unresponsiveServer: UnresponsiveServer;
   storageServer: StorageServer;
+  slowStorageServer: SlowStorageServer;
   unknownProcedureServer: UnknownProcedureServer;
 };
 
@@ -31,6 +44,22 @@ const STORAGE_IMAGES = new Map([
 ]);
 
 export const test = vitest.extend<Fixtures>({
+  // eslint-disable-next-line no-empty-pattern
+  advanceClock: async ({}, use) => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+
+    await use((ms) => vi.advanceTimersByTime(ms));
+
+    vi.useRealTimers();
+  },
+  // eslint-disable-next-line no-empty-pattern
+  dir: async ({}, use) => {
+    const dir = await mkdtemp(path.join(tmpdir(), "ovr-cli-"));
+
+    await use(dir);
+
+    await rm(dir, { recursive: true, force: true });
+  },
   // eslint-disable-next-line no-empty-pattern
   unresponsiveServer: async ({}, use) => {
     const server = createServer(() => undefined);
@@ -52,6 +81,27 @@ export const test = vitest.extend<Fixtures>({
     const { port } = server.address() as AddressInfo;
 
     await use({ url: `http://127.0.0.1:${port}` });
+
+    server.closeAllConnections();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  },
+  // eslint-disable-next-line no-empty-pattern
+  slowStorageServer: async ({}, use) => {
+    const server = createServer();
+    const upload = once(server, "request") as Promise<[IncomingMessage, ServerResponse]>;
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const { port } = server.address() as AddressInfo;
+
+    await use({
+      url: `http://127.0.0.1:${port}`,
+      uploadStarted: async () => {
+        await upload;
+      },
+      finishUpload: async () => {
+        const [, response] = await upload;
+        response.end();
+      },
+    });
 
     server.closeAllConnections();
     await new Promise<void>((resolve) => server.close(() => resolve()));

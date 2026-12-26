@@ -5,14 +5,14 @@ import path from "node:path";
 import * as tar from "tar";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { createArtifactTarball } from "../artifact";
+import { withArtifactTarball } from "../artifact";
 
 let dir: string;
 
-const listEntries = async (artifact: Buffer): Promise<string[]> => {
+const listEntries = async (tarballPath: string): Promise<string[]> => {
   const entries: string[] = [];
   await tar.list({
-    input: artifact,
+    file: tarballPath,
     onReadEntry: (entry) => entries.push(path.posix.normalize(entry.path)),
   });
   return entries;
@@ -30,9 +30,9 @@ afterEach(async () => {
   await rm(dir, { recursive: true, force: true });
 });
 
-describe("createArtifactTarball", () => {
+describe("withArtifactTarball", () => {
   it("packs every file in the directory", async () => {
-    const entries = await listEntries(await createArtifactTarball(dir));
+    const entries = await withArtifactTarball(dir, [], listEntries);
 
     expect(entries).toEqual(
       expect.arrayContaining(["index.json", "preview-stats.json", "assets/preview-stats.json"]),
@@ -40,7 +40,7 @@ describe("createArtifactTarball", () => {
   });
 
   it("leaves out excluded top-level files", async () => {
-    const entries = await listEntries(await createArtifactTarball(dir, ["preview-stats.json"]));
+    const entries = await withArtifactTarball(dir, ["preview-stats.json"], listEntries);
 
     expect(entries).toContain("index.json");
     expect(entries).toContain("assets/preview-stats.json");

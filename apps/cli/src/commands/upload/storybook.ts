@@ -22,7 +22,7 @@ import {
 } from "../../config";
 import { formatCliError, runStep } from "../../errors";
 import { findUnaffectedTargets } from "./affected";
-import { createArtifactTarball, uploadArtifact } from "./artifact";
+import { uploadArtifact, withArtifactTarball } from "./artifact";
 import { findBaseBuild } from "./baseBuild";
 import {
   BuildFailedError,
@@ -137,8 +137,9 @@ export const createStorybookCommand = (): Command =>
         );
 
         console.log("Uploading build artifact...");
-        const artifact = await createArtifactTarball(options.dir, [STATS_FILENAME]);
-        await runStep("uploading the build artifact", () => uploadArtifact(uploadUrl, artifact));
+        await withArtifactTarball(options.dir, [STATS_FILENAME], (tarballPath) =>
+          runStep("uploading the build artifact", () => uploadArtifact(uploadUrl, tarballPath)),
+        );
 
         await runStep("confirming the upload", () =>
           client.builds.confirmUpload({
