@@ -347,6 +347,27 @@ export type GetHistoryOutputSchema = z.infer<typeof getHistoryOutputSchema>;
 
 export const getHistoryContract = oc.input(getHistoryInputSchema).output(getHistoryOutputSchema);
 
+export const getCodeInputSchema = z.object({
+  snapshotId: z.uuidv7(),
+});
+
+export const getCodeOutputSchema = z.object({
+  code: z
+    .object({
+      file: z.string(),
+      line: z.number().int().positive().nullable(),
+      content: z.string(),
+    })
+    .nullable()
+    .meta({
+      description: "The story's file, or null if the upload didn't include it",
+    }),
+});
+
+export type GetCodeOutputSchema = z.infer<typeof getCodeOutputSchema>;
+
+export const getCodeContract = oc.input(getCodeInputSchema).output(getCodeOutputSchema);
+
 export const rebuildInputSchema = z.object({
   buildId: z.uuidv7(),
   snapshotIds: z.array(z.uuidv7()).min(1).max(MAX_REBUILD_SNAPSHOTS),
@@ -435,6 +456,7 @@ export const contract = {
   getCounts: getCountsContract,
   getAdjacent: getAdjacentContract,
   getHistory: getHistoryContract,
+  getCode: getCodeContract,
   listStatuses: listStatusesContract,
   listBrowsers: listBrowsersContract,
   listViewports: listViewportsContract,

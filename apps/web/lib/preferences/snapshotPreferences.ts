@@ -1,4 +1,4 @@
-export const SNAPSHOT_SIDEBAR_TABS = ["reviews", "logs", "history"] as const;
+export const SNAPSHOT_SIDEBAR_TABS = ["reviews", "logs", "history", "code"] as const;
 
 export type SnapshotSidebarTab = (typeof SNAPSHOT_SIDEBAR_TABS)[number];
 

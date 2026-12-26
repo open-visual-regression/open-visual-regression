@@ -163,7 +163,13 @@ export const builds = pgTable(
   ],
 );
 
-export type BuildExtractDefaultTarget = { id: string; title: string; name: string; file?: string };
+export type BuildExtractDefaultTarget = {
+  id: string;
+  title: string;
+  name: string;
+  file?: string;
+  line?: number;
+};
 
 export type BuildExtractDefaultViewport = {
   name?: string;
@@ -224,6 +230,7 @@ export const snapshots = pgTable(
     targetTitle: varchar("target_title", { length: 255 }).notNull().default(""),
     targetName: varchar("target_name", { length: 255 }).notNull().default(""),
     targetFile: text("target_file"),
+    targetLine: integer("target_line"),
     status: snapshotStatusEnum().notNull().default("queued"),
     captureAttempt: integer("capture_attempt").notNull().default(1),
     imagePath: text("image_path"),

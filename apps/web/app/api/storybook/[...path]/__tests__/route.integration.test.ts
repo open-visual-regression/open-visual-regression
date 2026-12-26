@@ -93,6 +93,18 @@ describe("GET /api/storybook/[...path]", () => {
     expect(response.status).toBe(404);
   });
 
+  test("should return 404 for the files targets come from", async ({ admin }) => {
+    const [, addResult] = await serverClient.projects.add(TEST_PROJECT);
+    const build = await createStorybookBuild(addResult!.projectId, admin.id);
+    await uploadStorybookArtifact(build.artifactPath, {
+      ".ovr/files/src/Button.stories.tsx": "export const Default = {};",
+    });
+
+    const response = await buildRequest(build.id, ".ovr/files/src/Button.stories.tsx");
+
+    expect(response.status).toBe(404);
+  });
+
   test("should stream index.html with the correct content type", async ({ admin }) => {
     const [, addResult] = await serverClient.projects.add(TEST_PROJECT);
     const build = await createStorybookBuild(addResult!.projectId, admin.id);

@@ -62,11 +62,15 @@ export const viewportSchema = z.object({
 
 export type ViewportSchema = z.infer<typeof viewportSchema>;
 
+/** The folder in an upload that holds the files targets come from. */
+export const TARGET_FILES_DIR = ".ovr/files";
+
 export const targetSchema = z.object({
   id: z.string().min(1),
   title: z.string().min(1),
   name: z.string().min(1),
   file: z.string().min(1).optional(),
+  line: z.number().int().positive().optional(),
 });
 
 export type TargetSchema = z.infer<typeof targetSchema>;

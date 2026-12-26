@@ -218,6 +218,16 @@ export const resolveReducedMotion = (config: OvrConfig | undefined): boolean => 
   return result.data;
 };
 
+export const resolveUploadCode = (config: OvrConfig | undefined): boolean => {
+  const uploadCode = config?.uploadCode ?? true;
+
+  if (typeof uploadCode !== "boolean") {
+    throw new Error(`ovr.config: "uploadCode" must be true or false`);
+  }
+
+  return uploadCode;
+};
+
 export const resolveDeviceScaleFactor = (config: OvrConfig | undefined): number => {
   const result = deviceScaleFactorSchema
     .default(DEFAULT_DEVICE_SCALE_FACTOR)

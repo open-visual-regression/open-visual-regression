@@ -206,15 +206,18 @@ describe("extractBuild", () => {
     expect(snapshot!.viewportName).toBe("1280xauto");
   });
 
-  test("records the file each story is in", async ({ mainBuild, captureConfiguration }) => {
+  test("records the file and line each story is on", async ({
+    mainBuild,
+    captureConfiguration,
+  }) => {
     const tarball = await buildArtifactTarball({ "story-b": { skip: true } });
     await storage.uploadFile(mainBuild.artifactPath, tarball, "application/gzip");
 
     await extractBuild(
       mainBuild.id,
       [
-        { id: "story-a", title: "Story", name: "A", file: "src/A.stories.tsx" },
-        { id: "story-b", title: "Story", name: "B", file: "src/B.stories.tsx" },
+        { id: "story-a", title: "Story", name: "A", file: "src/A.stories.tsx", line: 3 },
+        { id: "story-b", title: "Story", name: "B", file: "src/B.stories.tsx", line: 5 },
         { id: "story-c", title: "Story", name: "C" },
       ],
       [captureConfiguration],
@@ -222,10 +225,10 @@ describe("extractBuild", () => {
     );
 
     const snapshots = await dbClient.snapshots.findByBuild(mainBuild.id);
-    expect(snapshots.map((snapshot) => snapshot.targetFile)).toEqual([
-      "src/A.stories.tsx",
-      "src/B.stories.tsx",
-      null,
+    expect(snapshots.map(({ targetFile, targetLine }) => ({ targetFile, targetLine }))).toEqual([
+      { targetFile: "src/A.stories.tsx", targetLine: 3 },
+      { targetFile: "src/B.stories.tsx", targetLine: 5 },
+      { targetFile: null, targetLine: null },
     ]);
   });
 

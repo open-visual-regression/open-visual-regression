@@ -36,6 +36,7 @@ export default defineConfig({
 | `screenshotStability` | `"auto" \| "always" \| "off"` | `"auto"` | When to retake a screenshot until two in a row match. See [Stable screenshots](/storybook/stable-screenshots#animations-caught-mid-frame) |
 | `reducedMotion` | `boolean` | `false` | Opens pages with `prefers-reduced-motion: reduce`. See [Stable screenshots](/storybook/stable-screenshots#animations-that-never-stop) |
 | `deviceScaleFactor` | `number`, `[1, 3]` | `1` | Image pixels per CSS pixel, e.g. `2` for sharper snapshots shown at the same size. See [below](#sharper-snapshots) |
+| `uploadCode` | `boolean` | `true` | Uploads the file each story is in, so the snapshot page can show its code. Set to `false` to leave the files out |
 
 <Note>
 If `viewports` is omitted, OVR falls back to a single default: 1280px wide, full page, in Chromium.

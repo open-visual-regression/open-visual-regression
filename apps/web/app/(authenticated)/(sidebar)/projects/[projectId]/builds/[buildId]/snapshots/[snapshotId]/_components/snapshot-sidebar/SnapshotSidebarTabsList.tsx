@@ -6,12 +6,15 @@ type SnapshotSidebarTabsListProps = {
 
 export const SnapshotSidebarTabsList = ({ historyTrigger }: SnapshotSidebarTabsListProps) => (
   <TabsList variant="line">
-    <TabsTrigger className="px-5" value="reviews">
+    <TabsTrigger className="px-4 sm:px-5" value="reviews">
       Reviews
     </TabsTrigger>
-    <TabsTrigger className="px-5" value="logs">
+    <TabsTrigger className="px-4 sm:px-5" value="logs">
       Logs
     </TabsTrigger>
     {historyTrigger}
+    <TabsTrigger className="px-4 sm:px-5" value="code">
+      Code
+    </TabsTrigger>
   </TabsList>
 );

@@ -22,6 +22,7 @@ import type { User } from "@/lib/auth/auth";
 import { serverClient } from "@/lib/router";
 import { test, describe, expect } from "@/lib/testing/fixtures";
 import { asBearer } from "@/lib/testing/headers";
+import { uploadStorybookArtifact } from "@/lib/testing/storybookArtifact";
 
 vi.mock("next/headers");
 
@@ -1663,6 +1664,66 @@ describe("snapshots", () => {
       const [, result] = await serverClient.snapshots.listSlowest();
 
       expect(result?.snapshots).toEqual([]);
+    });
+  });
+
+  describe("getCode", () => {
+    test("returns the story's file and line", async ({ admin }) => {
+      const { build } = await createProjectAndBuild(admin);
+      await uploadStorybookArtifact(build.artifactPath, {
+        ".ovr/files/src/Button.stories.tsx": "export const Default = {};",
+      });
+      const [snapshot] = await dbClient.snapshots.createMany({
+        values: [
+          {
+            buildId: build.id,
+            ...VIEWPORT,
+            targetId: "story-a",
+            targetFile: "src/Button.stories.tsx",
+            targetLine: 1,
+          },
+        ],
+      });
+
+      const [error, result] = await serverClient.snapshots.getCode({ snapshotId: snapshot!.id });
+
+      expect(error).toBeNull();
+      expect(result?.code).toEqual({
+        file: "src/Button.stories.tsx",
+        line: 1,
+        content: "export const Default = {};",
+      });
+    });
+
+    test("returns no code when the upload didn't include the story's file", async ({ admin }) => {
+      const { build } = await createProjectAndBuild(admin);
+      await uploadStorybookArtifact(build.artifactPath, { "index.json": "{}" });
+      const [snapshot] = await dbClient.snapshots.createMany({
+        values: [
+          {
+            buildId: build.id,
+            ...VIEWPORT,
+            targetId: "story-a",
+            targetFile: "src/Button.stories.tsx",
+          },
+        ],
+      });
+
+      const [error, result] = await serverClient.snapshots.getCode({ snapshotId: snapshot!.id });
+
+      expect(error).toBeNull();
+      expect(result?.code).toBeNull();
+    });
+
+    test("returns NOT_FOUND for a snapshot in another organization", async ({ admin }) => {
+      const build = await createOtherOrganizationBuild(admin);
+      const [snapshot] = await dbClient.snapshots.createMany({
+        values: [{ buildId: build!.id, ...VIEWPORT, targetId: "story-a" }],
+      });
+
+      const [error] = await serverClient.snapshots.getCode({ snapshotId: snapshot!.id });
+
+      expect(error?.code).toBe("NOT_FOUND");
     });
   });
 

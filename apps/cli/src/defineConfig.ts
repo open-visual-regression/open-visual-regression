@@ -58,6 +58,11 @@ export type OvrConfig = {
    * @default 1
    */
   deviceScaleFactor?: number;
+  /**
+   * Uploads the file each story is in, to show on the snapshot page.
+   * @default true
+   */
+  uploadCode?: boolean;
   /** Options for `upload storybook --only-affected`. */
   onlyAffected?: OnlyAffectedConfig;
 };
@@ -183,6 +188,11 @@ export const defineConfig = <const V extends readonly Viewport[] = []>(config: {
    * @default 1
    */
   deviceScaleFactor?: number;
+  /**
+   * Uploads the file each story is in, to show on the snapshot page.
+   * @default true
+   */
+  uploadCode?: boolean;
   /** Options for `upload storybook --only-affected`. */
   onlyAffected?: OnlyAffectedConfig;
 }): OvrConfig => config;

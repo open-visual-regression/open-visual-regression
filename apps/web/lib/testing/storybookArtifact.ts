@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -14,6 +14,7 @@ export const uploadStorybookArtifact = async (
   try {
     for (const [relativePath, contents] of Object.entries(files)) {
       const fullPath = path.join(dir, relativePath);
+      await mkdir(path.dirname(fullPath), { recursive: true });
       await writeFile(fullPath, contents);
     }
     const tarballPath = path.join(dir, "artifact.tar.gz");

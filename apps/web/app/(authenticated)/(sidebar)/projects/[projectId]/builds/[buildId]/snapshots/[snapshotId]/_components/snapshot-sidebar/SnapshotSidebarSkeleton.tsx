@@ -4,6 +4,7 @@ import { TabsContent, TabsTrigger } from "@ovr/ui/components/tabs";
 
 import { useSnapshotPreferences } from "@/lib/providers/SnapshotPreferencesProvider";
 
+import { SnapshotCodeSkeleton } from "./SnapshotCode";
 import { SnapshotHistoryListSkeleton } from "./SnapshotHistoryList";
 import { SnapshotLogsSkeleton } from "./SnapshotLogs";
 import { SnapshotReviewsSkeleton } from "./SnapshotReviews";
@@ -19,7 +20,7 @@ export const SnapshotSidebarSkeleton = () => {
       <SnapshotSidebarTabs>
         <SnapshotSidebarTabsList
           historyTrigger={
-            <TabsTrigger className="px-5" value="history">
+            <TabsTrigger className="px-4 sm:px-5" value="history">
               History
             </TabsTrigger>
           }
@@ -32,6 +33,9 @@ export const SnapshotSidebarSkeleton = () => {
         </TabsContent>
         <TabsContent value="history" className="px-3 pt-3 pb-3">
           <SnapshotHistoryListSkeleton />
+        </TabsContent>
+        <TabsContent value="code" className="px-3 pt-3 pb-3">
+          <SnapshotCodeSkeleton />
         </TabsContent>
       </SnapshotSidebarTabs>
     </SnapshotSidebar>

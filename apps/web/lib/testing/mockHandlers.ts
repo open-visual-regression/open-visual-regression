@@ -41,6 +41,8 @@ const mockProcedure = <TInput>(
 export const mockHandlers = {
   mockGetBuild: (options?: MockProcedureOptions) =>
     mockProcedure<Inputs["builds"]["getOne"]>("builds/getOne", options),
+  mockGetCode: (options?: MockProcedureOptions) =>
+    mockProcedure<Inputs["snapshots"]["getCode"]>("snapshots/getCode", options),
   mockGetHistory: (options?: MockProcedureOptions) =>
     mockProcedure<Inputs["snapshots"]["getHistory"]>("snapshots/getHistory", options),
   mockGetProject: (options?: MockProcedureOptions) =>

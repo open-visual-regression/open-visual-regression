@@ -27,6 +27,7 @@ import { getSnapshotFlagDetails, getSnapshotFlags } from "./utils/snapshotFlags"
 import { getSnapshotImageSize } from "./utils/snapshotImageSize";
 import { getSnapshotDisplayStatus } from "./utils/snapshotStatus";
 import { getSnapshotTimings } from "./utils/snapshotTimings";
+import { readTargetFile } from "./utils/storybookFile";
 import { fillThroughputBuckets, getThroughputBuckets } from "./utils/throughput";
 
 export const getOne = os.snapshots.getOne
@@ -67,7 +68,7 @@ export const getOne = os.snapshots.getOne
         targetName: snapshot.targetName,
         targetTitle: snapshot.targetTitle,
         fileUrl: snapshot.targetFile
-          ? (links?.fileUrl(build.commitSha, snapshot.targetFile) ?? null)
+          ? (links?.fileUrl(build.commitSha, snapshot.targetFile, snapshot.targetLine) ?? null)
           : null,
         imagePath: snapshot.imagePath,
         browser: snapshot.browser,
@@ -188,6 +189,25 @@ export const listSlowest = os.snapshots.listSlowest
         ...snapshot,
         project: { id: projectId, name: projectName },
       })),
+    };
+  })
+  .actionable();
+
+export const getCode = os.snapshots.getCode
+  .use(callerMiddleware("builds", "read"))
+  .use(organizationSnapshotMiddleware)
+  .handler(async ({ context }) => {
+    const { snapshot, build } = context;
+
+    if (!snapshot.targetFile) {
+      return { code: null };
+    }
+
+    const content = await readTargetFile(build, snapshot.targetFile);
+
+    return {
+      code:
+        content === null ? null : { file: snapshot.targetFile, line: snapshot.targetLine, content },
     };
   })
   .actionable();

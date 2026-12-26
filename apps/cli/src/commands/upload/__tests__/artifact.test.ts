@@ -40,10 +40,27 @@ describe("createArtifactTarball", () => {
   });
 
   it("leaves out excluded top-level files", async () => {
-    const entries = await listEntries(await createArtifactTarball(dir, ["preview-stats.json"]));
+    const entries = await listEntries(
+      await createArtifactTarball(dir, { exclude: ["preview-stats.json"] }),
+    );
 
     expect(entries).toContain("index.json");
     expect(entries).toContain("assets/preview-stats.json");
     expect(entries).not.toContain("preview-stats.json");
+  });
+
+  it("packs the files targets come from in their own folder", async () => {
+    const absolutePath = path.join(dir, "..", `${path.basename(dir)}.stories.tsx`);
+    await writeFile(absolutePath, "export const Default = {};");
+
+    const entries = await listEntries(
+      await createArtifactTarball(dir, {
+        targetFiles: [{ absolutePath, file: "src/Button.stories.tsx" }],
+      }),
+    );
+    await rm(absolutePath);
+
+    expect(entries).toContain("index.json");
+    expect(entries).toContain(".ovr/files/src/Button.stories.tsx");
   });
 });

@@ -15,6 +15,7 @@ import {
   resolveDeviceScaleFactor,
   resolveReducedMotion,
   resolveScreenshotStability,
+  resolveUploadCode,
   resolveDiffHighlight,
   resolveDiffThreshold,
   resolveViewports,
@@ -98,6 +99,7 @@ export const createStorybookCommand = (): Command =>
         const screenshotStability = resolveScreenshotStability(config);
         const reducedMotion = resolveReducedMotion(config);
         const deviceScaleFactor = resolveDeviceScaleFactor(config);
+        const uploadCode = resolveUploadCode(config);
         const { branch, commit: commitSha, name, author } = options;
         const pullRequestNumber = parsePullRequestNumber(options.pullRequest);
 
@@ -122,7 +124,10 @@ export const createStorybookCommand = (): Command =>
             })
           : [];
 
-        const uploadTargets = await resolveTargetFiles({ targets, cwd: process.cwd() });
+        const { targets: uploadTargets, files: targetFiles } = await resolveTargetFiles({
+          targets,
+          cwd: process.cwd(),
+        });
 
         console.log(`Creating build for ${branch}@${commitSha} (${targets.length} stories)...`);
         const { buildId, uploadUrl, buildUrl } = await runStep("creating the build", () =>
@@ -140,7 +145,10 @@ export const createStorybookCommand = (): Command =>
         );
 
         console.log("Uploading build artifact...");
-        const artifact = await createArtifactTarball(options.dir, [STATS_FILENAME]);
+        const artifact = await createArtifactTarball(options.dir, {
+          exclude: [STATS_FILENAME],
+          ...(uploadCode && { targetFiles }),
+        });
         await runStep("uploading the build artifact", () => uploadArtifact(uploadUrl, artifact));
 
         await runStep("confirming the upload", () =>

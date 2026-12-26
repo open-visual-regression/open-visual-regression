@@ -20,7 +20,7 @@ export const SnapshotSidebarTabs = ({ children }: SnapshotSidebarTabsProps) => {
           setSidebarTab(value);
         }
       }}
-      className="gap-0"
+      className="h-full gap-0"
     >
       {children}
     </Tabs>

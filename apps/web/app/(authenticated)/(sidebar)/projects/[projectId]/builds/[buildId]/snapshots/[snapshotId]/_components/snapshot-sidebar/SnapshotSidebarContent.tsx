@@ -6,6 +6,7 @@ import { getCachedSession } from "@/lib/auth/session";
 
 import { SnapshotHistoryTabTrigger } from "./SnapshotHistoryTabTrigger";
 import { SnapshotReviews } from "./SnapshotReviews";
+import { SnapshotSidebarCodeContent } from "./SnapshotSidebarCodeContent";
 import { SnapshotSidebarHistoryContent } from "./SnapshotSidebarHistoryContent";
 import { SnapshotSidebarLogsContent } from "./SnapshotSidebarLogsContent";
 import { SnapshotSidebarTabs } from "./SnapshotSidebarTabs";
@@ -45,6 +46,9 @@ export const SnapshotSidebarContent = async ({
       </TabsContent>
       <TabsContent value="history" className="pt-3">
         <SnapshotSidebarHistoryContent projectId={projectId} snapshotId={snapshot.id} />
+      </TabsContent>
+      <TabsContent value="code" className="flex min-h-0 flex-col pt-3">
+        <SnapshotSidebarCodeContent snapshot={snapshot} />
       </TabsContent>
     </SnapshotSidebarTabs>
   );

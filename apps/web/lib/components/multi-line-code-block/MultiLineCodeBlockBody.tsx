@@ -20,7 +20,7 @@ export const MultiLineCodeBlockBody = ({
       {...props}
       className={cn("py-2", wrap ? "overflow-x-hidden" : "overflow-x-auto", className)}
     >
-      {children}
+      {wrap ? children : <div className="w-max min-w-full">{children}</div>}
     </div>
   );
 };

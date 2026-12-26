@@ -26,4 +26,10 @@ describe("buildWebLinks", () => {
       buildWebLinks("github", "acme/web").fileUrl("abc123", "app/[id]/Button.stories.tsx"),
     ).toBe("https://github.com/acme/web/blob/abc123/app/%5Bid%5D/Button.stories.tsx");
   });
+
+  it("links to a line of a file for the github provider", () => {
+    expect(buildWebLinks("github", "acme/web").fileUrl("abc123", "Button.stories.tsx", 12)).toBe(
+      "https://github.com/acme/web/blob/abc123/Button.stories.tsx#L12",
+    );
+  });
 });

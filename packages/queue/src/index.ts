@@ -138,6 +138,8 @@ export type ExtractJobPayload = {
     name: string;
     /** Absent on jobs queued before uploads could include story files. */
     file?: string;
+    /** Absent on jobs queued before uploads could include story lines. */
+    line?: number;
   }[];
   viewports: {
     name?: string;

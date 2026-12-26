@@ -13,7 +13,7 @@ export const SnapshotHistoryTabTrigger = ({ snapshotId }: SnapshotHistoryTabTrig
 
   return (
     <TabsTrigger
-      className="px-5"
+      className="px-4 sm:px-5"
       value="history"
       onPointerEnter={prefetchHistory}
       onPointerDown={prefetchHistory}

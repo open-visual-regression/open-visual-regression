@@ -26,7 +26,7 @@ import { assertSupportedStorybookBuild } from "@ovr/storybook-compat/version";
 import { snapshotsCreated } from "./lib/metrics";
 import { enqueueSnapshotDiff, markSnapshotErrored } from "./snapshots";
 
-type Target = { id: string; title: string; name: string; file?: string };
+type Target = { id: string; title: string; name: string; file?: string; line?: number };
 
 const resolveDefaultViewport = (viewports: NamedViewport[]): NamedViewport | undefined => {
   const [defaultViewport] = resolveTargetViewports(viewports, undefined);
@@ -53,6 +53,7 @@ const toUncapturedSnapshot = (
     targetTitle: target.title,
     targetName: target.name,
     targetFile: target.file ?? null,
+    targetLine: target.line ?? null,
     status,
     diffThreshold,
   };
@@ -144,6 +145,7 @@ export const extractBuild = async (
         targetTitle: target.title,
         targetName: target.name,
         targetFile: target.file ?? null,
+        targetLine: target.line ?? null,
         diffThreshold: resolveTargetDiffThreshold(diffThreshold, override),
         diffHighlight: resolveTargetDiffHighlight(diffHighlight, override),
         waitForTimeout: resolveTargetWaitForTimeout(waitForTimeout, override),
