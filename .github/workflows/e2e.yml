@@ -24,7 +24,7 @@ on:
         default: build
 
 concurrency:
-  group: e2e-${{ github.workflow }}-${{ github.ref }}
+  group: e2e-${{ github.workflow }}-${{ github.sha }}
   cancel-in-progress: true
 
 jobs:
