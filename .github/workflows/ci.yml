@@ -12,7 +12,6 @@ permissions:
 concurrency:
   group: ci-${{ github.ref }}${{ startsWith(github.event.head_commit.message, 'chore: version packages') && '-release' || '' }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
-  queue: ${{ startsWith(github.event.head_commit.message, 'chore: version packages') && 'max' || 'single' }}
 
 jobs:
   build:
