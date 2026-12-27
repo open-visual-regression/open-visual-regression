@@ -1,5 +1,11 @@
 # @ovr/ui
 
+## 0.1.11
+
+### Patch Changes
+
+- [#852](https://github.com/open-visual-regression/open-visual-regression/pull/852) [`d452c4a`](https://github.com/open-visual-regression/open-visual-regression/commit/d452c4a15a3986de8daa3b2a5d913a0a9be6545e) Thanks [@tgfischer](https://github.com/tgfischer)! - Scrollbars are now dark, like the rest of the app.
+
 ## 0.1.10
 
 ### Patch Changes

@@ -1,5 +1,29 @@
 # @ovr/web
 
+## 0.41.0
+
+### Minor Changes
+
+- [#847](https://github.com/open-visual-regression/open-visual-regression/pull/847) [`fe9d5a6`](https://github.com/open-visual-regression/open-visual-regression/commit/fe9d5a680e97e854dad6b81177e62d6b3663bfd9) Thanks [@tgfischer](https://github.com/tgfischer)! - **view code** on the snapshot page opens the snapshot's code on GitHub. It shows for builds uploaded with this CLI version or newer, in projects with a git integration.
+
+### Patch Changes
+
+- [#861](https://github.com/open-visual-regression/open-visual-regression/pull/861) [`733a615`](https://github.com/open-visual-regression/open-visual-regression/commit/733a615159e0a7b442ee1c44e0c57938f186c015) Thanks [@tgfischer](https://github.com/tgfischer)! - The build page's actions menu on small screens lists its options as plain text, without icons.
+
+- [#852](https://github.com/open-visual-regression/open-visual-regression/pull/852) [`d452c4a`](https://github.com/open-visual-regression/open-visual-regression/commit/d452c4a15a3986de8daa3b2a5d913a0a9be6545e) Thanks [@tgfischer](https://github.com/tgfischer)! - Scrollbars are now dark, like the rest of the app.
+
+- [#846](https://github.com/open-visual-regression/open-visual-regression/pull/846) [`e468fe0`](https://github.com/open-visual-regression/open-visual-regression/commit/e468fe010fe8815a587bf18a9f8eaa8c22b981c1) Thanks [@tgfischer](https://github.com/tgfischer)! - Screen readers now announce links styled as text or buttons, such as **view story**, as links instead of buttons.
+
+- [#851](https://github.com/open-visual-regression/open-visual-regression/pull/851) [`c5aac95`](https://github.com/open-visual-regression/open-visual-regression/commit/c5aac95b0620ced4c2a0fefeee5057dea3181640) Thanks [@tgfischer](https://github.com/tgfischer)! - The snapshot page's sidebar has a line between it and the snapshot.
+- Updated dependencies [[`d452c4a`](https://github.com/open-visual-regression/open-visual-regression/commit/d452c4a15a3986de8daa3b2a5d913a0a9be6545e), [`fe9d5a6`](https://github.com/open-visual-regression/open-visual-regression/commit/fe9d5a680e97e854dad6b81177e62d6b3663bfd9)]:
+  - @ovr/ui@0.1.11
+  - @ovr/api@0.5.24
+  - @ovr/builds@0.2.35
+  - @ovr/db@0.4.29
+  - @ovr/git-status@0.1.42
+  - @ovr/queue@0.4.19
+  - @ovr/reviews@0.1.50
+
 ## 0.40.0
 
 ### Minor Changes

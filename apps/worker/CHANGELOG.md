@@ -1,5 +1,21 @@
 # @ovr/worker
 
+## 0.41.0
+
+### Minor Changes
+
+- [#847](https://github.com/open-visual-regression/open-visual-regression/pull/847) [`fe9d5a6`](https://github.com/open-visual-regression/open-visual-regression/commit/fe9d5a680e97e854dad6b81177e62d6b3663bfd9) Thanks [@tgfischer](https://github.com/tgfischer)! - **view code** on the snapshot page opens the snapshot's code on GitHub. It shows for builds uploaded with this CLI version or newer, in projects with a git integration.
+
+### Patch Changes
+
+- Updated dependencies [[`fe9d5a6`](https://github.com/open-visual-regression/open-visual-regression/commit/fe9d5a680e97e854dad6b81177e62d6b3663bfd9)]:
+  - @ovr/builds@0.2.35
+  - @ovr/capture@0.3.45
+  - @ovr/db@0.4.29
+  - @ovr/git-status@0.1.42
+  - @ovr/queue@0.4.19
+  - @ovr/capture-browser@0.0.18
+
 ## 0.40.0
 
 ### Minor Changes

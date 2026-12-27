@@ -1,5 +1,15 @@
 # @open-visual-regression/cli
 
+## 0.23.0
+
+### Minor Changes
+
+- [#847](https://github.com/open-visual-regression/open-visual-regression/pull/847) [`fe9d5a6`](https://github.com/open-visual-regression/open-visual-regression/commit/fe9d5a680e97e854dad6b81177e62d6b3663bfd9) Thanks [@tgfischer](https://github.com/tgfischer)! - **view code** on the snapshot page opens the snapshot's code on GitHub. It shows for builds uploaded with this CLI version or newer, in projects with a git integration.
+
+### Patch Changes
+
+- [#854](https://github.com/open-visual-regression/open-visual-regression/pull/854) [`d27050b`](https://github.com/open-visual-regression/open-visual-regression/commit/d27050b003b1f78fb25a58323c79b564cb69f5bf) Thanks [@tgfischer](https://github.com/tgfischer)! - `ovr upload storybook` no longer fails when sending the Storybook takes more than 10 seconds, as it could for a large Storybook or on a slow connection.
+
 ## 0.22.1
 
 ### Patch Changes
