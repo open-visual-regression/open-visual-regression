@@ -4,7 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "predev": "node scripts/copyTraceViewer.mjs",
     "dev": "next dev --port 3000",
+    "prebuild": "node scripts/copyTraceViewer.mjs",
     "build": "next build",
     "start": "next start",
     "tsc": "tsc --noEmit",

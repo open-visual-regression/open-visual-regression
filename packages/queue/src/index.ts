@@ -138,6 +138,7 @@ export type ExtractJobTarget = {
   completedAt?: string;
   videoFile?: string;
   imageFile?: string;
+  traceFile?: string;
   errorMessage?: string;
 };
 

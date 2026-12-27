@@ -14,16 +14,18 @@ type TestInput = {
   tries: string[][];
 };
 
+const ATTACHMENTS: Record<string, { name: string; contentType: string }> = {
+  ".webm": { name: "video", contentType: "video/webm" },
+  ".png": { name: "screenshot", contentType: "image/png" },
+  ".zip": { name: "trace", contentType: "application/zip" },
+};
+
 const writeAttachment = async (dir: string, file: string) => {
   const attachmentPath = path.join(dir, file);
   await mkdir(path.dirname(attachmentPath), { recursive: true });
   await writeFile(attachmentPath, file);
 
-  return {
-    name: file.endsWith(".webm") ? "video" : "screenshot",
-    contentType: file.endsWith(".webm") ? "video/webm" : "image/png",
-    path: attachmentPath,
-  };
+  return { ...ATTACHMENTS[path.extname(file)], path: attachmentPath };
 };
 
 const toSpec = async (
@@ -76,11 +78,14 @@ const writeReport = async (dir: string, tests: TestInput[], errors: { message: s
 
 describe("replays", () => {
   describe("readReplays", () => {
-    test("should describe each replay by its test, browser and run time, with the picture of its end", async ({
+    test("should describe each replay by its test, browser and run time, with its end picture and trace", async ({
       dir,
     }) => {
       const reportPath = await writeReport(dir, [
-        { title: "pays by card", tries: [["pay/video.webm", "pay/test-finished-1.png"]] },
+        {
+          title: "pays by card",
+          tries: [["pay/video.webm", "pay/test-finished-1.png", "pay/trace.zip"]],
+        },
       ]);
 
       expect(await readReplays(reportPath)).toEqual({
@@ -94,6 +99,7 @@ describe("replays", () => {
             completedAt: "2026-12-26T10:00:04.200Z",
             videoPath: path.join(dir, "pay/video.webm"),
             screenshotPath: path.join(dir, "pay/test-finished-1.png"),
+            tracePath: path.join(dir, "pay/trace.zip"),
           },
         ],
         failedTests: [],
@@ -235,7 +241,10 @@ describe("replays", () => {
   describe("withReplayFiles", () => {
     test("should gather the files to upload, then remove them", async ({ dir }) => {
       const reportPath = await writeReport(dir, [
-        { title: "pays by card", tries: [["a/video.webm", "a/test-finished-1.png"]] },
+        {
+          title: "pays by card",
+          tries: [["a/video.webm", "a/test-finished-1.png", "a/trace.zip"]],
+        },
         { title: "pays by invoice", tries: [["b/video.webm"]] },
       ]);
       const { replays } = await readReplays(reportPath);
@@ -247,10 +256,10 @@ describe("replays", () => {
       }));
 
       expect(uploaded.files).toMatchObject([
-        { name: "pays by card", videoFile: "0.webm", imageFile: "0.png" },
+        { name: "pays by card", videoFile: "0.webm", imageFile: "0.png", traceFile: "0.zip" },
         { name: "pays by invoice", videoFile: "1.webm" },
       ]);
-      expect(uploaded.entries.sort()).toEqual(["0.png", "0.webm", "1.webm"]);
+      expect(uploaded.entries.sort()).toEqual(["0.png", "0.webm", "0.zip", "1.webm"]);
       await expect(access(uploaded.uploadDir)).rejects.toThrow("ENOENT");
     });
   });

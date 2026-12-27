@@ -1,9 +1,12 @@
 import type { SnapshotDbSchema } from "@ovr/db/repository/snapshots";
 
-type SnapshotMedia = { mediaType: "image" } | { mediaType: "video"; videoPath: string | null };
+type SnapshotMedia =
+  | { mediaType: "image" }
+  | { mediaType: "video"; videoPath: string | null; tracePath: string | null };
 
 export const getSnapshotMedia = ({
   mediaType,
   videoPath,
-}: Pick<SnapshotDbSchema, "mediaType" | "videoPath">): SnapshotMedia =>
-  mediaType === "video" ? { mediaType, videoPath } : { mediaType };
+  tracePath,
+}: Pick<SnapshotDbSchema, "mediaType" | "videoPath" | "tracePath">): SnapshotMedia =>
+  mediaType === "video" ? { mediaType, videoPath, tracePath } : { mediaType };

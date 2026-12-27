@@ -16,6 +16,7 @@ export type SnapshotDetailFields = {
   imagePath: string | null;
   mediaType?: MediaType;
   videoPath?: string | null;
+  tracePath?: string | null;
   isFlaky: boolean;
   hasUncaughtPageError: boolean;
   isNew?: boolean;
@@ -41,6 +42,10 @@ export const formatSnapshotDetail = (snapshot: SnapshotDetailFields): string => 
 
   if (snapshot.videoPath) {
     rows.push(["Video", snapshot.videoPath]);
+  }
+
+  if (snapshot.tracePath) {
+    rows.push(["Trace", snapshot.tracePath]);
   }
 
   const flags = getSnapshotFlags(snapshot);

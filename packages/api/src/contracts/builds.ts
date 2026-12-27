@@ -144,6 +144,10 @@ export const replaySchema = z
       .string()
       .regex(/^[\w-]+\.png$/)
       .optional(),
+    traceFile: z
+      .string()
+      .regex(/^[\w-]+\.zip$/)
+      .optional(),
     errorMessage: z.string().min(1).max(MAX_REPLAY_ERROR_LENGTH).optional().meta({
       description: "Why the test failed. Only a failed test can leave out its video",
     }),

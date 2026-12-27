@@ -13,6 +13,7 @@ import { MetadataList } from "@/lib/components/metadata-list/MetadataList";
 import { NewBadge } from "@/lib/components/NewBadge";
 import { SnapshotStatusBadge } from "@/lib/components/SnapshotStatusBadge";
 import { formatDuration } from "@/lib/utils/date";
+import { getTraceViewerPath } from "@/lib/utils/storage";
 
 export type SnapshotHeaderProps = {
   snapshot: SnapshotSchema;
@@ -33,6 +34,9 @@ export const SnapshotHeader = ({ snapshot, build, storybookHref }: SnapshotHeade
           {snapshot.isFlaky ? <FlakyBadge /> : null}
         </div>
         {storybookHref ? <ExternalLink href={storybookHref}>view story</ExternalLink> : null}
+        {snapshot.mediaType === "video" && snapshot.tracePath ? (
+          <ExternalLink href={getTraceViewerPath(snapshot.id)}>view trace</ExternalLink>
+        ) : null}
         <Typography variant="caption">{build.name}</Typography>
         {snapshot.browser ? (
           <MetadataItem icon={<Icon icon={GlobeIcon} size={12} />}>{snapshot.browser}</MetadataItem>

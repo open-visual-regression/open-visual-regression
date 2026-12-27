@@ -154,6 +154,22 @@ describe("SnapshotHeader", () => {
     expect(screen.queryByRole("link", { name: /view story/i })).not.toBeInTheDocument();
   });
 
+  it("should link to the trace of a Playwright test", () => {
+    const build = mocks.build.generateBuild();
+    render(
+      <SnapshotHeader
+        snapshot={{ ...snapshot, mediaType: "video", videoPath: "new.webm", tracePath: "new.zip" }}
+        build={build}
+        storybookHref={null}
+      />,
+    );
+
+    expect(screen.getByRole("link", { name: /view trace/i })).toHaveAttribute(
+      "href",
+      `/trace-viewer/index.html?trace=/api/trace/${snapshot.id}`,
+    );
+  });
+
   it("should show how long the snapshot took to process", () => {
     const build = mocks.build.generateBuild();
     render(<SnapshotHeader snapshot={snapshot} build={build} storybookHref={null} />);

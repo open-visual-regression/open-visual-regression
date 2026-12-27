@@ -73,6 +73,7 @@ const videoMediaSchema = z.object({
     description: "The snapshot is a video, and imagePath is its preview",
   }),
   videoPath: z.string().nullable(),
+  tracePath: z.string().nullable(),
 });
 
 const snapshotFieldsSchema = z.object({

@@ -104,6 +104,7 @@ type UpdateCaptureResultInput = {
   status: SnapshotStatus;
   imagePath: string | null;
   videoPath?: string | null;
+  tracePath?: string | null;
   imageHash?: string;
   imageWidth: number | null;
   imageHeight: number | null;
@@ -710,6 +711,7 @@ export const list = async ({
       mediaType: snapshots.mediaType,
       imagePath: snapshots.imagePath,
       videoPath: snapshots.videoPath,
+      tracePath: snapshots.tracePath,
       baselineImagePath,
       hasUncaughtPageError: snapshots.hasUncaughtPageError,
       queuedAt: snapshots.queuedAt,

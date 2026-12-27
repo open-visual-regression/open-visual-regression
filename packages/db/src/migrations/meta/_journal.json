@@ -701,6 +701,13 @@
       "when": 1798336207839,
       "tag": "0099_add_media_builds",
       "breakpoints": true
+    },
+    {
+      "idx": 100,
+      "version": "7",
+      "when": 1798336363205,
+      "tag": "0100_add_snapshot_trace",
+      "breakpoints": true
     }
   ]
 }

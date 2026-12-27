@@ -46,5 +46,8 @@ debug-storybook.log
 *storybook.log
 storybook-static
 
+# Copied from Playwright by apps/web/scripts/copyTraceViewer.mjs
+apps/web/public/trace-viewer
+
 # Storybook compatibility fixtures: stories are copied in by fixtures:build
 packages/storybook-compat/fixtures/*/src

@@ -22,9 +22,11 @@ const REPLAY: ExtractJobTarget = {
   completedAt: "2026-12-26T10:00:04.200Z",
   videoFile: "0.webm",
   imageFile: "0.png",
+  traceFile: "0.zip",
 };
 
 const WEBM = Buffer.from([0x1a, 0x45, 0xdf, 0xa3, 0x01]);
+const ZIP = Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x01]);
 
 const uploadReplayArtifact = async (artifactPath: string, video: Buffer = WEBM): Promise<void> => {
   const workDir = await mkdtemp(path.join(tmpdir(), "ovr-replay-fixture-"));
@@ -32,8 +34,9 @@ const uploadReplayArtifact = async (artifactPath: string, video: Buffer = WEBM):
   try {
     await writeFile(path.join(workDir, "0.webm"), video);
     await writeFile(path.join(workDir, "0.png"), PNG.sync.write(new PNG({ width: 4, height: 2 })));
+    await writeFile(path.join(workDir, "0.zip"), ZIP);
     const tarballPath = path.join(workDir, "artifact.tar.gz");
-    await tar.create({ gzip: true, file: tarballPath, cwd: workDir }, ["0.webm", "0.png"]);
+    await tar.create({ gzip: true, file: tarballPath, cwd: workDir }, ["0.webm", "0.png", "0.zip"]);
     await storage.uploadFile(artifactPath, await readFile(tarballPath), "application/gzip");
   } finally {
     await rm(workDir, { recursive: true, force: true });
@@ -58,7 +61,7 @@ const processReplayBuild = async (build: BuildRow) => {
 };
 
 describe("extractReplays", () => {
-  test("should store each replay's video and the picture of its end", async ({ featureBuild }) => {
+  test("should store each replay's video, end picture and trace", async ({ featureBuild }) => {
     await uploadReplayArtifact(featureBuild.artifactPath);
 
     await extractReplays(featureBuild.id, [REPLAY]);
@@ -77,6 +80,7 @@ describe("extractReplays", () => {
     expect(Date.parse(snapshot!.completedAt!) - Date.parse(snapshot!.startedAt!)).toBe(4200);
     expect(await storage.objectExists(snapshot!.videoPath!)).toBe(true);
     expect(await storage.objectExists(snapshot!.imagePath!)).toBe(true);
+    expect(await storage.objectExists(snapshot!.tracePath!)).toBe(true);
   });
 
   test("should error a replay whose file isn't a video", async ({ featureBuild }) => {
@@ -107,7 +111,7 @@ describe("extractReplays", () => {
 
   test("should fail a test that has no video with the reason", async ({ featureBuild }) => {
     await uploadReplayArtifact(featureBuild.artifactPath);
-    const { videoFile: _video, imageFile: _image, ...replay } = REPLAY;
+    const { videoFile: _video, imageFile: _image, traceFile: _trace, ...replay } = REPLAY;
 
     await extractReplays(featureBuild.id, [{ ...replay, errorMessage: "Expected: 200" }]);
 

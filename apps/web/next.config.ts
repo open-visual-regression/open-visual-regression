@@ -15,7 +15,18 @@ const nextConfig: NextConfig = {
     ];
   },
   async headers() {
-    return [{ source: "/:path*{/}?", headers: [{ key: "X-Accel-Buffering", value: "no" }] }];
+    return [
+      { source: "/:path*{/}?", headers: [{ key: "X-Accel-Buffering", value: "no" }] },
+      {
+        source: "/trace-viewer/:path*",
+        headers: [
+          {
+            key: "Content-Security-Policy",
+            value: "connect-src 'self'; frame-ancestors 'self'",
+          },
+        ],
+      },
+    ];
   },
 };
 

@@ -18,6 +18,7 @@ import { enqueueSnapshotDiff, markSnapshotErrored } from "./snapshots";
 const UPLOAD_CONCURRENCY = 4;
 
 const WEBM_SIGNATURE = Buffer.from([0x1a, 0x45, 0xdf, 0xa3]);
+const ZIP_SIGNATURE = Buffer.from([0x50, 0x4b, 0x03, 0x04]);
 
 class InvalidReplayError extends Error {
   constructor(message: string) {
@@ -31,6 +32,7 @@ type ReplayImage = { file: string; width: number; height: number };
 type Replay = {
   videoFile: string | null;
   image: ReplayImage | null;
+  traceFile: string | null;
   errorMessage: string | null;
   startedAt?: string;
   completedAt?: string;
@@ -49,12 +51,20 @@ const readFileStart = async (file: string, length: number): Promise<Buffer> => {
   }
 };
 
+const hasSignature = async (file: string, signature: Buffer): Promise<boolean> =>
+  (await isRegularFile(file)) && (await readFileStart(file, signature.length)).equals(signature);
+
 const readVideo = async (file: string): Promise<string> => {
-  if (
-    !(await isRegularFile(file)) ||
-    !(await readFileStart(file, WEBM_SIGNATURE.length)).equals(WEBM_SIGNATURE)
-  ) {
+  if (!(await hasSignature(file, WEBM_SIGNATURE))) {
     throw new InvalidReplayError("The video of this test isn't a WebM video");
+  }
+
+  return file;
+};
+
+const readTrace = async (file: string): Promise<string> => {
+  if (!(await hasSignature(file, ZIP_SIGNATURE))) {
+    throw new InvalidReplayError("The trace of this test isn't a ZIP file");
   }
 
   return file;
@@ -85,6 +95,7 @@ const readReplay = async (
   return {
     videoFile: target.videoFile ? await readVideo(path.join(bundleDir, target.videoFile)) : null,
     image: target.imageFile ? await readImage(path.join(bundleDir, target.imageFile)) : null,
+    traceFile: target.traceFile ? await readTrace(path.join(bundleDir, target.traceFile)) : null,
     errorMessage: target.errorMessage ?? null,
     startedAt: target.startedAt,
     completedAt: target.completedAt,
@@ -94,11 +105,12 @@ const readReplay = async (
 const storeReplay = async (
   projectId: string,
   snapshot: SnapshotDbSchema,
-  { videoFile, image, errorMessage, startedAt, completedAt }: Replay,
+  { videoFile, image, traceFile, errorMessage, startedAt, completedAt }: Replay,
 ): Promise<void> => {
   const storedPath = `${projectId}/builds/${snapshot.buildId}/snapshots/${snapshot.id}`;
   const videoPath = videoFile ? `${storedPath}.webm` : null;
   const imagePath = image ? `${storedPath}.png` : null;
+  const tracePath = traceFile ? `${storedPath}.zip` : null;
 
   if (videoFile && videoPath) {
     await storage.uploadFile(videoPath, createReadStream(videoFile), "video/webm");
@@ -106,12 +118,16 @@ const storeReplay = async (
   if (image && imagePath) {
     await storage.uploadFile(imagePath, createReadStream(image.file), "image/png");
   }
+  if (traceFile && tracePath) {
+    await storage.uploadFile(tracePath, createReadStream(traceFile), "application/zip");
+  }
 
   const stored = await dbClient.snapshots.updateCaptureResult(snapshot.id, {
     status: errorMessage ? "error" : "success",
     errorMessage,
     videoPath,
     imagePath,
+    tracePath,
     imageWidth: image?.width ?? null,
     imageHeight: image?.height ?? null,
     startedAt,

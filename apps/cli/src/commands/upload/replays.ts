@@ -20,9 +20,10 @@ type Attachment = JSONReportTestResult["attachments"][number];
 
 type ReportedTest = JSONReportTest & { file: string; titles: string[] };
 
-export type Replay = Omit<ReplaySchema, "videoFile" | "imageFile"> & {
+export type Replay = Omit<ReplaySchema, "videoFile" | "imageFile" | "traceFile"> & {
   videoPath: string | null;
   screenshotPath: string | null;
+  tracePath: string | null;
 };
 
 export type ReplayReport = {
@@ -109,6 +110,9 @@ const findScreenshotPath = (test: ReportedTest): string | undefined =>
       name === "screenshot" && /^test-(finished|failed)-1\.png$/.test(path.basename(file)),
   );
 
+const findTracePath = (test: ReportedTest): string | undefined =>
+  findAttachmentPath(test, ({ name }) => name === "trace");
+
 const getErrorMessage = (test: ReportedTest): string | undefined => {
   if (test.status !== "unexpected") {
     return undefined;
@@ -127,7 +131,7 @@ const formatTest = ({ projectName, file, titles }: ReportedTest): string =>
 
 const assertFilesExist = async (replays: Replay[]): Promise<void> => {
   const files = replays
-    .flatMap(({ videoPath, screenshotPath }) => [videoPath, screenshotPath])
+    .flatMap(({ videoPath, screenshotPath, tracePath }) => [videoPath, screenshotPath, tracePath])
     .filter((file) => file !== null);
   const missing = (
     await Promise.all(
@@ -166,6 +170,7 @@ export const readReplays = async (reportPath: string): Promise<ReplayReport> => 
     ...getRunTimes(test),
     videoPath: findVideoPath(test) ?? null,
     screenshotPath: findScreenshotPath(test) ?? null,
+    tracePath: findTracePath(test) ?? null,
     errorMessage: getErrorMessage(test),
   }));
 
@@ -212,10 +217,11 @@ export const withReplayFiles = async <T>(
 
   try {
     const files = await Promise.all(
-      replays.map(async ({ videoPath, screenshotPath, ...replay }, index) => ({
+      replays.map(async ({ videoPath, screenshotPath, tracePath, ...replay }, index) => ({
         ...replay,
         videoFile: await copyInto(dir, videoPath, `${index}.webm`),
         imageFile: await copyInto(dir, screenshotPath, `${index}.png`),
+        traceFile: await copyInto(dir, tracePath, `${index}.zip`),
       })),
     );
     return await upload(dir, files);
