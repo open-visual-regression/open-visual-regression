@@ -154,7 +154,7 @@ describe("SnapshotHeader", () => {
     expect(screen.queryByRole("link", { name: /view story/i })).not.toBeInTheDocument();
   });
 
-  it("should link to the story's code when the project has a git integration", () => {
+  it("should link to the snapshot's code when the project has a git integration", () => {
     const build = mocks.build.generateBuild();
     const fileUrl = "https://github.com/acme/web/blob/abc123/src/Button.stories.tsx";
     render(

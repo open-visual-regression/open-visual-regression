@@ -206,7 +206,7 @@ describe("extractBuild", () => {
     expect(snapshot!.viewportName).toBe("1280xauto");
   });
 
-  test("records the file each story is in", async ({ mainBuild, captureConfiguration }) => {
+  test("records the file each target is in", async ({ mainBuild, captureConfiguration }) => {
     const tarball = await buildArtifactTarball({ "story-b": { skip: true } });
     await storage.uploadFile(mainBuild.artifactPath, tarball, "application/gzip");
 

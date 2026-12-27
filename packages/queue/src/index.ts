@@ -136,7 +136,6 @@ export type ExtractJobPayload = {
     id: string;
     title: string;
     name: string;
-    /** Absent on jobs queued before uploads could include story files. */
     file?: string;
   }[];
   viewports: {

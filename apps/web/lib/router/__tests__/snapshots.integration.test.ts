@@ -211,7 +211,7 @@ describe("snapshots", () => {
       expect(result?.snapshot.deviceScaleFactor).toBe(2);
     });
 
-    test("returns a link to the story's file at the build's commit", async ({ admin }) => {
+    test("returns a link to the snapshot's code at the build's commit", async ({ admin }) => {
       const { projectId, build } = await createProjectAndBuild(admin);
       await db.insert(gitIntegrations).values({
         projectId,
@@ -237,7 +237,7 @@ describe("snapshots", () => {
       );
     });
 
-    test("returns no link to the story's file when the project has no git integration", async ({
+    test("returns no link to the snapshot's code when the project has no git integration", async ({
       admin,
     }) => {
       const { build } = await createProjectAndBuild(admin);

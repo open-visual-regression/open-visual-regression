@@ -11,4 +11,4 @@
 "@ovr/storybook-compat": patch
 ---
 
-**view code** on the snapshot page opens the story's file on GitHub. It shows for builds uploaded with this CLI version or newer, in projects with a git integration.
+**view code** on the snapshot page opens the snapshot's code on GitHub. It shows for builds uploaded with this CLI version or newer, in projects with a git integration.

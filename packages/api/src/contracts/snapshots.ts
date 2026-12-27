@@ -76,7 +76,7 @@ export const snapshotSchema = z.object({
   targetTitle: z.string(),
   fileUrl: z.string().nullable().meta({
     description:
-      "Link to the story's file at the build's commit, or null if the project has no git integration or the upload didn't include the file",
+      "Link to the snapshot's code at the build's commit, or null if the project has no git integration or the upload didn't include its file",
   }),
   imagePath: z.string().nullable(),
   imageWidth: z.number().int().nullable().meta({
