@@ -1,5 +1,12 @@
 # @ovr/capture-browser
 
+## 0.0.18
+
+### Patch Changes
+
+- Updated dependencies [[`fe9d5a6`](https://github.com/open-visual-regression/open-visual-regression/commit/fe9d5a680e97e854dad6b81177e62d6b3663bfd9)]:
+  - @ovr/storybook-compat@0.4.6
+
 ## 0.0.17
 
 ### Patch Changes
