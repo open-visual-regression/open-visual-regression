@@ -52,6 +52,10 @@ export class SnapshotReviewPage {
     return image.evaluate((element: HTMLImageElement) => element.naturalWidth);
   }
 
+  video({ targetTitle, targetName }: SnapshotTarget): Locator {
+    return this.page.getByLabel(`video of ${targetTitle} ${targetName}`, { exact: true });
+  }
+
   rebuildButton(): Locator {
     return this.page.getByRole("button", { name: "rebuild", exact: true });
   }

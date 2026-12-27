@@ -9,12 +9,12 @@ description: What each build and snapshot status means, and the check each build
 | --- | --- |
 | `queued` | Waiting to be taken or compared |
 | `processing` | Being taken |
-| `unchanged` | Within the diff threshold of its baseline |
+| `unchanged` | Within the diff threshold of its baseline. Shown as **passed** for a [Playwright](/playwright) test that is already on the main branch |
 | `auto_approved` | Changed or new on the main branch, so approved automatically. It's the new baseline |
 | `needs_review` | Changed or new on a branch, and waiting for reviewers |
 | `approved` | Approved by enough reviewers |
 | `rejected` | Rejected by a reviewer |
-| `error` | Couldn't be taken or compared. The snapshot page shows why |
+| `error` | Couldn't be taken or compared. The snapshot page shows why. Shown as **failed** for a Playwright test that failed |
 | `canceled` | Its build was canceled before it was taken |
 | `skipped` | Not taken in this build. It keeps its baseline |
 
@@ -41,12 +41,12 @@ With a [git integration](/manage/git-status-checks), each build posts a check on
 | Build status | Check | Description |
 | --- | --- | --- |
 | `queued`, `processing` | in progress | analyzing changes |
-| `unchanged`, `auto_approved` | success | no visible changes |
+| `unchanged`, `auto_approved` | success | no visible changes, or tests passed for a Playwright build |
 | `approved` | success | changes approved |
 | `needs_review` | in progress | changes need review |
 | `rejected` | failure | changes rejected |
 | `canceled` | skipped | build canceled |
-| `error` | failure | build failed to process |
+| `error` | failure | build failed to process, or tests failed or couldn't be processed for a Playwright build |
 
 To block merging until visual changes are approved, make the check required in your branch protection rules.
 

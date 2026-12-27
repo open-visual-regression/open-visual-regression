@@ -45,6 +45,10 @@
             ]
           },
           {
+            "group": "Playwright",
+            "pages": ["playwright"]
+          },
+          {
             "group": "Self-hosting",
             "pages": [
               "self-hosting/overview",
@@ -66,6 +70,7 @@
             "pages": [
               "cli/overview",
               "cli/upload-storybook",
+              "cli/upload-playwright",
               "cli/capture-storybook",
               "cli/builds",
               "cli/commits",

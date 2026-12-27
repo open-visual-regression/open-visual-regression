@@ -20,16 +20,9 @@ import {
   resolveViewports,
   resolveWaitForTimeout,
 } from "../../config";
-import { formatCliError, runStep } from "../../errors";
 import { findUnaffectedTargets } from "./affected";
-import { uploadArtifact, withArtifactTarball } from "./artifact";
 import { findBaseBuild } from "./baseBuild";
-import {
-  BuildFailedError,
-  BuildNeedsReviewError,
-  BuildTimeoutError,
-  pollBuildStatus,
-} from "./poll";
+import { formatUploadError, parsePullRequestNumber, publishBuild } from "./publish";
 
 type StorybookCommandOptions = {
   dir: string;
@@ -44,21 +37,6 @@ type StorybookCommandOptions = {
   timeout: string;
   config?: string;
   project?: string;
-};
-
-// CI providers leave their pull request variable empty outside pull requests.
-const parsePullRequestNumber = (pullRequest: string | undefined): number | undefined => {
-  if (pullRequest === undefined || pullRequest === "") {
-    return undefined;
-  }
-
-  const parsed = Number(pullRequest);
-
-  if (!Number.isInteger(parsed) || parsed < 1) {
-    throw new Error("--pull-request must be a positive integer.");
-  }
-
-  return parsed;
 };
 
 export const createStorybookCommand = (): Command =>
@@ -122,8 +100,9 @@ export const createStorybookCommand = (): Command =>
           : [];
 
         console.log(`Creating build for ${branch}@${commitSha} (${targets.length} stories)...`);
-        const { buildId, uploadUrl, buildUrl } = await runStep("creating the build", () =>
-          client.builds.createBuild({
+        await publishBuild({
+          client,
+          build: {
             ...(projectId && { projectId }),
             buildId: uuidv7(),
             branch,
@@ -133,57 +112,29 @@ export const createStorybookCommand = (): Command =>
             name,
             author,
             buildType: "storybook",
-          }),
-        );
-
-        console.log("Uploading build artifact...");
-        await withArtifactTarball(options.dir, [STATS_FILENAME], (tarballPath) =>
-          runStep("uploading the build artifact", () => uploadArtifact(uploadUrl, tarballPath)),
-        );
-
-        await runStep("confirming the upload", () =>
-          client.builds.confirmUpload({
-            buildId,
-            targets,
-            viewports,
-            diffThreshold,
-            ...(diffHighlight && { diffHighlight }),
-            ...(waitForTimeout > 0 && { waitForTimeout }),
-            blockExternalRequests,
-            screenshotStability,
-            ...(reducedMotion && { reducedMotion }),
-            ...(deviceScaleFactor !== DEFAULT_DEVICE_SCALE_FACTOR && { deviceScaleFactor }),
-            ...(unaffectedTargetIds.length > 0 && { unaffectedTargetIds }),
-          }),
-        );
-
-        console.log(`Build published: ${buildUrl}`);
-
-        if (!options.wait) {
-          process.exit(0);
-        }
-
-        console.log("Waiting for result...");
-        await pollBuildStatus({
-          client,
-          buildId,
-          timeoutSeconds: Number(options.timeout),
-          onPoll: (status) => console.log(`  status: ${status}`),
+          },
+          dir: options.dir,
+          exclude: [STATS_FILENAME],
+          confirm: (buildId) =>
+            client.builds.confirmUpload({
+              buildId,
+              targets,
+              viewports,
+              diffThreshold,
+              ...(diffHighlight && { diffHighlight }),
+              ...(waitForTimeout > 0 && { waitForTimeout }),
+              blockExternalRequests,
+              screenshotStability,
+              ...(reducedMotion && { reducedMotion }),
+              ...(deviceScaleFactor !== DEFAULT_DEVICE_SCALE_FACTOR && { deviceScaleFactor }),
+              ...(unaffectedTargetIds.length > 0 && { unaffectedTargetIds }),
+            }),
+          wait: options.wait,
+          timeout: options.timeout,
         });
-
-        console.log("Build passed.");
         process.exit(0);
       } catch (error) {
-        if (error instanceof BuildNeedsReviewError) {
-          console.error(error.message);
-        } else if (error instanceof BuildFailedError) {
-          console.error(error.message);
-        } else if (error instanceof BuildTimeoutError) {
-          console.error(error.message);
-        } else {
-          console.error(formatCliError(error, serverUrl));
-        }
-
+        console.error(formatUploadError(error, serverUrl));
         process.exit(1);
       }
     });

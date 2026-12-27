@@ -22,6 +22,7 @@ import { SnapshotsPage } from "./pages/SnapshotsPage";
 import { UsersSettingsPage } from "./pages/UsersSettingsPage";
 import { seedClientForContext, type SeedClient } from "./seed/client";
 import { spawnIngest, STORYBOOK_DIR, type IngestOptions } from "./support/ingest";
+import { recordPlaywrightReport } from "./support/recordPlaywrightReport";
 
 const SMALL_STORYBOOK_STORIES = 3;
 
@@ -42,6 +43,7 @@ type TestFixtures = {
   forbiddenPage: ForbiddenPage;
   usersSettingsPage: UsersSettingsPage;
   ingestBuild: (options: IngestOptions & { commitSha: string }) => ChildProcess;
+  recordReport: (titles: string[]) => Promise<string>;
 };
 
 type WorkerFixtures = {
@@ -133,6 +135,9 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
     for (const child of processes) {
       child.kill();
     }
+  },
+  recordReport: async ({ browser }, use, testInfo) => {
+    await use((titles) => recordPlaywrightReport(browser, testInfo, titles));
   },
 });
 
