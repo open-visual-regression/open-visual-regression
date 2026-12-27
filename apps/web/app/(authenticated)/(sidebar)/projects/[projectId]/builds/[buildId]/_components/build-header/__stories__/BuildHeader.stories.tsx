@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { userEvent, within } from "storybook/test";
 
 import type { BuildDetailSchema } from "@ovr/api/contracts/builds";
 import { mocks } from "@ovr/mocks";
@@ -192,5 +193,32 @@ export const WithGitIntegration: Story = {
       pullRequestUrl: "https://github.com/acme/web/pull/42",
     }),
     snapshotCounts,
+  },
+};
+
+export const MobileMenuOpen: Story = {
+  args: {
+    build: mocks.build.generateBuild({
+      ...buildOverrides,
+      status: "needs_review",
+      isRebuildable: true,
+      commitUrl: "https://github.com/acme/web/commit/a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0",
+      pullRequestNumber: 42,
+      pullRequestUrl: "https://github.com/acme/web/pull/42",
+    }),
+    snapshotCounts,
+  },
+  globals: { viewport: { value: "mobile1" } },
+  parameters: {
+    ovr: {
+      viewports: ["mobile"],
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "more build actions" }));
+
+    const body = within(canvasElement.ownerDocument.body);
+    await body.findByRole("menuitem", { name: "rebuild" });
   },
 };
