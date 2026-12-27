@@ -12,8 +12,10 @@ export const OverviewPageShell = ({
   carousels,
 }: OverviewPageShellProps) => (
   <div className="flex flex-col gap-6">
-    {heading}
-    {links}
+    <div className="flex items-center justify-between gap-3">
+      {heading}
+      {links}
+    </div>
     <div className="grid grid-cols-1 gap-3 empty:hidden lg:grid-cols-2">{charts}</div>
     {carousels}
   </div>
