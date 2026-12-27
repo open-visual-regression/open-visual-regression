@@ -1,5 +1,11 @@
 # @ovr/web
 
+## 0.41.1
+
+### Patch Changes
+
+- [#867](https://github.com/open-visual-regression/open-visual-regression/pull/867) [`97a0d7a`](https://github.com/open-visual-regression/open-visual-regression/commit/97a0d7ac7b3c19a4eadc9819678d82680ea5c9ca) Thanks [@tgfischer](https://github.com/tgfischer)! - The projects, builds and snapshots links on the overview page are compact buttons beside the heading, or a menu on small screens, so the charts sit higher.
+
 ## 0.41.0
 
 ### Minor Changes
