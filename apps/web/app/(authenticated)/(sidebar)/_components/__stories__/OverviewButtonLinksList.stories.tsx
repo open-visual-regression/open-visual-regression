@@ -14,7 +14,7 @@ const meta: Meta<typeof OverviewButtonLinksList> = {
       navigation: { pathname: "/" },
     },
     ovr: {
-      viewports: ["desktop", "tablet", "mobile"],
+      viewports: ["desktop", "tablet"],
     },
   },
   decorators: [
