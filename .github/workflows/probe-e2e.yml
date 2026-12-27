@@ -1,0 +1,14 @@
+name: Probe E2E
+
+on:
+  workflow_call:
+
+concurrency:
+  group: probe-e2e-${{ github.workflow }}-${{ github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - run: sleep 100

@@ -1,0 +1,17 @@
+name: Probe
+
+on:
+  push:
+    branches: [tom-fischer/brave-goldberg-hb8g1f]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: probe-${{ github.ref }}${{ startsWith(github.event.head_commit.message, 'chore: version packages') && '-release' || '' }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/tom-fischer/brave-goldberg-hb8g1f' }}
+  queue: ${{ startsWith(github.event.head_commit.message, 'chore: version packages') && 'max' || 'single' }}
+
+jobs:
+  e2e:
+    uses: ./.github/workflows/probe-e2e.yml
