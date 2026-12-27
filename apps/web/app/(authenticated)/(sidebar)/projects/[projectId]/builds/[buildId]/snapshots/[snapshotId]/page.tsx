@@ -11,6 +11,7 @@ import { SnapshotComparisonSection } from "./_components/snapshot-comparison-sec
 import { SnapshotHeader } from "./_components/snapshot-header/SnapshotHeader";
 import { SnapshotLayout } from "./_components/snapshot-layout/SnapshotLayout";
 import { SnapshotSidebarContent } from "./_components/snapshot-sidebar/SnapshotSidebarContent";
+import { SnapshotVideoSection } from "./_components/snapshot-video-section/SnapshotVideoSection";
 
 type SnapshotPageProps = PageProps<"/projects/[projectId]/builds/[buildId]/snapshots/[snapshotId]">;
 
@@ -99,7 +100,11 @@ export default async function SnapshotPage(props: SnapshotPageProps) {
       }
     >
       <SnapshotHeader snapshot={snapshot} build={build} storybookHref={storybookHref} />
-      <SnapshotComparisonSection snapshot={snapshot} diff={diff} baseline={baseline} />
+      {snapshot.mediaType === "video" ? (
+        <SnapshotVideoSection snapshot={snapshot} />
+      ) : (
+        <SnapshotComparisonSection snapshot={snapshot} diff={diff} baseline={baseline} />
+      )}
     </SnapshotLayout>
   );
 }

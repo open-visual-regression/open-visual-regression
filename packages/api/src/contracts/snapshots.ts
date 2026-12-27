@@ -62,6 +62,10 @@ export const snapshotFlagDetailSchema = z.discriminatedUnion("flag", [
 
 export type SnapshotFlagDetail = z.infer<typeof snapshotFlagDetailSchema>;
 
+export const mediaTypeSchema = z.enum(["image", "video"]);
+
+export type MediaType = z.infer<typeof mediaTypeSchema>;
+
 const imageMediaSchema = z.object({ mediaType: z.literal("image") });
 
 const videoMediaSchema = z.object({
@@ -320,6 +324,7 @@ export const snapshotHistoryEntrySchema = z.object({
     .nullable()
     .meta({ description: "Snapshots with the same value have identical screenshots" }),
   imagePath: z.string().nullable(),
+  mediaType: mediaTypeSchema,
   flags: z.array(snapshotFlagSchema),
 });
 

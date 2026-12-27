@@ -125,6 +125,18 @@ export const KitchenSink: Story = {
           showProject
         />
       </Variant>
+      <Variant label="video">
+        <SnapshotCard
+          snapshot={{
+            ...snapshot({ id: "snapshot-9" }),
+            mediaType: "video",
+            videoPath: "replay.webm",
+            browser: null,
+            viewportWidth: null,
+            viewportName: null,
+          }}
+        />
+      </Variant>
       <Variant label="skeleton, with project">
         <SnapshotCardSkeleton showProject />
       </Variant>

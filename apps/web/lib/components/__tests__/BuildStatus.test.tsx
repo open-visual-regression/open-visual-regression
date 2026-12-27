@@ -18,9 +18,15 @@ const cases: [BuildStatus, string][] = [
 describe("BuildStatusBadge", () => {
   cases.forEach(([status, label]) => {
     it(`should label the ${status} status as "${label}"`, () => {
-      render(<BuildStatusBadge status={status} />);
+      render(<BuildStatusBadge status={status} buildType="storybook" />);
 
       expect(screen.getByText(label)).toBeVisible();
     });
+  });
+
+  it("should label an unchanged Playwright build as passed", () => {
+    render(<BuildStatusBadge status="unchanged" buildType="playwright" />);
+
+    expect(screen.getByText("passed")).toBeVisible();
   });
 });

@@ -21,8 +21,10 @@ import { ExternalLink } from "@/lib/components/external-link/ExternalLink";
 import { MetadataItem } from "@/lib/components/metadata-item/MetadataItem";
 import { MetadataList } from "@/lib/components/metadata-list/MetadataList";
 import { RunBadge } from "@/lib/components/RunBadge";
+import { getSnapshotStatusLabel } from "@/lib/components/SnapshotStatusBadge";
 import { formatBuildTimingBreakdown } from "@/lib/utils/buildTimings";
 import { formatDuration, formatRelativeDateTime } from "@/lib/utils/date";
+import { getBuildMediaType } from "@/lib/utils/mediaType";
 
 import { BuildActionsMenu } from "./BuildActionsMenu";
 import { BuildApproveButton } from "./BuildApproveButton";
@@ -45,6 +47,7 @@ export const BuildHeader = ({
   storybookHref,
   canReview,
 }: BuildHeaderProps) => {
+  const mediaType = getBuildMediaType(build.buildType);
   const total = Object.values(snapshotCounts).reduce((sum, count) => sum + count, 0);
   const hasReviewable =
     snapshotCounts.approved + snapshotCounts.rejected + snapshotCounts.needs_review > 0;
@@ -88,7 +91,11 @@ export const BuildHeader = ({
         </div>
         <MetadataList className="md:order-3 md:basis-full">
           <div className="flex items-center gap-2">
-            <BuildStatusStream buildId={build.id} initialStatus={build.status} />
+            <BuildStatusStream
+              buildId={build.id}
+              initialStatus={build.status}
+              buildType={build.buildType}
+            />
             <RunBadge runNumber={build.runNumber} />
           </div>
           <BuildBranches build={build} />
@@ -166,12 +173,20 @@ export const BuildHeader = ({
         <SegmentedProgress
           title={`${total} snapshots`}
           segments={[
-            { label: "error", count: snapshotCounts.error, color: "red" },
+            {
+              label: getSnapshotStatusLabel("error", mediaType),
+              count: snapshotCounts.error,
+              color: "red",
+            },
             { label: "needs review", count: snapshotCounts.needs_review, color: "amber" },
             { label: "rejected", count: snapshotCounts.rejected, color: "red" },
             { label: "approved", count: snapshotCounts.approved, color: "green" },
             { label: "auto approved", count: snapshotCounts.auto_approved, color: "green" },
-            { label: "unchanged", count: snapshotCounts.unchanged, color: "blue" },
+            {
+              label: getSnapshotStatusLabel("unchanged", mediaType),
+              count: snapshotCounts.unchanged,
+              color: "blue",
+            },
             { label: "processing", count: snapshotCounts.processing, color: "purple" },
             { label: "queued", count: snapshotCounts.queued, color: "gray" },
             { label: "canceled", count: snapshotCounts.canceled, color: "gray" },

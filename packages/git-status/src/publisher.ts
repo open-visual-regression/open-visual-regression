@@ -1,6 +1,7 @@
 import type {
   BuildProcessingStatus,
   BuildReviewStatus,
+  BuildType,
   GitProvider,
   GitStatusState,
 } from "@ovr/db/schema";
@@ -12,6 +13,7 @@ export type { GitStatusState };
 export type BuildStatusInput = {
   processingStatus: BuildProcessingStatus;
   reviewStatus: BuildReviewStatus;
+  buildType: BuildType;
 };
 
 export type MappedStatus = {
@@ -19,20 +21,28 @@ export type MappedStatus = {
   description: string;
 };
 
-const isProcessing = ({ processingStatus }: BuildStatusInput): boolean =>
+type BuildDescriptions = { error: string; passed: string };
+
+const DESCRIPTIONS: Record<BuildType, BuildDescriptions> = {
+  media: { error: "build failed to process", passed: "no visible changes" },
+  playwright: { error: "tests failed or couldn't be processed", passed: "tests passed" },
+  storybook: { error: "build failed to process", passed: "no visible changes" },
+};
+
+const isProcessing = ({ processingStatus }: Pick<BuildStatusInput, "processingStatus">): boolean =>
   processingStatus === "queued" || processingStatus === "processing";
 
 const ANALYZING: MappedStatus = { state: "pending", description: "analyzing changes" };
 
 export const mapBuildStatus = (build: BuildStatusInput): MappedStatus => {
-  const { processingStatus, reviewStatus } = build;
+  const { processingStatus, reviewStatus, buildType } = build;
 
   if (isProcessing(build)) {
     return ANALYZING;
   }
 
   if (processingStatus === "error") {
-    return { state: "error", description: "build failed to process" };
+    return { state: "error", description: DESCRIPTIONS[buildType].error };
   }
 
   if (processingStatus === "canceled") {
@@ -49,7 +59,7 @@ export const mapBuildStatus = (build: BuildStatusInput): MappedStatus => {
     case "auto_approved":
     case "unchanged":
     case "not_required":
-      return { state: "success", description: "no visible changes" };
+      return { state: "success", description: DESCRIPTIONS[buildType].passed };
   }
 };
 
@@ -61,6 +71,7 @@ const DESCRIPTION_SEVERITY = [
   "changes need review",
   "changes approved",
   "no visible changes",
+  "tests passed",
 ];
 
 const descriptionSeverity = (description: string): number => {

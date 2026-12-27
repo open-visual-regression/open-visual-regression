@@ -2,6 +2,7 @@ import { v7 as uuidv7 } from "uuid";
 
 import { dbClient } from "@ovr/db/client";
 import type {
+  BuildExtractDefaultTarget,
   BuildProcessingStatus,
   BuildReviewStatus,
   BuildType,
@@ -60,7 +61,7 @@ type CreateBuildInput = {
 };
 
 type ConfirmBuildUploadInput = {
-  targets: { id: string; title: string; name: string }[];
+  targets: BuildExtractDefaultTarget[];
   viewports: Viewport[];
   diffThreshold: number;
   diffHighlight?: DiffHighlight;
@@ -265,7 +266,7 @@ const resolveBaseBuildId = async (
 export const createBuild = async (
   input: CreateBuildInput,
   callerId: string | null,
-): Promise<Result<string, "PROJECT_NOT_FOUND" | "BUILD_ID_CONFLICT">> => {
+): Promise<Result<string, "PROJECT_NOT_FOUND" | "BUILD_ID_CONFLICT" | "BUILD_TYPE_CONFLICT">> => {
   const project = await dbClient.projects.findById(input.projectId);
 
   if (!project) {
@@ -273,9 +274,17 @@ export const createBuild = async (
   }
 
   const buildId = input.buildId ?? uuidv7();
+  const buildType = input.buildType ?? "storybook";
   const baseBuildId = await resolveBaseBuildId(project, input);
 
   const build = await dbClient.transaction(async (tx) => {
+    await dbClient.projects.lock(project.id, tx);
+
+    const projectBuildType = await dbClient.builds.findLatestType(project.id, tx);
+    if (projectBuildType && projectBuildType !== buildType) {
+      return "BUILD_TYPE_CONFLICT";
+    }
+
     const created = await dbClient.builds.createIfAbsent({
       tx,
       id: buildId,
@@ -288,7 +297,7 @@ export const createBuild = async (
       author: input.author,
       processingStatus: "queued",
       captureMode: "worker",
-      buildType: input.buildType ?? "storybook",
+      buildType,
       combinedStatusCheck: project.combinedStatusCheck,
       artifactPath: getArtifactPath(input.projectId, buildId),
       createdBy: callerId,
@@ -298,6 +307,10 @@ export const createBuild = async (
     }
     return created;
   });
+
+  if (build === "BUILD_TYPE_CONFLICT") {
+    return { status: "error", error: build };
+  }
 
   if (!build) {
     return (await isRetryOfPendingUpload(buildId, input.projectId, callerId))
@@ -590,7 +603,8 @@ export type SnapshotRebuildBlockedReason =
   | "NOT_SETTLED"
   | "BUILD_CANCELED"
   | "NOT_LATEST_ON_BRANCH"
-  | "SNAPSHOT_SKIPPED";
+  | "SNAPSHOT_SKIPPED"
+  | "SNAPSHOT_IS_REPLAY";
 
 type SnapshotRebuildCandidate = {
   status: SnapshotStatus;
@@ -603,13 +617,19 @@ const isSnapshotSettled = (snapshot: SnapshotRebuildCandidate): boolean =>
   snapshot.diff != null &&
   snapshot.diff.processingStatus !== "pending";
 
+type SnapshotRebuildBuild = BuildCandidate & { buildType: BuildType };
+
 export const checkSnapshotsRebuildable = async (
-  build: BuildCandidate,
+  build: SnapshotRebuildBuild,
   snapshots: SnapshotRebuildCandidate[],
   options: RebuildableOptions = {},
 ): Promise<Result<void, SnapshotRebuildBlockedReason>> => {
   if (build.processingStatus === "canceled") {
     return { status: "error", error: "BUILD_CANCELED" };
+  }
+
+  if (build.buildType === "playwright") {
+    return { status: "error", error: "SNAPSHOT_IS_REPLAY" };
   }
 
   if (snapshots.some((snapshot) => snapshot.status === "skipped")) {
@@ -760,7 +780,11 @@ const computeBuildReviewStatus = (diffs: BuildDiff[]): BuildReviewStatus => {
   return "unchanged";
 };
 
-const SNAPSHOT_ERROR_MESSAGE = "Some snapshots encountered an error";
+const SNAPSHOT_ERROR_MESSAGES: Record<BuildType, string> = {
+  media: "Some files couldn't be processed",
+  playwright: "Some tests failed",
+  storybook: "Some snapshots encountered an error",
+};
 
 export const finalizeBuild = async (buildId: string): Promise<void> => {
   await dbClient.buildSnapshotCounts.refresh(buildId);
@@ -779,7 +803,9 @@ export const finalizeBuild = async (buildId: string): Promise<void> => {
   await dbClient.builds.updateResult(buildId, {
     processingStatus,
     reviewStatus,
-    errorMessage: hasProcessingError ? SNAPSHOT_ERROR_MESSAGE : null,
+    errorMessage: hasProcessingError
+      ? SNAPSHOT_ERROR_MESSAGES[build?.buildType ?? "storybook"]
+      : null,
   });
 
   // Skip retried finalize jobs.

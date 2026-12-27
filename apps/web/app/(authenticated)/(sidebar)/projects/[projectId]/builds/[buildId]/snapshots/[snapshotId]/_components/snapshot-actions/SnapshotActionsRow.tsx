@@ -84,7 +84,7 @@ export const SnapshotActionsRow = ({
   const latestBuildHref = latestBuildId ? `/projects/${projectId}/builds/${latestBuildId}` : null;
   const canRebuild = canReview && snapshot.isRebuildable;
   const hasDiff = hasDiffImages(diffImagesOf(diff));
-  const canZoom = snapshot.imagePath !== null;
+  const canZoom = snapshot.imagePath !== null && snapshot.mediaType === "image";
 
   return (
     <SnapshotActionsRowLayout>

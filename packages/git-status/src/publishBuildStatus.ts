@@ -2,6 +2,7 @@ import { dbClient } from "@ovr/db/client";
 import type {
   BuildProcessingStatus,
   BuildReviewStatus,
+  BuildType,
   GitAuthType,
   GitProvider,
 } from "@ovr/db/schema";
@@ -19,6 +20,7 @@ type BuildForPublish = {
   projectId: string;
   commitSha: string;
   createdAt: string;
+  buildType: BuildType;
   processingStatus: BuildProcessingStatus;
   reviewStatus: BuildReviewStatus;
 };

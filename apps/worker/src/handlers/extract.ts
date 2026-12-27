@@ -1,5 +1,6 @@
 import { failBuild } from "@ovr/builds/builds";
 import { extractBuild } from "@ovr/capture/extract";
+import { extractReplays } from "@ovr/capture/replays";
 import { dbClient } from "@ovr/db/client";
 import type { ExtractJobPayload } from "@ovr/queue";
 
@@ -9,6 +10,11 @@ export const run = async (job: ExtractJob): Promise<void> => {
   const build = await dbClient.builds.findById(job.data.buildId);
 
   if (build?.processingStatus !== "queued" && build?.processingStatus !== "processing") {
+    return;
+  }
+
+  if (build.buildType === "playwright") {
+    await extractReplays(job.data.buildId, job.data.targets);
     return;
   }
 

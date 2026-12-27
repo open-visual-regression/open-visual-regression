@@ -81,7 +81,7 @@ export const createBuildInputSchema = z.object({
   baseBuildId: z.uuidv7().optional(),
   name: z.string().min(1).optional(),
   author: z.string().min(1).optional(),
-  buildType: buildTypeSchema.extract(["storybook"]).optional(),
+  buildType: buildTypeSchema.extract(["playwright", "storybook"]).optional(),
 });
 
 export type CreateBuildInputSchema = z.infer<typeof createBuildInputSchema>;
@@ -122,6 +122,52 @@ export const confirmUploadOutputSchema = z.object({
 
 export const confirmUploadContract = oc
   .input(confirmUploadInputSchema)
+  .output(confirmUploadOutputSchema);
+
+export const MAX_REPLAY_ERROR_LENGTH = 10_000;
+
+export const replaySchema = z
+  .object({
+    id: z.string().min(1).max(255),
+    title: z.string().min(1).max(255),
+    name: z.string().min(1).max(255),
+    browser: z.string().min(1).max(50).optional().meta({
+      description: "The browser the test ran in, or the name of its Playwright project",
+    }),
+    startedAt: z.iso.datetime().optional(),
+    completedAt: z.iso.datetime().optional(),
+    videoFile: z
+      .string()
+      .regex(/^[\w-]+\.webm$/)
+      .optional(),
+    imageFile: z
+      .string()
+      .regex(/^[\w-]+\.png$/)
+      .optional(),
+    errorMessage: z.string().min(1).max(MAX_REPLAY_ERROR_LENGTH).optional().meta({
+      description: "Why the test failed. Only a failed test can leave out its video",
+    }),
+  })
+  .refine((replay) => replay.videoFile !== undefined || replay.errorMessage !== undefined, {
+    error: "a replay of a test that passed needs a video",
+  });
+
+export type ReplaySchema = z.infer<typeof replaySchema>;
+
+export const confirmPlaywrightUploadInputSchema = z.object({
+  buildId: z.string(),
+  replays: z
+    .array(replaySchema)
+    .min(1)
+    .refine((replays) => new Set(replays.map((replay) => replay.id)).size === replays.length, {
+      error: "replay ids must be unique",
+    }),
+});
+
+export type ConfirmPlaywrightUploadInputSchema = z.infer<typeof confirmPlaywrightUploadInputSchema>;
+
+export const confirmPlaywrightUploadContract = oc
+  .input(confirmPlaywrightUploadInputSchema)
   .output(confirmUploadOutputSchema);
 
 export const findAncestorBuildInputSchema = z.object({
@@ -349,6 +395,7 @@ export const getThroughputContract = oc.output(getThroughputOutputSchema);
 export const contract = {
   createBuild: createBuildContract,
   confirmUpload: confirmUploadContract,
+  confirmPlaywrightUpload: confirmPlaywrightUploadContract,
   findAncestorBuild: findAncestorBuildContract,
   getBuildStatus: getBuildStatusContract,
   cancel: cancelBuildContract,

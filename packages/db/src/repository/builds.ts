@@ -44,6 +44,16 @@ export const createIfAbsent = async ({ tx = db, ...values }: CreateInput) => {
   return build;
 };
 
+export const findLatestType = async (projectId: string, tx: DbClient = db) => {
+  const [build] = await tx
+    .select({ buildType: builds.buildType })
+    .from(builds)
+    .where(eq(builds.projectId, projectId))
+    .orderBy(desc(builds.createdAt), desc(builds.id))
+    .limit(1);
+  return build?.buildType;
+};
+
 export const findById = (id: string) =>
   db.query.builds.findFirst({ where: (builds, { eq }) => eq(builds.id, id) });
 
@@ -258,6 +268,7 @@ export const findLatestForCommit = ({ organizationId, commitSha }: FindLatestFor
       combinedStatusCheck: builds.combinedStatusCheck,
       branch: builds.branch,
       commitSha: builds.commitSha,
+      buildType: builds.buildType,
       processingStatus: builds.processingStatus,
       reviewStatus: builds.reviewStatus,
       createdAt: builds.createdAt,

@@ -146,6 +146,14 @@ export const updateProject = async (id: string, patch: Partial<typeof projects.$
   return project;
 };
 
+export const lock = async (projectId: string, tx: DbClient) => {
+  await tx
+    .select({ id: projects.id })
+    .from(projects)
+    .where(eq(projects.id, projectId))
+    .for("no key update");
+};
+
 export const incrementTotalBuildsCount = async (projectId: string, tx: DbClient = db) => {
   await tx
     .update(projects)

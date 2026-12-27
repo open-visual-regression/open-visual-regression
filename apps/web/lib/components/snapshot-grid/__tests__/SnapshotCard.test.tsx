@@ -1,3 +1,4 @@
+import type { BuildSnapshotSchema } from "@ovr/api/contracts/snapshots";
 import { mocks } from "@ovr/mocks";
 
 import { describe, expect, it, render, screen } from "@/test-utils";
@@ -185,5 +186,16 @@ describe("SnapshotCard", () => {
 
     expect(screen.queryByText("needs review")).not.toBeInTheDocument();
     expect(screen.getByRole("link")).not.toHaveAccessibleName(/needs review/);
+  });
+
+  it("should call an unchanged video passed", () => {
+    const snapshot: BuildSnapshotSchema = {
+      ...mocks.build.generateBuildSnapshot({ status: "unchanged" }),
+      mediaType: "video",
+      videoPath: "projects/p/builds/b/snapshots/replay.webm",
+    };
+    render(<SnapshotCard snapshot={snapshot} />);
+
+    expect(screen.getByText("passed")).toBeInTheDocument();
   });
 });
