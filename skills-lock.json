@@ -7,6 +7,13 @@
       "source": "vercel-labs/agent-browser",
       "sourceType": "github"
     },
+    "gh-stack": {
+      "commit": "80b6d6e910cc1b7eaa26b961d7721ade21084fed",
+      "computedHash": "4ff26e30a0103af77552e5eebbabfbf80734fd23b1485f0c513a0b35a3126613",
+      "skillPath": "skills/gh-stack/SKILL.md",
+      "source": "github/gh-stack",
+      "sourceType": "github"
+    },
     "playwright-best-practices": {
       "commit": "ef329e7e65149918e1ff0eed2cf7d2e6e6f9eb5b",
       "computedHash": "be863e573a88ac5935d94d0557cc52ca800d28cec38a830a404b8c79b66f6ed7",
