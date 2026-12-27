@@ -16,6 +16,7 @@ const entry = (variantId: string | null): SnapshotHistoryEntrySchema => ({
   diffPercent: 1.5,
   variantId,
   imagePath: null,
+  mediaType: "image",
   flags: [],
 });
 

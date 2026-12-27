@@ -946,6 +946,21 @@ export const diffSnapshot = async (snapshotId: string, diffId: string): Promise<
     return;
   }
 
+  if (snapshot.mediaType === "video") {
+    const reviewStatus = isMainBranch ? "auto_approved" : "needs_review";
+
+    await dbClient.diffs.updateResult(diffId, {
+      processingStatus: "success",
+      reviewStatus: baselineSnapshot ? "unchanged" : reviewStatus,
+    });
+    diffsCompared.add(1, { result: baselineSnapshot ? "unchanged" : "new" });
+    if (isMainBranch) {
+      await promoteBaseline(diffId, build.createdBy);
+    }
+    await checkAllDoneAndFinalize(build.id);
+    return;
+  }
+
   if (!snapshot.imagePath) {
     throw new Error(`Snapshot has no captured image: ${snapshotId}`);
   }

@@ -1363,7 +1363,7 @@ describe("snapshots", () => {
       expect(seen).toEqual(["a", "b", "c"]);
     });
 
-    test("pages through snapshots without a browser or viewport", async ({ admin }) => {
+    test("should page through snapshots without a browser or viewport", async ({ admin }) => {
       const { build } = await createProjectAndBuild(admin);
       const replay = {
         buildId: build.id,

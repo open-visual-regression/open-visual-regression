@@ -1,5 +1,12 @@
-import { type BuildStatus } from "@ovr/api/contracts/builds";
+import { type BuildStatus, type BuildType } from "@ovr/api/contracts/builds";
 import { StatusBadge, type StatusBadgeProps } from "@ovr/ui/components/status-badge";
+
+import { getBuildMediaType } from "@/lib/utils/mediaType";
+
+const VIDEO_STATUS_LABELS: Partial<Record<BuildStatus, string>> = {
+  unchanged: "passed",
+  error: "failed",
+};
 
 const BUILD_STATUS_BADGE: Record<
   BuildStatus,
@@ -33,15 +40,17 @@ export const getBuildStatusLabel = (status: BuildStatus): string =>
 
 type BuildStatusBadgeProps = {
   status: BuildStatus;
+  buildType: BuildType;
   size?: StatusBadgeProps["size"];
   className?: string;
 };
 
-export const BuildStatusBadge = ({ status, size, className }: BuildStatusBadgeProps) => {
+export const BuildStatusBadge = ({ status, buildType, size, className }: BuildStatusBadgeProps) => {
   const { color, icon, label } = BUILD_STATUS_BADGE[status];
   return (
     <StatusBadge variant="outline" color={color} icon={icon} size={size} className={className}>
-      {label}
+      {(getBuildMediaType(buildType) === "video" ? VIDEO_STATUS_LABELS[status] : undefined) ??
+        label}
     </StatusBadge>
   );
 };

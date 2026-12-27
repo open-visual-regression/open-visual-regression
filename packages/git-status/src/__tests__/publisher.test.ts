@@ -14,57 +14,140 @@ describe("publisher", () => {
   describe("mapBuildStatus", () => {
     it("maps in-flight processing to pending", () => {
       expect(
-        mapBuildStatus({ processingStatus: "processing", reviewStatus: "not_required" }).state,
+        mapBuildStatus({
+          buildType: "storybook",
+          processingStatus: "processing",
+          reviewStatus: "not_required",
+        }).state,
       ).toBe("pending");
     });
 
     it("maps a processing error to error", () => {
       expect(
-        mapBuildStatus({ processingStatus: "error", reviewStatus: "not_required" }).state,
+        mapBuildStatus({
+          buildType: "storybook",
+          processingStatus: "error",
+          reviewStatus: "not_required",
+        }).state,
       ).toBe("error");
+    });
+
+    it("describes a Playwright build by its tests", () => {
+      expect(
+        mapBuildStatus({
+          buildType: "playwright",
+          processingStatus: "error",
+          reviewStatus: "not_required",
+        }).description,
+      ).toBe("tests failed or couldn't be processed");
+      expect(
+        mapBuildStatus({
+          buildType: "playwright",
+          processingStatus: "success",
+          reviewStatus: "unchanged",
+        }).description,
+      ).toBe("tests passed");
     });
 
     it("maps needs_review to pending", () => {
       expect(
-        mapBuildStatus({ processingStatus: "success", reviewStatus: "needs_review" }).state,
+        mapBuildStatus({
+          buildType: "storybook",
+          processingStatus: "success",
+          reviewStatus: "needs_review",
+        }).state,
       ).toBe("pending");
     });
 
     it("describes auto_approved and unchanged builds the same way", () => {
       expect(
-        mapBuildStatus({ processingStatus: "success", reviewStatus: "auto_approved" }),
-      ).toEqual(mapBuildStatus({ processingStatus: "success", reviewStatus: "unchanged" }));
+        mapBuildStatus({
+          buildType: "storybook",
+          processingStatus: "success",
+          reviewStatus: "auto_approved",
+        }),
+      ).toEqual(
+        mapBuildStatus({
+          buildType: "storybook",
+          processingStatus: "success",
+          reviewStatus: "unchanged",
+        }),
+      );
     });
 
     it("maps a canceled build to skipped", () => {
       expect(
-        mapBuildStatus({ processingStatus: "canceled", reviewStatus: "not_required" }),
+        mapBuildStatus({
+          buildType: "storybook",
+          processingStatus: "canceled",
+          reviewStatus: "not_required",
+        }),
       ).toEqual({ state: "skipped", description: "build canceled" });
     });
 
     it("maps approved/auto_approved/unchanged to success", () => {
-      expect(mapBuildStatus({ processingStatus: "success", reviewStatus: "approved" }).state).toBe(
-        "success",
-      );
       expect(
-        mapBuildStatus({ processingStatus: "success", reviewStatus: "auto_approved" }).state,
+        mapBuildStatus({
+          buildType: "storybook",
+          processingStatus: "success",
+          reviewStatus: "approved",
+        }).state,
       ).toBe("success");
-      expect(mapBuildStatus({ processingStatus: "success", reviewStatus: "unchanged" }).state).toBe(
-        "success",
-      );
+      expect(
+        mapBuildStatus({
+          buildType: "storybook",
+          processingStatus: "success",
+          reviewStatus: "auto_approved",
+        }).state,
+      ).toBe("success");
+      expect(
+        mapBuildStatus({
+          buildType: "storybook",
+          processingStatus: "success",
+          reviewStatus: "unchanged",
+        }).state,
+      ).toBe("success");
     });
   });
 
   const request = { url: "https://api.example.com/status", headers: {}, body: {} };
 
   describe("mapCommitStatus", () => {
-    const passed = { processingStatus: "success", reviewStatus: "unchanged" } as const;
-    const approved = { processingStatus: "success", reviewStatus: "approved" } as const;
-    const needsReview = { processingStatus: "success", reviewStatus: "needs_review" } as const;
-    const processing = { processingStatus: "processing", reviewStatus: "not_required" } as const;
-    const rejected = { processingStatus: "success", reviewStatus: "rejected" } as const;
-    const failed = { processingStatus: "error", reviewStatus: "not_required" } as const;
-    const canceled = { processingStatus: "canceled", reviewStatus: "not_required" } as const;
+    const passed = {
+      buildType: "storybook",
+      processingStatus: "success",
+      reviewStatus: "unchanged",
+    } as const;
+    const approved = {
+      buildType: "storybook",
+      processingStatus: "success",
+      reviewStatus: "approved",
+    } as const;
+    const needsReview = {
+      buildType: "storybook",
+      processingStatus: "success",
+      reviewStatus: "needs_review",
+    } as const;
+    const processing = {
+      buildType: "storybook",
+      processingStatus: "processing",
+      reviewStatus: "not_required",
+    } as const;
+    const rejected = {
+      buildType: "storybook",
+      processingStatus: "success",
+      reviewStatus: "rejected",
+    } as const;
+    const failed = {
+      buildType: "storybook",
+      processingStatus: "error",
+      reviewStatus: "not_required",
+    } as const;
+    const canceled = {
+      buildType: "storybook",
+      processingStatus: "canceled",
+      reviewStatus: "not_required",
+    } as const;
     const skipped = { state: "skipped", description: "build canceled" };
 
     it("keeps waiting while the commit isn't finalized, even when every build passed", () => {

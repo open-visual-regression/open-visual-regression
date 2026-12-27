@@ -297,6 +297,7 @@ const REBUILD_ERROR_MESSAGES: Record<SnapshotRebuildBlockedReason | "ARTIFACT_MI
   BUILD_CANCELED: "this build was canceled",
   NOT_LATEST_ON_BRANCH: "a newer build has landed on this branch",
   SNAPSHOT_SKIPPED: "this story is skipped",
+  SNAPSHOT_IS_REPLAY: "a replay can only change with a new upload",
   ARTIFACT_MISSING: "this build's storybook has been cleaned up",
 };
 

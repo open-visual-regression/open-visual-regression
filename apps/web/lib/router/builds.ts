@@ -2,6 +2,7 @@
 
 import { ORPCError } from "@orpc/client";
 
+import type { BuildType, CreateBuildInputSchema } from "@ovr/api/contracts/builds";
 import {
   cancelBuild as cancelBuildService,
   checkRebuildable,
@@ -80,6 +81,13 @@ const canKeyAccessProject = async (keyScope: ApiKeyScope, projectId: string): Pr
         await dbClient.projects.getProject({ projectId, organizationId: keyScope.organizationId }),
       );
 
+type UploadableBuildType = NonNullable<CreateBuildInputSchema["buildType"]>;
+
+const BUILD_TYPE_CONFLICT_MESSAGES: Record<UploadableBuildType, string> = {
+  playwright: "this project has Storybook builds, so upload Playwright replays to another project",
+  storybook: "this project has Playwright replays, so upload Storybook builds to another project",
+};
+
 export const createBuild = os.builds.createBuild
   .use(apiKeyMiddleware)
   .handler(async ({ input, context }) => {
@@ -99,6 +107,7 @@ export const createBuild = os.builds.createBuild
         baseBuildId: input.baseBuildId,
         name: input.name,
         author: input.author,
+        buildType: input.buildType,
       },
       keyOwner?.id ?? null,
     );
@@ -106,6 +115,12 @@ export const createBuild = os.builds.createBuild
     if (result.status === "error") {
       if (result.error === "BUILD_ID_CONFLICT") {
         throw new ORPCError("CONFLICT", { message: "this build id is already in use" });
+      }
+
+      if (result.error === "BUILD_TYPE_CONFLICT") {
+        throw new ORPCError("CONFLICT", {
+          message: BUILD_TYPE_CONFLICT_MESSAGES[input.buildType ?? "storybook"],
+        });
       }
 
       throw new ORPCError("NOT_FOUND");
@@ -124,16 +139,55 @@ export const createBuild = os.builds.createBuild
   })
   .actionable();
 
-export const confirmUpload = os.builds.confirmUpload
-  .use(apiKeyMiddleware)
-  .handler(async ({ input, context }) => {
-    const build = await dbClient.builds.findById(input.buildId);
+type ConfirmUploadInput = Parameters<typeof confirmBuildUpload>[1];
 
-    if (!build || !(await canKeyAccessProject(context.keyScope, build.projectId))) {
-      throw new ORPCError("NOT_FOUND");
+const confirmUploadForKey = async (
+  keyScope: ApiKeyScope,
+  buildId: string,
+  buildType: BuildType,
+  input: ConfirmUploadInput,
+) => {
+  const build = await dbClient.builds.findById(buildId);
+
+  if (
+    !build ||
+    build.buildType !== buildType ||
+    !(await canKeyAccessProject(keyScope, build.projectId))
+  ) {
+    throw new ORPCError("NOT_FOUND");
+  }
+
+  const result = await confirmBuildUpload(buildId, input);
+
+  if (result.status === "error") {
+    if (result.error === "BUILD_CANCELED") {
+      throw new ORPCError("CONFLICT", {
+        message: "this build was superseded by a newer build on the branch",
+      });
     }
 
-    const result = await confirmBuildUpload(input.buildId, {
+    if (result.error === "BUILD_FAILED") {
+      throw new ORPCError("CONFLICT", {
+        message: `this build has already failed: ${build.errorMessage ?? "unknown error"}`,
+      });
+    }
+
+    if (result.error === "QUEUE_UNAVAILABLE") {
+      throw new ORPCError("SERVICE_UNAVAILABLE", {
+        message: "the build queue is unavailable, so the build was marked as failed",
+      });
+    }
+
+    throw new ORPCError(result.error === "ARTIFACT_MISSING" ? "PRECONDITION_FAILED" : "NOT_FOUND");
+  }
+
+  return { ok: true as const };
+};
+
+export const confirmUpload = os.builds.confirmUpload
+  .use(apiKeyMiddleware)
+  .handler(({ input, context }) =>
+    confirmUploadForKey(context.keyScope, input.buildId, "storybook", {
       targets: input.targets,
       viewports: input.viewports,
       diffThreshold: input.diffThreshold ?? DEFAULT_DIFF_THRESHOLD,
@@ -144,34 +198,19 @@ export const confirmUpload = os.builds.confirmUpload
       reducedMotion: input.reducedMotion,
       deviceScaleFactor: input.deviceScaleFactor,
       unaffectedTargetIds: input.unaffectedTargetIds,
-    });
+    }),
+  )
+  .actionable();
 
-    if (result.status === "error") {
-      if (result.error === "BUILD_CANCELED") {
-        throw new ORPCError("CONFLICT", {
-          message: "this build was superseded by a newer build on the branch",
-        });
-      }
-
-      if (result.error === "BUILD_FAILED") {
-        throw new ORPCError("CONFLICT", {
-          message: `this build has already failed: ${build.errorMessage ?? "unknown error"}`,
-        });
-      }
-
-      if (result.error === "QUEUE_UNAVAILABLE") {
-        throw new ORPCError("SERVICE_UNAVAILABLE", {
-          message: "the build queue is unavailable, so the build was marked as failed",
-        });
-      }
-
-      throw new ORPCError(
-        result.error === "ARTIFACT_MISSING" ? "PRECONDITION_FAILED" : "NOT_FOUND",
-      );
-    }
-
-    return { ok: true as const };
-  })
+export const confirmPlaywrightUpload = os.builds.confirmPlaywrightUpload
+  .use(apiKeyMiddleware)
+  .handler(({ input, context }) =>
+    confirmUploadForKey(context.keyScope, input.buildId, "playwright", {
+      targets: input.replays,
+      viewports: [],
+      diffThreshold: DEFAULT_DIFF_THRESHOLD,
+    }),
+  )
   .actionable();
 
 export const findAncestorBuild = os.builds.findAncestorBuild
@@ -250,7 +289,7 @@ const REBUILD_ERROR_MESSAGES: Record<RebuildBlockedReason | "ARTIFACT_MISSING", 
   NOT_SETTLED: "this build is still running",
   NOT_LATEST_ON_BRANCH: "a newer build has landed on this branch",
   NO_EXTRACT_DEFAULTS: "this build was captured before rebuilding was supported",
-  ARTIFACT_MISSING: "this build's storybook has been cleaned up",
+  ARTIFACT_MISSING: "this build's upload has been cleaned up",
 };
 
 export const rebuild = os.builds.rebuild

@@ -8,6 +8,7 @@ import { Image } from "@/lib/components/image/Image";
 import { MetadataDot } from "@/lib/components/metadata-dot/MetadataDot";
 import { SnapshotBadges } from "@/lib/components/SnapshotBadges";
 import { getSnapshotStatusLabel, SnapshotStatusBadge } from "@/lib/components/SnapshotStatusBadge";
+import { VideoPlayOverlay } from "@/lib/components/VideoPlayOverlay";
 import { WarningBadge } from "@/lib/components/WarningBadge";
 import { formatRelativeDateTime } from "@/lib/utils/date";
 import { getStoragePath } from "@/lib/utils/storage";
@@ -42,7 +43,7 @@ export const SnapshotHistoryCard = ({ entry, projectId, current }: SnapshotHisto
   const imagePath = getStoragePath(entry.imagePath);
   const shortSha = entry.commitSha.slice(0, 7);
   const warning = entry.flags.includes("warning");
-  const label = `snapshot from ${entry.buildName ?? shortSha}, ${getSnapshotStatusLabel(entry.status)}${warning ? ", has warnings" : ""}`;
+  const label = `snapshot from ${entry.buildName ?? shortSha}, ${getSnapshotStatusLabel(entry.status, entry.mediaType)}${warning ? ", has warnings" : ""}`;
 
   return (
     <CardLink
@@ -68,10 +69,11 @@ export const SnapshotHistoryCard = ({ entry, projectId, current }: SnapshotHisto
             <Typography variant="caption">no preview</Typography>
           </div>
         )}
+        {entry.mediaType === "video" ? <VideoPlayOverlay /> : null}
         <div className="absolute bottom-2 right-2">
           <SnapshotBadges>
             {warning ? <WarningBadge /> : null}
-            <SnapshotStatusBadge status={entry.status} filled />
+            <SnapshotStatusBadge status={entry.status} mediaType={entry.mediaType} filled />
           </SnapshotBadges>
         </div>
       </SnapshotHistoryCardPreview>

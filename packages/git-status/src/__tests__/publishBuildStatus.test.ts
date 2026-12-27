@@ -18,6 +18,7 @@ const build = {
   projectId: "project-1",
   commitSha: "abc123",
   createdAt: "2026-12-18T10:00:00.000Z",
+  buildType: "storybook" as const,
   processingStatus: "success" as const,
   reviewStatus: "needs_review" as const,
 };

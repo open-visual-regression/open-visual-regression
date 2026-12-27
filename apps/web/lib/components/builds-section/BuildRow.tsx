@@ -29,7 +29,7 @@ export const BuildRow = ({ build }: BuildRowProps) => {
         )}
       >
         <div className="flex min-w-0 items-center gap-2">
-          <BuildStatusBadge status={build.status} size="sm" />
+          <BuildStatusBadge status={build.status} buildType={build.buildType} size="sm" />
           <RunBadge runNumber={build.runNumber} size="sm" />
           {build.name ? (
             <TruncatedText as={Typography} className="min-w-0 max-w-none w-full flex-1">

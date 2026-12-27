@@ -167,7 +167,17 @@ export const builds = pgTable(
   ],
 );
 
-export type BuildExtractDefaultTarget = { id: string; title: string; name: string };
+export type BuildExtractDefaultTarget = {
+  id: string;
+  title: string;
+  name: string;
+  browser?: string;
+  startedAt?: string;
+  completedAt?: string;
+  videoFile?: string;
+  imageFile?: string;
+  errorMessage?: string;
+};
 
 export type BuildExtractDefaultViewport = {
   name?: string;

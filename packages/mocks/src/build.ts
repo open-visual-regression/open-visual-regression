@@ -50,6 +50,7 @@ export const generateSnapshotHistoryEntry = (
   diffPercent: null,
   variantId: faker.string.uuid(),
   imagePath: faker.system.filePath(),
+  mediaType: "image",
   flags: [],
   ...overrides,
 });
@@ -111,6 +112,7 @@ export const generateCommitBuild = (
   combinedStatusCheck: true,
   branch: "main",
   commitSha: faker.git.commitSha(),
+  buildType: "storybook",
   processingStatus: "success",
   reviewStatus: "unchanged",
   createdAt: faker.date.recent().toISOString(),

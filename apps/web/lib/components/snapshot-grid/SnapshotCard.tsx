@@ -14,6 +14,7 @@ import { MetadataList } from "@/lib/components/metadata-list/MetadataList";
 import { NewBadge } from "@/lib/components/NewBadge";
 import { SnapshotBadges } from "@/lib/components/SnapshotBadges";
 import { getSnapshotStatusLabel, SnapshotStatusBadge } from "@/lib/components/SnapshotStatusBadge";
+import { VideoPlayOverlay } from "@/lib/components/VideoPlayOverlay";
 import { WarningBadge } from "@/lib/components/WarningBadge";
 import { formatDuration } from "@/lib/utils/date";
 import { type SnapshotFilters, withSnapshotFilters } from "@/lib/utils/snapshotFilters";
@@ -60,7 +61,7 @@ export const SnapshotCard = ({
     `snapshot of ${snapshot.targetTitle} ${snapshot.targetName}`,
     showProject ? snapshot.project.name : null,
     [snapshot.browser, snapshot.viewportName].filter(Boolean).join(" "),
-    showStatus ? getSnapshotStatusLabel(snapshot.status) : null,
+    showStatus ? getSnapshotStatusLabel(snapshot.status, snapshot.mediaType) : null,
     isNew ? "new" : null,
     snapshot.hasUncaughtPageError ? "has warnings" : null,
     snapshot.isFlaky ? "flaky" : null,
@@ -94,12 +95,15 @@ export const SnapshotCard = ({
             <Typography variant="caption">no preview</Typography>
           </div>
         )}
+        {snapshot.mediaType === "video" ? <VideoPlayOverlay /> : null}
         <div className="absolute inset-x-2 bottom-2">
           <SnapshotBadges>
             {snapshot.hasUncaughtPageError ? <WarningBadge /> : null}
             {snapshot.isFlaky ? <FlakyBadge filled /> : null}
             {isNew ? <NewBadge variant="solid" /> : null}
-            {showStatus ? <SnapshotStatusBadge status={snapshot.status} filled /> : null}
+            {showStatus ? (
+              <SnapshotStatusBadge status={snapshot.status} mediaType={snapshot.mediaType} filled />
+            ) : null}
           </SnapshotBadges>
         </div>
       </SnapshotCardPreview>
@@ -141,7 +145,7 @@ export const SnapshotCard = ({
                   size={12}
                   className="shrink-0"
                   role="img"
-                  aria-label="processing time"
+                  aria-label={snapshot.mediaType === "video" ? "run time" : "processing time"}
                 />
               }
             >

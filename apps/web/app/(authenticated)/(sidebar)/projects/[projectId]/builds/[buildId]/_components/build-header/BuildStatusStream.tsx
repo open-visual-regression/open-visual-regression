@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 
-import { type BuildStatus } from "@ovr/api/contracts/builds";
+import { type BuildStatus, type BuildType } from "@ovr/api/contracts/builds";
 
 import { BuildStatusBadge } from "@/lib/components/BuildStatus";
 import { orpc } from "@/lib/orpc/client";
@@ -14,9 +14,14 @@ const REFRESH_DEBOUNCE_MS = 400;
 type BuildStatusStreamProps = {
   buildId: string;
   initialStatus: BuildStatus;
+  buildType: BuildType;
 };
 
-export const BuildStatusStream = ({ buildId, initialStatus }: BuildStatusStreamProps) => {
+export const BuildStatusStream = ({
+  buildId,
+  initialStatus,
+  buildType,
+}: BuildStatusStreamProps) => {
   const refreshReview = useReviewRefresh();
 
   const { data } = useQuery(
@@ -39,7 +44,7 @@ export const BuildStatusStream = ({ buildId, initialStatus }: BuildStatusStreamP
 
   return (
     <span role="status" aria-label="build status" className="inline-flex">
-      <BuildStatusBadge status={initialStatus} />
+      <BuildStatusBadge status={initialStatus} buildType={buildType} />
     </span>
   );
 };

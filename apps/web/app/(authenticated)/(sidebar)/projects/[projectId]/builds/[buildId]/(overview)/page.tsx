@@ -13,6 +13,7 @@ import { orpcServer } from "@/lib/orpc/server";
 import { snapshotsListInfiniteOptions } from "@/lib/orpc/snapshots-query";
 import { serverClient } from "@/lib/router";
 import { serverError } from "@/lib/utils/errors";
+import { getBuildMediaType } from "@/lib/utils/mediaType";
 import { parseSnapshotFilters } from "@/lib/utils/snapshotFilters";
 import { getStorybookPath, hasHostedStorybook } from "@/lib/utils/storage";
 
@@ -75,9 +76,10 @@ export default async function BuildPage({ params, searchParams }: BuildPageProps
     );
   }
 
+  const { build } = buildResult;
   const statusOptions = statusesResult.statuses.map((status) => ({
     value: status,
-    label: getSnapshotStatusLabel(status),
+    label: getSnapshotStatusLabel(status, getBuildMediaType(build.buildType)),
   }));
   const browserOptions = browsersResult.browsers.map((browser) => ({
     value: browser,
@@ -90,7 +92,6 @@ export default async function BuildPage({ params, searchParams }: BuildPageProps
 
   const flagOptions = flagsResult.flags.map((flag) => ({ value: flag, label: flag }));
 
-  const { build } = buildResult;
   // A failed baseline lookup only means the link falls back to this build's own Storybook.
   const baselineBuildId = baselineBuildResult?.build?.id ?? null;
   const storybookHref = hasHostedStorybook(build) ? getStorybookPath(build, baselineBuildId) : null;

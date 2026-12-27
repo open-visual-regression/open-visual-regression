@@ -159,6 +159,22 @@ describe("builds", () => {
         pullRequestNumber: 42,
       });
     });
+
+    test("should return CONFLICT for a Playwright build in a project with Storybook builds", async ({
+      admin: _,
+    }) => {
+      const { apiKey } = await createProjectWithApiKey();
+      setApiKeyHeader(apiKey);
+      const input = { branch: "main", commitSha: "a".repeat(40) };
+      await serverClient.builds.createBuild(input);
+
+      const [error] = await serverClient.builds.createBuild({ ...input, buildType: "playwright" });
+
+      expect(error).toMatchObject({
+        code: "CONFLICT",
+        message: expect.stringContaining("this project has Storybook builds"),
+      });
+    });
   });
 
   describe("createBuild with a key whose creator was deleted", () => {
@@ -551,6 +567,66 @@ describe("builds", () => {
       });
 
       expect(error?.code).toBe("CONFLICT");
+    });
+  });
+
+  describe("confirmPlaywrightUpload", () => {
+    const REPLAY = {
+      id: "replay-a",
+      title: "checkout.spec.ts",
+      name: "pays by card",
+      videoFile: "0.webm",
+    };
+
+    test("should enqueue the replays of an uploaded Playwright build", async ({ admin: _ }) => {
+      const { apiKey } = await createProjectWithApiKey();
+      setApiKeyHeader(apiKey);
+      const [, createResult] = await serverClient.builds.createBuild({
+        branch: "main",
+        commitSha: "a".repeat(40),
+        buildType: "playwright",
+      });
+      const buildId = createResult!.buildId;
+      const build = await dbClient.builds.findById(buildId);
+      await storage.uploadFile(build!.artifactPath, Buffer.from(""), "application/gzip");
+
+      const [error] = await serverClient.builds.confirmPlaywrightUpload({
+        buildId,
+        replays: [REPLAY],
+      });
+
+      expect(error).toBeNull();
+      expect(enqueueExtract).toHaveBeenLastCalledWith(
+        expect.objectContaining({ buildId, targets: [REPLAY] }),
+      );
+    });
+
+    test("should return NOT_FOUND for a Storybook build", async ({ admin: _ }) => {
+      const { apiKey } = await createProjectWithApiKey();
+      setApiKeyHeader(apiKey);
+      const [, createResult] = await serverClient.builds.createBuild({
+        branch: "main",
+        commitSha: "a".repeat(40),
+      });
+
+      const [error] = await serverClient.builds.confirmPlaywrightUpload({
+        buildId: createResult!.buildId,
+        replays: [REPLAY],
+      });
+
+      expect(error?.code).toBe("NOT_FOUND");
+    });
+
+    test("should reject the same test twice", async ({ admin: _ }) => {
+      const { apiKey } = await createProjectWithApiKey();
+      setApiKeyHeader(apiKey);
+
+      const [error] = await serverClient.builds.confirmPlaywrightUpload({
+        buildId: crypto.randomUUID(),
+        replays: [REPLAY, REPLAY],
+      });
+
+      expect(error?.code).toBe("BAD_REQUEST");
     });
   });
 

@@ -102,24 +102,27 @@ export const updateStatus = async (id: string, status: SnapshotStatus) => {
 
 type UpdateCaptureResultInput = {
   status: SnapshotStatus;
-  imagePath: string;
-  imageHash: string;
-  imageWidth: number;
-  imageHeight: number;
-  hasRenderError: boolean;
-  hasUncaughtPageError: boolean;
-  errorMessage: string | null;
-  captureDurationMs: number;
+  imagePath: string | null;
+  videoPath?: string | null;
+  imageHash?: string;
+  imageWidth: number | null;
+  imageHeight: number | null;
+  hasRenderError?: boolean;
+  hasUncaughtPageError?: boolean;
+  errorMessage?: string | null;
+  captureDurationMs?: number;
+  startedAt?: string;
+  completedAt?: string;
   tx?: DbClient;
 };
 
 export const updateCaptureResult = async (
   id: string,
-  { tx = db, ...result }: UpdateCaptureResultInput,
+  { tx = db, completedAt, ...result }: UpdateCaptureResultInput,
 ) => {
   const [snapshot] = await tx
     .update(snapshots)
-    .set({ ...result, completedAt: sql`now()` })
+    .set({ ...result, completedAt: completedAt ?? sql`now()` })
     .where(and(eq(snapshots.id, id), ne(snapshots.status, "canceled")))
     .returning();
   return snapshot;
@@ -941,6 +944,7 @@ export const findHistory = async ({
       diffPercent: snapshotDiff.diffPercent,
       variantId: snapshots.variantId,
       imagePath: snapshots.imagePath,
+      mediaType: snapshots.mediaType,
       hasUncaughtPageError: snapshots.hasUncaughtPageError,
       isNew,
     })

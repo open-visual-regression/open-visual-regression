@@ -129,10 +129,22 @@ export enum QueueName {
   FLAKY_SNAPSHOT_SCAN = "flaky-snapshot-scan",
 }
 
+export type ExtractJobTarget = {
+  id: string;
+  title: string;
+  name: string;
+  browser?: string;
+  startedAt?: string;
+  completedAt?: string;
+  videoFile?: string;
+  imageFile?: string;
+  errorMessage?: string;
+};
+
 export type ExtractJobPayload = {
   buildId: string;
   artifactPath: string;
-  targets: { id: string; title: string; name: string }[];
+  targets: ExtractJobTarget[];
   viewports: {
     name?: string;
     browser: string;

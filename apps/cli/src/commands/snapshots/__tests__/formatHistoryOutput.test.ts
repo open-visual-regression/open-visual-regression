@@ -24,6 +24,7 @@ const entry = (
   diffPercent: 1.5,
   variantId,
   imagePath: null,
+  mediaType: "image",
   flags: [],
   ...overrides,
 });

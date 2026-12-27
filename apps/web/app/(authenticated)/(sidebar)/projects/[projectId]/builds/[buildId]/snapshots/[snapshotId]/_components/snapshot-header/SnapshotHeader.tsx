@@ -29,7 +29,7 @@ export const SnapshotHeader = ({ snapshot, build, storybookHref }: SnapshotHeade
       <MetadataList>
         <div className="inline-flex gap-1">
           {snapshot.isNew ? <NewBadge /> : null}
-          <SnapshotStatusBadge status={snapshot.status} />
+          <SnapshotStatusBadge status={snapshot.status} mediaType={snapshot.mediaType} />
           {snapshot.isFlaky ? <FlakyBadge /> : null}
         </div>
         {storybookHref ? <ExternalLink href={storybookHref}>view story</ExternalLink> : null}
@@ -44,7 +44,14 @@ export const SnapshotHeader = ({ snapshot, build, storybookHref }: SnapshotHeade
         ) : null}
         {snapshot.processingMs ? (
           <MetadataItem
-            icon={<Icon icon={TimerIcon} size={12} role="img" aria-label="processing time" />}
+            icon={
+              <Icon
+                icon={TimerIcon}
+                size={12}
+                role="img"
+                aria-label={snapshot.mediaType === "video" ? "run time" : "processing time"}
+              />
+            }
           >
             {formatDuration(snapshot.processingMs)}
           </MetadataItem>
@@ -54,8 +61,8 @@ export const SnapshotHeader = ({ snapshot, build, storybookHref }: SnapshotHeade
     {snapshot.status === "error" ? (
       <Alert color="red">
         <AlertTitle>Error</AlertTitle>
-        <AlertDescription className="line-clamp-4 break-words">
-          {snapshot.errorMessage ?? "This snapshot failed to capture."}
+        <AlertDescription className="line-clamp-4 break-words whitespace-pre-line">
+          {snapshot.errorMessage?.replace(/\n\s*\n/g, "\n") ?? "This snapshot failed to capture."}
         </AlertDescription>
       </Alert>
     ) : null}
