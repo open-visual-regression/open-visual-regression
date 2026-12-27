@@ -1,0 +1,93 @@
+---
+title: Playwright
+description: Review videos of your Playwright tests, so you can see that a change works.
+---
+
+You run your [Playwright](https://playwright.dev) tests as usual and upload the results with [`ovr upload playwright`](/cli/upload-playwright). Each test becomes a snapshot with a video of the test, how long it took, and the name of the Playwright project it ran in, such as `chromium`. You watch the video, then approve or reject it.
+
+## What needs review
+
+- **A test that isn't on the main branch yet** needs review. If you push again before it's merged, it needs review again.
+- **A test that is already on the main branch** gets the `unchanged` status, shown as **passed**. OVR doesn't compare its video with the one from main.
+- **A failed test** fails the build, and nobody can approve it. Its page shows the error next to the video, so you can see where it went wrong. It's shown as **failed**.
+- **On the main branch**, every test that passes is approved automatically.
+
+A test is identified by its Playwright project, its file, and its name, including the `describe` blocks around it. Renaming or moving a test makes it a new one.
+
+<Note>
+  Upload from the main branch before you upload from a pull request. Until main has a build, every test in every pull request needs review.
+</Note>
+
+## Create a project
+
+Playwright videos need an OVR project of their own. A project that already has another kind of build refuses them.
+
+## Set up Playwright
+
+Turn on videos, end-of-test screenshots, and the JSON reporter:
+
+```ts playwright.config.ts
+import { defineConfig } from "@playwright/test";
+
+export default defineConfig({
+  reporter: [["list"], ["json", { outputFile: "playwright-report/report.json" }]],
+  use: {
+    screenshot: "on",
+    video: {
+      mode: "on",
+      size: { width: 1280, height: 720 },
+      show: { actions: { duration: 500 }, test: { level: "step" } },
+    },
+  },
+});
+```
+
+- `screenshot: "on"` gives each video a preview. It also keeps the page open until the result shows. Without it, a video can stop too early.
+- `size` keeps text readable. Playwright shrinks videos to fit 800 × 800 unless you set it. Use the size of your tests' viewport.
+- `show` highlights each action in the video and names the step it belongs to. It makes the tests slower. Leave it out if your version of Playwright doesn't have it.
+
+<Warning>
+  Everyone who can open the project can watch the videos, including anything typed into a form. If a Playwright project signs in with a real password, set `video: "off"` and `screenshot: "off"` for it.
+</Warning>
+
+## Upload from CI
+
+Run the tests, then upload. Both need to run on pushes to main and on pull requests:
+
+```yaml .github/workflows/playwright.yml
+- run: npx playwright test
+
+- name: Upload to OVR
+  # Upload when tests fail too, so you can watch what went wrong.
+  if: ${{ !cancelled() }}
+  env:
+    OVR_API_KEY: ${{ secrets.OVR_API_KEY }}
+  run: |
+    npx @open-visual-regression/cli upload playwright \
+      --report playwright-report/report.json \
+      --server-url https://ovr.example.com \
+      --branch "${{ github.head_ref || github.ref_name }}" \
+      --commit "${{ github.event.pull_request.head.sha || github.sha }}" \
+      --pull-request "${{ github.event.pull_request.number }}" \
+      --name "$(git log -1 --pretty=%s)" \
+      --author "$(git log -1 --pretty=%an)"
+```
+
+See [Run OVR in CI](/run-in-ci) for the checkout settings, the variables other CI providers use, and how to make pull requests wait for review.
+
+## Upload from your machine
+
+The command works anywhere the tests ran, including your own machine or a coding agent's. Set `OVR_API_KEY`, then pass the branch and commit from git:
+
+```sh
+npx playwright test
+
+npx @open-visual-regression/cli upload playwright \
+  --report playwright-report/report.json \
+  --server-url https://ovr.example.com \
+  --branch "$(git branch --show-current)" \
+  --commit "$(git rev-parse HEAD)" \
+  --name "$(git log -1 --pretty=%s)"
+```
+
+Commit your changes first, so the build is listed under the commit you tested.

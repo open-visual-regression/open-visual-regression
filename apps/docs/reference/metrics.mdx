@@ -22,7 +22,7 @@ histogram_quantile(0.95, sum by (le) (rate(ovr_build_capture_wait_seconds_bucket
 
 | Metric | Type | Labels | Description |
 | --- | --- | --- | --- |
-| `ovr_builds_created_total` | Counter | `build_type`, `trigger` | Builds created. `trigger` is `upload` or `rebuild`. |
+| `ovr_builds_created_total` | Counter | `build_type`, `trigger` | Builds created. `build_type` is `storybook` or `playwright`. `trigger` is `upload` or `rebuild`. |
 | `ovr_builds_finished_total` | Counter | `processing_status`, `reason` | Builds that finished, by status (`success`, `error`, `canceled`) and reason. See [finish reasons](#finish-reasons). |
 | `ovr_build_duration_seconds` | Histogram | `processing_status`, `size` | Time from when the build was created until it finished processing. |
 | `ovr_build_capture_wait_seconds` | Histogram | `size` | Time from when a build's snapshots were queued until the first one started. |

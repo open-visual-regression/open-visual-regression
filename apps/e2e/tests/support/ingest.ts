@@ -61,20 +61,20 @@ export const spawnIngest = (options: IngestOptions & { commitSha: string }): Chi
     env: { ...process.env, OVR_API_KEY: options.apiKey },
   });
 
-// Ingests the Storybook build via the CLI and returns the outcome without
-// throwing, so callers can assert on any exit code (e.g. a needs-review build).
-export const ingestStorybook = async (options: IngestOptions): Promise<IngestResult> => {
-  const commitSha = options.commitSha ?? randomBytes(20).toString("hex");
+type RunCliOptions = { apiKey: string; commitSha: string; cwd: string };
+
+const runCli = async (
+  args: string[],
+  { apiKey, commitSha, cwd }: RunCliOptions,
+): Promise<IngestResult> => {
   const shortSha = commitSha.slice(0, 7);
 
-  const options_ = {
-    cwd: options.cwd ?? STORYBOOK_PKG_DIR,
-    env: { ...process.env, OVR_API_KEY: options.apiKey },
-    maxBuffer: 10 * 1024 * 1024,
-  };
-
   try {
-    const { stdout, stderr } = await execFileAsync("node", buildArgs(commitSha, options), options_);
+    const { stdout, stderr } = await execFileAsync("node", args, {
+      cwd,
+      env: { ...process.env, OVR_API_KEY: apiKey },
+      maxBuffer: 10 * 1024 * 1024,
+    });
     return { commitSha, shortSha, exitCode: 0, stdout, stderr };
   } catch (error) {
     const failure = error as { code?: number | string; stdout?: string; stderr?: string };
@@ -86,4 +86,44 @@ export const ingestStorybook = async (options: IngestOptions): Promise<IngestRes
       stderr: failure.stderr ?? "",
     };
   }
+};
+
+// Ingests the Storybook build via the CLI and returns the outcome without
+// throwing, so callers can assert on any exit code (e.g. a needs-review build).
+export const ingestStorybook = async (options: IngestOptions): Promise<IngestResult> => {
+  const commitSha = options.commitSha ?? randomBytes(20).toString("hex");
+
+  return runCli(buildArgs(commitSha, options), {
+    apiKey: options.apiKey,
+    commitSha,
+    cwd: options.cwd ?? STORYBOOK_PKG_DIR,
+  });
+};
+
+export type IngestPlaywrightOptions = { apiKey: string; branch: string; reportPath: string };
+
+export const ingestPlaywright = async ({
+  apiKey,
+  branch,
+  reportPath,
+}: IngestPlaywrightOptions): Promise<IngestResult> => {
+  const commitSha = randomBytes(20).toString("hex");
+  const args = [
+    CLI_ENTRY,
+    "upload",
+    "playwright",
+    "--report",
+    reportPath,
+    "--server-url",
+    getBaseURL(),
+    "--branch",
+    branch,
+    "--commit",
+    commitSha,
+    "--name",
+    `e2e ingest ${commitSha.slice(0, 7)}`,
+    "--wait",
+  ];
+
+  return runCli(args, { apiKey, commitSha, cwd: path.dirname(reportPath) });
 };

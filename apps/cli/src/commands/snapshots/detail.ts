@@ -1,4 +1,4 @@
-import type { SnapshotFlagDetail, SnapshotSchema } from "@ovr/api/contracts/snapshots";
+import type { MediaType, SnapshotFlagDetail, SnapshotSchema } from "@ovr/api/contracts/snapshots";
 
 import { formatKeyValueRows } from "../../table";
 import { formatFlagDetail, formatFlags, getSnapshotFlags, NEW_FLAG_DETAIL } from "./flags";
@@ -14,6 +14,8 @@ export type SnapshotDetailFields = {
   viewportWidth: number | null;
   viewportHeight: number | null;
   imagePath: string | null;
+  mediaType?: MediaType;
+  videoPath?: string | null;
   isFlaky: boolean;
   hasUncaughtPageError: boolean;
   isNew?: boolean;
@@ -31,11 +33,15 @@ export const formatSnapshotDetail = (snapshot: SnapshotDetailFields): string => 
   const rows: [string, string][] = [
     ["Snapshot", snapshot.id],
     ["Status", snapshot.status],
-    ["Story", formatStory(snapshot)],
+    [snapshot.mediaType === "video" ? "Test" : "Story", formatStory(snapshot)],
     ["Browser", snapshot.browser ?? "-"],
     ["Viewport", formatViewport(snapshot)],
     ["Image", snapshot.imagePath ?? ""],
   ];
+
+  if (snapshot.videoPath) {
+    rows.push(["Video", snapshot.videoPath]);
+  }
 
   const flags = getSnapshotFlags(snapshot);
 

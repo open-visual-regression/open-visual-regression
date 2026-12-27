@@ -50,9 +50,9 @@ Every setting, default, and behavior is described on one page. Other pages link 
 
 ## Sources
 
-OVR captures Storybook today. Keep the general pages independent of it, so another source can sit beside Storybook later without rewriting them.
+OVR takes snapshots of Storybook builds and shows videos of Playwright tests. Keep the general pages independent of both, so another source can sit beside them later without rewriting them.
 
-- Pages outside the **Storybook** group (`storybook/`) shouldn't need the words "Storybook" or "story" to make sense. If they do, that content belongs in the Storybook group, linked from the general page.
+- Pages outside the **Storybook** group (`storybook/`) and the **Playwright** group shouldn't need the words "Storybook", "story" or "Playwright" to make sense. If they do, that content belongs in the source's group, linked from the general page.
 - Don't mention sources OVR doesn't support.
 
 ## Terms
@@ -63,7 +63,7 @@ Use these words for these things, and only these:
 | --- | --- |
 | **project** | A UI you test. It has a main branch, API keys, and settings |
 | **build** | One upload for one commit on one branch |
-| **snapshot** | One captured image, identified by its name, viewport, and browser |
+| **snapshot** | One image, identified by its name, viewport, and browser, or one video of a test |
 | **baseline** | The approved snapshot a new snapshot is compared against |
 | **diff** | The comparison between a snapshot and its baseline |
 | **review** | Approving or rejecting diffs |
