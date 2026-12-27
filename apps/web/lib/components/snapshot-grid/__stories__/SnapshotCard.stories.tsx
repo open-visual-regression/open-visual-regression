@@ -131,6 +131,7 @@ export const KitchenSink: Story = {
             ...snapshot({ id: "snapshot-9" }),
             mediaType: "video",
             videoPath: "replay.webm",
+            tracePath: null,
             browser: null,
             viewportWidth: null,
             viewportName: null,

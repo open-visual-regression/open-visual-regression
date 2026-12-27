@@ -2,6 +2,9 @@ import type { BuildStatus, BuildType } from "@ovr/api/contracts/builds";
 
 export const getStoragePath = (path: string | null) => (path ? `/api/storage/${path}` : null);
 
+export const getTraceViewerPath = (snapshotId: string) =>
+  `/trace-viewer/index.html?trace=/api/trace/${snapshotId}`;
+
 type StorybookBuild = { id: string; project: { id: string } };
 
 // The project's current baseline build links to the stable baseline Storybook, so links copied

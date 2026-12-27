@@ -193,6 +193,7 @@ describe("SnapshotCard", () => {
       ...mocks.build.generateBuildSnapshot({ status: "unchanged" }),
       mediaType: "video",
       videoPath: "projects/p/builds/b/snapshots/replay.webm",
+      tracePath: null,
     };
     render(<SnapshotCard snapshot={snapshot} />);
 

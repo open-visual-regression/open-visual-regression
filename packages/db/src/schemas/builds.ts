@@ -176,6 +176,7 @@ export type BuildExtractDefaultTarget = {
   completedAt?: string;
   videoFile?: string;
   imageFile?: string;
+  traceFile?: string;
   errorMessage?: string;
 };
 
@@ -245,6 +246,7 @@ export const snapshots = pgTable(
     imageWidth: integer("image_width"),
     imageHeight: integer("image_height"),
     videoPath: text("video_path"),
+    tracePath: text("trace_path"),
     variantId: uuid("variant_id").references((): AnyPgColumn => snapshotVariants.id, {
       onDelete: "set null",
     }),

@@ -147,3 +147,24 @@ export const NoStorybook: Story = {
     storybookHref: null,
   },
 };
+
+export const FailedTest: Story = {
+  args: {
+    snapshot: {
+      ...snapshot,
+      mediaType: "video",
+      videoPath: "new.webm",
+      tracePath: "new.zip",
+      targetTitle: "checkout/Checkout",
+      targetName: "pays by card",
+      viewportWidth: null,
+      viewportHeight: null,
+      viewportName: null,
+      status: "error",
+      errorMessage:
+        "Error: expect(locator).toBeVisible() failed\n\nLocator: getByRole('heading', { name: 'Order placed' })\nExpected: visible\nTimeout: 5000ms\nError: element(s) not found",
+    },
+    build: mocks.build.generateBuild(buildOverrides),
+    storybookHref: null,
+  },
+};

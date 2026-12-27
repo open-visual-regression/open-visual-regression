@@ -24,7 +24,7 @@ Playwright videos need an OVR project of their own. A project that already has a
 
 ## Set up Playwright
 
-Turn on videos, end-of-test screenshots, and the JSON reporter:
+Turn on videos, end-of-test screenshots, traces, and the JSON reporter:
 
 ```ts playwright.config.ts
 import { defineConfig } from "@playwright/test";
@@ -33,6 +33,7 @@ export default defineConfig({
   reporter: [["list"], ["json", { outputFile: "playwright-report/report.json" }]],
   use: {
     screenshot: "on",
+    trace: "on",
     video: {
       mode: "on",
       size: { width: 1280, height: 720 },
@@ -43,11 +44,12 @@ export default defineConfig({
 ```
 
 - `screenshot: "on"` gives each video a preview. It also keeps the page open until the result shows. Without it, a video can stop too early.
+- `trace: "on"` adds a **view trace** link to each snapshot. It opens the test in Playwright's [trace viewer](https://playwright.dev/docs/trace-viewer), where you can go through its steps, page contents, network requests and console. Traces make uploads bigger. To keep only the ones you need to debug, use `trace: "retain-on-failure"`.
 - `size` keeps text readable. Playwright shrinks videos to fit 800 × 800 unless you set it. Use the size of your tests' viewport.
 - `show` highlights each action in the video and names the step it belongs to. It makes the tests slower. Leave it out if your version of Playwright doesn't have it.
 
 <Warning>
-  Everyone who can open the project can watch the videos, including anything typed into a form. If a Playwright project signs in with a real password, set `video: "off"` and `screenshot: "off"` for it.
+  Everyone who can open the project can watch the videos and open the traces. They show anything typed into a form, and traces also hold the network requests, including session cookies. If a Playwright project signs in with a real account, set `video`, `screenshot` and `trace` to `"off"` for it.
 </Warning>
 
 ## Upload from CI

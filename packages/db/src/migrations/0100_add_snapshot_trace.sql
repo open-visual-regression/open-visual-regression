@@ -1,0 +1,1 @@
+ALTER TABLE "snapshots" ADD COLUMN "trace_path" text;

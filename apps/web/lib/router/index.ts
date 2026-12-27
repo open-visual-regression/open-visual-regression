@@ -17,6 +17,7 @@ import * as setup from "./setup";
 import * as snapshots from "./snapshots";
 import * as storage from "./storage";
 import * as storybook from "./storybook";
+import * as trace from "./trace";
 import * as trustedProxy from "./trustedProxy";
 import * as users from "./users";
 
@@ -30,6 +31,7 @@ export const serverClient = {
   organizations,
   storage,
   storybook,
+  trace,
   baseline,
   builds,
   commits,

@@ -17,6 +17,7 @@ import { contract as setupContract } from "./setup";
 import { contract as snapshotsContract } from "./snapshots";
 import { contract as storageContract } from "./storage";
 import { contract as storybookContract } from "./storybook";
+import { contract as traceContract } from "./trace";
 import { contract as trustedProxyContract } from "./trustedProxy";
 import { contract as usersContract } from "./users";
 
@@ -30,6 +31,7 @@ export const contract = {
   organizations: { ...organizationsContract },
   storage: { ...storageContract },
   storybook: { ...storybookContract },
+  trace: { ...traceContract },
   baseline: { ...baselineContract },
   builds: { ...buildsContract },
   commits: { ...commitsContract },
