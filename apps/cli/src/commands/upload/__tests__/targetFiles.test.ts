@@ -1,17 +1,9 @@
 import { execFileSync } from "node:child_process";
-import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-
+import { describe, expect, test, vi } from "../../../__tests__/fixtures";
 import { resolveTargetFiles } from "../targetFiles";
-
-let dir: string;
-let projectDir: string;
-
-const git = (...args: string[]): string =>
-  execFileSync("git", args, { cwd: dir, encoding: "utf-8" }).trim();
 
 const button = {
   id: "button--default",
@@ -20,21 +12,18 @@ const button = {
   importPath: "./src/Button.stories.tsx",
 };
 
-beforeEach(async () => {
-  dir = await realpath(await mkdtemp(path.join(tmpdir(), "ovr-cli-target-files-")));
-  projectDir = path.join(dir, "apps/web");
+const createProject = async (dir: string): Promise<string> => {
+  const projectDir = path.join(dir, "apps/web");
   await mkdir(path.join(projectDir, "src"), { recursive: true });
   await writeFile(path.join(projectDir, "src/Button.stories.tsx"), "");
-});
-
-afterEach(async () => {
-  await rm(dir, { recursive: true, force: true });
-});
+  return projectDir;
+};
 
 describe("resolveTargetFiles", () => {
-  it("resolves each story's file from the root of the repository", async () => {
-    git("init", "-q");
-    git("add", "-A");
+  test("resolves each story's file from the root of the repository", async ({ dir }) => {
+    const projectDir = await createProject(dir);
+    execFileSync("git", ["init", "-q"], { cwd: dir });
+    execFileSync("git", ["add", "-A"], { cwd: dir });
 
     expect(await resolveTargetFiles({ targets: [button], cwd: projectDir })).toEqual([
       {
@@ -46,15 +35,17 @@ describe("resolveTargetFiles", () => {
     ]);
   });
 
-  it("leaves out a file git doesn't track", async () => {
-    git("init", "-q");
+  test("leaves out a file git doesn't track", async ({ dir }) => {
+    const projectDir = await createProject(dir);
+    execFileSync("git", ["init", "-q"], { cwd: dir });
 
     expect(await resolveTargetFiles({ targets: [button], cwd: projectDir })).toEqual([
       { id: "button--default", title: "Button", name: "Default" },
     ]);
   });
 
-  it("leaves out every file outside a git repository", async () => {
+  test("leaves out every file outside a git repository", async ({ dir }) => {
+    const projectDir = await createProject(dir);
     const log = vi.fn<(message: string) => void>();
 
     expect(await resolveTargetFiles({ targets: [button], cwd: projectDir, log })).toEqual([

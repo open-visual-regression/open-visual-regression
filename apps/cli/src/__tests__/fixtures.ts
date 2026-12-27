@@ -1,5 +1,8 @@
+import { mkdtemp, realpath, rm } from "node:fs/promises";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
+import path from "node:path";
 
 import { test as vitest } from "vitest";
 
@@ -19,6 +22,7 @@ type UnknownProcedureServer = {
 };
 
 type Fixtures = {
+  dir: string;
   unresponsiveServer: UnresponsiveServer;
   storageServer: StorageServer;
   unknownProcedureServer: UnknownProcedureServer;
@@ -31,6 +35,14 @@ const STORAGE_IMAGES = new Map([
 ]);
 
 export const test = vitest.extend<Fixtures>({
+  // eslint-disable-next-line no-empty-pattern
+  dir: async ({}, use) => {
+    const dir = await realpath(await mkdtemp(path.join(tmpdir(), "ovr-cli-")));
+
+    await use(dir);
+
+    await rm(dir, { recursive: true, force: true });
+  },
   // eslint-disable-next-line no-empty-pattern
   unresponsiveServer: async ({}, use) => {
     const server = createServer(() => undefined);
