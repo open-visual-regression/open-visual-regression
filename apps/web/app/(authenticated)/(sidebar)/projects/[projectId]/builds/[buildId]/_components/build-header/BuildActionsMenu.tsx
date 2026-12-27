@@ -10,14 +10,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@ovr/ui/components/dropdown-menu";
-import {
-  FastForwardIcon,
-  CircleSlash2Icon,
-  EllipsisIcon,
-  ExternalLinkIcon,
-  Icon,
-  RefreshCwIcon,
-} from "@ovr/ui/components/icon";
+import { EllipsisIcon, Icon } from "@ovr/ui/components/icon";
 import { cn } from "@ovr/ui/lib/utils";
 
 import { BuildCancelDialog } from "./BuildCancelButton";
@@ -76,7 +69,6 @@ export const BuildActionsMenu = ({
               render={<a href={pullRequestHref} target="_blank" rel="noopener noreferrer" />}
             >
               view pull request
-              <Icon icon={ExternalLinkIcon} />
             </DropdownMenuItem>
           ) : null}
           {commitHref ? (
@@ -84,7 +76,6 @@ export const BuildActionsMenu = ({
               render={<a href={commitHref} target="_blank" rel="noopener noreferrer" />}
             >
               view commit
-              <Icon icon={ExternalLinkIcon} />
             </DropdownMenuItem>
           ) : null}
           {storybookHref ? (
@@ -92,24 +83,18 @@ export const BuildActionsMenu = ({
               render={<a href={storybookHref} target="_blank" rel="noopener noreferrer" />}
             >
               view storybook
-              <Icon icon={ExternalLinkIcon} />
             </DropdownMenuItem>
           ) : null}
           {latestBuildHref ? (
             <DropdownMenuItem render={<Link href={latestBuildHref} />}>
-              <Icon icon={FastForwardIcon} />
               view latest build
             </DropdownMenuItem>
           ) : null}
           {canRebuild ? (
-            <DropdownMenuItem onClick={() => setDialog("rebuild")}>
-              <Icon icon={RefreshCwIcon} />
-              rebuild
-            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setDialog("rebuild")}>rebuild</DropdownMenuItem>
           ) : null}
           {canCancel ? (
             <DropdownMenuItem color="red" onClick={() => setDialog("cancel")}>
-              <Icon icon={CircleSlash2Icon} />
               cancel build
             </DropdownMenuItem>
           ) : null}

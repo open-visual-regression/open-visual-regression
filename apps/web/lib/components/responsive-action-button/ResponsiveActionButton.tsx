@@ -32,11 +32,12 @@ const responsiveActionButtonLabelVariants = cva("sr-only", {
   },
 });
 
-type ResponsiveActionButtonProps = Omit<ComponentProps<typeof ButtonLink>, "href"> & {
-  icon: LucideIcon;
-  iconPosition?: "start" | "end";
-  href?: string | null;
-} & VariantProps<typeof responsiveActionButtonVariants>;
+type ResponsiveActionButtonProps = Omit<ComponentProps<typeof ButtonLink>, "href"> &
+  Pick<ComponentProps<typeof Button>, "onClick"> & {
+    icon: LucideIcon;
+    iconPosition?: "start" | "end";
+    href?: string | null;
+  } & VariantProps<typeof responsiveActionButtonVariants>;
 
 export const ResponsiveActionButton = ({
   icon,
