@@ -6,7 +6,11 @@
   ],
   "options": { "typeAware": true, "reportUnusedDisableDirectives": "warn" },
   "env": { "browser": true, "node": true },
-  "ignorePatterns": ["packages/storybook-compat/fixtures/**"],
+  "ignorePatterns": [
+    "packages/storybook-compat/fixtures/**",
+    ".agents/skills/**",
+    ".claude/skills/**"
+  ],
   "rules": {
     "no-unused-vars": ["warn", { "argsIgnorePattern": "^_", "varsIgnorePattern": "^_" }],
     "curly": "warn",

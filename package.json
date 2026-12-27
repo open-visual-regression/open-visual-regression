@@ -39,7 +39,7 @@
   },
   "lint-staged": {
     "*.{ts,tsx,js,jsx,mjs,cjs}": [
-      "oxfmt",
+      "oxfmt --no-error-on-unmatched-pattern",
       "oxlint --deny-warnings --no-error-on-unmatched-pattern"
     ],
     "!(pnpm-lock).{css,json,yaml,yml}": [
