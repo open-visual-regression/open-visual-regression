@@ -1,8 +1,8 @@
 {
   "skills": {
     "agent-browser": {
-      "commit": "d33bdb36f3f7793c977e8c503e5962721b275db8",
-      "computedHash": "5984f0c8f1970f4fcde499478af8baf8f3e17649f53b1df2e29bc388645b6c33",
+      "commit": "e461e8e92fc8b90d1952259f52b0351045ee6594",
+      "computedHash": "36cf8ad2cbff53497cd8d3033903cd1f4221f89d26c1c975a7fef01a2e630172",
       "skillPath": "skills/agent-browser/SKILL.md",
       "source": "vercel-labs/agent-browser",
       "sourceType": "github"
@@ -15,43 +15,43 @@
       "sourceType": "github"
     },
     "playwright-best-practices": {
-      "commit": "ef329e7e65149918e1ff0eed2cf7d2e6e6f9eb5b",
-      "computedHash": "be863e573a88ac5935d94d0557cc52ca800d28cec38a830a404b8c79b66f6ed7",
-      "skillPath": "SKILL.md",
+      "commit": "0b75b5835a87de1fdd202ba965f3bc5a27738fdf",
+      "computedHash": "111e9d3e9d63dea34814120fb6583c0b28ee45371662801d8e8d8bdf4b05dcb0",
+      "skillPath": "playwright-best-practices/SKILL.md",
       "source": "currents-dev/playwright-best-practices-skill",
       "sourceType": "github"
     },
     "shadcn": {
-      "commit": "ea6086cbcc33b359bb876651374e26f643ea85b1",
-      "computedHash": "28c135d75a16a268e26a44330ed70c831e35c6b8b6d8d384061e4adae5896a22",
+      "commit": "7d685c2bd1f478c9227ccf762c5724d98d15bbcd",
+      "computedHash": "837ecde5b9364a0fd9b8c422c00476e7b3e962d94d6380d6a203d5b6913463ed",
       "skillPath": "skills/shadcn/SKILL.md",
       "source": "shadcn/ui",
       "sourceType": "github"
     },
     "turborepo": {
-      "commit": "d92bfcb761add95c26081efc26c8713d3735bd0e",
-      "computedHash": "4ac805739ce793d4b9fcffa3a6139e355fc6115263d61b1bfb61036ca17dbf6d",
+      "commit": "08c3e43a2129610ccade6eb0858f21bad555158d",
+      "computedHash": "49bb6427015253ce5d93f15dfa6c9ade3f8528f0fbe54769b6da1e1458f058d4",
       "skillPath": "skills/turborepo/SKILL.md",
       "source": "vercel/turborepo",
       "sourceType": "github"
     },
     "vercel-composition-patterns": {
-      "commit": "a5343bd997c4cc4d8bf2ca61021bdc74b4d6c9d5",
-      "computedHash": "f711ed8b16162eaa712abbcdbbae6c926f86c57e60127735fecc3ad0dd85b3fa",
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "computedHash": "b65525acaa709f7565aefd21d5def822cb4169cb1e78cd0e4fef630f084ff088",
       "skillPath": "skills/composition-patterns/SKILL.md",
       "source": "vercel-labs/agent-skills",
       "sourceType": "github"
     },
     "vercel-react-best-practices": {
-      "commit": "dc8367e6f91c022d83361f03c3313fa05e848ee5",
-      "computedHash": "7991ed4fbecdac23f47c1a40c243e00a212a9e7f3604db93959b3ae11dffe299",
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "computedHash": "5b2570ca07db182833ba721f0f2c4482370a91a2d4b494050c3388fb8efe6a05",
       "skillPath": "skills/react-best-practices/SKILL.md",
       "source": "vercel-labs/agent-skills",
       "sourceType": "github"
     },
     "web-design-guidelines": {
-      "commit": "ba46938889d4e58635362fb8f618e1178ac3ec46",
-      "computedHash": "4f68ae07187fb0d1fb78c88b503d089da4cf5a9d9625d1f2e425b1590bf96d92",
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "computedHash": "5994e4cfd86144903d2ba750f862b9e36af15e3297aac983679e347b99f6cb71",
       "skillPath": "skills/web-design-guidelines/SKILL.md",
       "source": "vercel-labs/agent-skills",
       "sourceType": "github"
