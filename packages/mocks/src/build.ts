@@ -8,9 +8,11 @@ import type {
 } from "@ovr/api/contracts/snapshots";
 import type { CommitBuildDbSchema } from "@ovr/db/repository/builds";
 
+type ImageBuildSnapshot = Extract<BuildSnapshotSchema, { mediaType: "image" }>;
+
 export const generateBuildSnapshot = (
-  overrides?: Partial<BuildSnapshotSchema>,
-): BuildSnapshotSchema => ({
+  overrides?: Partial<ImageBuildSnapshot>,
+): ImageBuildSnapshot => ({
   id: faker.string.uuid(),
   buildId: faker.string.uuid(),
   project: { id: faker.string.uuid(), name: faker.company.name() },
@@ -19,6 +21,7 @@ export const generateBuildSnapshot = (
   targetName: faker.word.noun(),
   status: "unchanged",
   imagePath: faker.system.filePath(),
+  mediaType: "image",
   baselineImagePath: null,
   diffId: null,
   diffImagePath: null,

@@ -470,7 +470,7 @@ export const findBrowsers = async (scope: SnapshotScope): Promise<string[]> => {
     .from(snapshots)
     .innerJoin(builds, eq(builds.id, snapshots.buildId))
     .innerJoin(projects, eq(projects.id, builds.projectId))
-    .where(listWhere(scope))
+    .where(and(listWhere(scope), ne(snapshots.browser, "")))
     .orderBy(asc(snapshots.browser));
 
   return rows.map((row) => row.browser);
@@ -485,7 +485,7 @@ export const findViewports = async (scope: SnapshotScope): Promise<string[]> => 
     .from(snapshots)
     .innerJoin(builds, eq(builds.id, snapshots.buildId))
     .innerJoin(projects, eq(projects.id, builds.projectId))
-    .where(listWhere(scope))
+    .where(and(listWhere(scope), ne(snapshots.viewportName, "")))
     .orderBy(asc(snapshots.viewportWidth), asc(snapshots.viewportName));
 
   return [...new Set(rows.map((row) => row.viewportName))];
@@ -704,7 +704,9 @@ export const list = async ({
       viewportWidth: snapshots.viewportWidth,
       viewportHeight: snapshots.viewportHeight,
       viewportName: snapshots.viewportName,
+      mediaType: snapshots.mediaType,
       imagePath: snapshots.imagePath,
+      videoPath: snapshots.videoPath,
       baselineImagePath,
       hasUncaughtPageError: snapshots.hasUncaughtPageError,
       queuedAt: snapshots.queuedAt,

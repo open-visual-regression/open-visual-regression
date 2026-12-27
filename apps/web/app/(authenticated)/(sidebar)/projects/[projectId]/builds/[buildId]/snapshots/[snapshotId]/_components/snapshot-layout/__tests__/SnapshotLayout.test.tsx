@@ -26,6 +26,7 @@ const snapshot: SnapshotSchema = {
   imagePath: "new.png",
   imageWidth: 1280,
   imageHeight: 800,
+  mediaType: "image",
   status: "needs_review",
   errorMessage: null,
   hasUncaughtPageError: false,

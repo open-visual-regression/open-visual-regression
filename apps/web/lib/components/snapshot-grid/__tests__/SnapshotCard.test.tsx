@@ -74,6 +74,22 @@ describe("SnapshotCard", () => {
     expect(screen.getByText("no preview")).toBeInTheDocument();
   });
 
+  it("should leave a missing browser and viewport out of its name", () => {
+    const snapshot = mocks.build.generateBuildSnapshot({
+      targetTitle: "checkout.spec.ts",
+      targetName: "pays by card",
+      browser: null,
+      viewportWidth: null,
+      viewportHeight: null,
+      viewportName: null,
+    });
+    render(<SnapshotCard snapshot={snapshot} />);
+
+    expect(screen.getByRole("link")).toHaveAccessibleName(
+      "snapshot of checkout.spec.ts pays by card, unchanged",
+    );
+  });
+
   it("should show the processing time when the snapshot has one", () => {
     const snapshot = mocks.build.generateBuildSnapshot({ processingMs: 2500 });
     render(<SnapshotCard snapshot={snapshot} />);

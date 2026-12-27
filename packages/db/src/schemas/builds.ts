@@ -54,6 +54,10 @@ export const snapshotStatusEnum = pgEnum("snapshot_status", [
 
 export type SnapshotStatus = (typeof snapshotStatusEnum.enumValues)[number];
 
+export const snapshotMediaTypeEnum = pgEnum("snapshot_media_type", ["image", "video"]);
+
+export type SnapshotMediaType = (typeof snapshotMediaTypeEnum.enumValues)[number];
+
 export const snapshotThroughputStatusEnum = pgEnum("snapshot_throughput_status", [
   "queued",
   "processing",
@@ -95,7 +99,7 @@ export const captureModeEnum = pgEnum("capture_mode", ["worker"]);
 
 export type CaptureMode = (typeof captureModeEnum.enumValues)[number];
 
-export const buildTypeEnum = pgEnum("build_type", ["storybook"]);
+export const buildTypeEnum = pgEnum("build_type", ["media", "playwright", "storybook"]);
 
 export type BuildType = (typeof buildTypeEnum.enumValues)[number];
 
@@ -225,10 +229,12 @@ export const snapshots = pgTable(
     targetName: varchar("target_name", { length: 255 }).notNull().default(""),
     status: snapshotStatusEnum().notNull().default("queued"),
     captureAttempt: integer("capture_attempt").notNull().default(1),
+    mediaType: snapshotMediaTypeEnum("media_type").notNull().default("image"),
     imagePath: text("image_path"),
     imageHash: varchar("image_hash", { length: 64 }),
     imageWidth: integer("image_width"),
     imageHeight: integer("image_height"),
+    videoPath: text("video_path"),
     variantId: uuid("variant_id").references((): AnyPgColumn => snapshotVariants.id, {
       onDelete: "set null",
     }),

@@ -62,12 +62,21 @@ export const snapshotFlagDetailSchema = z.discriminatedUnion("flag", [
 
 export type SnapshotFlagDetail = z.infer<typeof snapshotFlagDetailSchema>;
 
-export const snapshotSchema = z.object({
+const imageMediaSchema = z.object({ mediaType: z.literal("image") });
+
+const videoMediaSchema = z.object({
+  mediaType: z.literal("video").meta({
+    description: "The snapshot is a video, and imagePath is its preview",
+  }),
+  videoPath: z.string().nullable(),
+});
+
+const snapshotFieldsSchema = z.object({
   id: z.uuidv7(),
-  browser: z.string().min(1),
-  viewportWidth: z.number().int(),
+  browser: z.string().min(1).nullable(),
+  viewportWidth: z.number().int().nullable(),
   viewportHeight: z.number().int().nullable(),
-  viewportName: z.string().min(1),
+  viewportName: z.string().min(1).nullable(),
   deviceScaleFactor: z.number().meta({
     description: "Image pixels per CSS pixel the snapshot was captured at",
   }),
@@ -96,6 +105,11 @@ export const snapshotSchema = z.object({
   processingMs: z.number().int().nullable(),
 });
 
+export const snapshotSchema = z.discriminatedUnion("mediaType", [
+  snapshotFieldsSchema.extend(imageMediaSchema.shape),
+  snapshotFieldsSchema.extend(videoMediaSchema.shape),
+]);
+
 export type SnapshotSchema = z.infer<typeof snapshotSchema>;
 
 export const getOneInputSchema = z.object({ snapshotId: z.uuidv7() });
@@ -115,7 +129,7 @@ export const getBaselineOutputSchema = z.object({
 
 export const getBaselineContract = oc.input(getBaselineInputSchema).output(getBaselineOutputSchema);
 
-export const buildSnapshotSchema = z.object({
+const buildSnapshotFieldsSchema = z.object({
   id: z.uuidv7(),
   buildId: z.uuidv7(),
   project: z.object({ id: z.uuidv7(), name: z.string().min(1) }),
@@ -136,15 +150,20 @@ export const buildSnapshotSchema = z.object({
     description: "Overlay for the baseline, tinting what was removed or changed",
   }),
   diffPercent: z.number().nullable(),
-  browser: z.string().min(1),
-  viewportWidth: z.number().int(),
+  browser: z.string().min(1).nullable(),
+  viewportWidth: z.number().int().nullable(),
   viewportHeight: z.number().int().nullable(),
-  viewportName: z.string().min(1),
+  viewportName: z.string().min(1).nullable(),
   hasUncaughtPageError: z.boolean().meta({ deprecated: true }),
   isFlaky: z.boolean().meta({ deprecated: true }),
   flags: z.array(snapshotFlagSchema),
   processingMs: z.number().int().nullable(),
 });
+
+export const buildSnapshotSchema = z.discriminatedUnion("mediaType", [
+  buildSnapshotFieldsSchema.extend(imageMediaSchema.shape),
+  buildSnapshotFieldsSchema.extend(videoMediaSchema.shape),
+]);
 
 export type BuildSnapshotSchema = z.infer<typeof buildSnapshotSchema>;
 

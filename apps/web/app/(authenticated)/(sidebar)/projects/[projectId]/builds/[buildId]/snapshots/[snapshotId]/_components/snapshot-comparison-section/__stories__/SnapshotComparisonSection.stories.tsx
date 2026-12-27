@@ -42,6 +42,7 @@ const newSnapshot = {
   imagePath: "new-desktop.png",
   imageWidth: 1280,
   imageHeight: 973,
+  mediaType: "image" as const,
   status: "unchanged" as const,
   errorMessage: null,
   hasUncaughtPageError: false,

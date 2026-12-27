@@ -44,7 +44,7 @@ export const buildStatusSchema = z.enum([
 
 export type BuildStatus = z.infer<typeof buildStatusSchema>;
 
-export const buildTypeSchema = z.enum(["storybook"]);
+export const buildTypeSchema = z.enum(["media", "playwright", "storybook"]);
 
 export type BuildType = z.infer<typeof buildTypeSchema>;
 
@@ -81,7 +81,7 @@ export const createBuildInputSchema = z.object({
   baseBuildId: z.uuidv7().optional(),
   name: z.string().min(1).optional(),
   author: z.string().min(1).optional(),
-  buildType: buildTypeSchema.optional(),
+  buildType: buildTypeSchema.extract(["storybook"]).optional(),
 });
 
 export type CreateBuildInputSchema = z.infer<typeof createBuildInputSchema>;

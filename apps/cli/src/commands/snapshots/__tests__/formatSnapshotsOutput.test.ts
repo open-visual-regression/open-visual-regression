@@ -13,6 +13,7 @@ const SNAPSHOT: BuildSnapshotSchema = {
   targetName: "Primary",
   status: "needs_review",
   imagePath: "project/builds/build/snapshots/snap.png",
+  mediaType: "image",
   baselineImagePath: null,
   diffId: "01a092d6-b0aa-71bf-9312-dd8ef48a22fc",
   diffImagePath: "project/builds/build/diffs/diff.png",
@@ -121,6 +122,22 @@ describe("formatSnapshotsOutput", () => {
     );
 
     expect(output).toContain("desktop 1280xfull");
+  });
+
+  it("should print a dash for a missing browser and viewport", () => {
+    const snapshot = {
+      ...SNAPSHOT,
+      browser: null,
+      viewportWidth: null,
+      viewportHeight: null,
+      viewportName: null,
+    };
+    const output = formatSnapshotsOutput(
+      { snapshots: [snapshot], total: 1, nextCursor: null },
+      false,
+    );
+
+    expect(output).toMatch(/Primary\s+-\s+-/);
   });
 
   it("should distinguish a snapshot never diffed from one diffed with no differences", () => {

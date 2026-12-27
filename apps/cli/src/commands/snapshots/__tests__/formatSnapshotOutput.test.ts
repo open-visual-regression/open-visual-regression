@@ -17,6 +17,7 @@ const SNAPSHOT: SnapshotSchema = {
   imagePath: "project/builds/build/snapshots/snap.png",
   imageWidth: 1280,
   imageHeight: 800,
+  mediaType: "image",
   status: "needs_review",
   hasUncaughtPageError: false,
   isFlaky: false,

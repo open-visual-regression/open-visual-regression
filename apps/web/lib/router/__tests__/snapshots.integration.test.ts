@@ -1363,6 +1363,43 @@ describe("snapshots", () => {
       expect(seen).toEqual(["a", "b", "c"]);
     });
 
+    test("pages through snapshots without a browser or viewport", async ({ admin }) => {
+      const { build } = await createProjectAndBuild(admin);
+      const replay = {
+        buildId: build.id,
+        browser: "",
+        viewportWidth: 0,
+        viewportName: "",
+        targetTitle: "checkout.spec.ts",
+        mediaType: "video" as const,
+        videoPath: "projects/p/builds/b/replays/r.webm",
+      };
+      await dbClient.snapshots.createMany({
+        values: [
+          { ...replay, targetId: "a", targetName: "a" },
+          { ...replay, targetId: "b", targetName: "b" },
+        ],
+      });
+
+      const [, firstPage] = await serverClient.snapshots.list({ buildId: build.id, limit: 1 });
+      const [, secondPage] = await serverClient.snapshots.list({
+        buildId: build.id,
+        limit: 1,
+        cursor: firstPage?.nextCursor ?? undefined,
+      });
+
+      const withoutViewport = {
+        mediaType: replay.mediaType,
+        videoPath: replay.videoPath,
+        browser: null,
+        viewportWidth: null,
+        viewportHeight: null,
+        viewportName: null,
+      };
+      expect(firstPage?.snapshots).toMatchObject([{ ...withoutViewport, targetId: "a" }]);
+      expect(secondPage?.snapshots).toMatchObject([{ ...withoutViewport, targetId: "b" }]);
+    });
+
     test("orders by target title", async ({ admin }) => {
       const { build } = await createProjectAndBuild(admin);
 

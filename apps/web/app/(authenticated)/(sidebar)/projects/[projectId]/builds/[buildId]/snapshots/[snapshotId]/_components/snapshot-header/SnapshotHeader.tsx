@@ -34,10 +34,14 @@ export const SnapshotHeader = ({ snapshot, build, storybookHref }: SnapshotHeade
         </div>
         {storybookHref ? <ExternalLink href={storybookHref}>view story</ExternalLink> : null}
         <Typography variant="caption">{build.name}</Typography>
-        <MetadataItem icon={<Icon icon={GlobeIcon} size={12} />}>{snapshot.browser}</MetadataItem>
-        <MetadataItem icon={<ResolutionIcon width={snapshot.viewportWidth} size={12} />}>
-          {snapshot.viewportName}
-        </MetadataItem>
+        {snapshot.browser ? (
+          <MetadataItem icon={<Icon icon={GlobeIcon} size={12} />}>{snapshot.browser}</MetadataItem>
+        ) : null}
+        {snapshot.viewportWidth ? (
+          <MetadataItem icon={<ResolutionIcon width={snapshot.viewportWidth} size={12} />}>
+            {snapshot.viewportName}
+          </MetadataItem>
+        ) : null}
         {snapshot.processingMs ? (
           <MetadataItem
             icon={<Icon icon={TimerIcon} size={12} role="img" aria-label="processing time" />}

@@ -24,8 +24,10 @@ import { getBaselineSnapshot } from "./utils/baselineSnapshot";
 import { fillCaptureDurationDays, getFirstCaptureDurationDay } from "./utils/captureDurations";
 import { getSnapshotFlagDetails, getSnapshotFlags } from "./utils/snapshotFlags";
 import { getSnapshotImageSize } from "./utils/snapshotImageSize";
+import { getSnapshotMedia } from "./utils/snapshotMedia";
 import { getSnapshotDisplayStatus } from "./utils/snapshotStatus";
 import { getSnapshotTimings } from "./utils/snapshotTimings";
+import { getSnapshotViewport } from "./utils/snapshotViewport";
 import { fillThroughputBuckets, getThroughputBuckets } from "./utils/throughput";
 
 export const getOne = os.snapshots.getOne
@@ -60,10 +62,8 @@ export const getOne = os.snapshots.getOne
         targetName: snapshot.targetName,
         targetTitle: snapshot.targetTitle,
         imagePath: snapshot.imagePath,
-        browser: snapshot.browser,
-        viewportWidth: snapshot.viewportWidth,
-        viewportHeight: snapshot.viewportHeight === 0 ? null : snapshot.viewportHeight,
-        viewportName: snapshot.viewportName,
+        ...getSnapshotMedia(snapshot),
+        ...getSnapshotViewport(snapshot),
         deviceScaleFactor: snapshot.deviceScaleFactor,
         ...imageSize,
         status: getSnapshotDisplayStatus(snapshot, diff),
@@ -108,15 +108,13 @@ const toListedSnapshot = (row: ListedSnapshotRow) => ({
   targetName: row.targetName,
   status: row.status,
   imagePath: row.imagePath,
+  ...getSnapshotMedia(row),
   baselineImagePath: row.baselineImagePath,
   diffId: row.diffId,
   diffImagePath: row.diffImagePath,
   baselineDiffImagePath: row.baselineDiffImagePath,
   diffPercent: row.diffPercent,
-  browser: row.browser,
-  viewportWidth: row.viewportWidth,
-  viewportHeight: row.viewportHeight === 0 ? null : row.viewportHeight,
-  viewportName: row.viewportName,
+  ...getSnapshotViewport(row),
   hasUncaughtPageError: row.hasUncaughtPageError,
   isFlaky: row.isFlaky,
   flags: getSnapshotFlags(row),
