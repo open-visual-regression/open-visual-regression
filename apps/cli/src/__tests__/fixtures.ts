@@ -1,5 +1,5 @@
 import { once } from "node:events";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, realpath, rm } from "node:fs/promises";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -54,7 +54,7 @@ export const test = vitest.extend<Fixtures>({
   },
   // eslint-disable-next-line no-empty-pattern
   dir: async ({}, use) => {
-    const dir = await mkdtemp(path.join(tmpdir(), "ovr-cli-"));
+    const dir = await realpath(await mkdtemp(path.join(tmpdir(), "ovr-cli-")));
 
     await use(dir);
 

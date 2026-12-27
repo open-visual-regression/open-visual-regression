@@ -33,6 +33,7 @@ export const SnapshotHeader = ({ snapshot, build, storybookHref }: SnapshotHeade
           {snapshot.isFlaky ? <FlakyBadge /> : null}
         </div>
         {storybookHref ? <ExternalLink href={storybookHref}>view story</ExternalLink> : null}
+        {snapshot.fileUrl ? <ExternalLink href={snapshot.fileUrl}>view code</ExternalLink> : null}
         <Typography variant="caption">{build.name}</Typography>
         <MetadataItem icon={<Icon icon={GlobeIcon} size={12} />}>{snapshot.browser}</MetadataItem>
         <MetadataItem icon={<ResolutionIcon width={snapshot.viewportWidth} size={12} />}>

@@ -13,6 +13,9 @@ const splitNul = (output: string): string[] => output.split("\0").filter(Boolean
 export const getRepoRoot = async (cwd: string): Promise<string> =>
   (await git(cwd, ["rev-parse", "--show-toplevel"])).trim();
 
+export const listTrackedFiles = async (cwd: string): Promise<string[]> =>
+  splitNul(await git(await getRepoRoot(cwd), ["ls-files", "-z"]));
+
 export const isShallowRepository = async (cwd: string): Promise<boolean> =>
   (await git(cwd, ["rev-parse", "--is-shallow-repository"])).trim() === "true";
 

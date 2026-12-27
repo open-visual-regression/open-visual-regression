@@ -9,6 +9,7 @@ import {
   type SnapshotRebuildBlockedReason,
 } from "@ovr/builds/builds";
 import { dbClient } from "@ovr/db/client";
+import { buildWebLinks } from "@ovr/git-status/webLinks";
 import { checkSnapshotReviewable } from "@ovr/reviews/reviewable";
 
 import {
@@ -34,24 +35,30 @@ export const getOne = os.snapshots.getOne
   .handler(async ({ context }) => {
     const { snapshot, build } = context;
 
-    const [errorLogs, diff, isLatestBuild, flakySnapshot, imageSize, isNew] = await Promise.all([
-      dbClient.snapshotLogs.findBySnapshot(snapshot.id),
-      dbClient.diffs.findBySnapshot(snapshot.id),
-      checkIsLatestBuild(build),
-      dbClient.flakySnapshots.find({
-        projectId: build.projectId,
-        browser: snapshot.browser,
-        viewportWidth: snapshot.viewportWidth,
-        viewportHeight: snapshot.viewportHeight,
-        targetId: snapshot.targetId,
-      }),
-      getSnapshotImageSize(snapshot),
-      dbClient.snapshots.findIsNew(snapshot.id),
-    ]);
+    const [errorLogs, diff, isLatestBuild, flakySnapshot, imageSize, isNew, gitIntegration] =
+      await Promise.all([
+        dbClient.snapshotLogs.findBySnapshot(snapshot.id),
+        dbClient.diffs.findBySnapshot(snapshot.id),
+        checkIsLatestBuild(build),
+        dbClient.flakySnapshots.find({
+          projectId: build.projectId,
+          browser: snapshot.browser,
+          viewportWidth: snapshot.viewportWidth,
+          viewportHeight: snapshot.viewportHeight,
+          targetId: snapshot.targetId,
+        }),
+        getSnapshotImageSize(snapshot),
+        dbClient.snapshots.findIsNew(snapshot.id),
+        dbClient.gitIntegrations.findByProject(build.projectId),
+      ]);
     const [rebuildable, reviewable] = await Promise.all([
       checkSnapshotsRebuildable(build, [{ status: snapshot.status, diff }], { isLatestBuild }),
       checkSnapshotReviewable(build, snapshot, diff, { isLatestBuild }),
     ]);
+
+    const links = gitIntegration
+      ? buildWebLinks(gitIntegration.provider, gitIntegration.repoIdentifier)
+      : null;
 
     return {
       snapshot: {
@@ -59,6 +66,9 @@ export const getOne = os.snapshots.getOne
         targetId: snapshot.targetId,
         targetName: snapshot.targetName,
         targetTitle: snapshot.targetTitle,
+        fileUrl: snapshot.targetFile
+          ? (links?.fileUrl(build.commitSha, snapshot.targetFile) ?? null)
+          : null,
         imagePath: snapshot.imagePath,
         browser: snapshot.browser,
         viewportWidth: snapshot.viewportWidth,

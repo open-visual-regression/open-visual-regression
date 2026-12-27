@@ -66,6 +66,7 @@ export const targetSchema = z.object({
   id: z.string().min(1),
   title: z.string().min(1),
   name: z.string().min(1),
+  file: z.string().min(1).optional(),
 });
 
 export type TargetSchema = z.infer<typeof targetSchema>;

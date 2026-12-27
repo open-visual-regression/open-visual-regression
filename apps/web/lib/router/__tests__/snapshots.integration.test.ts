@@ -8,7 +8,14 @@ import type { AddProjectInputSchema } from "@ovr/api/contracts/projects";
 import { dbClient } from "@ovr/db/client";
 import { db } from "@ovr/db/db";
 import type { SnapshotDbSchema } from "@ovr/db/repository/snapshots";
-import { builds, flakySnapshots, organization, projects, snapshots } from "@ovr/db/schema";
+import {
+  builds,
+  flakySnapshots,
+  gitIntegrations,
+  organization,
+  projects,
+  snapshots,
+} from "@ovr/db/schema";
 import { storage } from "@ovr/storage";
 
 import type { User } from "@/lib/auth/auth";
@@ -202,6 +209,53 @@ describe("snapshots", () => {
 
       expect(error).toBeNull();
       expect(result?.snapshot.deviceScaleFactor).toBe(2);
+    });
+
+    test("returns a link to the snapshot's code at the build's commit", async ({ admin }) => {
+      const { projectId, build } = await createProjectAndBuild(admin);
+      await db.insert(gitIntegrations).values({
+        projectId,
+        provider: "github",
+        repoIdentifier: "acme/web",
+      });
+      const [snapshot] = await dbClient.snapshots.createMany({
+        values: [
+          {
+            buildId: build.id,
+            ...VIEWPORT,
+            targetId: "story-a",
+            targetFile: "src/Button.stories.tsx",
+          },
+        ],
+      });
+
+      const [error, result] = await serverClient.snapshots.getOne({ snapshotId: snapshot!.id });
+
+      expect(error).toBeNull();
+      expect(result?.snapshot.fileUrl).toBe(
+        `https://github.com/acme/web/blob/${"a".repeat(40)}/src/Button.stories.tsx`,
+      );
+    });
+
+    test("returns no link to the snapshot's code when the project has no git integration", async ({
+      admin,
+    }) => {
+      const { build } = await createProjectAndBuild(admin);
+      const [snapshot] = await dbClient.snapshots.createMany({
+        values: [
+          {
+            buildId: build.id,
+            ...VIEWPORT,
+            targetId: "story-a",
+            targetFile: "src/Button.stories.tsx",
+          },
+        ],
+      });
+
+      const [error, result] = await serverClient.snapshots.getOne({ snapshotId: snapshot!.id });
+
+      expect(error).toBeNull();
+      expect(result?.snapshot.fileUrl).toBeNull();
     });
 
     test("returns the recorded pixel size of the snapshot's image", async ({ admin }) => {

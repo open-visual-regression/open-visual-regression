@@ -28,8 +28,13 @@ const commitAll = (): string => {
 const STORIES = "/virtual:/@storybook/builder-vite/storybook-stories.js";
 
 const targets = [
-  { id: "button--default", title: "Button", name: "Default" },
-  { id: "form--default", title: "Form", name: "Default" },
+  {
+    id: "button--default",
+    title: "Button",
+    name: "Default",
+    importPath: "./src/Button.stories.tsx",
+  },
+  { id: "form--default", title: "Form", name: "Default", importPath: "./src/Form.stories.tsx" },
 ];
 
 const writeStorybookBuild = async (): Promise<string> => {

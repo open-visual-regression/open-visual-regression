@@ -39,6 +39,7 @@ const newSnapshot = {
   targetId: "button--primary",
   targetName: "Primary",
   targetTitle: "Button",
+  fileUrl: null,
   imagePath: "new-desktop.png",
   imageWidth: 1280,
   imageHeight: 973,

@@ -74,6 +74,10 @@ export const snapshotSchema = z.object({
   targetId: z.string().min(1),
   targetName: z.string(),
   targetTitle: z.string(),
+  fileUrl: z.string().nullable().meta({
+    description:
+      "Link to the snapshot's code at the build's commit, or null if the project has no git integration or the upload didn't include its file",
+  }),
   imagePath: z.string().nullable(),
   imageWidth: z.number().int().nullable().meta({
     description: "Width of the snapshot's image in pixels, or null if it has no image",

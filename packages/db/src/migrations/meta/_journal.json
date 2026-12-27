@@ -694,6 +694,13 @@
       "when": 1798210458111,
       "tag": "0098_change_default_retention_days",
       "breakpoints": true
+    },
+    {
+      "idx": 99,
+      "version": "7",
+      "when": 1798312182995,
+      "tag": "0099_add_snapshots_target_file",
+      "breakpoints": true
     }
   ]
 }

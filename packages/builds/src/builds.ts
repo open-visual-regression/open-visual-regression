@@ -60,7 +60,7 @@ type CreateBuildInput = {
 };
 
 type ConfirmBuildUploadInput = {
-  targets: { id: string; title: string; name: string }[];
+  targets: { id: string; title: string; name: string; file?: string }[];
   viewports: Viewport[];
   diffThreshold: number;
   diffHighlight?: DiffHighlight;

@@ -1,0 +1,1 @@
+ALTER TABLE "snapshots" ADD COLUMN "target_file" text;

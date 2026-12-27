@@ -34,6 +34,8 @@ const snapshot: SnapshotSchema = {
   targetId: "web-skeletons-projectheaderskeleton--default",
   targetName: "Default",
   targetTitle: "Web/Skeletons/ProjectHeaderSkeleton",
+  fileUrl:
+    "https://github.com/acme/web/blob/a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0/src/ProjectHeaderSkeleton.stories.tsx",
   imagePath: "new.png",
   imageWidth: 1280,
   imageHeight: 800,
@@ -144,5 +146,12 @@ export const NoStorybook: Story = {
     snapshot,
     build: mocks.build.generateBuild(buildOverrides),
     storybookHref: null,
+  },
+};
+
+export const NoCode: Story = {
+  args: {
+    snapshot: { ...snapshot, fileUrl: null },
+    build: mocks.build.generateBuild(buildOverrides),
   },
 };

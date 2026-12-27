@@ -23,6 +23,7 @@ const snapshot: SnapshotSchema = {
   targetId: "ui-button--primary",
   targetName: "Kitchen Sink",
   targetTitle: "UI/Button",
+  fileUrl: null,
   imagePath: "new.png",
   imageWidth: 1280,
   imageHeight: 800,
