@@ -48,6 +48,22 @@ describe("OverviewPage", () => {
     expect(screen.getByRole("link", { name })).toHaveAttribute("href", href);
   });
 
+  it("should link to the projects, builds, and snapshots pages from the menu", async ({ user }) => {
+    await renderPage();
+
+    await user.click(screen.getByRole("button", { name: "more overview links" }));
+
+    expect(await screen.findByRole("menuitem", { name: "projects" })).toHaveAttribute(
+      "href",
+      "/projects",
+    );
+    expect(screen.getByRole("menuitem", { name: "builds" })).toHaveAttribute("href", "/builds");
+    expect(screen.getByRole("menuitem", { name: "snapshots" })).toHaveAttribute(
+      "href",
+      "/snapshots",
+    );
+  });
+
   it("should show recent builds and snapshots by status", async () => {
     getBuildThroughput.mockResolvedValue({
       buckets: [
