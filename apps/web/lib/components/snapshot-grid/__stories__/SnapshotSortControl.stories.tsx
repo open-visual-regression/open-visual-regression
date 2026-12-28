@@ -23,10 +23,6 @@ type Story = StoryObj<typeof SnapshotSortControl>;
 
 export const Default: Story = {};
 
-export const SlowestFirst: Story = {
-  args: { sort: "duration", sortDirection: "desc" },
-};
-
 export const SortOptionsOpen: Story = {
   args: { sort: "name" },
   parameters: {
