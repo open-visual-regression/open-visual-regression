@@ -1,4 +1,4 @@
-import type { Browser, BrowserContextOptions, Page, Request } from "playwright";
+import type { Browser, BrowserContextOptions, ConsoleMessage, Page, Request } from "playwright";
 
 import type { ScreenshotStability } from "@ovr/storybook-compat/parameters";
 
@@ -92,6 +92,60 @@ export const trackBlockedHosts = (
       return hosts;
     },
     dispose: () => context.off("requestfailed", onRequestFailed),
+  };
+};
+
+const MAX_LOGS_PER_SOURCE = 1000;
+const MAX_LOG_MESSAGE_LENGTH = 10_000;
+
+export type PageLog = { level: string; message: string };
+
+type PageLogSource = "console" | "pageerror";
+
+export type TakenPageLogs = { logs: PageLog[]; dropped: number; hasPageError: boolean };
+
+export type PageLogs = {
+  take: () => TakenPageLogs;
+  dispose: () => void;
+};
+
+export const toLogMessage = (message: string): string =>
+  message.replaceAll("\0", "").slice(0, MAX_LOG_MESSAGE_LENGTH);
+
+export const trackPageLogs = (page: Page): PageLogs => {
+  let logs: PageLog[] = [];
+  let counts = { console: 0, pageerror: 0 };
+
+  const record = (source: PageLogSource, { level, message }: PageLog) => {
+    counts[source] += 1;
+    if (counts[source] <= MAX_LOGS_PER_SOURCE) {
+      logs.push({ level, message: toLogMessage(message) });
+    }
+  };
+
+  const onConsole = (message: ConsoleMessage) =>
+    record("console", { level: message.type(), message: message.text() });
+  const onPageError = (error: Error) =>
+    record("pageerror", { level: "error", message: error.message });
+
+  page.on("console", onConsole);
+  page.on("pageerror", onPageError);
+
+  return {
+    take: () => {
+      const taken = {
+        logs,
+        dropped: counts.console + counts.pageerror - logs.length,
+        hasPageError: counts.pageerror > 0,
+      };
+      logs = [];
+      counts = { console: 0, pageerror: 0 };
+      return taken;
+    },
+    dispose: () => {
+      page.off("console", onConsole);
+      page.off("pageerror", onPageError);
+    },
   };
 };
 
