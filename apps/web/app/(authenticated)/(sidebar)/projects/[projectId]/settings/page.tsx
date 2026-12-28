@@ -8,7 +8,6 @@ import { serverError } from "@/lib/utils/errors";
 
 import { DeleteProjectSection } from "./_components/delete-project/DeleteProjectSection";
 import { GitIntegrationSection } from "./_components/git-integration/GitIntegrationSection";
-import { ProjectApiKeysSection } from "./_components/project-api-keys/ProjectApiKeysSection";
 import { UpdateProjectForm } from "./_components/update-project-form/UpdateProjectForm";
 
 export type ProjectSettingsPageProps = PageProps<"/projects/[projectId]/settings">;
@@ -26,22 +25,18 @@ export default async function ProjectSettingsPage(props: ProjectSettingsPageProp
     notFound();
   }
 
-  const [
-    [projectError, projectResult],
-    [apiKeysError, apiKeysResult],
-    [gitIntegrationError, gitIntegrationResult],
-  ] = await Promise.all([
-    serverClient.projects.getOne({ projectId }),
-    serverClient.apiKeys.list({ projectId }),
-    serverClient.gitIntegrations.get({ projectId }),
-  ]);
+  const [[projectError, projectResult], [gitIntegrationError, gitIntegrationResult]] =
+    await Promise.all([
+      serverClient.projects.getOne({ projectId }),
+      serverClient.gitIntegrations.get({ projectId }),
+    ]);
 
   if (projectError?.code === "NOT_FOUND") {
     return notFound();
   }
 
-  if (projectError || apiKeysError || gitIntegrationError) {
-    serverError(projectError || apiKeysError || gitIntegrationError);
+  if (projectError || gitIntegrationError) {
+    serverError(projectError || gitIntegrationError);
   }
 
   return (
@@ -56,7 +51,6 @@ export default async function ProjectSettingsPage(props: ProjectSettingsPageProp
           integration={gitIntegrationResult.integration}
           availableAuthTypes={gitIntegrationResult.availableAuthTypes}
         />
-        <ProjectApiKeysSection apiKeys={apiKeysResult.apiKeys} />
         <DeleteProjectSection project={projectResult.project} />
       </div>
     </div>

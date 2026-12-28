@@ -27,7 +27,7 @@ A key can upload main-branch builds, which become the [baselines](/baselines).
 ### Project keys
 
 <Warning>
-  Project keys are deprecated and will be removed in a future release. They still work, but uploads with one print a warning, and you can't create new ones in the web app.
+  Project keys are deprecated and will be removed in a future release. They still work, but uploads with one print a warning, and you can't create or revoke them in the web app.
 </Warning>
 
 A project key uploads only to its own project. To move a project to an organization key:
@@ -35,7 +35,6 @@ A project key uploads only to its own project. To move a project to an organizat
 1. Create an organization key, or use one you already have.
 2. Set `project` in the project's [`ovr.config`](/reference/ovr-config) to its ID, the last part of the project's URL in OVR.
 3. Replace the project key with the organization key in your CI's secrets, and run a build.
-4. Revoke the project key on the project's **settings** page, under **api keys**.
 
 ## Access tokens
 

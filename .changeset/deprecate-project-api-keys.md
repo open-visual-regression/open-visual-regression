@@ -4,4 +4,4 @@
 "@ovr/api": patch
 ---
 
-Project API keys are deprecated and can't be created in the web app. Existing keys upload with a warning. Switch to an organization key and set `project` in `ovr.config`.
+Project API keys are deprecated and no longer in project settings, so revoke any you don't need before upgrading. Uploads with one print a warning. Switch to organization keys.
