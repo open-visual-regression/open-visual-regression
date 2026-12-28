@@ -19,7 +19,12 @@ type SnapshotsPageProps = PageProps<"/snapshots">;
 
 export default async function SnapshotsPage(props: SnapshotsPageProps) {
   const rawSearchParams = await props.searchParams;
-  const filters = { ...parseSnapshotFilters(rawSearchParams), statuses: [] };
+  const filters = {
+    ...parseSnapshotFilters(rawSearchParams),
+    statuses: [],
+    sort: "name" as const,
+    sortDirection: "asc" as const,
+  };
   const { search, browsers, viewports, flags, projectIds } = filters;
 
   const queryClient = getQueryClient();
@@ -33,9 +38,7 @@ export default async function SnapshotsPage(props: SnapshotsPageProps) {
     queryClient.query(orpcServer.snapshots.listFlags.queryOptions({ input: {} })),
     queryClient
       .infiniteQuery(
-        orpcServer.snapshots.list.infiniteOptions(
-          snapshotsListInfiniteOptions({ sort: "name" }, filters),
-        ),
+        orpcServer.snapshots.list.infiniteOptions(snapshotsListInfiniteOptions({}, filters)),
       )
       .catch(noop),
   ]);
@@ -80,7 +83,7 @@ export default async function SnapshotsPage(props: SnapshotsPageProps) {
       }
       content={
         <HydrationBoundary state={dehydrate(queryClient)}>
-          <SnapshotsSection sort="name" filters={filters} showProject />
+          <SnapshotsSection filters={filters} showProject />
         </HydrationBoundary>
       }
     />
