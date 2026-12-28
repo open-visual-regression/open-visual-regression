@@ -49,7 +49,8 @@ const snapshot: SnapshotSchema = {
   isReviewable: true,
   errorLogs: [],
   queuedMs: 12_000,
-  processingMs: 3_400,
+  processingMs: 4_100,
+  captureDurationMs: 3_400,
 };
 
 const buildOverrides: Partial<BuildSchema> = {
@@ -100,7 +101,7 @@ export const New: Story = {
 
 export const Processing: Story = {
   args: {
-    snapshot: { ...snapshot, status: "processing", processingMs: null },
+    snapshot: { ...snapshot, status: "processing", captureDurationMs: null },
     build: mocks.build.generateBuild(buildOverrides),
   },
 };

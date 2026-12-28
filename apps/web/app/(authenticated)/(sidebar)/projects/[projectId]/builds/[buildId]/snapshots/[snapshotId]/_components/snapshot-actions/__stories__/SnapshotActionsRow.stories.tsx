@@ -64,6 +64,7 @@ const snapshot: SnapshotSchema = {
   errorLogs: [],
   queuedMs: null,
   processingMs: null,
+  captureDurationMs: null,
 };
 
 const diff: DiffSchema = {

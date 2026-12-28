@@ -94,6 +94,7 @@ export const getOne = os.snapshots.getOne
           timestamp: log.timestamp,
         })),
         ...getSnapshotTimings(snapshot),
+        captureDurationMs: snapshot.captureDurationMs,
       },
     };
   })
@@ -131,6 +132,7 @@ const toListedSnapshot = (row: ListedSnapshotRow) => ({
   isFlaky: row.isFlaky,
   flags: getSnapshotFlags(row),
   processingMs: getSnapshotTimings(row).processingMs,
+  captureDurationMs: row.captureDurationMs,
 });
 
 export const list = os.snapshots.list
