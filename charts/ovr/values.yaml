@@ -286,7 +286,7 @@ migrate:
 
 tests:
   enabled: true
-  image: busybox:1.37
+  image: busybox:1.38
 
 networkPolicy:
   enabled: false

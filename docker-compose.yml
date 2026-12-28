@@ -194,7 +194,7 @@ services:
       - ${BULL_BOARD_PORT:-3001}:${BULL_BOARD_PORT:-3001}
 
   keycloak:
-    image: keycloak/keycloak:26.8.1
+    image: keycloak/keycloak:26.8.4
     profiles: ["sso"]
     command: ["start-dev", "--import-realm"]
     environment:
