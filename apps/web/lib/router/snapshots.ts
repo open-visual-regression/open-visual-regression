@@ -139,7 +139,7 @@ export const list = os.snapshots.list
   .use(callerMiddleware("builds", "read"))
   .use(optionalOrganizationBuildMiddleware)
   .handler(async ({ input, context }) => {
-    const { sort, limit, cursor, ...rest } = input;
+    const { sort, sortDirection, limit, cursor, ...rest } = input;
     const filters = {
       ...rest,
       organizationId: context.organizationId,
@@ -147,7 +147,7 @@ export const list = os.snapshots.list
     };
 
     const [{ snapshots: rows, nextCursor }, total] = await Promise.all([
-      dbClient.snapshots.list({ ...filters, sort, limit, cursor }),
+      dbClient.snapshots.list({ ...filters, sort, sortDirection, limit, cursor }),
       dbClient.snapshots.count(filters),
     ]);
 
@@ -246,12 +246,12 @@ export const getAdjacent = os.snapshots.getAdjacent
   .use(organizationSnapshotMiddleware)
   .handler(async ({ input, context }) => {
     const { snapshot } = context;
-    const { statuses, browsers, viewports, flags, search } = input;
+    const { sort, sortDirection, statuses, browsers, viewports, flags, search } = input;
 
     const { prevId, nextId, position, total } = await dbClient.snapshots.findAdjacentIds(
       snapshot.buildId,
       snapshot.id,
-      { statuses, browsers, viewports, flags, search },
+      { sort, sortDirection, statuses, browsers, viewports, flags, search },
     );
 
     return { prevSnapshotId: prevId, nextSnapshotId: nextId, position, total };

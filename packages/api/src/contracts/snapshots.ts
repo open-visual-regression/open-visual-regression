@@ -160,6 +160,11 @@ export type BuildSnapshotSchema = z.infer<typeof buildSnapshotSchema>;
 
 export const snapshotsCursorSchema = z.object({
   statusPriority: z.number().int().optional().meta({ description: "Set when sorting by status" }),
+  captureDurationMs: z
+    .number()
+    .int()
+    .nullish()
+    .meta({ description: "Set when sorting by duration" }),
   targetTitle: z.string(),
   targetName: z.string(),
   browser: z.string(),
@@ -179,12 +184,21 @@ export const snapshotFiltersSchema = z.object({
 
 export type SnapshotFiltersSchema = z.infer<typeof snapshotFiltersSchema>;
 
-export const snapshotSortSchema = z.enum(["status", "name"]).meta({
+export const snapshotSortSchema = z.enum(["status", "name", "duration"]).meta({
   description:
-    "status puts errors and snapshots awaiting review first; name sorts alphabetically by target title, target name, browser and viewport",
+    "status puts errors and snapshots awaiting review first; name sorts alphabetically by target title, target name, browser and viewport; duration puts the fastest snapshots first and those without a duration last in both directions",
 });
 
 export type SnapshotSort = z.infer<typeof snapshotSortSchema>;
+
+export const snapshotSortDirectionSchema = z.enum(["asc", "desc"]);
+
+export type SnapshotSortDirection = z.infer<typeof snapshotSortDirectionSchema>;
+
+const snapshotOrderSchema = z.object({
+  sort: snapshotSortSchema.default("status"),
+  sortDirection: snapshotSortDirectionSchema.default("asc"),
+});
 
 export const listInputSchema = snapshotFiltersSchema.extend({
   buildId: z.uuidv7().optional().meta({
@@ -198,7 +212,7 @@ export const listInputSchema = snapshotFiltersSchema.extend({
     description:
       "Only snapshots that are their project's current baseline for their target, browser and viewport. Always true without a buildId",
   }),
-  sort: snapshotSortSchema.default("status"),
+  ...snapshotOrderSchema.shape,
   limit: z.number().int().min(1).max(100).default(24),
   cursor: snapshotsCursorSchema.optional(),
 });
@@ -245,7 +259,10 @@ export const getCountsInputSchema = z.object({
 
 export const getCountsContract = oc.input(getCountsInputSchema).output(snapshotCountsSchema);
 
-export const getAdjacentInputSchema = snapshotFiltersSchema.extend({ snapshotId: z.uuidv7() });
+export const getAdjacentInputSchema = snapshotFiltersSchema.extend({
+  ...snapshotOrderSchema.shape,
+  snapshotId: z.uuidv7(),
+});
 
 export const getAdjacentOutputSchema = z.object({
   prevSnapshotId: z.uuidv7().nullable(),
