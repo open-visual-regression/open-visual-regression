@@ -10,14 +10,17 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: "ci-${{ github.ref }}${{ startsWith(github.event.head_commit.message, 'chore: version packages') && '-release' || '' }}"
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  queue: "${{ startsWith(github.event.head_commit.message, 'chore: version packages') && 'max' || 'single' }}"
 
 jobs:
   build:
     name: Build
     runs-on: ubuntu-latest
-    environment: development
+    environment:
+      name: development
+      deployment: false
     steps:
       - uses: actions/checkout@v7
         with:
@@ -37,7 +40,9 @@ jobs:
   check-types:
     name: Type check
     runs-on: ubuntu-latest
-    environment: development
+    environment:
+      name: development
+      deployment: false
     steps:
       - uses: actions/checkout@v7
         with:
