@@ -8,7 +8,7 @@ ARG NODE_VERSION=26.15.1
 # renovate: datasource=npm depName=turbo
 ARG TURBO_VERSION=2.11.17
 # renovate: datasource=npm depName=pnpm
-ARG PNPM_VERSION=11.9.0
+ARG PNPM_VERSION=12.30.1
 
 FROM node:${NODE_VERSION}-slim AS pruner
 ARG TURBO_VERSION
