@@ -6,7 +6,7 @@ import { SnapshotCardSkeleton } from "@/lib/components/snapshot-grid/SnapshotCar
 import { SnapshotGridSkeleton } from "@/lib/components/snapshot-grid/SnapshotGrid";
 import { SnapshotSortControlSkeleton } from "@/lib/components/snapshot-grid/SnapshotSortControl";
 
-import { SnapshotsPageShell } from "./_components/SnapshotsPageShell";
+import { SnapshotsPageShell } from "../_components/SnapshotsPageShell";
 
 export default function Loading() {
   return (

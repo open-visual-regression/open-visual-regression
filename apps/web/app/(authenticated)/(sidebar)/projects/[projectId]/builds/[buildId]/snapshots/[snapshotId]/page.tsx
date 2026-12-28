@@ -2,15 +2,14 @@ import { notFound } from "next/navigation";
 
 import { canReview } from "@/lib/auth/roles";
 import { getCachedSession } from "@/lib/auth/session";
+import { SnapshotComparisonSection } from "@/lib/components/snapshot-view/snapshot-comparison-section/SnapshotComparisonSection";
+import { SnapshotHeader } from "@/lib/components/snapshot-view/snapshot-header/SnapshotHeader";
+import { SnapshotLayout } from "@/lib/components/snapshot-view/snapshot-layout/SnapshotLayout";
+import { SnapshotSidebarContent } from "@/lib/components/snapshot-view/snapshot-sidebar/SnapshotSidebarContent";
 import { serverClient } from "@/lib/router";
 import { serverError } from "@/lib/utils/errors";
 import { parseSnapshotFilters } from "@/lib/utils/snapshotFilters";
 import { getStorybookStoryPath, hasHostedStorybook } from "@/lib/utils/storage";
-
-import { SnapshotComparisonSection } from "./_components/snapshot-comparison-section/SnapshotComparisonSection";
-import { SnapshotHeader } from "./_components/snapshot-header/SnapshotHeader";
-import { SnapshotLayout } from "./_components/snapshot-layout/SnapshotLayout";
-import { SnapshotSidebarContent } from "./_components/snapshot-sidebar/SnapshotSidebarContent";
 
 type SnapshotPageProps = PageProps<"/projects/[projectId]/builds/[buildId]/snapshots/[snapshotId]">;
 

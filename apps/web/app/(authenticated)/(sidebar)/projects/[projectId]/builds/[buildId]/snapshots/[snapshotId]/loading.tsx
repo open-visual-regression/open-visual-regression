@@ -2,10 +2,10 @@ import { Suspense } from "react";
 
 import { Skeleton } from "@ovr/ui/components/skeleton";
 
-import { SnapshotActionsRowSkeleton } from "./_components/snapshot-actions/SnapshotActionsRow";
-import { SnapshotHeaderSkeleton } from "./_components/snapshot-header/SnapshotHeader";
-import { SnapshotShell } from "./_components/snapshot-layout/SnapshotShell";
-import { SnapshotSidebarSkeleton } from "./_components/snapshot-sidebar/SnapshotSidebarSkeleton";
+import { SnapshotActionsRowSkeleton } from "@/lib/components/snapshot-view/snapshot-actions/SnapshotActionsRow";
+import { SnapshotHeaderSkeleton } from "@/lib/components/snapshot-view/snapshot-header/SnapshotHeader";
+import { SnapshotShell } from "@/lib/components/snapshot-view/snapshot-layout/SnapshotShell";
+import { SnapshotSidebarSkeleton } from "@/lib/components/snapshot-view/snapshot-sidebar/SnapshotSidebarSkeleton";
 
 export default function Loading() {
   return (

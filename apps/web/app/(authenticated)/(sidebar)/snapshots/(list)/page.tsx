@@ -13,7 +13,7 @@ import { orpcServer } from "@/lib/orpc/server";
 import { snapshotsListInfiniteOptions } from "@/lib/orpc/snapshots-query";
 import { parseSnapshotFilters } from "@/lib/utils/snapshotFilters";
 
-import { SnapshotsPageShell } from "./_components/SnapshotsPageShell";
+import { SnapshotsPageShell } from "../_components/SnapshotsPageShell";
 
 const PROJECT_OPTIONS_LIMIT = 100;
 
