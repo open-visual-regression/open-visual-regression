@@ -1882,6 +1882,20 @@ describe("builds", () => {
       expect(await dbClient.builds.findById(result!.buildId)).toMatchObject({ projectId });
     });
 
+    test("warns that project API keys are deprecated", async ({ admin: _ }) => {
+      const { apiKey } = await createProjectWithApiKey();
+      setApiKeyHeader(apiKey);
+
+      const [, result] = await serverClient.builds.createBuild({
+        branch: "main",
+        commitSha: "a".repeat(40),
+      });
+
+      expect(result?.warnings).toEqual([
+        expect.stringContaining("project API keys are deprecated"),
+      ]);
+    });
+
     test("returns FORBIDDEN when the request names another project", async ({ admin: _ }) => {
       const { apiKey } = await createProjectWithApiKey();
       const { projectId: otherProjectId } = await createProjectWithApiKey();
@@ -1953,6 +1967,7 @@ describe("builds", () => {
       });
 
       expect(error).toBeNull();
+      expect(result?.warnings).toBeUndefined();
       expect(await dbClient.builds.findById(result!.buildId)).toMatchObject({
         projectId: projectAId,
         branch: "main",

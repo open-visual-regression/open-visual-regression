@@ -1,6 +1,6 @@
 ---
 title: Projects
-description: Create a project and change its main branch, reviewers, retention, and keys.
+description: Create a project and change its main branch, reviewers, and retention.
 ---
 
 A project is one UI you test, usually one repository's Storybook. Everyone in the organization can see every project. Only admins can create, change, or delete them.
@@ -9,7 +9,7 @@ A project is one UI you test, usually one repository's Storybook. Everyone in th
 
 Open **projects** and click **new project**. Give it a **name**, an optional **description**, and its **git main branch**, the branch whose builds become the [baseline](/how-ovr-works#the-main-branch-and-other-branches).
 
-The project's ID is the last part of its URL. You'll need it for [baseline links](/baselines#stable-links).
+The project's ID is the last part of its URL. You'll need it to [upload builds](/run-in-ci) and for [baseline links](/baselines#stable-links).
 
 ## Settings
 
@@ -23,7 +23,7 @@ A project's **settings** page has:
 | **retention days** | `30` | How long builds are kept. Builds older than this are deleted each night, except those holding a current baseline |
 | **reload page between screenshots** | on | Reloads the page between screenshots, so nothing an earlier one left behind changes the next, including which size of a responsive image loads. Screenshots that differ only by viewport share the page, with cookies and storage cleared between them, so one can show a larger image loaded at a wider viewport. Turn it off for slightly faster builds, if your screenshots don't depend on which ones were taken before them. |
 
-Below them are the project's [API keys](/manage/api-keys-and-tokens#api-keys) and its [git integration](/manage/git-status-checks).
+Below them are the project's [git integration](/manage/git-status-checks) and any [project keys](/manage/api-keys-and-tokens#project-keys) it still has.
 
 ## Delete a project
 

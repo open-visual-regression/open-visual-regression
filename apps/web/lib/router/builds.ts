@@ -42,6 +42,9 @@ import { fillThroughputBuckets, getThroughputBuckets } from "./utils/throughput"
 
 const UPLOAD_URL_TTL_SECONDS = 3600;
 
+const PROJECT_API_KEY_DEPRECATION_WARNING =
+  "project API keys are deprecated and will be removed in a future release. Use an organization API key instead, and set `project` in ovr.config or pass --project.";
+
 const resolveKeyProjectId = async (
   keyScope: ApiKeyScope,
   requestedProjectId: string | undefined,
@@ -120,6 +123,9 @@ export const createBuild = os.builds.createBuild
       buildId: result.data,
       uploadUrl,
       buildUrl: getBuildUrl(projectId, result.data),
+      ...(context.keyScope.kind === "project" && {
+        warnings: [PROJECT_API_KEY_DEPRECATION_WARNING],
+      }),
     };
   })
   .actionable();

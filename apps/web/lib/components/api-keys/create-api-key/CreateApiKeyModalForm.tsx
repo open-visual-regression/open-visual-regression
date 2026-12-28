@@ -26,7 +26,6 @@ import { Input } from "@ovr/ui/components/input";
 
 import { serverClient } from "@/lib/router";
 
-import type { ApiKeyScope } from "../scope";
 import { CreateApiKeyModalReveal } from "./CreateApiKeyModalReveal";
 
 const createApiKeyFormSchema = z.object({
@@ -41,20 +40,7 @@ const createApiKeyFormSchema = z.object({
 
 type CreateApiKeyFormValues = z.infer<typeof createApiKeyFormSchema>;
 
-type CreateApiKeyModalFormProps = {
-  scope: ApiKeyScope;
-};
-
-const DESCRIPTIONS = {
-  project: "used to authenticate uploads for this project",
-  organization: "used to authenticate uploads to any project in the organization",
-} satisfies Record<ApiKeyScope["kind"], string>;
-
-type CreatedKey = { key: string };
-
-type CreateKeyError = { message: string };
-
-export const CreateApiKeyModalForm = ({ scope }: CreateApiKeyModalFormProps) => {
+export const CreateApiKeyModalForm = () => {
   const [apiKey, setApiKey] = useState<string | null>(null);
   const nameId = useId();
   const {
@@ -67,13 +53,11 @@ export const CreateApiKeyModalForm = ({ scope }: CreateApiKeyModalFormProps) => 
     defaultValues: { name: "" },
   });
 
-  const onCreated = ({ key }: CreatedKey) => setApiKey(key);
-  const onFailed = (err: CreateKeyError) => setError("root", { message: err.message });
-  const createProjectKey = useServerAction(serverClient.apiKeys.create, {
-    interceptors: [onSuccess(onCreated), onError(onFailed)],
-  });
-  const createOrganizationKey = useServerAction(serverClient.apiKeys.createOrganizationKey, {
-    interceptors: [onSuccess(onCreated), onError(onFailed)],
+  const { execute, status } = useServerAction(serverClient.apiKeys.createOrganizationKey, {
+    interceptors: [
+      onSuccess(({ key }) => setApiKey(key)),
+      onError((err) => setError("root", { message: err.message })),
+    ],
   });
 
   if (apiKey) {
@@ -88,21 +72,18 @@ export const CreateApiKeyModalForm = ({ scope }: CreateApiKeyModalFormProps) => 
   }
 
   const handleFormSubmit = (values: CreateApiKeyFormValues) => {
-    if (scope.kind === "project") {
-      void createProjectKey.execute({ projectId: scope.projectId, ...values });
-    } else {
-      void createOrganizationKey.execute(values);
-    }
+    void execute(values);
   };
 
-  const isSubmitting =
-    (scope.kind === "project" ? createProjectKey : createOrganizationKey).status === "pending";
+  const isSubmitting = status === "pending";
 
   return (
     <>
       <DialogHeader>
         <DialogTitle>new api key</DialogTitle>
-        <DialogDescription>{DESCRIPTIONS[scope.kind]}</DialogDescription>
+        <DialogDescription>
+          used to authenticate uploads to any project in the organization
+        </DialogDescription>
       </DialogHeader>
       <form onSubmit={handleSubmit(handleFormSubmit)}>
         <FieldGroup className="pb-6">

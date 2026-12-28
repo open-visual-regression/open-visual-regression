@@ -8,6 +8,7 @@ Uploads a Storybook 8.5+ static build (the output of `storybook build`) as a new
 ```sh
 ovr upload storybook \
   --dir storybook-static \
+  --project "$PROJECT_ID" \
   --server-url https://ovr.example.com \
   --branch "$BRANCH" \
   --commit "$COMMIT_SHA" \
@@ -28,7 +29,7 @@ ovr upload storybook \
 | `--wait` | no | `false` | Wait for the build's result before exiting |
 | `--timeout <seconds>` | no | `600` | How long `--wait` waits |
 | `--only-affected` | no | `false` | Only take the snapshots a change can affect. See [Only affected stories](/storybook/only-affected) |
-| `--project <id>` | with an organization API key | `project` in `ovr.config` | ID of the project to upload to. A project's API key always uploads to its own project |
+| `--project <id>` | yes | `project` in `ovr.config` | ID of the project to upload to. Optional with a deprecated [project key](/manage/api-keys-and-tokens#project-keys), which always uploads to its own project |
 
 Without `--wait`, the command prints the build's URL and exits as soon as the upload is done. With `--wait`, it waits for OVR to take and compare the build's snapshots, and its [exit code](/cli/overview#exit-codes) tells your CI whether the build passed.
 

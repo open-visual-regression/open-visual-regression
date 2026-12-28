@@ -125,7 +125,7 @@ export const createStorybookCommand = (): Command =>
         const uploadTargets = await resolveTargetFiles({ targets, cwd: process.cwd() });
 
         console.log(`Creating build for ${branch}@${commitSha} (${targets.length} stories)...`);
-        const { buildId, uploadUrl, buildUrl } = await runStep("creating the build", () =>
+        const { buildId, uploadUrl, buildUrl, warnings } = await runStep("creating the build", () =>
           client.builds.createBuild({
             ...(projectId && { projectId }),
             buildId: uuidv7(),
@@ -138,6 +138,8 @@ export const createStorybookCommand = (): Command =>
             buildType: "storybook",
           }),
         );
+
+        warnings?.forEach((warning) => console.warn(`Warning: ${warning}`));
 
         console.log("Uploading build artifact...");
         await withArtifactTarball(options.dir, [STATS_FILENAME], (tarballPath) =>

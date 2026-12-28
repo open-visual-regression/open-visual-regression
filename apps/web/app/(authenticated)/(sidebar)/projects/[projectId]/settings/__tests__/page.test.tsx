@@ -50,7 +50,10 @@ describe("ProjectSettingsPage", () => {
 
     expect(screen.getByRole("heading", { name: /settings/i })).toBeVisible();
     expect(screen.getByRole("button", { name: /save changes/i })).toBeVisible();
-    expect(screen.getByRole("heading", { name: /no api keys yet/i })).toBeVisible();
+    expect(screen.getByRole("link", { name: "organization settings" })).toHaveAttribute(
+      "href",
+      "/settings/organization",
+    );
   });
 
   it("should prefill the general form with project values", async () => {
@@ -74,7 +77,7 @@ describe("ProjectSettingsPage", () => {
     expect(screen.getByDisplayValue("60")).toBeVisible();
   });
 
-  it("should show existing api keys", async () => {
+  it("should show existing api keys as deprecated", async () => {
     const project = mocks.project.generateProject({ id: PROJECT_ID });
     const apiKey = mocks.apiKey.generateApiKey();
     mockGetSession.mockResolvedValue({
@@ -87,6 +90,7 @@ describe("ProjectSettingsPage", () => {
     render(await ProjectSettingsPage(pageProps));
 
     expect(screen.getByRole("cell", { name: apiKey.name })).toBeVisible();
+    expect(screen.getByRole("alert")).toHaveTextContent("project api keys are deprecated");
   });
 
   it("should show a not found page for non-admins", async () => {

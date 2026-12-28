@@ -3,15 +3,20 @@ import { Typography } from "@ovr/ui/components/typography";
 
 import { CodeBlock } from "@/lib/components/code-block/CodeBlock";
 
-const SAMPLE_COMMAND = `OVR_API_KEY=<your-api-key> ovr upload storybook \\
+const getSampleCommand = (projectId: string) => `OVR_API_KEY=<your-api-key> ovr upload storybook \\
   --dir ./storybook-static \\
+  --project ${projectId} \\
   --server-url <your-ovr-server-url> \\
   --branch $(git branch --show-current) \\
   --commit $(git rev-parse HEAD) \\
   --name "$(git log -1 --pretty=%s)" \\
   --author "$(git log -1 --pretty=%an)"`;
 
-export const NoBuildsSection = () => (
+type NoBuildsSectionProps = {
+  projectId: string;
+};
+
+export const NoBuildsSection = ({ projectId }: NoBuildsSectionProps) => (
   <Card className="bg-pixel-grid py-20">
     <CardHeader className="flex justify-center">
       <Typography variant="h2" as="h2">
@@ -22,7 +27,7 @@ export const NoBuildsSection = () => (
       <Typography variant="caption" className="text-sm">
         builds appear here once you run the ovr cli to upload snapshots for this project.
       </Typography>
-      <CodeBlock code={SAMPLE_COMMAND} className="w-full max-w-lg" />
+      <CodeBlock code={getSampleCommand(projectId)} className="w-full max-w-lg" />
     </CardContent>
   </Card>
 );

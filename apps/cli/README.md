@@ -22,7 +22,7 @@ OVR has two kinds of tokens. A command accepts only one kind and rejects the oth
 
 | Token | Created from | Used by |
 |-------|--------------|---------|
-| Project API key | A project's settings page | `ovr upload storybook` |
+| Organization API key | The organization's settings page | `ovr upload storybook` and `ovr commits finalize` |
 | Personal access token | Your account's access tokens settings page | every `ovr builds`, `ovr snapshots` and `ovr diffs` command |
 
 A personal access token belongs to you, not a project — it can read builds across every project you have access to. For now it only grants read access to builds.
@@ -56,6 +56,7 @@ export default defineConfig({
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
+| `project` | `string` | | ID of the project to upload to, from its URL |
 | `viewports` | `Viewport[]` | `[]` | Every viewport available, named or not |
 | `defaultViewports` | `string[]` | every named viewport | Names from `viewports` captured automatically for every story |
 | `diff.threshold` | `number`, `(0, 1]` | `0.05` | Fraction of pixels that may differ before a snapshot needs review |
@@ -88,6 +89,7 @@ release.
 ```sh
 ovr upload storybook \
   --dir storybook-static \
+  --project "$PROJECT_ID" \
   --server-url https://ovr.example.com \
   --branch "$BRANCH" \
   --commit "$COMMIT_SHA" \
@@ -101,6 +103,7 @@ ovr upload storybook \
 |------|----------|---------|-------------|
 | `-d, --dir <path>` | yes | | Path to the Storybook static build output |
 | `--server-url <url>` | yes | | OVR server URL |
+| `--project <id>` | yes | `project` in `ovr.config` | ID of the project to upload to, from its URL |
 | `--branch <name>` | yes | | Branch name |
 | `--commit <sha>` | yes | | Commit SHA |
 | `--pull-request <number>` | no | | Pull request number |

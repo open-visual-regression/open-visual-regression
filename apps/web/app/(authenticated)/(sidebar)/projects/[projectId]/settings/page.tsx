@@ -2,13 +2,13 @@ import { notFound } from "next/navigation";
 
 import { Typography } from "@ovr/ui/components/typography";
 
-import { ApiKeysSection } from "@/lib/components/api-keys/api-keys-section/ApiKeysSection";
 import { serverClient } from "@/lib/router";
 import { verifyRole } from "@/lib/utils/authorization";
 import { serverError } from "@/lib/utils/errors";
 
 import { DeleteProjectSection } from "./_components/delete-project/DeleteProjectSection";
 import { GitIntegrationSection } from "./_components/git-integration/GitIntegrationSection";
+import { ProjectApiKeysSection } from "./_components/project-api-keys/ProjectApiKeysSection";
 import { UpdateProjectForm } from "./_components/update-project-form/UpdateProjectForm";
 
 export type ProjectSettingsPageProps = PageProps<"/projects/[projectId]/settings">;
@@ -56,7 +56,7 @@ export default async function ProjectSettingsPage(props: ProjectSettingsPageProp
           integration={gitIntegrationResult.integration}
           availableAuthTypes={gitIntegrationResult.availableAuthTypes}
         />
-        <ApiKeysSection scope={{ kind: "project", projectId }} apiKeys={apiKeysResult.apiKeys} />
+        <ProjectApiKeysSection apiKeys={apiKeysResult.apiKeys} />
         <DeleteProjectSection project={projectResult.project} />
       </div>
     </div>

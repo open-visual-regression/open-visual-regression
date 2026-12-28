@@ -47,7 +47,7 @@ export default async function SettingsOrganizationPage() {
       </Typography>
       <UpdateOrganizationForm organization={orgResult.organization} />
       <AnnouncementBannerSection banner={bannerResult.banner} />
-      <ApiKeysSection scope={{ kind: "organization" }} apiKeys={apiKeysResult.apiKeys} />
+      <ApiKeysSection apiKeys={apiKeysResult.apiKeys} />
     </div>
   );
 }

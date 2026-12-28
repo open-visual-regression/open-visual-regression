@@ -13,21 +13,29 @@ OVR has two kinds of credentials, and each CLI command takes one of them:
 
 | Credential | Belongs to | Used by |
 | --- | --- | --- |
-| API key | A project, or the organization | `ovr upload storybook`, usually in CI |
+| API key | The organization | `ovr upload storybook` and `ovr commits finalize`, usually in CI |
 | Access token | A person | `ovr builds`, `ovr snapshots`, and `ovr diffs` |
 
 ## API keys
 
-An API key can only upload builds. There are two kinds:
+An organization key uploads builds to any project in the organization, so CI needs one secret however many projects it uploads to. It can't read or review builds. Uploads have to name the project, with `project` in [`ovr.config`](/reference/ovr-config) or `--project`.
 
-| Kind | Uploads to | Created under |
-| --- | --- | --- |
-| Project key | Its own project | The project's **settings** page, **api keys** |
-| Organization key | Any project in the organization | **Settings → Organization**, **api keys** |
+Admins create keys under **Settings → Organization**, **api keys**, with **new api key**. The key is shown once, so copy it into your CI's secrets straight away. Revoke a key from the same list.
 
-With an organization key, CI needs one secret however many projects it uploads to. Uploads with one have to name the project, with `project` in [`ovr.config`](/reference/ovr-config) or `--project`. A project key keeps a leaked key to one project.
+A key can upload main-branch builds, which become the [baselines](/baselines).
 
-Both kinds can upload main-branch builds, which become the [baselines](/baselines). Admins create keys with **new api key**. The key is shown once, so copy it into your CI's secrets straight away. Revoke a key from the same list.
+### Project keys
+
+<Warning>
+  Project keys are deprecated and will be removed in a future release. They still work, but uploads with one print a warning, and you can't create new ones in the web app.
+</Warning>
+
+A project key uploads only to its own project. To move a project to an organization key:
+
+1. Create an organization key, or use one you already have.
+2. Set `project` in the project's [`ovr.config`](/reference/ovr-config) to its ID, the last part of the project's URL in OVR.
+3. Replace the project key with the organization key in your CI's secrets, and run a build.
+4. Revoke the project key on the project's **settings** page, under **api keys**.
 
 ## Access tokens
 
