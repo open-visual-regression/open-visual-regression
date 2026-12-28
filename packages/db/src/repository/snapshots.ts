@@ -590,24 +590,24 @@ const getSortRank = (
   return sql`coalesce(${signedValue}, ${MAX_INTEGER}::int)`;
 };
 
-const nameSortKey = {
-  target_title: snapshots.targetTitle,
-  target_name: snapshots.targetName,
-  browser: snapshots.browser,
-  viewport_width: snapshots.viewportWidth,
-  id: snapshots.id,
-};
+const nameSortKey = [
+  snapshots.targetTitle,
+  snapshots.targetName,
+  snapshots.browser,
+  snapshots.viewportWidth,
+  snapshots.id,
+];
 
-const getSortKey = (order: SnapshotOrder): Record<string, SQLWrapper> =>
+const getSortKey = (order: SnapshotOrder): SQLWrapper[] =>
   order.sort === "name"
     ? nameSortKey
-    : {
-        sort_rank: getSortRank(order, {
+    : [
+        getSortRank(order, {
           statusPriority: statusPriorityExpr,
           captureDurationMs: snapshots.captureDurationMs,
         }),
         ...nameSortKey,
-      };
+      ];
 
 const getCursorSortKey = (cursor: SnapshotsCursor, order: SnapshotOrder) => {
   const nameValues = [
@@ -633,11 +633,10 @@ const getCursorSortKey = (cursor: SnapshotsCursor, order: SnapshotOrder) => {
 const isReversed = ({ sort, sortDirection }: SnapshotOrder) =>
   sort === "name" && sortDirection === "desc";
 
-const getOrderBy = (order: SnapshotOrder) =>
-  Object.values(getSortKey(order)).map(isReversed(order) ? desc : asc);
+const getOrderBy = (order: SnapshotOrder) => getSortKey(order).map(isReversed(order) ? desc : asc);
 
 const getCursorFilter = (cursor: SnapshotsCursor, order: SnapshotOrder) => {
-  const sortKey = sql.join(Object.values(getSortKey(order)), sql`, `);
+  const sortKey = sql.join(getSortKey(order), sql`, `);
   const cursorSortKey = sql.join(getCursorSortKey(cursor, order), sql`, `);
 
   return isReversed(order)
@@ -652,18 +651,6 @@ export type AdjacentSnapshotIds = {
   total: number | null;
 };
 
-const toSortKeyProjection = (sortKey: Record<string, SQLWrapper>) =>
-  sql.join(
-    Object.entries(sortKey).map(([column, expr]) => sql`${expr} as ${sql.raw(column)}`),
-    sql`, `,
-  );
-
-const toSortKeyRow = (alias: string, columns: string[]) =>
-  sql.raw(`(${columns.map((column) => `${alias}.${column}`).join(", ")})`);
-
-const toSortKeyOrder = (alias: string, columns: string[], direction: SortDirection) =>
-  sql.raw(columns.map((column) => `${alias}.${column} ${direction}`).join(", "));
-
 type AdjacentOptions = Partial<SnapshotOrder> &
   Omit<ListFilters, "organizationId" | "buildId" | "projectIds" | "baseline">;
 
@@ -675,64 +662,39 @@ export const findAdjacentIds = async (
   snapshotId: string,
   { sort = "status", sortDirection = "asc", ...filters }: AdjacentOptions = {},
 ): Promise<AdjacentSnapshotIds> => {
-  const order = { sort, sortDirection };
-  const sortKey = getSortKey(order);
-  const columns = Object.keys(sortKey);
-  const current = toSortKeyRow("c", columns);
-  const filtered = toSortKeyRow("f", columns);
+  const orderBy = sql.join(getOrderBy({ sort, sortDirection }), sql`, `);
 
-  const { rows } = await db.execute<{
-    prev_id: string | null;
-    next_id: string | null;
-    preceding: number;
-    filtered_total: number;
-    in_filtered_set: boolean;
-  }>(sql`
-    with current as (
-      select ${toSortKeyProjection(sortKey)}
-      from ${snapshots}
-      left join lateral ${snapshotDiff} on true
-      where ${snapshots.id} = ${snapshotId} and ${snapshots.buildId} = ${buildId}
-    ),
-    filtered as (
-      select ${toSortKeyProjection(sortKey)}
-      from ${snapshots}
-      left join lateral ${snapshotDiff} on true
-      where ${listWhere({ ...filters, buildId })}
-    )
-    select
-      (
-        select f.id from filtered f
-        where ${filtered} < ${current}
-        order by ${toSortKeyOrder("f", columns, "desc")}
-        limit 1
-      ) as prev_id,
-      (
-        select f.id from filtered f
-        where ${filtered} > ${current}
-        order by ${toSortKeyOrder("f", columns, "asc")}
-        limit 1
-      ) as next_id,
-      (
-        select count(*) from filtered f where ${filtered} <= ${current}
-      ) as preceding,
-      (select count(*) from filtered) as filtered_total,
-      exists (select 1 from filtered f where f.id = c.id) as in_filtered_set
-    from current c
-  `);
+  const ordered = db.$with("ordered").as(
+    db
+      .select({
+        id: snapshots.id,
+        prevId: sql<string | null>`lag(${snapshots.id}) over (order by ${orderBy})`.as("prev_id"),
+        nextId: sql<string | null>`lead(${snapshots.id}) over (order by ${orderBy})`.as("next_id"),
+        position: sql`row_number() over (order by ${orderBy})`.mapWith(Number).as("position"),
+        total: sql`count(*) over ()`.mapWith(Number).as("total"),
+      })
+      .from(snapshots)
+      .leftJoinLateral(snapshotDiff, sql`true`)
+      .where(
+        and(
+          eq(snapshots.buildId, buildId),
+          or(eq(snapshots.id, snapshotId), listWhere({ ...filters, buildId })),
+        ),
+      ),
+  );
 
-  const row = rows[0];
-  if (!row) {
-    return { prevId: null, nextId: null, position: null, total: null };
-  }
+  const [adjacent] = await db
+    .with(ordered)
+    .select({
+      prevId: ordered.prevId,
+      nextId: ordered.nextId,
+      position: ordered.position,
+      total: ordered.total,
+    })
+    .from(ordered)
+    .where(eq(ordered.id, snapshotId));
 
-  const offset = row.in_filtered_set ? 0 : 1;
-  const position = Number(row.preceding) + offset;
-  const total = Number(row.filtered_total) + offset;
-
-  return isReversed(order)
-    ? { prevId: row.next_id, nextId: row.prev_id, position: total - position + 1, total }
-    : { prevId: row.prev_id, nextId: row.next_id, position, total };
+  return adjacent ?? { prevId: null, nextId: null, position: null, total: null };
 };
 
 export type ListOptions = Partial<SnapshotOrder> & {
