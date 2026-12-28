@@ -53,7 +53,7 @@ const DIRECTION_OPTIONS: Record<SnapshotSortDirection, DirectionOption> = {
   desc: { value: "desc", label: "descending", icon: ArrowDownWideNarrowIcon },
 };
 
-const ALL_SORTS: SnapshotSort[] = ["status", "name", "duration"];
+const DEFAULT_SORT_OPTIONS: SnapshotSort[] = ["status", "name", "duration"];
 const DEFAULT_DIRECTION: SnapshotSortDirection = "asc";
 
 type SortControlProps = {
@@ -154,14 +154,14 @@ const SortMenuButton = ({
 );
 
 type SnapshotSortControlProps = {
-  sorts?: SnapshotSort[];
+  sortOptions?: SnapshotSort[];
   defaultSort?: SnapshotSort;
   sort?: SnapshotSort;
   sortDirection?: SnapshotSortDirection;
 };
 
 export const SnapshotSortControl = ({
-  sorts = ALL_SORTS,
+  sortOptions = DEFAULT_SORT_OPTIONS,
   defaultSort = "status",
   sort = defaultSort,
   sortDirection = DEFAULT_DIRECTION,
@@ -187,7 +187,7 @@ export const SnapshotSortControl = ({
   };
 
   const controlProps: SortControlProps = {
-    sortOptions: sorts.map((value) => SORT_OPTIONS[value]),
+    sortOptions: sortOptions.map((value) => SORT_OPTIONS[value]),
     sortOption: SORT_OPTIONS[sort],
     directionOption: DIRECTION_OPTIONS[sortDirection],
     onSortChange: (nextSort) => commit(nextSort, SORT_OPTIONS[nextSort].initialDirection),

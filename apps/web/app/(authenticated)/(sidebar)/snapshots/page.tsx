@@ -82,7 +82,7 @@ export default async function SnapshotsPage(props: SnapshotsPageProps) {
       }
       sort={
         <SnapshotSortControl
-          sorts={["name", "duration"]}
+          sortOptions={["name", "duration"]}
           defaultSort="name"
           sort={sort}
           sortDirection={sortDirection}
