@@ -53,10 +53,11 @@ const DIRECTION_OPTIONS: Record<SnapshotSortDirection, DirectionOption> = {
   desc: { value: "desc", label: "descending", icon: ArrowDownWideNarrowIcon },
 };
 
-const DEFAULT_SORT: SnapshotSort = "status";
+const ALL_SORTS: SnapshotSort[] = ["status", "name", "duration"];
 const DEFAULT_DIRECTION: SnapshotSortDirection = "asc";
 
 type SortControlProps = {
+  sortOptions: SortOption[];
   sortOption: SortOption;
   directionOption: DirectionOption;
   onSortChange: (sort: SnapshotSort) => void;
@@ -64,6 +65,7 @@ type SortControlProps = {
 };
 
 const SortButtonGroup = ({
+  sortOptions,
   sortOption,
   directionOption,
   onSortChange,
@@ -71,7 +73,7 @@ const SortButtonGroup = ({
 }: SortControlProps) => (
   <ButtonGroup aria-label="sort">
     <Select
-      items={Object.values(SORT_OPTIONS)}
+      items={sortOptions}
       value={sortOption.value}
       onValueChange={(sort) => (sort ? onSortChange(sort) : undefined)}
     >
@@ -85,7 +87,7 @@ const SortButtonGroup = ({
         <SelectValue />
       </SelectTrigger>
       <SelectContent align="start" alignItemWithTrigger={false}>
-        {Object.values(SORT_OPTIONS).map(({ value, label }) => (
+        {sortOptions.map(({ value, label }) => (
           <SelectItem key={value} value={value}>
             {label}
           </SelectItem>
@@ -106,6 +108,7 @@ const SortButtonGroup = ({
 );
 
 const SortMenuButton = ({
+  sortOptions,
   sortOption,
   directionOption,
   onSortChange,
@@ -128,7 +131,7 @@ const SortMenuButton = ({
       <DropdownMenuRadioGroup value={sortOption.value} onValueChange={onSortChange}>
         <DropdownMenuGroup>
           <DropdownMenuLabel>sort by</DropdownMenuLabel>
-          {Object.values(SORT_OPTIONS).map(({ value, label }) => (
+          {sortOptions.map(({ value, label }) => (
             <DropdownMenuRadioItem key={value} value={value}>
               {label}
             </DropdownMenuRadioItem>
@@ -151,12 +154,16 @@ const SortMenuButton = ({
 );
 
 type SnapshotSortControlProps = {
+  sorts?: SnapshotSort[];
+  defaultSort?: SnapshotSort;
   sort?: SnapshotSort;
   sortDirection?: SnapshotSortDirection;
 };
 
 export const SnapshotSortControl = ({
-  sort = DEFAULT_SORT,
+  sorts = ALL_SORTS,
+  defaultSort = "status",
+  sort = defaultSort,
   sortDirection = DEFAULT_DIRECTION,
 }: SnapshotSortControlProps) => {
   const router = useRouter();
@@ -168,7 +175,7 @@ export const SnapshotSortControl = ({
     params.delete("sort");
     params.delete("sortDirection");
 
-    if (nextSort !== DEFAULT_SORT) {
+    if (nextSort !== defaultSort) {
       params.set("sort", nextSort);
     }
     if (nextDirection !== DEFAULT_DIRECTION) {
@@ -180,6 +187,7 @@ export const SnapshotSortControl = ({
   };
 
   const controlProps: SortControlProps = {
+    sortOptions: sorts.map((value) => SORT_OPTIONS[value]),
     sortOption: SORT_OPTIONS[sort],
     directionOption: DIRECTION_OPTIONS[sortDirection],
     onSortChange: (nextSort) => commit(nextSort, SORT_OPTIONS[nextSort].initialDirection),

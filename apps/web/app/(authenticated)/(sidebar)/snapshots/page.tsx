@@ -1,8 +1,10 @@
 import { dehydrate, HydrationBoundary, noop } from "@tanstack/react-query";
 
+import type { SnapshotSort } from "@ovr/api/contracts/snapshots";
 import { Typography } from "@ovr/ui/components/typography";
 
 import { SnapshotFilters } from "@/lib/components/snapshot-grid/SnapshotFilters";
+import { SnapshotSortControl } from "@/lib/components/snapshot-grid/SnapshotSortControl";
 import { SnapshotsSearchField } from "@/lib/components/snapshot-grid/SnapshotsSearchField";
 import { SnapshotsSection } from "@/lib/components/snapshot-grid/SnapshotsSection";
 import { toProjectOptions } from "@/lib/orpc/project-options";
@@ -19,13 +21,10 @@ type SnapshotsPageProps = PageProps<"/snapshots">;
 
 export default async function SnapshotsPage(props: SnapshotsPageProps) {
   const rawSearchParams = await props.searchParams;
-  const filters = {
-    ...parseSnapshotFilters(rawSearchParams),
-    statuses: [],
-    sort: "name" as const,
-    sortDirection: "asc" as const,
-  };
-  const { search, browsers, viewports, flags, projectIds } = filters;
+  const urlFilters = parseSnapshotFilters(rawSearchParams);
+  const sort: SnapshotSort = urlFilters.sort === "duration" ? "duration" : "name";
+  const filters = { ...urlFilters, statuses: [], sort };
+  const { search, browsers, viewports, flags, projectIds, sortDirection } = filters;
 
   const queryClient = getQueryClient();
 
@@ -79,6 +78,14 @@ export default async function SnapshotsPage(props: SnapshotsPageProps) {
           search={search}
           searchParams={rawSearchParams}
           className="min-w-0 flex-1 lg:w-64 lg:flex-none"
+        />
+      }
+      sort={
+        <SnapshotSortControl
+          sorts={["name", "duration"]}
+          defaultSort="name"
+          sort={sort}
+          sortDirection={sortDirection}
         />
       }
       content={
