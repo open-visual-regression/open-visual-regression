@@ -1,4 +1,5 @@
 import type {
+  BuildComparisonFallbackReason,
   BuildProcessingStatus,
   BuildReviewStatus,
   GitProvider,
@@ -12,6 +13,7 @@ export type { GitStatusState };
 export type BuildStatusInput = {
   processingStatus: BuildProcessingStatus;
   reviewStatus: BuildReviewStatus;
+  fallbackReason?: BuildComparisonFallbackReason | null;
 };
 
 export type MappedStatus = {
@@ -24,21 +26,7 @@ const isProcessing = ({ processingStatus }: BuildStatusInput): boolean =>
 
 const ANALYZING: MappedStatus = { state: "pending", description: "analyzing changes" };
 
-export const mapBuildStatus = (build: BuildStatusInput): MappedStatus => {
-  const { processingStatus, reviewStatus } = build;
-
-  if (isProcessing(build)) {
-    return ANALYZING;
-  }
-
-  if (processingStatus === "error") {
-    return { state: "error", description: "build failed to process" };
-  }
-
-  if (processingStatus === "canceled") {
-    return { state: "skipped", description: "build canceled" };
-  }
-
+const mapReviewStatus = (reviewStatus: BuildReviewStatus): MappedStatus => {
   switch (reviewStatus) {
     case "needs_review":
       return { state: "pending", description: "changes need review" };
@@ -53,6 +41,27 @@ export const mapBuildStatus = (build: BuildStatusInput): MappedStatus => {
   }
 };
 
+export const mapBuildStatus = (build: BuildStatusInput): MappedStatus => {
+  const { processingStatus, reviewStatus, fallbackReason } = build;
+
+  if (isProcessing(build)) {
+    return ANALYZING;
+  }
+
+  if (processingStatus === "error") {
+    return { state: "error", description: "build failed to process" };
+  }
+
+  if (processingStatus === "canceled") {
+    return { state: "skipped", description: "build canceled" };
+  }
+
+  const status = mapReviewStatus(reviewStatus);
+  return fallbackReason
+    ? { ...status, description: `${status.description}, compared with the main branch` }
+    : status;
+};
+
 const STATE_SEVERITY: GitStatusState[] = ["error", "failure", "pending", "skipped", "success"];
 
 // Breaks ties within a state, most severe first. A description missing here sorts last in its state.
@@ -64,7 +73,7 @@ const DESCRIPTION_SEVERITY = [
 ];
 
 const descriptionSeverity = (description: string): number => {
-  const index = DESCRIPTION_SEVERITY.indexOf(description);
+  const index = DESCRIPTION_SEVERITY.findIndex((known) => description.startsWith(known));
   return index === -1 ? DESCRIPTION_SEVERITY.length : index;
 };
 

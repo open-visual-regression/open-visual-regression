@@ -28,6 +28,26 @@ export const listAncestorCommits = async (
     .split("\n")
     .filter(Boolean);
 
+type BranchCommitsInput = { head: string; exclude?: string; limit: number };
+
+/** The commits made on a branch itself, newest first, leaving out what it merged in. */
+export const listBranchCommits = async (
+  cwd: string,
+  { head, exclude, limit }: BranchCommitsInput,
+): Promise<string[]> =>
+  (
+    await git(cwd, [
+      "rev-list",
+      "--first-parent",
+      `--max-count=${limit}`,
+      "--end-of-options",
+      head,
+      ...(exclude ? [`^${exclude}`] : []),
+    ])
+  )
+    .split("\n")
+    .filter(Boolean);
+
 /** The commit `ref` names, or undefined when it names none here. */
 export const resolveCommit = async (cwd: string, ref: string): Promise<string | undefined> => {
   try {

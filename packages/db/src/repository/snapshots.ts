@@ -184,6 +184,36 @@ export const setBaseline = async (id: string, baselineSnapshotId: string | null)
   await db.update(snapshots).set({ baselineSnapshotId }).where(eq(snapshots.id, id));
 };
 
+type SetBaselinesFromBuildInput = { buildId: string; sourceBuildId: string; tx?: DbClient };
+
+export const setBaselinesFromBuild = async ({
+  buildId,
+  sourceBuildId,
+  tx = db,
+}: SetBaselinesFromBuildInput) => {
+  const source = alias(snapshots, "source_snapshots");
+
+  await tx
+    .update(snapshots)
+    .set({
+      baselineSnapshotId: sql`case when ${source.status} = 'skipped' then ${source.baselineSnapshotId} else ${source.id} end`,
+    })
+    .from(source)
+    .where(
+      and(
+        eq(snapshots.buildId, buildId),
+        ne(snapshots.status, "skipped"),
+        eq(source.buildId, sourceBuildId),
+        inArray(source.status, ["success", "skipped"]),
+        eq(source.hasRenderError, false),
+        eq(source.targetId, snapshots.targetId),
+        eq(source.browser, snapshots.browser),
+        eq(source.viewportWidth, snapshots.viewportWidth),
+        eq(source.viewportHeight, snapshots.viewportHeight),
+      ),
+    );
+};
+
 export const markErrored = async (id: string, errorMessage: string) => {
   const [snapshot] = await db
     .update(snapshots)
@@ -203,7 +233,6 @@ export const requeue = async (id: string, tx: DbClient = db) => {
       imageHash: null,
       imageWidth: null,
       imageHeight: null,
-      baselineSnapshotId: null,
       hasRenderError: false,
       hasUncaughtPageError: false,
       errorMessage: null,

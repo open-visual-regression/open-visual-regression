@@ -26,6 +26,7 @@ import {
   type ScreenshotStability,
 } from "@ovr/storybook-compat/parameters";
 
+import { resolveBaseBranch } from "./comparisons";
 import { toCaptureGroups } from "./lib/captureGroups";
 import {
   buildDuration,
@@ -54,6 +55,8 @@ type CreateBuildInput = {
   commitSha: string;
   pullRequestNumber?: number;
   baseBuildId?: string;
+  baseBranch?: string;
+  baseCommitShas?: string[];
   name?: string;
   author?: string;
   buildType?: BuildType;
@@ -274,6 +277,11 @@ export const createBuild = async (
 
   const buildId = input.buildId ?? uuidv7();
   const baseBuildId = await resolveBaseBuildId(project, input);
+  const baseBranch = resolveBaseBranch({
+    branch: input.branch,
+    baseBranch: input.baseBranch,
+    mainBranch: project.gitMainBranch,
+  });
 
   const build = await dbClient.transaction(async (tx) => {
     const created = await dbClient.builds.createIfAbsent({
@@ -295,6 +303,14 @@ export const createBuild = async (
     });
     if (created) {
       await dbClient.projects.incrementTotalBuildsCount(input.projectId, tx);
+    }
+    if (created && baseBranch) {
+      await dbClient.buildComparisons.create({
+        tx,
+        buildId,
+        baseBranch,
+        baseCommitShas: input.baseCommitShas,
+      });
     }
     return created;
   });
@@ -517,6 +533,7 @@ export const rebuildBuild = async (
     return { status: "error", error: "ARTIFACT_MISSING" };
   }
 
+  const comparison = await dbClient.buildComparisons.findByBuild(source.id);
   const rebuildId = uuidv7();
   const artifactPath = getArtifactPath(source.projectId, rebuildId);
 
@@ -552,6 +569,14 @@ export const rebuildBuild = async (
       externalRequestAllowlist: extractDefaults.externalRequestAllowlist,
       unaffectedTargetIds: extractDefaults.unaffectedTargetIds,
     });
+    if (comparison) {
+      await dbClient.buildComparisons.create({
+        tx,
+        buildId: rebuildId,
+        baseBranch: comparison.baseBranch,
+        baseCommitShas: comparison.baseCommitShas,
+      });
+    }
     await dbClient.projects.incrementTotalBuildsCount(source.projectId, tx);
   });
 

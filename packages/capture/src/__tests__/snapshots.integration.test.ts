@@ -2271,6 +2271,61 @@ describe("snapshots", () => {
     });
   });
 
+  describe("diffSnapshot on a stacked build", () => {
+    test("should compare against the baseline chosen for the snapshot", async ({
+      captureAndDiff,
+    }) => {
+      const main = await captureAndDiff(
+        { branch: "main", createdAt: "2026-01-01T00:00:00.000Z" },
+        0,
+      );
+      const below = await captureAndDiff(
+        { branch: "a", createdAt: "2026-01-02T00:00:00.000Z", baseBuildId: main.build.id },
+        255,
+      );
+
+      const stacked = await captureAndDiff(
+        {
+          branch: "b",
+          createdAt: "2026-01-03T00:00:00.000Z",
+          baseBuildId: main.build.id,
+          comparedWith: { buildId: below.build.id, baselineSnapshotId: below.snapshot.id },
+        },
+        255,
+      );
+
+      expect(await dbClient.diffs.findById(stacked.diff.id)).toMatchObject({
+        reviewStatus: "unchanged",
+      });
+    });
+
+    test("should need review when the pull request below has no snapshot of the target", async ({
+      captureAndDiff,
+    }) => {
+      const main = await captureAndDiff(
+        { branch: "main", createdAt: "2026-01-01T00:00:00.000Z" },
+        0,
+      );
+
+      const stacked = await captureAndDiff(
+        {
+          branch: "b",
+          createdAt: "2026-01-03T00:00:00.000Z",
+          baseBuildId: main.build.id,
+          comparedWith: { buildId: main.build.id, baselineSnapshotId: null },
+        },
+        0,
+      );
+
+      expect(await dbClient.diffs.findById(stacked.diff.id)).toMatchObject({
+        reviewStatus: "needs_review",
+      });
+      expect(await dbClient.snapshots.findById(stacked.snapshot.id)).toMatchObject({
+        baselineSnapshotId: null,
+      });
+    });
+  });
+
   describe("diffSnapshot on a main-branch rebuild", () => {
     test("should still auto-approve a change the rebuilt build made", async ({
       captureAndDiff,

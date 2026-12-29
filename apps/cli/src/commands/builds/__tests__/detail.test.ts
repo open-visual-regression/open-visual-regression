@@ -17,6 +17,7 @@ describe("formatBuildDetail", () => {
       createdAt: "2026-09-12T10:43:15Z",
       errorMessage: null,
       canceledBy: null,
+      comparison: null,
     });
 
     const lines = output.split("\n");
@@ -47,6 +48,7 @@ describe("formatBuildDetail", () => {
       createdAt: "2026-09-12T10:43:15Z",
       errorMessage: null,
       canceledBy: null,
+      comparison: null,
     });
 
     expect(output.split("\n")).toContain("Pull request: https://github.com/acme/web/pull/42");
@@ -66,6 +68,7 @@ describe("formatBuildDetail", () => {
       createdAt: "2026-09-12T10:43:15Z",
       errorMessage: null,
       canceledBy: null,
+      comparison: null,
     });
 
     expect(output.split("\n")).toContain("Pull request: 42");
@@ -85,6 +88,7 @@ describe("formatBuildDetail", () => {
       createdAt: "2026-09-12T10:43:15Z",
       errorMessage: null,
       canceledBy: null,
+      comparison: null,
     });
 
     expect(output).not.toContain("Error:");
@@ -105,11 +109,75 @@ describe("formatBuildDetail", () => {
       createdAt: "2026-09-12T10:43:15Z",
       errorMessage: "artifact upload timed out",
       canceledBy: "tgfischer",
+      comparison: null,
     });
 
     const lines = output.split("\n");
 
     expect(lines).toContain("Error:       artifact upload timed out");
     expect(lines).toContain("Canceled by: tgfischer");
+  });
+
+  it("should render the build of the pull request below that it was compared with", () => {
+    const output = formatBuildDetail({
+      id: "01a092d6-b0aa-71bf-9312-dd8ef48a22fb",
+      status: "needs_review",
+      branch: "feature/b",
+      commitSha: "a1b2c3d4e5f6",
+      pullRequestNumber: null,
+      pullRequestUrl: null,
+      project: "web",
+      name: null,
+      author: null,
+      createdAt: "2026-09-12T10:43:15Z",
+      errorMessage: null,
+      canceledBy: null,
+      comparison: {
+        baseBranch: "feature/a",
+        baseBranchUrl: null,
+        status: "resolved",
+        fallbackReason: null,
+        build: {
+          id: "01a092d6-b0aa-71bf-9312-dd8ef48a22fc",
+          branch: "feature/a",
+          commitSha: "c0ffee1d2e3f",
+          status: "needs_review",
+          pullRequestNumber: null,
+          pullRequestUrl: null,
+        },
+      },
+    });
+
+    expect(output.split("\n")).toContain(
+      "Compared with: feature/a @ c0ffee1 (01a092d6-b0aa-71bf-9312-dd8ef48a22fc)",
+    );
+  });
+
+  it("should render why it was compared with the main branch instead", () => {
+    const output = formatBuildDetail({
+      id: "01a092d6-b0aa-71bf-9312-dd8ef48a22fb",
+      status: "needs_review",
+      branch: "feature/b",
+      commitSha: "a1b2c3d4e5f6",
+      pullRequestNumber: null,
+      pullRequestUrl: null,
+      project: "web",
+      name: null,
+      author: null,
+      createdAt: "2026-09-12T10:43:15Z",
+      errorMessage: null,
+      canceledBy: null,
+      comparison: {
+        baseBranch: "feature/a",
+        baseBranchUrl: null,
+        status: "resolved",
+        fallbackReason: "build_failed",
+        build: null,
+      },
+    });
+
+    expect(output.split("\n")).toContain(
+      "Compared with: the main branch, because the feature/a build failed",
+    );
   });
 });

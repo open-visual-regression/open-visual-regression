@@ -1,4 +1,8 @@
-import { type BuildDetailSchema, type SnapshotDisplayStatus } from "@ovr/api/contracts/builds";
+import {
+  type BuildComparisonFallbackReason,
+  type BuildDetailSchema,
+  type SnapshotDisplayStatus,
+} from "@ovr/api/contracts/builds";
 import { Alert, AlertDescription, AlertTitle } from "@ovr/ui/components/alert";
 import { BadgeSkeleton } from "@ovr/ui/components/badge";
 import {
@@ -6,6 +10,7 @@ import {
   FastForwardIcon,
   CircleSlash2Icon,
   TimerIcon,
+  TriangleAlertIcon,
   UserIcon,
 } from "@ovr/ui/components/icon";
 import {
@@ -37,6 +42,13 @@ export type BuildHeaderProps = {
   snapshotCounts: Record<SnapshotDisplayStatus, number>;
   storybookHref: string | null;
   canReview: boolean;
+};
+
+const FALLBACK_REASON_LABEL: Record<BuildComparisonFallbackReason, string> = {
+  ref_not_found: "the upload couldn't find the branch",
+  not_stacked: "this commit isn't based on it",
+  build_failed: "its build failed",
+  not_built: "it had no finished build",
 };
 
 export const BuildHeader = ({
@@ -92,6 +104,12 @@ export const BuildHeader = ({
             <RunBadge runNumber={build.runNumber} />
           </div>
           <BuildBranches build={build} />
+          {build.comparison?.fallbackReason ? (
+            <MetadataItem icon={<Icon icon={TriangleAlertIcon} size={10} />}>
+              not compared with {build.comparison.baseBranch}:{" "}
+              {FALLBACK_REASON_LABEL[build.comparison.fallbackReason]}
+            </MetadataItem>
+          ) : null}
           {build.pullRequestUrl ? (
             <ExternalLink href={build.pullRequestUrl} className="hidden md:inline-flex">
               view pull request

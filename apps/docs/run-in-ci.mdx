@@ -18,6 +18,7 @@ on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, edited]
 
 jobs:
   ovr:
@@ -47,26 +48,29 @@ jobs:
             --branch "${{ github.head_ref || github.ref_name }}" \
             --commit "${{ github.event.pull_request.head.sha || github.sha }}" \
             --pull-request "${{ github.event.pull_request.number }}" \
+            --base-branch "${{ github.base_ref }}" \
             --name "$(git log -1 --pretty=%s)" \
             --author "$(git log -1 --pretty=%an)"
 ```
 
-Two settings matter:
+Three settings matter:
 
 - **The pull request's own commit.** On pull requests, GitHub checks out a merge of the pull request into its base branch by default. Checking out the pull request's head commit makes the images match the commit OVR records.
 - **`fetch-depth: 0`.** OVR uses the git history to compare a branch against main [as it was when the branch was cut](/baselines#branch-builds). In a shallow clone, it compares against main's latest baselines instead.
+- **`--base-branch` and the `edited` type.** In a stack, OVR compares each pull request with [the one below it](/baselines#stacked-pull-requests). `edited` uploads a new build when a pull request's base branch changes.
 
 ## Other CI providers
 
 The CLI runs anywhere Node.js does. Pass the branch name, commit SHA, and pull request number from your provider's variables, and set `OVR_API_KEY` from its secrets:
 
-| Provider | `--branch` | `--commit` | `--pull-request` |
+| Flag | GitLab CI | CircleCI | Buildkite |
 | --- | --- | --- | --- |
-| GitLab CI | `$CI_COMMIT_REF_NAME` | `$CI_COMMIT_SHA` | `$CI_MERGE_REQUEST_IID` |
-| CircleCI | `$CIRCLE_BRANCH` | `$CIRCLE_SHA1` | `${CIRCLE_PULL_REQUEST##*/}` |
-| Buildkite | `$BUILDKITE_BRANCH` | `$BUILDKITE_COMMIT` | `${BUILDKITE_PULL_REQUEST#false}` |
+| `--branch` | `$CI_COMMIT_REF_NAME` | `$CIRCLE_BRANCH` | `$BUILDKITE_BRANCH` |
+| `--commit` | `$CI_COMMIT_SHA` | `$CIRCLE_SHA1` | `$BUILDKITE_COMMIT` |
+| `--pull-request` | `$CI_MERGE_REQUEST_IID` | `${CIRCLE_PULL_REQUEST##*/}` | `${BUILDKITE_PULL_REQUEST#false}` |
+| `--base-branch` | `$CI_MERGE_REQUEST_TARGET_BRANCH_NAME` | Not available | `$BUILDKITE_PULL_REQUEST_BASE_BRANCH` |
 
-`--pull-request` ignores an empty value, so you can pass the same variable on every build.
+`--pull-request` and `--base-branch` ignore an empty value, so you can pass the same variables on every build.
 
 Check out the full git history, as with `fetch-depth: 0` above.
 

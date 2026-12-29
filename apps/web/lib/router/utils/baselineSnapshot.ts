@@ -22,7 +22,13 @@ type Snapshot = {
   viewportHeight: number;
 };
 
-type Build = { projectId: string; createdAt: string; branch: string; baseBuildId: string | null };
+type Build = {
+  id: string;
+  projectId: string;
+  createdAt: string;
+  branch: string;
+  baseBuildId: string | null;
+};
 
 type Project = { gitMainBranch: string };
 
@@ -64,6 +70,11 @@ const findProjectBaselineSource = async (
   build: Build,
   project: Project,
 ): Promise<BaselineSource | null> => {
+  const comparison = await dbClient.buildComparisons.findByBuild(build.id);
+  if (comparison && !comparison.fallbackReason) {
+    return null;
+  }
+
   const baseline = await findComparisonBaseline(
     build.projectId,
     {

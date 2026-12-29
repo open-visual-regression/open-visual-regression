@@ -97,6 +97,8 @@ export const createBuild = os.builds.createBuild
         commitSha: input.commitSha,
         pullRequestNumber: input.pullRequestNumber,
         baseBuildId: input.baseBuildId,
+        baseBranch: input.baseBranch,
+        baseCommitShas: input.baseCommitShas,
         name: input.name,
         author: input.author,
       },
@@ -405,17 +407,21 @@ export const getOne = os.builds.getOne
 
     const latestBuildId = await findLatestBuildId(build);
     const isLatestBuild = latestBuildId === null;
-    const [canceler, rebuildable, reviewable, gitIntegration, baseBuild, runNumber] =
+    const [canceler, rebuildable, reviewable, gitIntegration, baseBuild, comparison, runNumber] =
       await Promise.all([
         build.canceledBy ? dbClient.users.findById(build.canceledBy) : null,
         checkRebuildable(build, { isLatestBuild }),
         checkBuildReviewable(build, { isLatestBuild }),
         dbClient.gitIntegrations.findByProject(project.id),
         build.baseBuildId ? dbClient.builds.findById(build.baseBuildId) : null,
+        dbClient.buildComparisons.findByBuild(build.id),
         dbClient.builds.findRunNumber(build.id),
       ]);
     const links = gitIntegration
       ? buildWebLinks(gitIntegration.provider, gitIntegration.repoIdentifier)
+      : null;
+    const comparisonBuild = comparison?.comparisonBuildId
+      ? await dbClient.builds.findById(comparison.comparisonBuildId)
       : null;
 
     return {
@@ -445,6 +451,26 @@ export const getOne = os.builds.getOne
         mainBranch: project.gitMainBranch,
         mainBranchUrl: links?.branchUrl(project.gitMainBranch) ?? null,
         baseBuild: baseBuild ? { id: baseBuild.id, commitSha: baseBuild.commitSha } : null,
+        comparison: comparison
+          ? {
+              baseBranch: comparison.baseBranch,
+              baseBranchUrl: links?.branchUrl(comparison.baseBranch) ?? null,
+              status: comparison.status,
+              fallbackReason: comparison.fallbackReason,
+              build: comparisonBuild
+                ? {
+                    id: comparisonBuild.id,
+                    branch: comparisonBuild.branch,
+                    commitSha: comparisonBuild.commitSha,
+                    status: getBuildDisplayStatus(comparisonBuild),
+                    pullRequestNumber: comparisonBuild.pullRequestNumber,
+                    pullRequestUrl: comparisonBuild.pullRequestNumber
+                      ? (links?.pullRequestUrl(comparisonBuild.pullRequestNumber) ?? null)
+                      : null,
+                  }
+                : null,
+            }
+          : null,
       },
     };
   })

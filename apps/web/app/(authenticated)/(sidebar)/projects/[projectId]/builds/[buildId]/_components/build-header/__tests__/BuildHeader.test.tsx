@@ -7,7 +7,7 @@ import { Toaster } from "@ovr/ui/components/sonner";
 
 import { serverClient } from "@/lib/router";
 import { createORPCError } from "@/lib/testing/orpc";
-import { describe, expect, it, render, screen, waitFor } from "@/test-utils";
+import { describe, expect, it, render, screen, waitFor, within } from "@/test-utils";
 
 import { BuildHeader, type BuildHeaderProps } from "../BuildHeader";
 
@@ -77,6 +77,56 @@ describe("BuildHeader", () => {
       "href",
       "https://github.com/acme/web/tree/feature/empty-state",
     );
+  });
+
+  it("should show a stacked build alongside the build of the pull request below it", () => {
+    const build = mocks.build.generateBuild({
+      branch: "feature/b",
+      baseBuild: { id: "0196f1c2-7a3b-7c4d-8e5f-6a7b8c9d0e1f", commitSha: "c0ffee1d2e3f" },
+      comparison: {
+        baseBranch: "feature/a",
+        baseBranchUrl: null,
+        status: "resolved",
+        fallbackReason: null,
+        build: {
+          id: "0196f1c2-7a3b-7c4d-8e5f-6a7b8c9d0e2f",
+          branch: "feature/a",
+          commitSha: "beef0001d2e3f",
+          status: "rejected",
+          pullRequestNumber: 41,
+          pullRequestUrl: null,
+        },
+      },
+    });
+
+    renderComponent({ build });
+
+    const branches = screen.getByRole("group", {
+      name: "feature/b compared to feature/a @ beef000",
+    });
+    expect(within(branches).getByRole("link", { name: "feature/a @ beef000" })).toHaveAttribute(
+      "href",
+      `/projects/${build.project.id}/builds/0196f1c2-7a3b-7c4d-8e5f-6a7b8c9d0e2f`,
+    );
+    expect(within(branches).getByText("rejected")).toBeVisible();
+  });
+
+  it("should say why a stacked build was compared to main", () => {
+    const build = mocks.build.generateBuild({
+      branch: "feature/b",
+      comparison: {
+        baseBranch: "feature/a",
+        baseBranchUrl: null,
+        status: "resolved",
+        fallbackReason: "build_failed",
+        build: null,
+      },
+    });
+
+    renderComponent({ build });
+
+    expect(screen.getByRole("group", { name: "feature/b compared to main" })).toBeVisible();
+    expect(screen.getByText("not compared with feature/a: its build failed")).toBeVisible();
   });
 
   it("should say a branch build was compared to main when it has no merge base", () => {

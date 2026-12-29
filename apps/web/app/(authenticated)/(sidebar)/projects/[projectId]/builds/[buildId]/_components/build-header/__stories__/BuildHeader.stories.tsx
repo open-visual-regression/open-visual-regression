@@ -196,6 +196,47 @@ export const WithGitIntegration: Story = {
   },
 };
 
+export const Stacked: Story = {
+  args: {
+    build: mocks.build.generateBuild({
+      ...buildOverrides,
+      status: "needs_review",
+      comparison: {
+        baseBranch: "feature/another-very-long-branch-name-that-should-be-truncated",
+        baseBranchUrl: null,
+        status: "resolved",
+        fallbackReason: null,
+        build: {
+          id: "0196f1c2-7a3b-7c4d-8e5f-6a7b8c9d0e2f",
+          branch: "feature/another-very-long-branch-name-that-should-be-truncated",
+          commitSha: "beef0001d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7",
+          status: "approved",
+          pullRequestNumber: 41,
+          pullRequestUrl: null,
+        },
+      },
+    }),
+    snapshotCounts,
+  },
+};
+
+export const StackedComparedToMain: Story = {
+  args: {
+    build: mocks.build.generateBuild({
+      ...buildOverrides,
+      status: "needs_review",
+      comparison: {
+        baseBranch: "feature/empty-state-icon",
+        baseBranchUrl: null,
+        status: "resolved",
+        fallbackReason: "build_failed",
+        build: null,
+      },
+    }),
+    snapshotCounts,
+  },
+};
+
 export const MobileMenuOpen: Story = {
   args: {
     build: mocks.build.generateBuild({

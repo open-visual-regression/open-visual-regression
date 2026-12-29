@@ -6,21 +6,16 @@ import type { StoryTarget } from "@ovr/storybook-compat/manifest";
 import type { OnlyAffectedConfig } from "../../defineConfig";
 import {
   countCommits,
-  deepenHistory,
-  findMergeBase,
   getRepoRoot,
   isAncestor,
-  isShallowRepository,
   listChangedFiles,
   readFileAtCommit,
-  resolveCommit,
 } from "../../git";
 import type { BaseBuildLookup } from "./baseBuild";
+import { findBranchPoint } from "./branchPoint";
 
 const MAX_LISTED_STORY_FILES = 20;
 const MAX_LISTED_PACKAGES = 10;
-// How much more history to fetch, in turn, when a shallow clone doesn't reach the merge base.
-const DEEPEN_STEPS = [100, 1000];
 
 type FindUnaffectedTargetsInput = {
   base: BaseBuildLookup;
@@ -41,11 +36,6 @@ const toRepoGlobs = (globs: string[] | undefined, repoRoot: string, cwd: string)
 };
 
 const short = (commit: string): string => commit.slice(0, 7);
-
-const splitRemoteRef = (ref: string): { remote: string; branch: string } | undefined => {
-  const match = /^(?:refs\/remotes\/)?([^/]+)\/(.+)$/.exec(ref);
-  return match ? { remote: match[1]!, branch: match[2]! } : undefined;
-};
 
 type ResolveDiffBaseInput = {
   cwd: string;
@@ -78,36 +68,16 @@ const resolveDiffBase = async ({
     );
   }
 
-  const findMainMergeBase = async (): Promise<string | undefined> => {
-    const main = await resolveCommit(cwd, mainRef);
-    return main && (await findMergeBase(cwd, "HEAD", main));
-  };
-
-  let mergeBase = await findMainMergeBase();
-  const remoteRef = splitRemoteRef(mainRef);
-  if (!mergeBase && remoteRef && (await isShallowRepository(cwd).catch(() => false))) {
-    for (const depth of DEEPEN_STEPS) {
-      try {
-        await deepenHistory(cwd, remoteRef.remote, remoteRef.branch, depth);
-      } catch (error) {
-        return fallBack(
-          `this is a shallow clone, and fetching more history to find the merge base with ${mainRef} failed (${describeError(error)})`,
-        );
-      }
-      mergeBase = await findMainMergeBase();
-      if (mergeBase) {
-        break;
-      }
-    }
-  }
-
-  if (!mergeBase) {
+  const branchPoint = await findBranchPoint(cwd, mainRef);
+  if (branchPoint.status !== "found") {
     return fallBack(
-      (await resolveCommit(cwd, mainRef))
-        ? `${mainRef} shares no history with this commit here`
+      branchPoint.status === "failed"
+        ? branchPoint.reason
         : `${mainRef} was not found; fetch it, or set "mainRef" in "onlyAffected"`,
     );
   }
+
+  const mergeBase = branchPoint.commit;
   if (mergeBase === baseCommit) {
     return baseCommit;
   }

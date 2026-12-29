@@ -4,6 +4,7 @@ import {
   count,
   desc,
   eq,
+  exists,
   gt,
   gte,
   ilike,
@@ -14,6 +15,7 @@ import {
   min,
   ne,
   notExists,
+  notInArray,
   or,
   sql,
 } from "drizzle-orm";
@@ -22,6 +24,8 @@ import { alias } from "drizzle-orm/pg-core";
 import { db, type DbClient } from "../db";
 import {
   baselines,
+  buildComparisons,
+  buildExtractDefaults,
   builds,
   diffs,
   gitIntegrations,
@@ -244,6 +248,58 @@ export const findMany = async (
   return limit === undefined ? query : query.limit(limit);
 };
 
+type FindComparisonCandidatesInput = {
+  projectId: string;
+  commitShas: string[];
+  excludedBranches: string[];
+};
+
+// Newest first. A build is captured once none of its snapshots are left to take, even while they
+// are still being compared.
+export const findComparisonCandidates = ({
+  projectId,
+  commitShas,
+  excludedBranches,
+}: FindComparisonCandidatesInput) => {
+  const snapshotsOfBuild = db
+    .select({ id: snapshots.id })
+    .from(snapshots)
+    .where(eq(snapshots.buildId, builds.id));
+  const unfinishedSnapshotsOfBuild = db
+    .select({ id: snapshots.id })
+    .from(snapshots)
+    .where(
+      and(
+        eq(snapshots.buildId, builds.id),
+        inArray(snapshots.status, ["queued", "processing", "canceled"]),
+      ),
+    );
+
+  return db
+    .select({
+      id: builds.id,
+      commitSha: builds.commitSha,
+      processingStatus: builds.processingStatus,
+      isUploaded: isNotNull(buildExtractDefaults.buildId).mapWith(Boolean),
+      isCaptured:
+        sql`(${exists(snapshotsOfBuild)} and ${notExists(unfinishedSnapshotsOfBuild)})`.mapWith(
+          Boolean,
+        ),
+    })
+    .from(builds)
+    .leftJoin(buildExtractDefaults, eq(buildExtractDefaults.buildId, builds.id))
+    .where(
+      and(
+        eq(builds.projectId, projectId),
+        inArray(builds.commitSha, commitShas),
+        notInArray(builds.branch, excludedBranches),
+      ),
+    )
+    .orderBy(desc(builds.createdAt), desc(builds.id));
+};
+
+export type ComparisonCandidate = Awaited<ReturnType<typeof findComparisonCandidates>>[number];
+
 type FindLatestForCommitInput = {
   organizationId: string;
   commitSha: string;
@@ -261,6 +317,7 @@ export const findLatestForCommit = ({ organizationId, commitSha }: FindLatestFor
       processingStatus: builds.processingStatus,
       reviewStatus: builds.reviewStatus,
       createdAt: builds.createdAt,
+      fallbackReason: buildComparisons.fallbackReason,
       integration: {
         provider: gitIntegrations.provider,
         repoIdentifier: gitIntegrations.repoIdentifier,
@@ -271,6 +328,7 @@ export const findLatestForCommit = ({ organizationId, commitSha }: FindLatestFor
     .from(builds)
     .innerJoin(projects, eq(builds.projectId, projects.id))
     .leftJoin(gitIntegrations, eq(gitIntegrations.projectId, builds.projectId))
+    .leftJoin(buildComparisons, eq(buildComparisons.buildId, builds.id))
     .where(and(eq(builds.commitSha, commitSha), eq(projects.organizationId, organizationId)))
     .orderBy(asc(builds.projectId), desc(builds.createdAt), desc(builds.id));
 

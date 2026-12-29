@@ -23,6 +23,7 @@ import {
 } from "@ovr/storybook-compat/parameters";
 import { assertSupportedStorybookBuild } from "@ovr/storybook-compat/version";
 
+import { resolveComparison } from "./comparisons";
 import { snapshotsCreated } from "./lib/metrics";
 import { enqueueSnapshotDiff, markSnapshotErrored } from "./snapshots";
 
@@ -183,6 +184,7 @@ export const extractBuild = async (
   snapshotsCreated.add(readable.length - skipped, { status: "queued" });
   snapshotsCreated.add(skipped, { status: "skipped" });
 
+  await resolveComparison(build);
   await failUnreadableTargets(buildId, failures);
 
   const current = await dbClient.builds.findById(buildId);

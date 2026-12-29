@@ -20,9 +20,9 @@ export class BuildPage {
     return this.page.getByRole("status", { name: "build status" });
   }
 
-  // The main-branch build a branch build was compared to, shown as `main @ <sha>`.
-  baseBuildLink(mainBranch: string, shortSha: string): Locator {
-    return this.page.getByRole("link", { name: `${mainBranch} @ ${shortSha}`, exact: true });
+  // The build a branch build was compared to, shown as `main @ <sha>`.
+  baseBuildLink(branch: string, shortSha: string): Locator {
+    return this.page.getByRole("link", { name: `${branch} @ ${shortSha}`, exact: true });
   }
 
   cancelButton(): Locator {

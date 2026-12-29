@@ -80,6 +80,11 @@ export const createBuildInputSchema = z.object({
   // The main-branch build at the merge base, from findAncestorBuild. Branch builds are
   // compared against main as it was at this build instead of main's latest.
   baseBuildId: z.uuidv7().optional(),
+  // The branch the pull request merges into, when that isn't the main branch.
+  baseBranch: z.string().min(1).max(255).optional(),
+  // Where the branch left baseBranch and that branch's earlier commits, nearest first. Missing
+  // when the uploader couldn't find baseBranch, and empty when the branch isn't stacked on it.
+  baseCommitShas: z.array(z.string().min(1).max(64)).max(100).optional(),
   name: z.string().min(1).optional(),
   author: z.string().min(1).optional(),
   buildType: buildTypeSchema.optional(),
@@ -182,6 +187,37 @@ export const buildSchema = z.object({
 
 export type BuildSchema = z.infer<typeof buildSchema>;
 
+export const buildComparisonFallbackReasonSchema = z.enum([
+  "ref_not_found",
+  "not_stacked",
+  "build_failed",
+  "not_built",
+]);
+
+export type BuildComparisonFallbackReason = z.infer<typeof buildComparisonFallbackReasonSchema>;
+
+export const buildComparisonSchema = z.object({
+  baseBranch: z.string().min(1),
+  baseBranchUrl: z.string().nullable(),
+  status: z.enum(["waiting", "resolved"]),
+  // Why the build was compared against the main branch instead of baseBranch.
+  fallbackReason: buildComparisonFallbackReasonSchema.nullable(),
+  // The baseBranch build this build was compared against. Null until it's chosen, after a
+  // fallback, and once that build is deleted.
+  build: z
+    .object({
+      id: z.uuidv7(),
+      branch: z.string().min(1),
+      commitSha: z.string().min(1),
+      status: buildStatusSchema,
+      pullRequestNumber: z.number().int().positive().nullable(),
+      pullRequestUrl: z.string().nullable(),
+    })
+    .nullable(),
+});
+
+export type BuildComparisonSchema = z.infer<typeof buildComparisonSchema>;
+
 export const buildDetailSchema = buildSchema.extend({
   canceledBy: z.string().min(1).nullable(),
   isRebuildable: z.boolean(),
@@ -194,9 +230,11 @@ export const buildDetailSchema = buildSchema.extend({
   // The project's main branch, which branch builds are compared against.
   mainBranch: z.string().min(1),
   mainBranchUrl: z.string().nullable(),
-  // The main-branch build this branch build was compared against. Null for main-branch
-  // builds, and for branch builds compared against the latest baselines.
+  // The main-branch build at this branch build's merge base. Null for main-branch builds, and
+  // for branch builds compared against the latest baselines.
   baseBuild: z.object({ id: z.uuidv7(), commitSha: z.string().min(1) }).nullable(),
+  // Set when the build's pull request merges into a branch other than the main branch.
+  comparison: buildComparisonSchema.nullable(),
 });
 
 export type BuildDetailSchema = z.infer<typeof buildDetailSchema>;

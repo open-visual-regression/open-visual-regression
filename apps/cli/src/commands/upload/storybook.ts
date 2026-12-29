@@ -23,6 +23,7 @@ import {
 import { formatCliError, runStep } from "../../errors";
 import { findUnaffectedTargets } from "./affected";
 import { uploadArtifact, withArtifactTarball } from "./artifact";
+import { findBaseBranch } from "./baseBranch";
 import { findBaseBuild } from "./baseBuild";
 import {
   BuildFailedError,
@@ -38,6 +39,7 @@ type StorybookCommandOptions = {
   branch: string;
   commit: string;
   pullRequest?: string;
+  baseBranch?: string;
   name: string;
   author?: string;
   wait?: boolean;
@@ -70,6 +72,10 @@ export const createStorybookCommand = (): Command =>
     .requiredOption("--branch <name>", "branch name")
     .requiredOption("--commit <sha>", "commit SHA")
     .option("--pull-request <number>", "pull request number")
+    .option(
+      "--base-branch <name>",
+      "branch the pull request merges into. In a stack, the build is compared with the pull request below it instead of the main branch",
+    )
     .requiredOption("--name <name>", "build name (e.g. commit message)")
     .option("--author <author>", "commit author")
     .option("--wait", "wait for the build to finish processing before exiting")
@@ -111,6 +117,14 @@ export const createStorybookCommand = (): Command =>
           );
         }
 
+        const baseBranch = await findBaseBranch({
+          cwd: process.cwd(),
+          branch,
+          baseBranch: options.baseBranch,
+          mainBranch: base.mainBranch,
+          config: config?.onlyAffected,
+        });
+
         const unaffectedTargetIds = options.onlyAffected
           ? await findUnaffectedTargets({
               base,
@@ -133,6 +147,7 @@ export const createStorybookCommand = (): Command =>
             commitSha,
             pullRequestNumber,
             ...(base.status === "found" && { baseBuildId: base.build.id }),
+            ...baseBranch,
             name,
             author,
             buildType: "storybook",

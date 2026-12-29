@@ -3,6 +3,7 @@ import * as accessTokens from "./repository/accessTokens";
 import * as apiKeys from "./repository/apiKeys";
 import * as baselineRevisions from "./repository/baselineRevisions";
 import * as baselines from "./repository/baselines";
+import * as buildComparisons from "./repository/buildComparisons";
 import * as buildExtractDefaults from "./repository/buildExtractDefaults";
 import * as buildMedianCaptureDurations from "./repository/buildMedianCaptureDurations";
 import * as builds from "./repository/builds";
@@ -32,6 +33,7 @@ export const dbClient = {
   accessTokens,
   builds,
   buildExtractDefaults,
+  buildComparisons,
   dailyCaptureDurations,
   buildSnapshotCounts,
   buildMedianCaptureDurations,

@@ -23,6 +23,22 @@ The CLI finds the most recent successful main-branch build in the commit's histo
 
 If main changed a snapshot after the branch was cut and the build holding its earlier screenshot has been removed, that snapshot is also compared against main's latest. Taking every snapshot on every main build keeps those screenshots as recent as possible.
 
+## Stacked pull requests
+
+When a pull request merges into another pull request's branch, compare its build with the build of that pull request. Then a snapshot changed at the bottom of a stack only needs review there, and each pull request above it shows its own changes.
+
+Pass the branch the pull request merges into as [`--base-branch`](/cli/upload-storybook). [Run OVR in CI](/run-in-ci) has the variable for each provider. Pull requests that merge into the main branch aren't affected.
+
+OVR uses the build of the commit your branch started from, or of the nearest earlier commit on that branch that has one. The build only needs its snapshots taken. It doesn't have to be approved, and if a reviewer rejects a change, the pull request that made it is the one to fix. The build page shows the build it was compared with and that build's status: `feature/a @ c0ffee1 ← feature/b`.
+
+A stacked build is compared with main, like any other branch build, when:
+
+- The upload can't find the base branch. In GitHub Actions, check out with `fetch-depth: 0`.
+- Your branch isn't based on any commit of the base branch, such as after the base branch was amended. Rebase your branch onto it.
+- The base branch's build failed, was canceled, or hasn't finished taking its snapshots.
+
+Changes from the pull requests below can then show up again. The build page says why, and the check's description ends with `compared with the main branch`.
+
 ## Stable links
 
 This link always opens the current baseline build, so you can put it in docs, a README, or a design system site. Replace `https://ovr.example.com` with your OVR URL and `<project-id>` with the ID from the project's URL.
