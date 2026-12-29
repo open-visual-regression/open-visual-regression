@@ -1716,6 +1716,7 @@ describe("builds", () => {
         pullRequestNumber: null,
         pullRequestUrl: null,
         baseBuild: null,
+        parent: null,
       });
     });
 
@@ -1742,6 +1743,45 @@ describe("builds", () => {
 
       expect(result?.build).toMatchObject({
         baseBuild: { id: mergeBaseBuild!.id, commitSha: "a".repeat(40) },
+      });
+    });
+
+    test("names the parent build that a stacked build was compared against", async ({ admin }) => {
+      const [, project] = await serverClient.projects.add(TEST_PROJECT);
+      const parent = await dbClient.builds.create({
+        projectId: project!.projectId,
+        branch: "feature/a",
+        commitSha: "a".repeat(40),
+        artifactPath: "builds/a/artifact",
+        createdBy: admin.id,
+      });
+      const build = await dbClient.builds.create({
+        projectId: project!.projectId,
+        branch: "feature/b",
+        commitSha: "b".repeat(40),
+        artifactPath: "builds/b/artifact",
+        createdBy: admin.id,
+      });
+      await dbClient.stackedBuilds.create({
+        buildId: build!.id,
+        baseBranch: "feature/a",
+        baseCommitShas: ["a".repeat(40)],
+        status: "resolved",
+        parentBuildId: parent!.id,
+      });
+
+      const [, result] = await serverClient.builds.getOne({ buildId: build!.id });
+
+      expect(result?.build.parent).toEqual({
+        branch: "feature/a",
+        branchUrl: null,
+        status: "resolved",
+        fallbackReason: null,
+        build: {
+          id: parent!.id,
+          branch: "feature/a",
+          commitSha: "a".repeat(40),
+        },
       });
     });
 

@@ -7,7 +7,7 @@ import { Toaster } from "@ovr/ui/components/sonner";
 
 import { serverClient } from "@/lib/router";
 import { createORPCError } from "@/lib/testing/orpc";
-import { describe, expect, it, render, screen, waitFor } from "@/test-utils";
+import { describe, expect, it, render, screen, waitFor, within } from "@/test-utils";
 
 import { BuildHeader, type BuildHeaderProps } from "../BuildHeader";
 
@@ -76,6 +76,58 @@ describe("BuildHeader", () => {
     expect(screen.getByRole("link", { name: "feature/empty-state" })).toHaveAttribute(
       "href",
       "https://github.com/acme/web/tree/feature/empty-state",
+    );
+  });
+
+  it("should show a stacked build alongside its parent build", () => {
+    const build = mocks.build.generateBuild({
+      branch: "feature/b",
+      baseBuild: { id: "0196f1c2-7a3b-7c4d-8e5f-6a7b8c9d0e1f", commitSha: "c0ffee1d2e3f" },
+      parent: {
+        branch: "feature/without-a-build",
+        branchUrl: null,
+        status: "resolved",
+        fallbackReason: null,
+        build: {
+          id: "0196f1c2-7a3b-7c4d-8e5f-6a7b8c9d0e2f",
+          branch: "feature/a",
+          commitSha: "beef0001d2e3f",
+        },
+      },
+    });
+
+    renderComponent({ build });
+
+    const branches = screen.getByRole("group", {
+      name: "feature/b compared to feature/a @ beef000",
+    });
+    expect(within(branches).getByRole("link", { name: "feature/a @ beef000" })).toHaveAttribute(
+      "href",
+      `/projects/${build.project.id}/builds/0196f1c2-7a3b-7c4d-8e5f-6a7b8c9d0e2f`,
+    );
+  });
+
+  it("should say why a stacked build was compared to main", async ({ user }) => {
+    const build = mocks.build.generateBuild({
+      branch: "feature/b",
+      parent: {
+        branch: "feature/a",
+        branchUrl: null,
+        status: "resolved",
+        fallbackReason: "build_failed",
+        build: null,
+      },
+    });
+
+    renderComponent({ build });
+
+    const branches = screen.getByRole("group", { name: "feature/b compared to main" });
+    await user.hover(
+      within(branches).getByRole("button", { name: "why this build was compared to main" }),
+    );
+
+    expect(await screen.findByRole("dialog")).toHaveAccessibleDescription(
+      "This build was compared to main because the feature/a build failed or was canceled.",
     );
   });
 

@@ -23,6 +23,20 @@ The CLI finds the most recent successful main-branch build in the commit's histo
 
 If main changed a snapshot after the branch was cut and the build holding its earlier screenshot has been removed, that snapshot is also compared against main's latest. Taking every snapshot on every main build keeps those screenshots as recent as possible.
 
+## Stacked pull requests
+
+When a pull request merges into another pull request's branch, its build can be compared against that pull request's build, called its parent build. Each pull request in a stack then only shows its own changes.
+
+Pass the branch the pull request merges into as `--base-branch`. [Run OVR in CI](/run-in-ci) has the variable for each provider. The build page shows the build it was compared against: `feature/a @ c0ffee1 ← feature/b`. That build doesn't have to be approved.
+
+A stacked build is compared against main when:
+
+- The git history isn't available, such as in a shallow clone.
+- Your branch isn't based on the base branch, such as after the base branch was amended. Rebase onto it.
+- The parent build failed, was canceled, or hasn't taken its snapshots yet.
+
+The build page shows a warning icon next to main when this happens. Hover over or tap it to see why.
+
 ## Stable links
 
 This link always opens the current baseline build, so you can put it in docs, a README, or a design system site. Replace `https://ovr.example.com` with your OVR URL and `<project-id>` with the ID from the project's URL.

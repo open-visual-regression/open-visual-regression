@@ -666,7 +666,7 @@ describe("snapshots", () => {
         imageHash: null,
         imageWidth: null,
         imageHeight: null,
-        baselineSnapshotId: null,
+        baselineSnapshotId: baseline!.id,
         hasRenderError: false,
         hasUncaughtPageError: false,
         errorMessage: null,

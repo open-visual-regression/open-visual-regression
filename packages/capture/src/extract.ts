@@ -25,6 +25,7 @@ import { assertSupportedStorybookBuild } from "@ovr/storybook-compat/version";
 
 import { snapshotsCreated } from "./lib/metrics";
 import { enqueueSnapshotDiff, markSnapshotErrored } from "./snapshots";
+import { resolveStackedBuild } from "./stackedBuilds";
 
 type Target = { id: string; title: string; name: string; file?: string };
 
@@ -183,6 +184,7 @@ export const extractBuild = async (
   snapshotsCreated.add(readable.length - skipped, { status: "queued" });
   snapshotsCreated.add(skipped, { status: "skipped" });
 
+  await resolveStackedBuild(build);
   await failUnreadableTargets(buildId, failures);
 
   const current = await dbClient.builds.findById(buildId);

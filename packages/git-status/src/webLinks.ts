@@ -1,6 +1,6 @@
 import type { GitProvider } from "@ovr/db/schema";
 
-type WebLinks = {
+export type WebLinks = {
   commitUrl: (sha: string) => string;
   branchUrl: (branch: string) => string;
   pullRequestUrl: (pullRequestNumber: number) => string;

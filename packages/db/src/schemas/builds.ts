@@ -103,6 +103,19 @@ export const screenshotStabilityEnum = pgEnum("screenshot_stability", ["auto", "
 
 export type ScreenshotStability = (typeof screenshotStabilityEnum.enumValues)[number];
 
+export const stackedBuildStatusEnum = pgEnum("stacked_build_status", ["waiting", "resolved"]);
+
+export type StackedBuildStatus = (typeof stackedBuildStatusEnum.enumValues)[number];
+
+export const stackedBuildFallbackReasonEnum = pgEnum("stacked_build_fallback_reason", [
+  "ref_not_found",
+  "not_stacked",
+  "build_failed",
+  "not_built",
+]);
+
+export type StackedBuildFallbackReason = (typeof stackedBuildFallbackReasonEnum.enumValues)[number];
+
 export const builds = pgTable(
   "builds",
   {
@@ -193,6 +206,29 @@ export const buildExtractDefaults = pgTable("build_extract_defaults", {
     .default(sql`now()`)
     .notNull(),
 });
+
+// One row per build whose pull request merges into a branch other than the main branch.
+export const stackedBuilds = pgTable(
+  "stacked_builds",
+  {
+    buildId: uuid("build_id")
+      .primaryKey()
+      .references(() => builds.id, { onDelete: "cascade" }),
+    baseBranch: varchar("base_branch", { length: 255 }).notNull(),
+    // Nearest first. Null when the uploader couldn't find the base branch.
+    baseCommitShas: jsonb("base_commit_shas").$type<string[]>(),
+    status: stackedBuildStatusEnum().notNull().default("waiting"),
+    // Set when the build is compared against the main branch instead of its base branch.
+    fallbackReason: stackedBuildFallbackReasonEnum("fallback_reason"),
+    parentBuildId: uuid("parent_build_id").references(() => builds.id, {
+      onDelete: "set null",
+    }),
+    createdAt: utcTimestamp("created_at")
+      .default(sql`now()`)
+      .notNull(),
+  },
+  (table) => [index("stacked_builds_parentBuildId_idx").on(table.parentBuildId)],
+);
 
 export const storageOutbox = pgTable(
   "storage_outbox",

@@ -30,6 +30,7 @@ import {
   reviewerMiddleware,
 } from "./middleware";
 import { os } from "./os";
+import { toBuildParent } from "./utils/buildParent";
 import {
   getBuildDisplayStatus,
   getBuildStatusFilters,
@@ -97,6 +98,8 @@ export const createBuild = os.builds.createBuild
         commitSha: input.commitSha,
         pullRequestNumber: input.pullRequestNumber,
         baseBuildId: input.baseBuildId,
+        baseBranch: input.baseBranch,
+        baseCommitShas: input.baseCommitShas,
         name: input.name,
         author: input.author,
       },
@@ -405,17 +408,21 @@ export const getOne = os.builds.getOne
 
     const latestBuildId = await findLatestBuildId(build);
     const isLatestBuild = latestBuildId === null;
-    const [canceler, rebuildable, reviewable, gitIntegration, baseBuild, runNumber] =
+    const [canceler, rebuildable, reviewable, gitIntegration, baseBuild, stackedBuild, runNumber] =
       await Promise.all([
         build.canceledBy ? dbClient.users.findById(build.canceledBy) : null,
         checkRebuildable(build, { isLatestBuild }),
         checkBuildReviewable(build, { isLatestBuild }),
         dbClient.gitIntegrations.findByProject(project.id),
         build.baseBuildId ? dbClient.builds.findById(build.baseBuildId) : null,
+        dbClient.stackedBuilds.findByBuild(build.id),
         dbClient.builds.findRunNumber(build.id),
       ]);
     const links = gitIntegration
       ? buildWebLinks(gitIntegration.provider, gitIntegration.repoIdentifier)
+      : null;
+    const parentBuild = stackedBuild?.parentBuildId
+      ? await dbClient.builds.findById(stackedBuild.parentBuildId)
       : null;
 
     return {
@@ -445,6 +452,7 @@ export const getOne = os.builds.getOne
         mainBranch: project.gitMainBranch,
         mainBranchUrl: links?.branchUrl(project.gitMainBranch) ?? null,
         baseBuild: baseBuild ? { id: baseBuild.id, commitSha: baseBuild.commitSha } : null,
+        parent: stackedBuild ? toBuildParent({ stackedBuild, parentBuild, links }) : null,
       },
     };
   })

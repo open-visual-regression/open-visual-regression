@@ -973,4 +973,74 @@ describe("extractBuild", () => {
       expect(job).toEqual({ buildId: featureBuild.id });
     });
   });
+
+  test("stores what the build of the pull request below shows for each target", async ({
+    project,
+    user,
+    mainBuild,
+    captureConfiguration,
+    metrics,
+  }) => {
+    const [mainSnapshot] = await dbClient.snapshots.createMany({
+      values: [
+        { buildId: mainBuild.id, ...captureConfiguration, targetId: "skipped", status: "success" },
+      ],
+    });
+    const parent = await dbClient.builds.create({
+      projectId: project.id,
+      branch: "a",
+      commitSha: "a1",
+      processingStatus: "success",
+      artifactPath: "builds/a/artifact",
+      createdBy: user.id,
+    });
+    const [taken] = await dbClient.snapshots.createMany({
+      values: [
+        { buildId: parent!.id, ...captureConfiguration, targetId: "taken", status: "success" },
+        {
+          buildId: parent!.id,
+          ...captureConfiguration,
+          targetId: "skipped",
+          status: "skipped",
+          baselineSnapshotId: mainSnapshot!.id,
+        },
+        { buildId: parent!.id, ...captureConfiguration, targetId: "failed", status: "error" },
+      ],
+    });
+    const build = await dbClient.builds.create({
+      projectId: project.id,
+      branch: "b",
+      commitSha: "b1",
+      artifactPath: "builds/b/artifact",
+      createdBy: user.id,
+    });
+    await dbClient.stackedBuilds.create({
+      buildId: build!.id,
+      baseBranch: "a",
+      baseCommitShas: ["a1"],
+    });
+    await storage.uploadFile(build!.artifactPath, await buildArtifactTarball(), "application/gzip");
+
+    await extractBuild(
+      build!.id,
+      ["taken", "skipped", "failed", "added"].map((id) => ({ id, title: "Story", name: id })),
+      [{ name: "desktop", ...captureConfiguration }],
+      0.05,
+    );
+
+    const snapshots = await dbClient.snapshots.findByBuild(build!.id);
+    expect(
+      Object.fromEntries(
+        snapshots.map(({ targetId, baselineSnapshotId }) => [targetId, baselineSnapshotId]),
+      ),
+    ).toEqual({ taken: taken!.id, skipped: mainSnapshot!.id, failed: null, added: null });
+    expect(await dbClient.stackedBuilds.findByBuild(build!.id)).toMatchObject({
+      status: "resolved",
+      fallbackReason: null,
+      parentBuildId: parent!.id,
+    });
+    expect(await metrics.scrape()).toContain(
+      'ovr_stacked_builds_resolved_total{outcome="compared"} 1',
+    );
+  });
 });

@@ -21,6 +21,7 @@ import * as settings from "./repository/settings";
 import * as snapshotLogs from "./repository/snapshotLogs";
 import * as snapshots from "./repository/snapshots";
 import * as snapshotVariants from "./repository/snapshotVariants";
+import * as stackedBuilds from "./repository/stackedBuilds";
 import * as storageOutbox from "./repository/storageOutbox";
 import * as users from "./repository/users";
 
@@ -32,6 +33,7 @@ export const dbClient = {
   accessTokens,
   builds,
   buildExtractDefaults,
+  stackedBuilds,
   dailyCaptureDurations,
   buildSnapshotCounts,
   buildMedianCaptureDurations,

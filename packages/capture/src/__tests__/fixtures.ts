@@ -134,11 +134,14 @@ export type Viewport = {
   viewportName: string;
 };
 
+type ComparedWith = { buildId: string; baselineSnapshotId: string | null };
+
 type CaptureAndDiffBuild = {
   branch: string;
   createdAt: string;
   baseBuildId?: string;
   commitSha?: string;
+  comparedWith?: ComparedWith;
 };
 
 type Fixtures = {
@@ -276,7 +279,7 @@ export const test = vitest.extend<Fixtures>({
   // Captures target-a as a solid `fill` image in a new build and diffs it, the way the worker
   // does, then marks the build successful so later builds can use it as their merge base.
   captureAndDiff: async ({ project, user, captureConfiguration }, use) => {
-    await use(async (build, fill) => {
+    await use(async ({ comparedWith, ...build }, fill) => {
       const created = await dbClient.builds.create({
         projectId: project.id,
         commitSha: uuidv7().replaceAll("-", ""),
@@ -284,6 +287,15 @@ export const test = vitest.extend<Fixtures>({
         createdBy: user.id,
         ...build,
       });
+
+      if (comparedWith) {
+        await dbClient.stackedBuilds.create({
+          buildId: created!.id,
+          baseBranch: "a",
+          status: "resolved",
+          parentBuildId: comparedWith.buildId,
+        });
+      }
       const imagePath = `builds/${created!.id}/snapshots/target-a.png`;
       const png = new PNG({ width: 2, height: 2 });
       png.data.fill(fill);
@@ -296,6 +308,7 @@ export const test = vitest.extend<Fixtures>({
             targetId: "target-a",
             status: "success",
             imagePath,
+            baselineSnapshotId: comparedWith?.baselineSnapshotId,
           },
         ],
       });

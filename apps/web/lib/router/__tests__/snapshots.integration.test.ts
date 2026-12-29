@@ -950,6 +950,36 @@ describe("snapshots", () => {
       });
     });
 
+    test("returns no baseline for a snapshot that the parent build doesn't have", async ({
+      admin,
+    }) => {
+      const { projectId, build: mainBuild } = await createProjectAndBuild(admin);
+      await createBaseline(admin, projectId, mainBuild.id, "target-a");
+      const build = await dbClient.builds.create({
+        projectId,
+        branch: "feature/b",
+        commitSha: "b".repeat(40),
+        artifactPath: "builds/b/artifact",
+        createdBy: admin.id,
+        createdAt: new Date(Date.now() + 60_000).toISOString(),
+      });
+      await dbClient.stackedBuilds.create({
+        buildId: build!.id,
+        baseBranch: "feature/a",
+        status: "resolved",
+      });
+      const [snapshot] = await dbClient.snapshots.createMany({
+        values: [{ buildId: build!.id, ...VIEWPORT, targetId: "target-a", status: "success" }],
+      });
+
+      const [error, result] = await serverClient.snapshots.getBaseline({
+        snapshotId: snapshot!.id,
+      });
+
+      expect(error).toBeNull();
+      expect(result?.baseline).toBeNull();
+    });
+
     test("reads and saves the pixel size of a baseline captured before sizes were recorded", async ({
       admin,
     }) => {

@@ -6,6 +6,7 @@ import sharp from "sharp";
 import { publishStatus } from "@ovr/builds/builds";
 import { isFlakyDetectionEnabled } from "@ovr/builds/flakiness";
 import { buildCaptureWait, toBuildSize } from "@ovr/builds/lib/metrics";
+import { isComparedWithParent } from "@ovr/builds/stackedBuilds";
 import { withBundleDir } from "@ovr/builds/storybookBundleCache";
 import { launchBrowser, newPage } from "@ovr/capture-browser/browser";
 import {
@@ -40,6 +41,7 @@ import { RENDER_TIMEOUT_MS, SETTLE_TIMEOUT_MS } from "@ovr/capture-browser/timeo
 import { dbClient } from "@ovr/db/client";
 import { db } from "@ovr/db/db";
 import type { BuildDbSchema } from "@ovr/db/repository/builds";
+import type { ProjectDbSchema } from "@ovr/db/repository/projects";
 import type { SnapshotDbSchema } from "@ovr/db/repository/snapshots";
 import type { BuildProcessingStatus, DiffHighlight } from "@ovr/db/schema";
 import { encodeLayout, layoutPathFor, type Layout } from "@ovr/diff-analysis/layout";
@@ -893,6 +895,40 @@ const findBaselineSnapshot = async (
   return recaptured ? findSnapshot(recaptured.baselineSnapshotId) : findSnapshot(latestSnapshotId);
 };
 
+const recordMainBaseline = async (
+  snapshot: NonNullable<SnapshotDbSchema>,
+  build: NonNullable<BuildDbSchema>,
+  project: Pick<ProjectDbSchema, "id" | "gitMainBranch">,
+) => {
+  const baseline = await findComparisonBaseline(
+    project.id,
+    {
+      browser: snapshot.browser,
+      viewportWidth: snapshot.viewportWidth,
+      viewportHeight: snapshot.viewportHeight,
+    },
+    snapshot.targetId,
+    await findComparisonBase(build, project),
+  );
+
+  if (baseline.source === "expired") {
+    logger.warn(
+      { snapshotId: snapshot.id, buildId: build.id, baseBuildId: build.baseBuildId },
+      "merge-base baseline was purged; comparing against the latest baseline instead",
+    );
+  }
+
+  // Before the failure check: the snapshot page shows failed snapshots' baselines too.
+  const baselineSnapshot = await findBaselineSnapshot(
+    build,
+    baseline.snapshotId,
+    build.branch === project.gitMainBranch,
+  );
+  await dbClient.snapshots.setBaseline(snapshot.id, baselineSnapshot?.id ?? null);
+
+  return baselineSnapshot;
+};
+
 export const diffSnapshot = async (snapshotId: string, diffId: string): Promise<void> => {
   const snapshot = await dbClient.snapshots.findById(snapshotId);
   if (!snapshot) {
@@ -923,28 +959,10 @@ export const diffSnapshot = async (snapshotId: string, diffId: string): Promise<
   }
 
   const isMainBranch = build.branch === project.gitMainBranch;
-
-  const baseline = await findComparisonBaseline(
-    project.id,
-    {
-      browser: snapshot.browser,
-      viewportWidth: snapshot.viewportWidth,
-      viewportHeight: snapshot.viewportHeight,
-    },
-    snapshot.targetId,
-    await findComparisonBase(build, project),
-  );
-
-  if (baseline.source === "expired") {
-    logger.warn(
-      { snapshotId, buildId: build.id, baseBuildId: build.baseBuildId },
-      "merge-base baseline was purged; comparing against the latest baseline instead",
-    );
-  }
-
-  // Before the failure check: the snapshot page shows failed snapshots' baselines too.
-  const baselineSnapshot = await findBaselineSnapshot(build, baseline.snapshotId, isMainBranch);
-  await dbClient.snapshots.setBaseline(snapshotId, baselineSnapshot?.id ?? null);
+  const stackedBuild = await dbClient.stackedBuilds.findByBuild(build.id);
+  const baselineSnapshot = isComparedWithParent(stackedBuild)
+    ? await findSnapshot(snapshot.baselineSnapshotId)
+    : await recordMainBaseline(snapshot, build, project);
 
   if (snapshot.status === "error" || snapshot.hasRenderError) {
     await dbClient.diffs.updateProcessingStatus(diffId, "error");

@@ -13,6 +13,7 @@ import {
   type DiffHighlight,
   type DiffProcessingStatus,
   type DiffReviewStatus,
+  type SnapshotStatus,
 } from "@ovr/db/schema";
 import {
   QueueName,
@@ -40,6 +41,7 @@ import {
   rebuildSnapshots,
   updateBuildReviewStatus,
 } from "../builds";
+import { chooseParentBuild } from "../stackedBuilds";
 import { describe, expect, test } from "./fixtures";
 
 vi.mock("@ovr/queue/producer", async (importOriginal) => {
@@ -230,6 +232,48 @@ describe("builds", () => {
       expect(await dbClient.builds.findById(result.data)).toMatchObject({
         baseBuildId: mainBuild.id,
       });
+    });
+
+    test("records the branch and commits a stacked build is based on", async ({
+      project,
+      user,
+    }) => {
+      const result = await createBuild(
+        {
+          projectId: project.id,
+          branch: "feature/b",
+          commitSha: "b".repeat(40),
+          baseBranch: "feature/a",
+          baseCommitShas: ["a2", "a1"],
+        },
+        user.id,
+      );
+
+      assert(result.status === "ok");
+      expect(await dbClient.stackedBuilds.findByBuild(result.data)).toMatchObject({
+        baseBranch: "feature/a",
+        baseCommitShas: ["a2", "a1"],
+        status: "waiting",
+      });
+    });
+
+    test("treats a build whose pull request merges into the main branch like any other", async ({
+      project,
+      user,
+    }) => {
+      const result = await createBuild(
+        {
+          projectId: project.id,
+          branch: "feature/a",
+          commitSha: "b".repeat(40),
+          baseBranch: "main",
+          baseCommitShas: ["a1"],
+        },
+        user.id,
+      );
+
+      assert(result.status === "ok");
+      expect(await dbClient.stackedBuilds.findByBuild(result.data)).toBeUndefined();
     });
 
     test("records a branch build's pull request number", async ({ project, user }) => {
@@ -1021,6 +1065,107 @@ describe("builds", () => {
     });
   });
 
+  describe("chooseParentBuild", () => {
+    type ParentBuildOptions = {
+      branch?: string;
+      processingStatus?: BuildProcessingStatus;
+      snapshotStatus?: SnapshotStatus;
+    };
+
+    const seedParentBuild = async (
+      projectId: string,
+      userId: string,
+      commitSha: string,
+      { branch = "a", processingStatus = "success", snapshotStatus }: ParentBuildOptions = {},
+    ) => {
+      const build = await dbClient.builds.create({
+        projectId,
+        branch,
+        commitSha,
+        processingStatus,
+        artifactPath: "builds/seed/artifact",
+        createdBy: userId,
+      });
+      await dbClient.snapshots.createMany({
+        values: snapshotStatus
+          ? [{ buildId: build!.id, ...viewport, targetId: "a", status: snapshotStatus }]
+          : [],
+      });
+      return build!.id;
+    };
+
+    const viewport = {
+      browser: "chromium",
+      viewportWidth: 1280,
+      viewportHeight: 800,
+      viewportName: "desktop",
+    };
+
+    const toStackedBuild = (projectId: string) => ({ projectId, branch: "b", commitSha: "b1" });
+
+    test("picks the newest build with every snapshot taken on the nearest commit", async ({
+      project,
+      user,
+    }) => {
+      await seedParentBuild(project.id, user.id, "a1", { snapshotStatus: "success" });
+      const captured = await seedParentBuild(project.id, user.id, "a2", {
+        processingStatus: "processing",
+        snapshotStatus: "success",
+      });
+      await seedParentBuild(project.id, user.id, "a2", {
+        processingStatus: "canceled",
+        snapshotStatus: "canceled",
+      });
+
+      expect(await chooseParentBuild(toStackedBuild(project.id), ["a2", "a1"])).toEqual({
+        parentBuildId: captured,
+      });
+    });
+
+    test("moves to an earlier commit when the nearest was never built", async ({
+      project,
+      user,
+    }) => {
+      const earlier = await seedParentBuild(project.id, user.id, "a1", {
+        snapshotStatus: "success",
+      });
+
+      expect(await chooseParentBuild(toStackedBuild(project.id), ["a2", "a1"])).toEqual({
+        parentBuildId: earlier,
+      });
+    });
+
+    test("falls back when the nearest build failed", async ({ project, user }) => {
+      await seedParentBuild(project.id, user.id, "a1", { snapshotStatus: "success" });
+      await seedParentBuild(project.id, user.id, "a2", { processingStatus: "error" });
+
+      expect(await chooseParentBuild(toStackedBuild(project.id), ["a2", "a1"])).toEqual({
+        fallbackReason: "build_failed",
+      });
+    });
+
+    test("ignores builds of the main branch and of the stacked branch itself", async ({
+      project,
+      user,
+    }) => {
+      await seedParentBuild(project.id, user.id, "a1", {
+        branch: "main",
+        snapshotStatus: "success",
+      });
+      await seedParentBuild(project.id, user.id, "a1", { branch: "b", snapshotStatus: "success" });
+
+      expect(await chooseParentBuild(toStackedBuild(project.id), ["a1"])).toEqual({
+        fallbackReason: "not_built",
+      });
+    });
+
+    test("falls back when the branch isn't based on any other commit", async ({ project }) => {
+      expect(await chooseParentBuild(toStackedBuild(project.id), ["b1"])).toEqual({
+        fallbackReason: "not_stacked",
+      });
+    });
+  });
+
   describe("findBaselineBuild", () => {
     const seed = async (
       projectId: string,
@@ -1259,6 +1404,46 @@ describe("builds", () => {
       assert(result.status === "ok");
       expect(await dbClient.builds.findById(result.data)).toMatchObject({
         baseBuildId: mainBuild.id,
+      });
+    });
+
+    test("bases the rebuild on the same branch and commits as the source", async ({
+      project,
+      user,
+    }) => {
+      const created = await createBuild(
+        {
+          projectId: project.id,
+          branch: "feature/b",
+          commitSha: "b".repeat(40),
+          baseBranch: "feature/a",
+          baseCommitShas: ["a1"],
+        },
+        user.id,
+      );
+      assert(created.status === "ok");
+      await storage.uploadFile(
+        getArtifactPath(project.id, created.data),
+        Buffer.from("artifact-bytes"),
+        "application/gzip",
+      );
+      await dbClient.buildExtractDefaults.create({
+        buildId: created.data,
+        targets: TARGETS,
+        viewports: VIEWPORTS,
+        diffThreshold: 0.05,
+      });
+      await dbClient.stackedBuilds.resolve(created.data, { fallbackReason: "build_failed" });
+      await dbClient.builds.updateProcessingStatus(created.data, "success");
+
+      const result = await rebuildBuild(created.data, user.id);
+
+      assert(result.status === "ok");
+      expect(await dbClient.stackedBuilds.findByBuild(result.data)).toMatchObject({
+        baseBranch: "feature/a",
+        baseCommitShas: ["a1"],
+        status: "waiting",
+        fallbackReason: null,
       });
     });
 

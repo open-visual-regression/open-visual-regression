@@ -4,6 +4,7 @@ import {
   count,
   desc,
   eq,
+  exists,
   gt,
   gte,
   ilike,
@@ -14,6 +15,7 @@ import {
   min,
   ne,
   notExists,
+  notInArray,
   or,
   sql,
 } from "drizzle-orm";
@@ -22,6 +24,8 @@ import { alias } from "drizzle-orm/pg-core";
 import { db, type DbClient } from "../db";
 import {
   baselines,
+  stackedBuilds,
+  buildExtractDefaults,
   builds,
   diffs,
   gitIntegrations,
@@ -244,6 +248,57 @@ export const findMany = async (
   return limit === undefined ? query : query.limit(limit);
 };
 
+type FindParentBuildCandidatesInput = {
+  projectId: string;
+  commitShas: string[];
+  excludedBranches: string[];
+};
+
+/** Newest first. `isCaptured` is true once a build has no snapshots left to take. */
+export const findParentBuildCandidates = ({
+  projectId,
+  commitShas,
+  excludedBranches,
+}: FindParentBuildCandidatesInput) => {
+  const snapshotsOfBuild = db
+    .select({ id: snapshots.id })
+    .from(snapshots)
+    .where(eq(snapshots.buildId, builds.id));
+  const unfinishedSnapshotsOfBuild = db
+    .select({ id: snapshots.id })
+    .from(snapshots)
+    .where(
+      and(
+        eq(snapshots.buildId, builds.id),
+        inArray(snapshots.status, ["queued", "processing", "canceled"]),
+      ),
+    );
+
+  return db
+    .select({
+      id: builds.id,
+      commitSha: builds.commitSha,
+      processingStatus: builds.processingStatus,
+      isUploaded: isNotNull(buildExtractDefaults.buildId).mapWith(Boolean),
+      isCaptured:
+        sql`(${exists(snapshotsOfBuild)} and ${notExists(unfinishedSnapshotsOfBuild)})`.mapWith(
+          Boolean,
+        ),
+    })
+    .from(builds)
+    .leftJoin(buildExtractDefaults, eq(buildExtractDefaults.buildId, builds.id))
+    .where(
+      and(
+        eq(builds.projectId, projectId),
+        inArray(builds.commitSha, commitShas),
+        notInArray(builds.branch, excludedBranches),
+      ),
+    )
+    .orderBy(desc(builds.createdAt), desc(builds.id));
+};
+
+export type ParentBuildCandidate = Awaited<ReturnType<typeof findParentBuildCandidates>>[number];
+
 type FindLatestForCommitInput = {
   organizationId: string;
   commitSha: string;
@@ -261,6 +316,7 @@ export const findLatestForCommit = ({ organizationId, commitSha }: FindLatestFor
       processingStatus: builds.processingStatus,
       reviewStatus: builds.reviewStatus,
       createdAt: builds.createdAt,
+      fallbackReason: stackedBuilds.fallbackReason,
       integration: {
         provider: gitIntegrations.provider,
         repoIdentifier: gitIntegrations.repoIdentifier,
@@ -271,6 +327,7 @@ export const findLatestForCommit = ({ organizationId, commitSha }: FindLatestFor
     .from(builds)
     .innerJoin(projects, eq(builds.projectId, projects.id))
     .leftJoin(gitIntegrations, eq(gitIntegrations.projectId, builds.projectId))
+    .leftJoin(stackedBuilds, eq(stackedBuilds.buildId, builds.id))
     .where(and(eq(builds.commitSha, commitSha), eq(projects.organizationId, organizationId)))
     .orderBy(asc(builds.projectId), desc(builds.createdAt), desc(builds.id));
 
