@@ -17,7 +17,7 @@ type SnapshotPageProps = PageProps<"/projects/[projectId]/builds/[buildId]/snaps
 export default async function SnapshotPage(props: SnapshotPageProps) {
   const { projectId, buildId, snapshotId } = await props.params;
   const filters = parseSnapshotFilters(await props.searchParams);
-  const { search, statuses, browsers, viewports, flags } = filters;
+  const { search, statuses, browsers, viewports, flags, sort, sortDirection } = filters;
 
   const [
     session,
@@ -41,6 +41,8 @@ export default async function SnapshotPage(props: SnapshotPageProps) {
       viewports,
       flags,
       search,
+      sort,
+      sortDirection,
     }),
     serverClient.diffs.listReviews({ snapshotId }),
     serverClient.projects.getBaselineBuild({ projectId }),

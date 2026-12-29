@@ -16,12 +16,11 @@ type SnapshotsSectionProps = SnapshotsListScope & {
 
 export const SnapshotsSection = ({
   buildId,
-  sort,
   filters,
   showProject = false,
 }: SnapshotsSectionProps) => {
   const { data, isPending, hasNextPage, isFetchingNextPage, fetchNextPage } = useInfiniteQuery(
-    orpc.snapshots.list.infiniteOptions(snapshotsListInfiniteOptions({ buildId, sort }, filters)),
+    orpc.snapshots.list.infiniteOptions(snapshotsListInfiniteOptions({ buildId }, filters)),
   );
 
   const skeleton = <SnapshotCardSkeleton showProject={showProject} />;

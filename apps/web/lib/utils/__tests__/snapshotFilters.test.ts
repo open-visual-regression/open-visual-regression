@@ -4,7 +4,7 @@ import { parseSnapshotFilters, withSnapshotFilters } from "../snapshotFilters";
 
 describe("snapshotFilters", () => {
   describe("parseSnapshotFilters", () => {
-    it("should read every filter from the search params", () => {
+    it("should read every filter and the sort from the search params", () => {
       expect(
         parseSnapshotFilters({
           search: "button",
@@ -13,6 +13,8 @@ describe("snapshotFilters", () => {
           viewport: ["desktop", "mobile"],
           flag: ["flaky", "warning"],
           project: "018f0000-0000-7000-8000-000000000001",
+          sort: "duration",
+          sortDirection: "desc",
         }),
       ).toEqual({
         search: "button",
@@ -21,6 +23,8 @@ describe("snapshotFilters", () => {
         viewports: ["desktop", "mobile"],
         flags: ["flaky", "warning"],
         projectIds: ["018f0000-0000-7000-8000-000000000001"],
+        sort: "duration",
+        sortDirection: "desc",
       });
     });
 
@@ -45,6 +49,13 @@ describe("snapshotFilters", () => {
 
     it("should drop a project that isn't an id rather than failing the page", () => {
       expect(parseSnapshotFilters({ project: "storefront" }).projectIds).toEqual([]);
+    });
+
+    it("should drop an unrecognised sort rather than failing the page", () => {
+      const { sort, sortDirection } = parseSnapshotFilters({ sort: "size", sortDirection: "up" });
+
+      expect(sort).toBeUndefined();
+      expect(sortDirection).toBeUndefined();
     });
 
     it("should treat an empty search as no search", () => {
@@ -77,11 +88,17 @@ describe("snapshotFilters", () => {
       expect(withSnapshotFilters("/builds/1")).toBe("/builds/1");
     });
 
-    it("should round-trip the filters parsed from the build page's search params", () => {
-      const searchParams = { search: "button", status: ["needs_review"], browser: "chromium" };
+    it("should round-trip the filters and sort parsed from the build page's search params", () => {
+      const searchParams = {
+        search: "button",
+        status: ["needs_review"],
+        browser: "chromium",
+        sort: "duration",
+        sortDirection: "desc",
+      };
 
       expect(withSnapshotFilters("/builds/1", parseSnapshotFilters(searchParams))).toBe(
-        "/builds/1?search=button&status=needs_review&browser=chromium",
+        "/builds/1?search=button&status=needs_review&browser=chromium&sort=duration&sortDirection=desc",
       );
     });
   });

@@ -152,7 +152,7 @@ describe("SnapshotsSection", () => {
     const filters = { ...NO_FILTERS, flags: ["flaky" as const] };
     const queryClient = createQueryClient();
     queryClient.setQueryData(
-      orpc.snapshots.list.infiniteKey(snapshotsListInfiniteOptions({ sort: "name" }, filters)),
+      orpc.snapshots.list.infiniteKey(snapshotsListInfiniteOptions({}, filters)),
       {
         pages: [
           toPage([
@@ -168,7 +168,7 @@ describe("SnapshotsSection", () => {
       },
     );
 
-    render(<SnapshotsSection sort="name" filters={filters} showProject />, {
+    render(<SnapshotsSection filters={filters} showProject />, {
       wrapper: ({ children }) => (
         <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
       ),
