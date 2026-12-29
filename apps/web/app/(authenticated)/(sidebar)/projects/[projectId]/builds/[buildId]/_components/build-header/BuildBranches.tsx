@@ -1,6 +1,7 @@
 import { type BuildDetailSchema } from "@ovr/api/contracts/builds";
 import { ArrowLeftIcon, GitBranchIcon, Icon } from "@ovr/ui/components/icon";
 
+import { BuildFallbackWarning } from "./BuildFallbackWarning";
 import { GitPill } from "./GitPill";
 
 type BranchesBuild = Pick<
@@ -62,6 +63,13 @@ export const BuildBranches = ({ build }: BuildBranchesProps) => {
       >
         <span className="truncate">{baseLabel}</span>
       </GitPill>
+      {build.parent?.fallbackReason ? (
+        <BuildFallbackWarning
+          mainBranch={build.mainBranch}
+          baseBranch={build.parent.branch}
+          fallbackReason={build.parent.fallbackReason}
+        />
+      ) : null}
       <Icon icon={ArrowLeftIcon} size={10} className="shrink-0 text-ovr-fg-secondary" />
       {branchPill}
     </div>

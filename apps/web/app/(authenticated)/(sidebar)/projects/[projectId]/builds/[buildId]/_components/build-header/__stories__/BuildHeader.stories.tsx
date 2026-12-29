@@ -232,6 +232,12 @@ export const StackedComparedToMain: Story = {
     }),
     snapshotCounts,
   },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(
+      canvas.getByRole("button", { name: "why this build was compared to main" }),
+    );
+  },
 };
 
 export const MobileMenuOpen: Story = {

@@ -107,7 +107,7 @@ describe("BuildHeader", () => {
     );
   });
 
-  it("should say why a stacked build was compared to main", () => {
+  it("should say why a stacked build was compared to main", async ({ user }) => {
     const build = mocks.build.generateBuild({
       branch: "feature/b",
       parent: {
@@ -121,8 +121,14 @@ describe("BuildHeader", () => {
 
     renderComponent({ build });
 
-    expect(screen.getByRole("group", { name: "feature/b compared to main" })).toBeVisible();
-    expect(screen.getByText("not compared with feature/a: its build failed")).toBeVisible();
+    const branches = screen.getByRole("group", { name: "feature/b compared to main" });
+    await user.hover(
+      within(branches).getByRole("button", { name: "why this build was compared to main" }),
+    );
+
+    expect(await screen.findByRole("dialog")).toHaveAccessibleDescription(
+      "This build was compared to main because the feature/a build failed or was canceled.",
+    );
   });
 
   it("should say a branch build was compared to main when it has no merge base", () => {
