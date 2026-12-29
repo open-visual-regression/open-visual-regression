@@ -1,23 +1,21 @@
-import { TabsContent, TabsTrigger } from "@ovr/ui/components/tabs";
+import { TabsContent } from "@ovr/ui/components/tabs";
 
 import { type SnapshotSidebarTab } from "@/lib/preferences/snapshotPreferences";
 import { SnapshotPreferencesProvider } from "@/lib/providers/SnapshotPreferencesProvider";
 import { describe, expect, it, render, screen } from "@/test-utils";
 
 import { SnapshotSidebarTabs } from "../SnapshotSidebarTabs";
-import { SnapshotSidebarTabsList } from "../SnapshotSidebarTabsList";
+import { SnapshotSidebarTabsList, SnapshotSidebarTabTrigger } from "../SnapshotSidebarTabsList";
 
 type SidebarProps = { snapshotId: string };
 
 const Sidebar = ({ snapshotId }: SidebarProps) => (
   <SnapshotSidebarTabs key={snapshotId}>
-    <SnapshotSidebarTabsList
-      historyTrigger={
-        <TabsTrigger className="px-5" value="history">
-          History
-        </TabsTrigger>
-      }
-    />
+    <SnapshotSidebarTabsList>
+      <SnapshotSidebarTabTrigger value="reviews">Reviews</SnapshotSidebarTabTrigger>
+      <SnapshotSidebarTabTrigger value="logs">Logs</SnapshotSidebarTabTrigger>
+      <SnapshotSidebarTabTrigger value="history">History</SnapshotSidebarTabTrigger>
+    </SnapshotSidebarTabsList>
     <TabsContent value="reviews">reviews for {snapshotId}</TabsContent>
     <TabsContent value="logs">logs for {snapshotId}</TabsContent>
     <TabsContent value="history">history for {snapshotId}</TabsContent>

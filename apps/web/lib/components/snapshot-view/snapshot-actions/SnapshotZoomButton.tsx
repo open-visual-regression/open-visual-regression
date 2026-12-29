@@ -1,6 +1,7 @@
 "use client";
 
-import { ZoomInIcon } from "@ovr/ui/components/icon";
+import { DropdownMenuItem } from "@ovr/ui/components/dropdown-menu";
+import { Icon, ZoomInIcon } from "@ovr/ui/components/icon";
 
 import { ResponsiveActionButton } from "@/lib/components/responsive-action-button/ResponsiveActionButton";
 
@@ -25,5 +26,21 @@ export const SnapshotZoomButton = ({ className }: SnapshotZoomButtonProps) => {
     >
       zoom
     </ResponsiveActionButton>
+  );
+};
+
+export const SnapshotZoomMenuItem = () => {
+  const { setOpen, setView } = useSnapshotZoom();
+
+  return (
+    <DropdownMenuItem
+      onClick={() => {
+        setView("new");
+        setOpen(true);
+      }}
+    >
+      <Icon icon={ZoomInIcon} />
+      zoom
+    </DropdownMenuItem>
   );
 };

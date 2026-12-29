@@ -4,11 +4,11 @@ import type { BuildSchema } from "@ovr/api/contracts/builds";
 import type { SnapshotSchema } from "@ovr/api/contracts/snapshots";
 import { mocks } from "@ovr/mocks";
 
-import { SnapshotHeader } from "../SnapshotHeader";
+import { BuildSnapshotHeader } from "../BuildSnapshotHeader";
 
-const meta: Meta<typeof SnapshotHeader> = {
-  title: "Web/SnapshotHeader",
-  component: SnapshotHeader,
+const meta: Meta<typeof BuildSnapshotHeader> = {
+  title: "Web/BuildSnapshotHeader",
+  component: BuildSnapshotHeader,
   tags: ["autodocs"],
   args: {
     storybookHref:
@@ -22,7 +22,7 @@ const meta: Meta<typeof SnapshotHeader> = {
 };
 
 export default meta;
-type Story = StoryObj<typeof SnapshotHeader>;
+type Story = StoryObj<typeof BuildSnapshotHeader>;
 
 const snapshot: SnapshotSchema = {
   id: "019edfc7-e040-7492-86b2-ccfdc00cf6e2",
