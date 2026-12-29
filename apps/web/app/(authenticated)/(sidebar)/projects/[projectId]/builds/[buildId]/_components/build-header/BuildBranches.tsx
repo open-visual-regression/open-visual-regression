@@ -1,8 +1,6 @@
 import { type BuildDetailSchema } from "@ovr/api/contracts/builds";
 import { ArrowLeftIcon, GitBranchIcon, Icon } from "@ovr/ui/components/icon";
 
-import { BuildStatusBadge } from "@/lib/components/BuildStatus";
-
 import { GitPill } from "./GitPill";
 
 type BranchesBuild = Pick<
@@ -65,13 +63,6 @@ export const BuildBranches = ({ build }: BuildBranchesProps) => {
       >
         <span className="truncate">{baseLabel}</span>
       </GitPill>
-      {build.comparison?.build ? (
-        <BuildStatusBadge
-          status={build.comparison.build.status}
-          size="sm"
-          className="hidden md:inline-flex"
-        />
-      ) : null}
       <Icon icon={ArrowLeftIcon} size={10} className="shrink-0 text-ovr-fg-secondary" />
       {branchPill}
     </div>

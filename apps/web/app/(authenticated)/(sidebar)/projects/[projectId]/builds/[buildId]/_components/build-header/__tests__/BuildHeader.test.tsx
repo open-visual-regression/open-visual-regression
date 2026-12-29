@@ -108,7 +108,6 @@ describe("BuildHeader", () => {
       "href",
       `/projects/${build.project.id}/builds/0196f1c2-7a3b-7c4d-8e5f-6a7b8c9d0e2f`,
     );
-    expect(within(branches).getByText("rejected")).toBeVisible();
   });
 
   it("should say why a stacked build was compared to main", () => {
