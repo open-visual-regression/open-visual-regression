@@ -29,11 +29,13 @@ When a pull request merges into another pull request's branch, its build can be 
 
 Pass the branch the pull request merges into as `--base-branch`. [Run OVR in CI](/run-in-ci) has the variable for each provider. The build page shows the build it was compared against: `feature/a @ c0ffee1 ← feature/b`. That build doesn't have to be approved.
 
+You can push a whole stack at once. Each build waits until its parent build has its snapshots, and shows `waiting for the feature/a build` until then.
+
 A stacked build is compared against main when:
 
 - The git history isn't available, such as in a shallow clone.
 - Your branch isn't based on the base branch, such as after the base branch was amended. Rebase onto it.
-- The parent build failed, was canceled, or hasn't taken its snapshots yet.
+- The base branch has no build, or its build failed or was canceled.
 
 The build page shows a warning icon next to main when this happens. Hover over or tap it to see why.
 

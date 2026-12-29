@@ -14,6 +14,7 @@ import {
   max,
   min,
   ne,
+  not,
   notExists,
   notInArray,
   or,
@@ -33,6 +34,7 @@ import {
   snapshots,
   type BuildProcessingStatus,
   type BuildReviewStatus,
+  type SnapshotStatus,
 } from "../schema";
 import { type TimeBuckets, timeBucket } from "../timeBucket";
 
@@ -83,6 +85,11 @@ export const startProcessing = async (id: string) => {
     .where(and(eq(builds.id, id), eq(builds.processingStatus, "queued")))
     .returning();
   return build;
+};
+
+/** Lock a build before updating its snapshots, so two transactions don't deadlock on them. */
+export const lock = async (id: string, tx: DbClient): Promise<void> => {
+  await tx.select({ id: builds.id }).from(builds).where(eq(builds.id, id)).for("no key update");
 };
 
 export const cancelIfInProgress = async (
@@ -248,6 +255,27 @@ export const findMany = async (
   return limit === undefined ? query : query.limit(limit);
 };
 
+const hasSnapshotWithStatus = (...statuses: SnapshotStatus[]) =>
+  exists(
+    db
+      .select({ id: snapshots.id })
+      .from(snapshots)
+      .where(and(eq(snapshots.buildId, builds.id), inArray(snapshots.status, statuses))),
+  );
+
+const hasNoSnapshotsLeftToTake = and(
+  exists(db.select({ id: snapshots.id }).from(snapshots).where(eq(snapshots.buildId, builds.id))),
+  not(hasSnapshotWithStatus("queued", "processing")),
+  or(ne(builds.processingStatus, "canceled"), not(hasSnapshotWithStatus("canceled"))),
+);
+
+const hasUnresolvedComparison = exists(
+  db
+    .select({ id: stackedBuilds.buildId })
+    .from(stackedBuilds)
+    .where(and(eq(stackedBuilds.buildId, builds.id), ne(stackedBuilds.status, "resolved"))),
+);
+
 type FindParentBuildCandidatesInput = {
   projectId: string;
   commitShas: string[];
@@ -260,30 +288,13 @@ export const findParentBuildCandidates = ({
   commitShas,
   excludedBranches,
 }: FindParentBuildCandidatesInput) => {
-  const snapshotsOfBuild = db
-    .select({ id: snapshots.id })
-    .from(snapshots)
-    .where(eq(snapshots.buildId, builds.id));
-  const unfinishedSnapshotsOfBuild = db
-    .select({ id: snapshots.id })
-    .from(snapshots)
-    .where(
-      and(
-        eq(snapshots.buildId, builds.id),
-        inArray(snapshots.status, ["queued", "processing", "canceled"]),
-      ),
-    );
-
   return db
     .select({
       id: builds.id,
       commitSha: builds.commitSha,
       processingStatus: builds.processingStatus,
       isUploaded: isNotNull(buildExtractDefaults.buildId).mapWith(Boolean),
-      isCaptured:
-        sql`(${exists(snapshotsOfBuild)} and ${notExists(unfinishedSnapshotsOfBuild)})`.mapWith(
-          Boolean,
-        ),
+      isCaptured: sql`${hasNoSnapshotsLeftToTake}`.mapWith(Boolean),
     })
     .from(builds)
     .leftJoin(buildExtractDefaults, eq(buildExtractDefaults.buildId, builds.id))
@@ -622,6 +633,8 @@ export const findStale = async (
             .innerJoin(diffSnapshots, eq(diffs.snapshotId, diffSnapshots.id))
             .where(and(eq(diffSnapshots.buildId, builds.id), gt(diffs.updatedAt, cutoff))),
         ),
+        // A build waiting for its parent build is idle once its own snapshots are taken.
+        not(and(hasUnresolvedComparison, hasNoSnapshotsLeftToTake)!),
       ),
     )
     .orderBy(asc(builds.createdAt), asc(builds.id))

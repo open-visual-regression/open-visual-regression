@@ -85,3 +85,13 @@ export const stackedBuildsResolved = createCounter<{ outcome: StackedBuildOutcom
       "Stacked builds, by whether they were compared with the parent build or why they weren't.",
   },
 );
+
+export const stackedBuildWait = createHistogram<{ outcome: StackedBuildOutcome }>(
+  "ovr.stacked.build.wait.seconds",
+  {
+    description:
+      "Time from a stacked build's creation until the build to compare it with was chosen.",
+    unit: "s",
+    buckets: DURATION_BUCKETS_SECONDS,
+  },
+);

@@ -23,6 +23,7 @@ export {
   EyeIcon,
   EyeOffIcon,
   GlobeIcon,
+  HourglassIcon,
   InfoIcon,
   KeyRoundIcon,
   ListFilterIcon,

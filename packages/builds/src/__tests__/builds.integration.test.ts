@@ -1135,6 +1135,25 @@ describe("builds", () => {
       });
     });
 
+    test("waits for a nearest build whose snapshots are still being taken", async ({
+      project,
+      user,
+    }) => {
+      await seedParentBuild(project.id, user.id, "a1", { snapshotStatus: "success" });
+      const nearest = await seedParentBuild(project.id, user.id, "a2", {
+        processingStatus: "processing",
+        snapshotStatus: "processing",
+      });
+      await dbClient.buildExtractDefaults.create({
+        buildId: nearest,
+        targets: [],
+        viewports: [viewport],
+        diffThreshold: 0.05,
+      });
+
+      expect(await chooseParentBuild(toStackedBuild(project.id), ["a2", "a1"])).toBeNull();
+    });
+
     test("falls back when the nearest build failed", async ({ project, user }) => {
       await seedParentBuild(project.id, user.id, "a1", { snapshotStatus: "success" });
       await seedParentBuild(project.id, user.id, "a2", { processingStatus: "error" });
@@ -1433,7 +1452,7 @@ describe("builds", () => {
         viewports: VIEWPORTS,
         diffThreshold: 0.05,
       });
-      await dbClient.stackedBuilds.resolve(created.data, { fallbackReason: "build_failed" });
+      await dbClient.stackedBuilds.markReleasing(created.data, { fallbackReason: "build_failed" });
       await dbClient.builds.updateProcessingStatus(created.data, "success");
 
       const result = await rebuildBuild(created.data, user.id);

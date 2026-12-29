@@ -974,73 +974,44 @@ describe("extractBuild", () => {
     });
   });
 
-  test("stores what the build of the pull request below shows for each target", async ({
-    project,
-    user,
-    mainBuild,
+  test("finalizes a stacked build that has no stories", async ({
+    stackedBuilds: { build },
     captureConfiguration,
-    metrics,
+    connection,
   }) => {
-    const [mainSnapshot] = await dbClient.snapshots.createMany({
-      values: [
-        { buildId: mainBuild.id, ...captureConfiguration, targetId: "skipped", status: "success" },
-      ],
-    });
-    const parent = await dbClient.builds.create({
-      projectId: project.id,
-      branch: "a",
-      commitSha: "a1",
-      processingStatus: "success",
-      artifactPath: "builds/a/artifact",
-      createdBy: user.id,
-    });
-    const [taken] = await dbClient.snapshots.createMany({
-      values: [
-        { buildId: parent!.id, ...captureConfiguration, targetId: "taken", status: "success" },
-        {
-          buildId: parent!.id,
-          ...captureConfiguration,
-          targetId: "skipped",
-          status: "skipped",
-          baselineSnapshotId: mainSnapshot!.id,
-        },
-        { buildId: parent!.id, ...captureConfiguration, targetId: "failed", status: "error" },
-      ],
-    });
-    const build = await dbClient.builds.create({
-      projectId: project.id,
-      branch: "b",
-      commitSha: "b1",
-      artifactPath: "builds/b/artifact",
-      createdBy: user.id,
-    });
-    await dbClient.stackedBuilds.create({
-      buildId: build!.id,
-      baseBranch: "a",
-      baseCommitShas: ["a1"],
-    });
-    await storage.uploadFile(build!.artifactPath, await buildArtifactTarball(), "application/gzip");
+    await storage.uploadFile(build.artifactPath, await buildArtifactTarball(), "application/gzip");
+
+    await extractBuild(build.id, [], [captureConfiguration], 0.05);
+
+    const finalizeQueue = new Queue(QueueName.BUILD_FINALIZE, queueOptions(connection));
+    try {
+      expect(await finalizeQueue.getJob(build.id)).toBeDefined();
+    } finally {
+      await finalizeQueue.close();
+    }
+  });
+
+  test("leaves a stacked build with every story skipped to finish after it's compared", async ({
+    stackedBuilds,
+    captureConfiguration,
+    connection,
+  }) => {
+    const { build } = stackedBuilds;
+    const tarball = await buildArtifactTarball({ "story-a": { skip: true } });
+    await storage.uploadFile(build.artifactPath, tarball, "application/gzip");
 
     await extractBuild(
-      build!.id,
-      ["taken", "skipped", "failed", "added"].map((id) => ({ id, title: "Story", name: id })),
-      [{ name: "desktop", ...captureConfiguration }],
+      build.id,
+      [{ id: "story-a", title: "Story", name: "A" }],
+      [captureConfiguration],
       0.05,
     );
 
-    const snapshots = await dbClient.snapshots.findByBuild(build!.id);
-    expect(
-      Object.fromEntries(
-        snapshots.map(({ targetId, baselineSnapshotId }) => [targetId, baselineSnapshotId]),
-      ),
-    ).toEqual({ taken: taken!.id, skipped: mainSnapshot!.id, failed: null, added: null });
-    expect(await dbClient.stackedBuilds.findByBuild(build!.id)).toMatchObject({
-      status: "resolved",
-      fallbackReason: null,
-      parentBuildId: parent!.id,
-    });
-    expect(await metrics.scrape()).toContain(
-      'ovr_stacked_builds_resolved_total{outcome="compared"} 1',
-    );
+    const queue = new Queue(QueueName.BUILD_FINALIZE, queueOptions(connection));
+    try {
+      expect(await queue.getJob(build.id)).toBeUndefined();
+    } finally {
+      await queue.close();
+    }
   });
 });

@@ -123,6 +123,7 @@ export enum QueueName {
   BUILD_PURGE = "build-purge",
   PROJECT_PURGE = "project-purge",
   BUILD_REAPER = "build-reaper",
+  STACKED_BUILD = "stacked-build",
   GIT_STATUS_PUBLISH = "git-status-publish",
   GIT_COMMIT_STATUS_PUBLISH = "git-commit-status-publish",
   FLAKY_SNAPSHOT_DISPATCH = "flaky-snapshot-dispatch",
@@ -195,6 +196,8 @@ export type ProjectPurgeJobPayload = {
 
 export type ReaperJobPayload = Record<string, never>;
 
+export type StackedBuildJobPayload = Record<string, never>;
+
 export type GitStatusPublishJobPayload = {
   buildId: string;
 };
@@ -256,6 +259,11 @@ const JOB_OPTIONS: Record<QueueName, JobsOptions> = {
     attempts: 3,
     backoff: { type: "exponential", delay: 2000 },
     ...RETENTION,
+  },
+  [QueueName.STACKED_BUILD]: {
+    attempts: 1,
+    removeOnComplete: true,
+    removeOnFail: RETENTION.removeOnFail,
   },
   [QueueName.GIT_STATUS_PUBLISH]: {
     attempts: 5,
@@ -449,6 +457,31 @@ export const enqueueDiff = (
   connection: RedisConnection,
 ): Promise<Job<DiffJobPayload>> =>
   enqueue(QueueName.SNAPSHOT_DIFF, payload, connection, { jobId: payload.diffId });
+
+export const enqueueDiffs = async (
+  payloads: DiffJobPayload[],
+  connection: RedisConnection,
+): Promise<void> => {
+  if (payloads.length === 0) {
+    return;
+  }
+
+  const queue = new Queue<DiffJobPayload, void, string, DiffJobPayload, void, string>(
+    QueueName.SNAPSHOT_DIFF,
+    queueOptions(connection),
+  );
+  try {
+    await queue.addBulk(
+      payloads.map((payload) => ({
+        name: QueueName.SNAPSHOT_DIFF,
+        data: payload,
+        opts: { ...JOB_OPTIONS[QueueName.SNAPSHOT_DIFF], jobId: payload.diffId },
+      })),
+    );
+  } finally {
+    await queue.close();
+  }
+};
 
 export const enqueueFinalize = (
   payload: FinalizeJobPayload,
@@ -715,6 +748,26 @@ export const scheduleReaper = async (connection: RedisConnection): Promise<void>
       REAPER_JOB_ID,
       { pattern: "*/30 * * * *" },
       { name: QueueName.BUILD_REAPER, data: {}, opts: JOB_OPTIONS[QueueName.BUILD_REAPER] },
+    );
+  } finally {
+    await queue.close();
+  }
+};
+
+const STACKED_BUILD_JOB_ID = "stacked-build";
+const STACKED_BUILD_INTERVAL_MS = 10_000;
+
+export const scheduleStackedBuilds = async (connection: RedisConnection): Promise<void> => {
+  const queue = new Queue<StackedBuildJobPayload>(
+    QueueName.STACKED_BUILD,
+    queueOptions(connection),
+  );
+  try {
+    await queue.setGlobalConcurrency(1);
+    await queue.upsertJobScheduler(
+      STACKED_BUILD_JOB_ID,
+      { every: STACKED_BUILD_INTERVAL_MS },
+      { name: QueueName.STACKED_BUILD, data: {}, opts: JOB_OPTIONS[QueueName.STACKED_BUILD] },
     );
   } finally {
     await queue.close();

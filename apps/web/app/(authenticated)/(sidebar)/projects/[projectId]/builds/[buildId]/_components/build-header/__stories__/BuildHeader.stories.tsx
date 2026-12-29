@@ -217,6 +217,23 @@ export const Stacked: Story = {
   },
 };
 
+export const StackedWaiting: Story = {
+  args: {
+    build: mocks.build.generateBuild({
+      ...buildOverrides,
+      status: "processing",
+      parent: {
+        branch: "feature/empty-state-icon",
+        branchUrl: null,
+        status: "waiting",
+        fallbackReason: null,
+        build: null,
+      },
+    }),
+    snapshotCounts,
+  },
+};
+
 export const StackedComparedToMain: Story = {
   args: {
     build: mocks.build.generateBuild({

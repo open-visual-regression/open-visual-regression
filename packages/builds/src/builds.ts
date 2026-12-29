@@ -102,13 +102,7 @@ const enqueueGitStatusPublish = async (buildId: string): Promise<void> => {
   }
 };
 
-export const publishStatus = async (buildId: string): Promise<void> => {
-  try {
-    await enqueueGitStatusPublish(buildId);
-  } catch (error) {
-    logger.error({ err: error, buildId }, "failed to enqueue git status publish");
-  }
-
+export const publishStatusEvent = async (buildId: string): Promise<void> => {
   try {
     const build = await dbClient.builds.findById(buildId);
     if (build) {
@@ -122,6 +116,16 @@ export const publishStatus = async (buildId: string): Promise<void> => {
   } catch (error) {
     logger.error({ err: error, buildId }, "failed to publish build status event");
   }
+};
+
+export const publishStatus = async (buildId: string): Promise<void> => {
+  try {
+    await enqueueGitStatusPublish(buildId);
+  } catch (error) {
+    logger.error({ err: error, buildId }, "failed to enqueue git status publish");
+  }
+
+  await publishStatusEvent(buildId);
 };
 
 export const failBuild = async (

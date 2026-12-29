@@ -1,40 +1,76 @@
+import { publishStatusEvent } from "@ovr/builds/builds";
 import { chooseParentBuild } from "@ovr/builds/stackedBuilds";
 import { dbClient } from "@ovr/db/client";
-import type { BuildDbSchema } from "@ovr/db/repository/builds";
-import type { ParentBuildChoice } from "@ovr/db/repository/stackedBuilds";
+import type { ParentBuildChoice, UnresolvedStackedBuild } from "@ovr/db/repository/stackedBuilds";
 import { createLogger } from "@ovr/logger";
+import { enqueueDiffs, enqueueFinalize } from "@ovr/queue/producer";
 
-import { stackedBuildsResolved, type StackedBuildOutcome } from "./lib/metrics";
+import { stackedBuildsResolved, stackedBuildWait, type StackedBuildOutcome } from "./lib/metrics";
 
 const logger = createLogger("capture");
 
 const toOutcome = (choice: ParentBuildChoice): StackedBuildOutcome =>
   "fallbackReason" in choice ? choice.fallbackReason : "compared";
 
-export const resolveStackedBuild = async (build: NonNullable<BuildDbSchema>): Promise<void> => {
-  const stackedBuild = await dbClient.stackedBuilds.findByBuild(build.id);
+const storeChoice = (buildId: string, choice: ParentBuildChoice): Promise<boolean> =>
+  dbClient.transaction(async (tx) => {
+    await dbClient.builds.lock(buildId, tx);
 
-  if (stackedBuild?.status !== "waiting") {
-    return;
-  }
+    const released = await dbClient.stackedBuilds.markReleasing(buildId, choice, tx);
 
-  const choice = await chooseParentBuild(build, stackedBuild.baseCommitShas);
-
-  await dbClient.transaction(async (tx) => {
-    await dbClient.stackedBuilds.resolve(build.id, choice, tx);
-
-    if ("parentBuildId" in choice) {
+    if (released?.parentBuildId) {
       await dbClient.snapshots.setBaselinesFromBuild({
-        buildId: build.id,
-        sourceBuildId: choice.parentBuildId,
+        buildId,
+        sourceBuildId: released.parentBuildId,
         tx,
       });
     }
+
+    return released !== null;
   });
 
-  stackedBuildsResolved.add(1, { outcome: toOutcome(choice) });
+const releaseDiffs = async (buildId: string): Promise<void> => {
+  await enqueueDiffs(await dbClient.diffs.findPending(buildId));
+
+  if (!(await dbClient.diffs.hasPendingForBuild(buildId))) {
+    await enqueueFinalize({ buildId });
+  }
+
+  await dbClient.stackedBuilds.markResolved(buildId);
+  await publishStatusEvent(buildId);
+};
+
+const resolveStackedBuild = async (stackedBuild: UnresolvedStackedBuild): Promise<void> => {
+  if (stackedBuild.status === "releasing") {
+    await releaseDiffs(stackedBuild.id);
+    return;
+  }
+
+  const choice = await chooseParentBuild(stackedBuild, stackedBuild.baseCommitShas);
+
+  if (!choice || !(await storeChoice(stackedBuild.id, choice))) {
+    return;
+  }
+
+  const outcome = toOutcome(choice);
+  stackedBuildsResolved.add(1, { outcome });
+  stackedBuildWait.record((Date.now() - Date.parse(stackedBuild.createdAt)) / 1000, { outcome });
   logger.info(
-    { buildId: build.id, baseBranch: stackedBuild.baseBranch, ...choice },
+    { buildId: stackedBuild.id, baseBranch: stackedBuild.baseBranch, ...choice },
     "chose what to compare the build with",
   );
+  await releaseDiffs(stackedBuild.id);
+};
+
+export const resolveStackedBuilds = async (): Promise<void> => {
+  for (const stackedBuild of await dbClient.stackedBuilds.findUnresolved()) {
+    try {
+      await resolveStackedBuild(stackedBuild);
+    } catch (error) {
+      logger.error(
+        { err: error, buildId: stackedBuild.id },
+        "failed to resolve what to compare a build with",
+      );
+    }
+  }
 };

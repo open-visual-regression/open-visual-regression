@@ -12,6 +12,7 @@ import {
   enqueueCaptureGroup as enqueueCaptureGroupJob,
   enqueueCaptureGroups as enqueueCaptureGroupsJob,
   enqueueDiff as enqueueDiffJob,
+  enqueueDiffs as enqueueDiffsJob,
   enqueueExtract as enqueueExtractJob,
   enqueueFinalize as enqueueFinalizeJob,
   enqueueFlakySnapshotDispatch as enqueueFlakySnapshotDispatchJob,
@@ -81,6 +82,9 @@ export const enqueueCaptureGroups = (
 
 export const enqueueDiff = (payload: DiffJobPayload): Promise<Job<DiffJobPayload>> =>
   whenConnected(() => enqueueDiffJob(payload, connection));
+
+export const enqueueDiffs = (payloads: DiffJobPayload[]): Promise<void> =>
+  whenConnected(() => enqueueDiffsJob(payloads, connection));
 
 export const enqueueFinalize = (payload: FinalizeJobPayload): Promise<Job<FinalizeJobPayload>> =>
   whenConnected(() => enqueueFinalizeJob(payload, connection));

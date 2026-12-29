@@ -715,6 +715,13 @@
       "when": 1798555870712,
       "tag": "0101_add_stacked_builds",
       "breakpoints": true
+    },
+    {
+      "idx": 102,
+      "version": "7",
+      "when": 1798555873091,
+      "tag": "0102_add_releasing_status",
+      "breakpoints": true
     }
   ]
 }
