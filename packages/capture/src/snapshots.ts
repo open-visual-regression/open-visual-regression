@@ -653,7 +653,7 @@ const persistCapturedSnapshot = async (
     );
 
     if (shutdownSignal?.aborted) {
-      logger.warn(context, "upload interrupted by shutdown, leaving the snapshot for a retry");
+      logger.info(context, "upload interrupted by shutdown, leaving the snapshot for a retry");
       return "interrupted";
     }
 
