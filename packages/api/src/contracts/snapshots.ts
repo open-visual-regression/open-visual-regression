@@ -420,6 +420,39 @@ export const getStatusHistoryContract = oc
   .input(getStatusHistoryInputSchema)
   .output(getStatusHistoryOutputSchema);
 
+export const snapshotDurationHistoryEntrySchema = z.object({
+  id: z.uuidv7(),
+  buildId: z.uuidv7(),
+  buildName: z.string().nullable(),
+  commitSha: z.string().min(1),
+  createdAt: z.string().nonempty(),
+  captureDurationMs: z.number().int().nonnegative(),
+  medianCaptureDurationMs: z.number().int().nonnegative().nullable().meta({
+    description:
+      "Median duration of the snapshots with the same browser and viewport in the build, or null when it was not recorded. A branch build gets the value of the main branch build before it",
+  }),
+});
+
+export type SnapshotDurationHistoryEntrySchema = z.infer<typeof snapshotDurationHistoryEntrySchema>;
+
+export const getDurationHistoryInputSchema = z.object({
+  snapshotId: z.uuidv7(),
+  align: snapshotHistoryAlignSchema,
+});
+
+export const getDurationHistoryOutputSchema = z.object({
+  snapshots: z.array(snapshotDurationHistoryEntrySchema).meta({
+    description:
+      "How long this snapshot took in recent builds on the main branch, oldest first. With align center, this snapshot is included on any branch",
+  }),
+});
+
+export type GetDurationHistoryOutputSchema = z.infer<typeof getDurationHistoryOutputSchema>;
+
+export const getDurationHistoryContract = oc
+  .input(getDurationHistoryInputSchema)
+  .output(getDurationHistoryOutputSchema);
+
 export const rebuildInputSchema = z.object({
   buildId: z.uuidv7(),
   snapshotIds: z.array(z.uuidv7()).min(1).max(MAX_REBUILD_SNAPSHOTS),
@@ -509,6 +542,7 @@ export const contract = {
   getAdjacent: getAdjacentContract,
   getHistory: getHistoryContract,
   getStatusHistory: getStatusHistoryContract,
+  getDurationHistory: getDurationHistoryContract,
   listStatuses: listStatusesContract,
   listBrowsers: listBrowsersContract,
   listViewports: listViewportsContract,

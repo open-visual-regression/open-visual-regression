@@ -272,6 +272,52 @@ export const getStatusHistory = os.snapshots.getStatusHistory
   })
   .actionable();
 
+export const getDurationHistory = os.snapshots.getDurationHistory
+  .use(callerMiddleware("builds", "read"))
+  .use(organizationSnapshotMiddleware)
+  .handler(async ({ input, context }) => {
+    const { snapshot, build, project } = context;
+
+    const historyOptions = {
+      projectId: project.id,
+      branch: project.gitMainBranch,
+      browser: snapshot.browser,
+      viewportWidth: snapshot.viewportWidth,
+      viewportHeight: snapshot.viewportHeight,
+      targetId: snapshot.targetId,
+      limit: HISTORY_SNAPSHOT_COUNT,
+      buildLimit: HISTORY_BUILD_COUNT,
+    };
+
+    if (input.align === "end") {
+      const rows = await dbClient.snapshots.findDurationHistory(historyOptions);
+
+      return { snapshots: rows.reverse() };
+    }
+
+    const { captureDurationMs, hasRenderError } = snapshot;
+    const isOnMainBranch = build.branch === project.gitMainBranch;
+    const branchSnapshot =
+      isOnMainBranch || captureDurationMs === null || hasRenderError
+        ? null
+        : {
+            id: snapshot.id,
+            buildId: build.id,
+            buildName: build.name,
+            commitSha: build.commitSha,
+            createdAt: build.createdAt,
+            captureDurationMs,
+          };
+    const rows = await dbClient.snapshots.findDurationHistoryAround({
+      ...historyOptions,
+      anchor: { createdAt: build.createdAt, buildId: build.id },
+      branchSnapshot,
+    });
+
+    return { snapshots: rows.reverse() };
+  })
+  .actionable();
+
 export const getCounts = os.snapshots.getCounts
   .use(callerMiddleware("builds", "read"))
   .use(organizationBuildMiddleware)

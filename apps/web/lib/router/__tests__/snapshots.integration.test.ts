@@ -14,6 +14,7 @@ import { dbClient } from "@ovr/db/client";
 import { db } from "@ovr/db/db";
 import type { SnapshotDbSchema } from "@ovr/db/repository/snapshots";
 import {
+  buildMedianCaptureDurations,
   builds,
   flakySnapshots,
   gitIntegrations,
@@ -2309,6 +2310,165 @@ describe("snapshots", () => {
 
     test("should not find a snapshot that does not exist", async ({ admin: _ }) => {
       const [error] = await serverClient.snapshots.getStatusHistory({
+        snapshotId: "01900000-0000-7000-8000-000000000000",
+      });
+
+      expect(error?.code).toBe("NOT_FOUND");
+    });
+  });
+
+  describe("getDurationHistory", () => {
+    const createDurationHistory = async (
+      projectId: string,
+      durations: (number | null)[],
+      overrides: Partial<typeof builds.$inferInsert> = {},
+    ) => {
+      const createdBuilds = await db
+        .insert(builds)
+        .values(
+          durations.map((_, index) => ({
+            projectId,
+            branch: "main",
+            commitSha: String(index).padStart(40, "0"),
+            artifactPath: "builds/seed/artifact",
+            createdAt: new Date(Date.UTC(2026, 0, 1, 0, index)).toISOString(),
+            ...overrides,
+          })),
+        )
+        .returning();
+      const createdSnapshots = await db
+        .insert(snapshots)
+        .values(
+          createdBuilds.map(({ id }, index) => ({
+            buildId: id,
+            ...VIEWPORT,
+            targetId: "story-a",
+            targetTitle: "A",
+            targetName: "a",
+            status: "success" as const,
+            captureDurationMs: durations[index],
+          })),
+        )
+        .returning();
+      await db.insert(snapshots).values(
+        createdBuilds.map(({ id }) => ({
+          buildId: id,
+          ...VIEWPORT,
+          viewportWidth: VIEWPORT.viewportWidth + 100,
+          targetId: "story-a",
+          targetTitle: "A",
+          targetName: "a",
+          status: "success" as const,
+          captureDurationMs: 5000,
+        })),
+      );
+      await Promise.all(
+        createdBuilds.map(({ id }) => dbClient.buildMedianCaptureDurations.refresh(id)),
+      );
+
+      return createdSnapshots;
+    };
+
+    const getDurations = (
+      entries: { captureDurationMs: number; medianCaptureDurationMs: number | null }[] | undefined,
+    ) =>
+      entries?.map(({ captureDurationMs, medianCaptureDurationMs }) => [
+        captureDurationMs,
+        medianCaptureDurationMs,
+      ]);
+
+    test("lists how long the snapshot took on the main branch, oldest first", async ({
+      admin: _,
+    }) => {
+      const [, addResult] = await serverClient.projects.add(TEST_PROJECT);
+      const projectId = addResult!.projectId;
+      const [, , latest] = await createDurationHistory(projectId, [400, null, 600]);
+      await createDurationHistory(projectId, [900], { branch: "feature/other" });
+
+      const [error, result] = await serverClient.snapshots.getDurationHistory({
+        snapshotId: latest!.id,
+      });
+
+      expect(error).toBeNull();
+      expect(getDurations(result?.snapshots)).toEqual([
+        [400, 400],
+        [600, 600],
+      ]);
+    });
+
+    test("adds a branch snapshot in date order next to the main build before it", async ({
+      admin: _,
+    }) => {
+      const [, addResult] = await serverClient.projects.add(TEST_PROJECT);
+      const projectId = addResult!.projectId;
+      await createDurationHistory(projectId, [400, 500, 600]);
+      const [branchSnapshot] = await createDurationHistory(projectId, [900], {
+        branch: "feature/other",
+        createdAt: new Date(Date.UTC(2026, 0, 1, 0, 1, 30)).toISOString(),
+      });
+
+      const [error, result] = await serverClient.snapshots.getDurationHistory({
+        snapshotId: branchSnapshot!.id,
+        align: "center",
+      });
+
+      expect(error).toBeNull();
+      expect(getDurations(result?.snapshots)).toEqual([
+        [400, 400],
+        [500, 500],
+        [900, 500],
+        [600, 600],
+      ]);
+    });
+
+    test("compares a branch snapshot with the last main build that has a median", async ({
+      admin: _,
+    }) => {
+      const [, addResult] = await serverClient.projects.add(TEST_PROJECT);
+      const projectId = addResult!.projectId;
+      const [, , canceled] = await createDurationHistory(projectId, [400, 500, 600]);
+      await db
+        .delete(buildMedianCaptureDurations)
+        .where(eq(buildMedianCaptureDurations.buildId, canceled!.buildId));
+      const [branchSnapshot] = await createDurationHistory(projectId, [900], {
+        branch: "feature/other",
+        createdAt: new Date(Date.UTC(2026, 0, 1, 1)).toISOString(),
+      });
+
+      const [error, result] = await serverClient.snapshots.getDurationHistory({
+        snapshotId: branchSnapshot!.id,
+        align: "center",
+      });
+
+      expect(error).toBeNull();
+      expect(getDurations(result?.snapshots)).toEqual([
+        [400, 400],
+        [500, 500],
+        [600, null],
+        [900, 500],
+      ]);
+    });
+
+    test("centers on a snapshot that is too old to be among the newest", async ({ admin: _ }) => {
+      const [, addResult] = await serverClient.projects.add(TEST_PROJECT);
+      const history = await createDurationHistory(
+        addResult!.projectId,
+        Array.from({ length: 110 }, (_value, index) => 100 + index),
+      );
+
+      const [error, result] = await serverClient.snapshots.getDurationHistory({
+        snapshotId: history[50]!.id,
+        align: "center",
+      });
+
+      expect(error).toBeNull();
+      expect(result?.snapshots.map(({ id }) => id)).toEqual(
+        history.slice(26, 76).map(({ id }) => id),
+      );
+    });
+
+    test("should not find a snapshot that does not exist", async ({ admin: _ }) => {
+      const [error] = await serverClient.snapshots.getDurationHistory({
         snapshotId: "01900000-0000-7000-8000-000000000000",
       });
 

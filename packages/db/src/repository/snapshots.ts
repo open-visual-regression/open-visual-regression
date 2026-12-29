@@ -22,6 +22,7 @@ import { alias } from "drizzle-orm/pg-core";
 import { db, type DbClient } from "../db";
 import { toInsertBatches } from "../insertBatches";
 import {
+  buildMedianCaptureDurations,
   baselines,
   builds,
   diffs,
@@ -1063,11 +1064,17 @@ const HISTORY_STATUSES: HistoryStatus[] = [
 ];
 
 type SelectRecentBuildsOptions = Pick<FindHistoryOptions, "projectId"> & {
+  branch?: string;
   buildLimit: number;
   cursor?: FindHistoryOptions["cursor"];
 };
 
-const selectRecentBuilds = ({ projectId, buildLimit, cursor }: SelectRecentBuildsOptions) => {
+const selectRecentBuilds = ({
+  projectId,
+  branch,
+  buildLimit,
+  cursor,
+}: SelectRecentBuildsOptions) => {
   const order = getHistoryOrder(cursor);
 
   return db
@@ -1082,6 +1089,7 @@ const selectRecentBuilds = ({ projectId, buildLimit, cursor }: SelectRecentBuild
     .where(
       and(
         eq(builds.projectId, projectId),
+        branch ? eq(builds.branch, branch) : undefined,
         cursor ? historyBuildComparison(getHistoryCursorOperator(cursor), cursor) : undefined,
       ),
     )
@@ -1091,7 +1099,7 @@ const selectRecentBuilds = ({ projectId, buildLimit, cursor }: SelectRecentBuild
 };
 
 export type FindStatusHistoryOptions = HistorySnapshotKey &
-  SelectRecentBuildsOptions & { limit: number };
+  Omit<SelectRecentBuildsOptions, "branch"> & { limit: number };
 
 export const findStatusHistory = ({
   projectId,
@@ -1158,6 +1166,82 @@ export const findStatusHistoryAround = async ({
   ]);
 
   return [...newer.reverse(), ...older].slice(...getRangeAround({ newer, older, limit }));
+};
+
+export type FindDurationHistoryOptions = HistorySnapshotKey &
+  SelectRecentBuildsOptions & { branch: string; limit: number };
+
+export const findDurationHistory = ({
+  projectId,
+  branch,
+  buildLimit,
+  cursor,
+  limit,
+  ...snapshotKey
+}: FindDurationHistoryOptions) => {
+  const order = getHistoryOrder(cursor);
+  const recentBuilds = selectRecentBuilds({ projectId, branch, buildLimit, cursor });
+
+  return db
+    .select({
+      id: snapshots.id,
+      buildId: recentBuilds.id,
+      buildName: recentBuilds.name,
+      commitSha: recentBuilds.commitSha,
+      createdAt: recentBuilds.createdAt,
+      captureDurationMs: sql<number>`${snapshots.captureDurationMs}`,
+      medianCaptureDurationMs: buildMedianCaptureDurations.captureDurationMs,
+    })
+    .from(recentBuilds)
+    .innerJoin(snapshots, eq(snapshots.buildId, recentBuilds.id))
+    .leftJoin(
+      buildMedianCaptureDurations,
+      and(
+        eq(buildMedianCaptureDurations.buildId, snapshots.buildId),
+        eq(buildMedianCaptureDurations.browser, snapshots.browser),
+        eq(buildMedianCaptureDurations.viewportWidth, snapshots.viewportWidth),
+        eq(buildMedianCaptureDurations.viewportHeight, snapshots.viewportHeight),
+      ),
+    )
+    .where(and(matchesHistorySnapshot(snapshotKey), hasCaptureDuration))
+    .orderBy(order(recentBuilds.createdAt), order(recentBuilds.id))
+    .limit(limit);
+};
+
+type DurationHistoryEntry = Awaited<ReturnType<typeof findDurationHistory>>[number];
+
+export type FindDurationHistoryAroundOptions = Omit<FindDurationHistoryOptions, "cursor"> & {
+  anchor: HistoryBuildKey;
+  branchSnapshot: Omit<DurationHistoryEntry, "medianCaptureDurationMs"> | null;
+};
+
+export const findDurationHistoryAround = async ({
+  anchor,
+  branchSnapshot,
+  limit,
+  ...options
+}: FindDurationHistoryAroundOptions) => {
+  const [newer, older] = await Promise.all([
+    findDurationHistory({ ...options, limit, cursor: { ...anchor, direction: "previous" } }),
+    findDurationHistory({
+      ...options,
+      limit,
+      cursor: { ...anchor, direction: "next", inclusive: true },
+    }),
+  ]);
+  const [start, end] = getRangeAround({ newer, older, limit });
+
+  if (!branchSnapshot) {
+    return [...newer.reverse(), ...older].slice(start, end);
+  }
+
+  const latestWithMedian = older.find((entry) => entry.medianCaptureDurationMs !== null);
+  const branchEntry = {
+    ...branchSnapshot,
+    medianCaptureDurationMs: latestWithMedian?.medianCaptureDurationMs ?? null,
+  };
+
+  return [...newer.reverse(), branchEntry, ...older].slice(start, end + 1);
 };
 
 export type SnapshotDbSchema = Awaited<ReturnType<typeof findByBuild>>[number];

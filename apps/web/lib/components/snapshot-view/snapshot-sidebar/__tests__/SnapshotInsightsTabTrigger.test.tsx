@@ -25,6 +25,7 @@ const renderComponent = () =>
 describe("SnapshotInsightsTabTrigger", () => {
   it("should prefetch the insights when the tab is hovered", async ({ user }) => {
     const getStatusHistory = mockHandlers.mockGetStatusHistory();
+    const getDurationHistory = mockHandlers.mockGetDurationHistory();
     renderComponent();
 
     await user.hover(screen.getByRole("tab", { name: "Insights" }));
@@ -32,10 +33,14 @@ describe("SnapshotInsightsTabTrigger", () => {
     await waitFor(() =>
       expect(getStatusHistory).toHaveBeenCalledWith({ snapshotId: SNAPSHOT_ID, align: "center" }),
     );
+    await waitFor(() =>
+      expect(getDurationHistory).toHaveBeenCalledWith({ snapshotId: SNAPSHOT_ID, align: "center" }),
+    );
   });
 
   it("should prefetch the insights when the tab is focused", async ({ user }) => {
     const getStatusHistory = mockHandlers.mockGetStatusHistory();
+    const getDurationHistory = mockHandlers.mockGetDurationHistory();
     renderComponent();
 
     await user.tab();
@@ -43,6 +48,9 @@ describe("SnapshotInsightsTabTrigger", () => {
     expect(screen.getByRole("tab", { name: "Insights" })).toHaveFocus();
     await waitFor(() =>
       expect(getStatusHistory).toHaveBeenCalledWith({ snapshotId: SNAPSHOT_ID, align: "center" }),
+    );
+    await waitFor(() =>
+      expect(getDurationHistory).toHaveBeenCalledWith({ snapshotId: SNAPSHOT_ID, align: "center" }),
     );
   });
 });
