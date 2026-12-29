@@ -237,6 +237,41 @@ export const getHistory = os.snapshots.getHistory
   })
   .actionable();
 
+const HISTORY_SNAPSHOT_COUNT = 50;
+const HISTORY_BUILD_COUNT = 1000;
+
+export const getStatusHistory = os.snapshots.getStatusHistory
+  .use(callerMiddleware("builds", "read"))
+  .use(organizationSnapshotMiddleware)
+  .handler(async ({ input, context }) => {
+    const { snapshot, build, project } = context;
+
+    const historyOptions = {
+      projectId: project.id,
+      browser: snapshot.browser,
+      viewportWidth: snapshot.viewportWidth,
+      viewportHeight: snapshot.viewportHeight,
+      targetId: snapshot.targetId,
+      limit: HISTORY_SNAPSHOT_COUNT,
+      buildLimit: HISTORY_BUILD_COUNT,
+    };
+
+    const rows =
+      input.align === "center"
+        ? await dbClient.snapshots.findStatusHistoryAround({
+            ...historyOptions,
+            anchor: { createdAt: build.createdAt, buildId: build.id },
+          })
+        : await dbClient.snapshots.findStatusHistory(historyOptions);
+
+    return {
+      snapshots: rows
+        .map((row) => ({ ...row, isMainBranch: row.branch === project.gitMainBranch }))
+        .reverse(),
+    };
+  })
+  .actionable();
+
 export const getCounts = os.snapshots.getCounts
   .use(callerMiddleware("builds", "read"))
   .use(organizationBuildMiddleware)

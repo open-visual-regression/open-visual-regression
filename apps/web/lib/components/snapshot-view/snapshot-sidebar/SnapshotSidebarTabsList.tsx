@@ -15,5 +15,5 @@ type SnapshotSidebarTabTriggerProps = React.ComponentProps<typeof TabsTrigger> &
 };
 
 export const SnapshotSidebarTabTrigger = (props: SnapshotSidebarTabTriggerProps) => (
-  <TabsTrigger {...props} className="px-5" />
+  <TabsTrigger {...props} className="px-2 sm:px-5" />
 );

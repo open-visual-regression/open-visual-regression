@@ -45,6 +45,15 @@ export const formatRelativeDateTime = (date: Date): string => {
   return formatRelativeDuration(diffMs / 1000, RELATIVE_TIME_DIVISIONS);
 };
 
+const dayFormatter = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
+
+export const getDateFormatter = (oldest: Date) => {
+  const isWithinLastDay = Date.now() - oldest.getTime() < RELATIVE_TIME_THRESHOLD_MS;
+  const formatter = isWithinLastDay ? timeFormatter : dayFormatter;
+
+  return (date: Date): string => formatter.format(date);
+};
+
 export const formatDuration = (ms: number): string => {
   if (ms < 1000) {
     return `${Math.round(ms)}ms`;

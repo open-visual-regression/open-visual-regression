@@ -5,6 +5,7 @@ import type {
   BuildSnapshotSchema,
   SnapshotCountsSchema,
   SnapshotHistoryEntrySchema,
+  SnapshotStatusHistoryEntrySchema,
 } from "@ovr/api/contracts/snapshots";
 import type { CommitBuildDbSchema } from "@ovr/db/repository/builds";
 
@@ -49,6 +50,20 @@ export const generateSnapshotHistoryEntry = (
   variantId: faker.string.uuid(),
   imagePath: faker.system.filePath(),
   flags: [],
+  ...overrides,
+});
+
+export const generateSnapshotStatusHistoryEntry = (
+  overrides?: Partial<SnapshotStatusHistoryEntrySchema>,
+): SnapshotStatusHistoryEntrySchema => ({
+  id: faker.string.uuid(),
+  buildId: faker.string.uuid(),
+  buildName: faker.git.commitMessage(),
+  commitSha: faker.git.commitSha(),
+  branch: "main",
+  isMainBranch: true,
+  createdAt: faker.date.recent().toISOString(),
+  status: "unchanged",
   ...overrides,
 });
 

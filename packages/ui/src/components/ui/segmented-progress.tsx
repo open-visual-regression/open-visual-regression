@@ -42,9 +42,10 @@ const formatNumber = (value: number) => value.toLocaleString("en-US");
 type SegmentLegendProps = {
   segments: Segment[];
   formatCount?: (count: number) => string;
+  children?: React.ReactNode;
 };
 
-const SegmentLegend = ({ segments, formatCount = formatNumber }: SegmentLegendProps) => (
+const SegmentLegend = ({ segments, formatCount = formatNumber, children }: SegmentLegendProps) => (
   <ul className="flex flex-wrap gap-x-3.5 gap-y-1">
     {segments.map((s, i) => (
       <li
@@ -57,6 +58,7 @@ const SegmentLegend = ({ segments, formatCount = formatNumber }: SegmentLegendPr
         <span className="font-mono text-badge text-ovr-fg-secondary">{s.label}</span>
       </li>
     ))}
+    {children}
   </ul>
 );
 

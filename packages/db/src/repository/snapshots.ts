@@ -913,6 +913,27 @@ const getHistoryCursorOperator = ({
   return inclusive ? "<=" : "<";
 };
 
+const getHistoryOrder = (cursor: FindHistoryOptions["cursor"] | undefined) =>
+  cursor?.direction === "previous" ? asc : desc;
+
+type HistorySnapshotKey = Pick<
+  FindHistoryOptions,
+  "browser" | "viewportWidth" | "viewportHeight" | "targetId"
+>;
+
+const matchesHistorySnapshot = ({
+  browser,
+  viewportWidth,
+  viewportHeight,
+  targetId,
+}: HistorySnapshotKey) =>
+  and(
+    eq(snapshots.browser, browser),
+    eq(snapshots.viewportWidth, viewportWidth),
+    eq(snapshots.viewportHeight, viewportHeight),
+    eq(snapshots.targetId, targetId),
+  );
+
 export const findHistory = async ({
   projectId,
   branch,
@@ -1025,6 +1046,118 @@ export const findHistoryAround = async ({
     nextCursor: older.nextCursor,
     previousCursor: newer.previousCursor,
   };
+};
+
+type HistoryStatus = Exclude<
+  SnapshotDisplayStatus,
+  "canceled" | "skipped" | "queued" | "processing"
+>;
+
+const HISTORY_STATUSES: HistoryStatus[] = [
+  "unchanged",
+  "auto_approved",
+  "approved",
+  "needs_review",
+  "rejected",
+  "error",
+];
+
+type SelectRecentBuildsOptions = Pick<FindHistoryOptions, "projectId"> & {
+  buildLimit: number;
+  cursor?: FindHistoryOptions["cursor"];
+};
+
+const selectRecentBuilds = ({ projectId, buildLimit, cursor }: SelectRecentBuildsOptions) => {
+  const order = getHistoryOrder(cursor);
+
+  return db
+    .select({
+      id: builds.id,
+      name: builds.name,
+      commitSha: builds.commitSha,
+      branch: builds.branch,
+      createdAt: builds.createdAt,
+    })
+    .from(builds)
+    .where(
+      and(
+        eq(builds.projectId, projectId),
+        cursor ? historyBuildComparison(getHistoryCursorOperator(cursor), cursor) : undefined,
+      ),
+    )
+    .orderBy(order(builds.createdAt), order(builds.id))
+    .limit(buildLimit)
+    .as("recent_builds");
+};
+
+export type FindStatusHistoryOptions = HistorySnapshotKey &
+  SelectRecentBuildsOptions & { limit: number };
+
+export const findStatusHistory = ({
+  projectId,
+  buildLimit,
+  cursor,
+  limit,
+  ...snapshotKey
+}: FindStatusHistoryOptions) => {
+  const order = getHistoryOrder(cursor);
+  const recentBuilds = selectRecentBuilds({ projectId, buildLimit, cursor });
+
+  return db
+    .select({
+      id: snapshots.id,
+      buildId: recentBuilds.id,
+      buildName: recentBuilds.name,
+      commitSha: recentBuilds.commitSha,
+      branch: recentBuilds.branch,
+      createdAt: recentBuilds.createdAt,
+      status: sql<HistoryStatus>`${displayStatusExpr}`,
+    })
+    .from(recentBuilds)
+    .innerJoin(snapshots, eq(snapshots.buildId, recentBuilds.id))
+    .leftJoinLateral(snapshotDiff, sql`true`)
+    .where(and(matchesHistorySnapshot(snapshotKey), inArray(displayStatusExpr, HISTORY_STATUSES)))
+    .orderBy(order(recentBuilds.createdAt), order(recentBuilds.id))
+    .limit(limit);
+};
+
+type GetRangeAroundOptions = {
+  newer: unknown[];
+  older: unknown[];
+  limit: number;
+};
+
+const getRangeAround = ({ newer, older, limit }: GetRangeAroundOptions): [number, number] => {
+  const isAmongNewest = newer.length < limit;
+
+  if (isAmongNewest) {
+    return [0, limit];
+  }
+
+  const start = Math.min(Math.floor(limit / 2), older.length);
+
+  return [start, start + limit];
+};
+
+export type FindStatusHistoryAroundOptions = Omit<FindStatusHistoryOptions, "cursor"> & {
+  anchor: HistoryBuildKey;
+};
+
+export const findStatusHistoryAround = async ({
+  anchor,
+  limit,
+  ...options
+}: FindStatusHistoryAroundOptions) => {
+  const [newer, older] = await Promise.all([
+    findStatusHistory({ ...options, limit, cursor: { ...anchor, direction: "previous" } }),
+    findStatusHistory({
+      ...options,
+      limit,
+      cursor: { ...anchor, direction: "next", inclusive: true },
+    }),
+  ]);
+
+  return [...newer.reverse(), ...older].slice(...getRangeAround({ newer, older, limit }));
 };
 
 export type SnapshotDbSchema = Awaited<ReturnType<typeof findByBuild>>[number];

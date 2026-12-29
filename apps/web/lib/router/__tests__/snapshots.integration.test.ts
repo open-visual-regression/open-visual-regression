@@ -2193,6 +2193,129 @@ describe("snapshots", () => {
     });
   });
 
+  describe("getStatusHistory", () => {
+    const createStatusHistory = async (
+      projectId: string,
+      count: number,
+      overrides: Partial<typeof snapshots.$inferInsert> = {},
+    ) => {
+      const createdBuilds = await db
+        .insert(builds)
+        .values(
+          Array.from({ length: count }, (_, index) => ({
+            projectId,
+            branch: index % 2 === 0 ? "main" : "feature/other",
+            commitSha: String(index).padStart(40, "0"),
+            artifactPath: "builds/seed/artifact",
+            createdAt: new Date(Date.UTC(2026, 0, 1, 0, index)).toISOString(),
+          })),
+        )
+        .returning();
+
+      return db
+        .insert(snapshots)
+        .values(
+          createdBuilds.map(({ id }) => ({
+            buildId: id,
+            ...VIEWPORT,
+            targetId: "story-a",
+            targetTitle: "A",
+            targetName: "a",
+            status: "error" as const,
+            ...overrides,
+          })),
+        )
+        .returning();
+    };
+
+    const getIds = (entries: { id: string }[] | undefined) => entries?.map(({ id }) => id);
+
+    test("lists the snapshot in the newest builds on every branch, oldest first", async ({
+      admin: _,
+    }) => {
+      const [, addResult] = await serverClient.projects.add(TEST_PROJECT);
+      const history = await createStatusHistory(addResult!.projectId, 52);
+      await createStatusHistory(addResult!.projectId, 1, { targetId: "story-b" });
+
+      const [error, result] = await serverClient.snapshots.getStatusHistory({
+        snapshotId: history[0]!.id,
+      });
+
+      expect(error).toBeNull();
+      expect(getIds(result?.snapshots)).toEqual(getIds(history.slice(2)));
+      expect(result?.snapshots.slice(0, 2)).toEqual([
+        expect.objectContaining({ branch: "main", isMainBranch: true, status: "error" }),
+        expect.objectContaining({ branch: "feature/other", isMainBranch: false, status: "error" }),
+      ]);
+    });
+
+    test("centers on a snapshot that is too old to be among the newest", async ({ admin: _ }) => {
+      const [, addResult] = await serverClient.projects.add(TEST_PROJECT);
+      const history = await createStatusHistory(addResult!.projectId, 110);
+
+      const [error, result] = await serverClient.snapshots.getStatusHistory({
+        snapshotId: history[50]!.id,
+        align: "center",
+      });
+
+      expect(error).toBeNull();
+      expect(getIds(result?.snapshots)).toEqual(getIds(history.slice(26, 76)));
+    });
+
+    test("fills up with newer builds when few are older than the snapshot", async ({
+      admin: _,
+    }) => {
+      const [, addResult] = await serverClient.projects.add(TEST_PROJECT);
+      const history = await createStatusHistory(addResult!.projectId, 60);
+
+      const [error, result] = await serverClient.snapshots.getStatusHistory({
+        snapshotId: history[3]!.id,
+        align: "center",
+      });
+
+      expect(error).toBeNull();
+      expect(getIds(result?.snapshots)).toEqual(getIds(history.slice(0, 50)));
+    });
+
+    test("keeps the newest builds when the snapshot is among them", async ({ admin: _ }) => {
+      const [, addResult] = await serverClient.projects.add(TEST_PROJECT);
+      const history = await createStatusHistory(addResult!.projectId, 60);
+
+      const [error, result] = await serverClient.snapshots.getStatusHistory({
+        snapshotId: history[10]!.id,
+        align: "center",
+      });
+
+      expect(error).toBeNull();
+      expect(getIds(result?.snapshots)).toEqual(getIds(history.slice(10)));
+    });
+
+    test("leaves out builds where the snapshot has no result", async ({ admin: _ }) => {
+      const [, addResult] = await serverClient.projects.add(TEST_PROJECT);
+      const projectId = addResult!.projectId;
+      const [finished] = await createStatusHistory(projectId, 1);
+      await createStatusHistory(projectId, 1, { status: "skipped" });
+      await createStatusHistory(projectId, 1, { status: "canceled" });
+      const [processing] = await createStatusHistory(projectId, 1, { status: "processing" });
+
+      const [error, result] = await serverClient.snapshots.getStatusHistory({
+        snapshotId: processing!.id,
+        align: "center",
+      });
+
+      expect(error).toBeNull();
+      expect(getIds(result?.snapshots)).toEqual([finished!.id]);
+    });
+
+    test("should not find a snapshot that does not exist", async ({ admin: _ }) => {
+      const [error] = await serverClient.snapshots.getStatusHistory({
+        snapshotId: "01900000-0000-7000-8000-000000000000",
+      });
+
+      expect(error?.code).toBe("NOT_FOUND");
+    });
+  });
+
   describe("getCounts", () => {
     test("should let a personal access token read a build's snapshot counts", async ({ admin }) => {
       const { build } = await createProjectAndBuild(admin);

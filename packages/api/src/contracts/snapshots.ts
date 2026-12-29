@@ -374,6 +374,52 @@ export type GetHistoryOutputSchema = z.infer<typeof getHistoryOutputSchema>;
 
 export const getHistoryContract = oc.input(getHistoryInputSchema).output(getHistoryOutputSchema);
 
+export const snapshotHistoryStatusSchema = snapshotDisplayStatusSchema.exclude([
+  "canceled",
+  "skipped",
+  "queued",
+  "processing",
+]);
+
+export type SnapshotHistoryStatus = z.infer<typeof snapshotHistoryStatusSchema>;
+
+export const snapshotStatusHistoryEntrySchema = z.object({
+  id: z.uuidv7(),
+  buildId: z.uuidv7(),
+  buildName: z.string().nullable(),
+  commitSha: z.string().min(1),
+  branch: z.string().min(1),
+  isMainBranch: z.boolean(),
+  createdAt: z.string().nonempty(),
+  status: snapshotHistoryStatusSchema,
+});
+
+export type SnapshotStatusHistoryEntrySchema = z.infer<typeof snapshotStatusHistoryEntrySchema>;
+
+export const snapshotHistoryAlignSchema = z.enum(["end", "center"]).default("end").meta({
+  description:
+    "Which builds to include: end takes the newest ones, center takes the ones around this snapshot when it is too old to be among the newest",
+});
+
+export type SnapshotHistoryAlign = z.infer<typeof snapshotHistoryAlignSchema>;
+
+export const getStatusHistoryInputSchema = z.object({
+  snapshotId: z.uuidv7(),
+  align: snapshotHistoryAlignSchema,
+});
+
+export const getStatusHistoryOutputSchema = z.object({
+  snapshots: z.array(snapshotStatusHistoryEntrySchema).meta({
+    description: "This snapshot in recent builds on any branch, oldest first",
+  }),
+});
+
+export type GetStatusHistoryOutputSchema = z.infer<typeof getStatusHistoryOutputSchema>;
+
+export const getStatusHistoryContract = oc
+  .input(getStatusHistoryInputSchema)
+  .output(getStatusHistoryOutputSchema);
+
 export const rebuildInputSchema = z.object({
   buildId: z.uuidv7(),
   snapshotIds: z.array(z.uuidv7()).min(1).max(MAX_REBUILD_SNAPSHOTS),
@@ -462,6 +508,7 @@ export const contract = {
   getCounts: getCountsContract,
   getAdjacent: getAdjacentContract,
   getHistory: getHistoryContract,
+  getStatusHistory: getStatusHistoryContract,
   listStatuses: listStatusesContract,
   listBrowsers: listBrowsersContract,
   listViewports: listViewportsContract,

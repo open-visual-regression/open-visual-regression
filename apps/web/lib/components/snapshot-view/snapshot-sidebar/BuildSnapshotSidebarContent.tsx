@@ -5,8 +5,10 @@ import { TabsContent } from "@ovr/ui/components/tabs";
 import { getCachedSession } from "@/lib/auth/session";
 
 import { SnapshotHistoryTabTrigger } from "./SnapshotHistoryTabTrigger";
+import { SnapshotInsightsTabTrigger } from "./SnapshotInsightsTabTrigger";
 import { SnapshotReviews } from "./SnapshotReviews";
 import { SnapshotSidebarHistoryContent } from "./SnapshotSidebarHistoryContent";
+import { SnapshotSidebarInsightsContent } from "./SnapshotSidebarInsightsContent";
 import { SnapshotSidebarLogsContent } from "./SnapshotSidebarLogsContent";
 import { SnapshotSidebarTabs } from "./SnapshotSidebarTabs";
 import { SnapshotSidebarTabsList, SnapshotSidebarTabTrigger } from "./SnapshotSidebarTabsList";
@@ -27,10 +29,11 @@ export const BuildSnapshotSidebarContent = async ({
   const session = await getCachedSession();
 
   return (
-    <SnapshotSidebarTabs tabs={["reviews", "history", "logs"]}>
+    <SnapshotSidebarTabs tabs={["reviews", "history", "insights", "logs"]}>
       <SnapshotSidebarTabsList>
         <SnapshotSidebarTabTrigger value="reviews">Reviews</SnapshotSidebarTabTrigger>
         <SnapshotHistoryTabTrigger snapshotId={snapshot.id} />
+        <SnapshotInsightsTabTrigger snapshotId={snapshot.id} align="center" />
         <SnapshotSidebarTabTrigger value="logs">Logs</SnapshotSidebarTabTrigger>
       </SnapshotSidebarTabsList>
       <TabsContent value="reviews" className="px-3 pt-3">
@@ -44,6 +47,13 @@ export const BuildSnapshotSidebarContent = async ({
       </TabsContent>
       <TabsContent value="history" className="pt-3">
         <SnapshotSidebarHistoryContent projectId={projectId} snapshotId={snapshot.id} />
+      </TabsContent>
+      <TabsContent value="insights" className="pt-3">
+        <SnapshotSidebarInsightsContent
+          projectId={projectId}
+          snapshotId={snapshot.id}
+          align="center"
+        />
       </TabsContent>
       <TabsContent value="logs" className="pt-3">
         <SnapshotSidebarLogsContent snapshot={snapshot} />
