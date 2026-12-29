@@ -20,7 +20,6 @@ export const isNextControlFlowError = (error: unknown) => {
   }
 };
 
-/** Whether `.actionable()` throws the error, as it does for redirects, instead of returning it. */
 export const hasNextDigest = (error: unknown) =>
   error instanceof Error &&
   "digest" in error &&
@@ -29,10 +28,7 @@ export const hasNextDigest = (error: unknown) =>
 
 const originalErrors = new WeakMap<object, unknown>();
 
-/**
- * Lets `serverError` find the error behind the plain JSON that `.actionable()` returns. Server
- * actions send that JSON to the browser, so the original is kept out of it.
- */
+/** An error whose `cause` is available to `serverError` but never part of its JSON. */
 export class UnexpectedError extends ORPCError<"INTERNAL_SERVER_ERROR", undefined> {
   constructor(cause: unknown) {
     super("INTERNAL_SERVER_ERROR", { message: "Internal server error", cause });

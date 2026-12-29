@@ -13,8 +13,9 @@ export const os = implement(contract)
     try {
       return await next();
     } catch (error) {
-      // Only `.actionable()` calls have no path. Every other caller gets the original error.
-      if (path.length > 0 || error instanceof ORPCError || hasNextDigest(error)) {
+      const isActionableCall = path.length === 0;
+
+      if (!isActionableCall || error instanceof ORPCError || hasNextDigest(error)) {
         throw error;
       }
 
