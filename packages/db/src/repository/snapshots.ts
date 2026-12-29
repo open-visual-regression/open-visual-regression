@@ -14,6 +14,7 @@ import {
   notInArray,
   or,
   type SQL,
+  type SQLWrapper,
   sql,
 } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
@@ -30,6 +31,7 @@ import {
   type SnapshotStatus,
   type SnapshotThroughputStatus,
 } from "../schema";
+import type { SortDirection } from "./builds";
 
 export type SnapshotDisplayStatusCounts = {
   unchanged: number;
@@ -553,19 +555,16 @@ const statusPriorityExpr = sql<number>`case (${displayStatusExpr})
   when 'canceled' then 8
 end`;
 
-const snapshotOrderBy = sql`
-  ${statusPriorityExpr} asc,
-  ${snapshots.targetTitle} asc,
-  ${snapshots.targetName} asc,
-  ${snapshots.browser} asc,
-  ${snapshots.viewportWidth} asc,
-  ${snapshots.id} asc
-`;
+export type SnapshotSort = "status" | "name" | "duration";
 
-export type SnapshotSort = "status" | "name";
+export type SnapshotOrder = {
+  sort: SnapshotSort;
+  sortDirection: SortDirection;
+};
 
 export type SnapshotsCursor = {
   statusPriority?: number;
+  captureDurationMs?: number | null;
   targetTitle: string;
   targetName: string;
   browser: string;
@@ -573,20 +572,77 @@ export type SnapshotsCursor = {
   id: string;
 };
 
-const nameOrderBy = [
-  asc(snapshots.targetTitle),
-  asc(snapshots.targetName),
-  asc(snapshots.browser),
-  asc(snapshots.viewportWidth),
-  asc(snapshots.id),
+const MAX_INTEGER = 2_147_483_647;
+
+type SortRankValues = {
+  statusPriority: SQLWrapper;
+  captureDurationMs: SQLWrapper;
+};
+
+// Always sorted ascending: descending negates the value, which keeps ties in name order and
+// snapshots without a duration last in both directions.
+const getSortRank = (
+  { sort, sortDirection }: SnapshotOrder,
+  { statusPriority, captureDurationMs }: SortRankValues,
+) => {
+  const value = sort === "duration" ? captureDurationMs : statusPriority;
+  const signedValue = sortDirection === "asc" ? value : sql`-(${value})`;
+  return sql`coalesce(${signedValue}, ${MAX_INTEGER}::int)`;
+};
+
+const nameSortKey = [
+  snapshots.targetTitle,
+  snapshots.targetName,
+  snapshots.browser,
+  snapshots.viewportWidth,
+  snapshots.id,
 ];
 
-const getCursorFilter = (cursor: SnapshotsCursor, sort: SnapshotSort) =>
-  sort === "status"
-    ? sql`(${statusPriorityExpr}, ${snapshots.targetTitle}, ${snapshots.targetName}, ${snapshots.browser}, ${snapshots.viewportWidth}, ${snapshots.id})
-      > (${cursor.statusPriority ?? 0}::int, ${cursor.targetTitle}::text, ${cursor.targetName}::text, ${cursor.browser}::text, ${cursor.viewportWidth}::int, ${cursor.id}::uuid)`
-    : sql`(${snapshots.targetTitle}, ${snapshots.targetName}, ${snapshots.browser}, ${snapshots.viewportWidth}, ${snapshots.id})
-      > (${cursor.targetTitle}::text, ${cursor.targetName}::text, ${cursor.browser}::text, ${cursor.viewportWidth}::int, ${cursor.id}::uuid)`;
+const getSortKey = (order: SnapshotOrder): SQLWrapper[] =>
+  order.sort === "name"
+    ? nameSortKey
+    : [
+        getSortRank(order, {
+          statusPriority: statusPriorityExpr,
+          captureDurationMs: snapshots.captureDurationMs,
+        }),
+        ...nameSortKey,
+      ];
+
+const getCursorSortKey = (cursor: SnapshotsCursor, order: SnapshotOrder) => {
+  const nameValues = [
+    sql`${cursor.targetTitle}::text`,
+    sql`${cursor.targetName}::text`,
+    sql`${cursor.browser}::text`,
+    sql`${cursor.viewportWidth}::int`,
+    sql`${cursor.id}::uuid`,
+  ];
+
+  if (order.sort === "name") {
+    return nameValues;
+  }
+
+  const rank = getSortRank(order, {
+    statusPriority: sql`${cursor.statusPriority ?? 0}::int`,
+    captureDurationMs: sql`${cursor.captureDurationMs ?? null}::int`,
+  });
+
+  return [rank, ...nameValues];
+};
+
+const isReversed = ({ sort, sortDirection }: SnapshotOrder) =>
+  sort === "name" && sortDirection === "desc";
+
+const getOrderBy = (order: SnapshotOrder) => getSortKey(order).map(isReversed(order) ? desc : asc);
+
+const getCursorFilter = (cursor: SnapshotsCursor, order: SnapshotOrder) => {
+  const sortKey = sql.join(getSortKey(order), sql`, `);
+  const cursorSortKey = sql.join(getCursorSortKey(cursor, order), sql`, `);
+
+  return isReversed(order)
+    ? sql`(${sortKey}) < (${cursorSortKey})`
+    : sql`(${sortKey}) > (${cursorSortKey})`;
+};
 
 export type AdjacentSnapshotIds = {
   prevId: string | null;
@@ -595,27 +651,8 @@ export type AdjacentSnapshotIds = {
   total: number | null;
 };
 
-const sortKeyExprs = {
-  status_priority: statusPriorityExpr,
-  target_title: snapshots.targetTitle,
-  target_name: snapshots.targetName,
-  browser: snapshots.browser,
-  viewport_width: snapshots.viewportWidth,
-  id: snapshots.id,
-};
-
-const sortKeyColumns = Object.keys(sortKeyExprs);
-
-const sortKeyProjection = sql.join(
-  Object.entries(sortKeyExprs).map(([column, expr]) => sql`${expr} as ${sql.raw(column)}`),
-  sql`, `,
-);
-
-const sortKey = (alias: string) =>
-  sql.raw(`(${sortKeyColumns.map((column) => `${alias}.${column}`).join(", ")})`);
-
-const sortKeyOrder = (alias: string, direction: "asc" | "desc") =>
-  sql.raw(sortKeyColumns.map((column) => `${alias}.${column} ${direction}`).join(", "));
+type AdjacentOptions = Partial<SnapshotOrder> &
+  Omit<ListFilters, "organizationId" | "buildId" | "projectIds" | "baseline">;
 
 // Neighbors come from sort position rather than set membership, and the viewed
 // snapshot is counted at its own position even once a review drops it out of
@@ -623,74 +660,56 @@ const sortKeyOrder = (alias: string, direction: "asc" | "desc") =>
 export const findAdjacentIds = async (
   buildId: string,
   snapshotId: string,
-  filters: Omit<ListFilters, "organizationId" | "buildId" | "projectIds" | "baseline"> = {},
+  { sort = "status", sortDirection = "asc", ...filters }: AdjacentOptions = {},
 ): Promise<AdjacentSnapshotIds> => {
-  const { rows } = await db.execute<{
-    prev_id: string | null;
-    next_id: string | null;
-    preceding: number;
-    filtered_total: number;
-    in_filtered_set: boolean;
-  }>(sql`
-    with current as (
-      select ${sortKeyProjection}
-      from ${snapshots}
-      left join lateral ${snapshotDiff} on true
-      where ${snapshots.id} = ${snapshotId} and ${snapshots.buildId} = ${buildId}
-    ),
-    filtered as (
-      select ${sortKeyProjection}
-      from ${snapshots}
-      left join lateral ${snapshotDiff} on true
-      where ${listWhere({ ...filters, buildId })}
-    )
-    select
-      (
-        select f.id from filtered f
-        where ${sortKey("f")} < ${sortKey("c")}
-        order by ${sortKeyOrder("f", "desc")}
-        limit 1
-      ) as prev_id,
-      (
-        select f.id from filtered f
-        where ${sortKey("f")} > ${sortKey("c")}
-        order by ${sortKeyOrder("f", "asc")}
-        limit 1
-      ) as next_id,
-      (
-        select count(*) from filtered f where ${sortKey("f")} <= ${sortKey("c")}
-      ) as preceding,
-      (select count(*) from filtered) as filtered_total,
-      exists (select 1 from filtered f where f.id = c.id) as in_filtered_set
-    from current c
-  `);
+  const orderBy = sql.join(getOrderBy({ sort, sortDirection }), sql`, `);
 
-  const row = rows[0];
-  if (!row) {
-    return { prevId: null, nextId: null, position: null, total: null };
-  }
+  const ordered = db.$with("ordered").as(
+    db
+      .select({
+        id: snapshots.id,
+        prevId: sql<string | null>`lag(${snapshots.id}) over (order by ${orderBy})`.as("prev_id"),
+        nextId: sql<string | null>`lead(${snapshots.id}) over (order by ${orderBy})`.as("next_id"),
+        position: sql`row_number() over (order by ${orderBy})`.mapWith(Number).as("position"),
+        total: sql`count(*) over ()`.mapWith(Number).as("total"),
+      })
+      .from(snapshots)
+      .leftJoinLateral(snapshotDiff, sql`true`)
+      .where(
+        and(
+          eq(snapshots.buildId, buildId),
+          or(eq(snapshots.id, snapshotId), listWhere({ ...filters, buildId })),
+        ),
+      ),
+  );
 
-  const offset = row.in_filtered_set ? 0 : 1;
-  return {
-    prevId: row.prev_id,
-    nextId: row.next_id,
-    position: Number(row.preceding) + offset,
-    total: Number(row.filtered_total) + offset,
-  };
+  const [adjacent] = await db
+    .with(ordered)
+    .select({
+      prevId: ordered.prevId,
+      nextId: ordered.nextId,
+      position: ordered.position,
+      total: ordered.total,
+    })
+    .from(ordered)
+    .where(eq(ordered.id, snapshotId));
+
+  return adjacent ?? { prevId: null, nextId: null, position: null, total: null };
 };
 
-export type ListOptions = {
-  sort?: SnapshotSort;
+export type ListOptions = Partial<SnapshotOrder> & {
   limit: number;
   cursor?: SnapshotsCursor;
 };
 
 export const list = async ({
   sort = "status",
+  sortDirection = "asc",
   limit,
   cursor,
   ...filters
 }: ListFilters & ListOptions) => {
+  const order = { sort, sortDirection };
   const rows = await db
     .select({
       id: snapshots.id,
@@ -724,8 +743,8 @@ export const list = async ({
     .innerJoin(builds, eq(builds.id, snapshots.buildId))
     .innerJoin(projects, eq(projects.id, builds.projectId))
     .leftJoinLateral(snapshotDiff, sql`true`)
-    .where(and(listWhere(filters), cursor ? getCursorFilter(cursor, sort) : undefined))
-    .orderBy(...(sort === "status" ? [snapshotOrderBy] : nameOrderBy))
+    .where(and(listWhere(filters), cursor ? getCursorFilter(cursor, order) : undefined))
+    .orderBy(...getOrderBy(order))
     .limit(limit + 1);
 
   const hasMore = rows.length > limit;
@@ -738,6 +757,7 @@ export const list = async ({
       hasMore && lastRow
         ? {
             ...(sort === "status" && { statusPriority: lastRow.statusPriority }),
+            ...(sort === "duration" && { captureDurationMs: lastRow.captureDurationMs }),
             targetTitle: lastRow.targetTitle,
             targetName: lastRow.targetName,
             browser: lastRow.browser,

@@ -5,6 +5,11 @@ import { v7 as uuidv7 } from "uuid";
 import { vi } from "vitest";
 
 import type { AddProjectInputSchema } from "@ovr/api/contracts/projects";
+import type {
+  SnapshotsCursor,
+  SnapshotSort,
+  SnapshotSortDirection,
+} from "@ovr/api/contracts/snapshots";
 import { dbClient } from "@ovr/db/client";
 import { db } from "@ovr/db/db";
 import type { SnapshotDbSchema } from "@ovr/db/repository/snapshots";
@@ -109,6 +114,37 @@ const seedSnapshotsWithAndWithoutBaseline = async (buildId: string) => {
   ]);
 
   return { added: added!, changed: changed! };
+};
+
+const seedSortableSnapshots = async (buildId: string) => {
+  const [a, b, c, d] = await dbClient.snapshots.createMany({
+    values: [
+      {
+        targetId: "a",
+        targetTitle: "A",
+        targetName: "a",
+        status: "success" as const,
+        captureDurationMs: 3000,
+      },
+      {
+        targetId: "b",
+        targetTitle: "B",
+        targetName: "b",
+        status: "error" as const,
+        captureDurationMs: 1000,
+      },
+      { targetId: "c", targetTitle: "C", targetName: "c", status: "skipped" as const },
+      {
+        targetId: "d",
+        targetTitle: "D",
+        targetName: "d",
+        status: "success" as const,
+        captureDurationMs: 3000,
+      },
+    ].map((target) => ({ buildId, ...VIEWPORT, ...target })),
+  });
+
+  return { a: a!, b: b!, c: c!, d: d! };
 };
 
 const makeBaseline = (admin: User, projectId: string, snapshot: SnapshotDbSchema) =>
@@ -1442,6 +1478,85 @@ describe("snapshots", () => {
       expect(error).toBeNull();
       expect(result?.snapshots.map((snapshot) => snapshot.targetId)).toEqual(["b", "a"]);
     });
+
+    type SortInput = { sort: SnapshotSort; sortDirection: SnapshotSortDirection };
+
+    const listPageByPage = async (
+      buildId: string,
+      sortInput: SortInput,
+      cursor?: SnapshotsCursor,
+    ): Promise<string[]> => {
+      const [error, page] = await serverClient.snapshots.list({
+        buildId,
+        ...sortInput,
+        limit: 1,
+        cursor,
+      });
+      expect(error).toBeNull();
+
+      const targetIds = page!.snapshots.map((snapshot) => snapshot.targetId);
+      return page!.nextCursor
+        ? [...targetIds, ...(await listPageByPage(buildId, sortInput, page!.nextCursor))]
+        : targetIds;
+    };
+
+    test("reverses the statuses but keeps each one in name order when sorted by status descending", async ({
+      admin,
+    }) => {
+      const { build } = await createProjectAndBuild(admin);
+      await seedSortableSnapshots(build.id);
+
+      expect(await listPageByPage(build.id, { sort: "status", sortDirection: "asc" })).toEqual([
+        "b",
+        "c",
+        "a",
+        "d",
+      ]);
+      expect(await listPageByPage(build.id, { sort: "status", sortDirection: "desc" })).toEqual([
+        "a",
+        "d",
+        "c",
+        "b",
+      ]);
+    });
+
+    test("sorts by name in either direction", async ({ admin }) => {
+      const { build } = await createProjectAndBuild(admin);
+      await seedSortableSnapshots(build.id);
+
+      expect(await listPageByPage(build.id, { sort: "name", sortDirection: "asc" })).toEqual([
+        "a",
+        "b",
+        "c",
+        "d",
+      ]);
+      expect(await listPageByPage(build.id, { sort: "name", sortDirection: "desc" })).toEqual([
+        "d",
+        "c",
+        "b",
+        "a",
+      ]);
+    });
+
+    test("sorts by duration with snapshots that have none last in either direction", async ({
+      admin,
+    }) => {
+      const { build } = await createProjectAndBuild(admin);
+      await seedSortableSnapshots(build.id);
+
+      expect(await listPageByPage(build.id, { sort: "duration", sortDirection: "asc" })).toEqual([
+        "b",
+        "a",
+        "d",
+        "c",
+      ]);
+      expect(await listPageByPage(build.id, { sort: "duration", sortDirection: "desc" })).toEqual([
+        "a",
+        "d",
+        "b",
+        "c",
+      ]);
+    });
   });
 
   describe("listFlaky", () => {
@@ -2304,6 +2419,37 @@ describe("snapshots", () => {
         nextSnapshotId: second.id,
         position: 1,
         total: 2,
+      });
+    });
+
+    test("navigates in the order of the given sort", async ({ admin }) => {
+      const { build } = await createProjectAndBuild(admin);
+      const { a, b, c } = await seedSortableSnapshots(build.id);
+
+      const [error, result] = await serverClient.snapshots.getAdjacent({
+        snapshotId: b.id,
+        sort: "duration",
+        sortDirection: "asc",
+      });
+      const [reversedError, reversed] = await serverClient.snapshots.getAdjacent({
+        snapshotId: b.id,
+        sort: "name",
+        sortDirection: "desc",
+      });
+
+      expect(error).toBeNull();
+      expect(result).toEqual({
+        prevSnapshotId: null,
+        nextSnapshotId: a.id,
+        position: 1,
+        total: 4,
+      });
+      expect(reversedError).toBeNull();
+      expect(reversed).toEqual({
+        prevSnapshotId: c.id,
+        nextSnapshotId: a.id,
+        position: 3,
+        total: 4,
       });
     });
 
