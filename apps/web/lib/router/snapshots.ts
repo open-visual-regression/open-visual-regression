@@ -33,7 +33,7 @@ export const getOne = os.snapshots.getOne
   .use(callerMiddleware("builds", "read"))
   .use(organizationSnapshotMiddleware)
   .handler(async ({ context }) => {
-    const { snapshot, build } = context;
+    const { snapshot, build, project } = context;
 
     const [errorLogs, diff, isLatestBuild, flakySnapshot, imageSize, isNew, gitIntegration] =
       await Promise.all([
@@ -63,6 +63,8 @@ export const getOne = os.snapshots.getOne
     return {
       snapshot: {
         id: snapshot.id,
+        buildId: snapshot.buildId,
+        project: { id: project.id, name: project.name },
         targetId: snapshot.targetId,
         targetName: snapshot.targetName,
         targetTitle: snapshot.targetTitle,
@@ -243,15 +245,18 @@ export const getCounts = os.snapshots.getCounts
 
 export const getAdjacent = os.snapshots.getAdjacent
   .use(authenticatedMiddleware)
+  .use(optionalOrganizationBuildMiddleware)
   .use(organizationSnapshotMiddleware)
   .handler(async ({ input, context }) => {
-    const { snapshot } = context;
-    const { sort, sortDirection, statuses, browsers, viewports, flags, search } = input;
+    const { snapshotId, ...rest } = input;
 
     const { prevId, nextId, position, total } = await dbClient.snapshots.findAdjacentIds(
-      snapshot.buildId,
-      snapshot.id,
-      { sort, sortDirection, statuses, browsers, viewports, flags, search },
+      snapshotId,
+      {
+        ...rest,
+        organizationId: context.organizationId,
+        baseline: rest.baseline || !rest.buildId,
+      },
     );
 
     return { prevSnapshotId: prevId, nextSnapshotId: nextId, position, total };

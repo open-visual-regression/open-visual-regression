@@ -25,6 +25,8 @@ const mockPush = vi.mocked(useRouter)().push;
 
 const snapshot: SnapshotSchema = {
   id: "019edfc7-e040-7492-86b2-ccfdc00cf6e2",
+  buildId: "019edfc7-e040-7492-86b2-ccfdc00cf6e0",
+  project: { id: "019edfc7-e040-7492-86b2-ccfdc00cf6e1", name: "Acme Web" },
   browser: "chromium",
   viewportWidth: 1280,
   viewportHeight: 800,
@@ -102,8 +104,8 @@ const renderComponent = (
           <SnapshotActionsRow
             snapshot={snapshot}
             diff={diff}
-            projectId={projectId}
-            buildId={buildId}
+            backPath={`/projects/${projectId}/builds/${buildId}`}
+            snapshotsPath={`/projects/${projectId}/builds/${buildId}/snapshots`}
             latestBuildId={null}
             prevSnapshotId={prevSnapshotId}
             nextSnapshotId={nextSnapshotId}

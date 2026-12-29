@@ -2393,6 +2393,7 @@ describe("snapshots", () => {
 
       const [error, result] = await serverClient.snapshots.getAdjacent({
         snapshotId: first.id,
+        buildId: build.id,
       });
 
       expect(error).toBeNull();
@@ -2410,6 +2411,7 @@ describe("snapshots", () => {
 
       const [error, result] = await serverClient.snapshots.getAdjacent({
         snapshotId: first.id,
+        buildId: build.id,
         statuses: ["needs_review", "rejected"],
       });
 
@@ -2428,11 +2430,13 @@ describe("snapshots", () => {
 
       const [error, result] = await serverClient.snapshots.getAdjacent({
         snapshotId: b.id,
+        buildId: build.id,
         sort: "duration",
         sortDirection: "asc",
       });
       const [reversedError, reversed] = await serverClient.snapshots.getAdjacent({
         snapshotId: b.id,
+        buildId: build.id,
         sort: "name",
         sortDirection: "desc",
       });
@@ -2459,6 +2463,7 @@ describe("snapshots", () => {
 
       const [error, result] = await serverClient.snapshots.getAdjacent({
         snapshotId: b.id,
+        buildId: build.id,
         flags: ["flaky"],
       });
 
@@ -2466,6 +2471,51 @@ describe("snapshots", () => {
       expect(result).toEqual({
         prevSnapshotId: null,
         nextSnapshotId: d.id,
+        position: 1,
+        total: 2,
+      });
+    });
+
+    test("navigates the current baselines across projects when no build is given", async ({
+      admin,
+    }) => {
+      const { projectId, build } = await createProjectAndBuild(admin, "main");
+      const { projectId: otherProjectId, build: otherBuild } = await createProjectAndBuild(
+        admin,
+        "main",
+      );
+      const [badge, tabs, card] = await dbClient.snapshots.createMany({
+        values: [
+          { buildId: build.id, targetId: "badge", targetTitle: "Badge" },
+          { buildId: build.id, targetId: "tabs", targetTitle: "Tabs" },
+          { buildId: otherBuild.id, targetId: "card", targetTitle: "Card" },
+        ].map((target) => ({ ...target, ...VIEWPORT, targetName: "Default" })),
+      });
+      await makeBaseline(admin, projectId, badge!);
+      await makeBaseline(admin, projectId, tabs!);
+      await makeBaseline(admin, otherProjectId, card!);
+
+      const [error, result] = await serverClient.snapshots.getAdjacent({
+        snapshotId: card!.id,
+        sort: "name",
+      });
+      const [filteredError, filtered] = await serverClient.snapshots.getAdjacent({
+        snapshotId: badge!.id,
+        projectIds: [projectId],
+        sort: "name",
+      });
+
+      expect(error).toBeNull();
+      expect(result).toEqual({
+        prevSnapshotId: badge!.id,
+        nextSnapshotId: tabs!.id,
+        position: 2,
+        total: 3,
+      });
+      expect(filteredError).toBeNull();
+      expect(filtered).toEqual({
+        prevSnapshotId: null,
+        nextSnapshotId: tabs!.id,
         position: 1,
         total: 2,
       });

@@ -72,6 +72,18 @@ export const parseSnapshotFilters = (
   };
 };
 
+export const parseAllSnapshotsFilters = (
+  searchParams: SnapshotFiltersSearchParams,
+): SnapshotFilters => {
+  const filters = parseSnapshotFilters(searchParams);
+
+  return {
+    ...filters,
+    statuses: [],
+    sort: filters.sort === "duration" ? "duration" : "name",
+  };
+};
+
 export const withSnapshotFilters = (path: string, filters?: SnapshotFilters): string => {
   if (!filters) {
     return path;
@@ -86,6 +98,7 @@ export const withSnapshotFilters = (path: string, filters?: SnapshotFilters): st
   filters.browsers.forEach((browser) => params.append("browser", browser));
   filters.viewports.forEach((viewport) => params.append("viewport", viewport));
   filters.flags.forEach((flag) => params.append("flag", flag));
+  filters.projectIds?.forEach((projectId) => params.append("project", projectId));
   if (filters.sort) {
     params.set("sort", filters.sort);
   }

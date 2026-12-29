@@ -651,16 +651,12 @@ export type AdjacentSnapshotIds = {
   total: number | null;
 };
 
-type AdjacentOptions = Partial<SnapshotOrder> &
-  Omit<ListFilters, "organizationId" | "buildId" | "projectIds" | "baseline">;
-
 // Neighbors come from sort position rather than set membership, and the viewed
 // snapshot is counted at its own position even once a review drops it out of
 // the filters, so reviewing never blanks prev/next or shrinks the count.
 export const findAdjacentIds = async (
-  buildId: string,
   snapshotId: string,
-  { sort = "status", sortDirection = "asc", ...filters }: AdjacentOptions = {},
+  { sort = "status", sortDirection = "asc", ...filters }: ListFilters & Partial<SnapshotOrder>,
 ): Promise<AdjacentSnapshotIds> => {
   const orderBy = sql.join(getOrderBy({ sort, sortDirection }), sql`, `);
 
@@ -674,13 +670,10 @@ export const findAdjacentIds = async (
         total: sql`count(*) over ()`.mapWith(Number).as("total"),
       })
       .from(snapshots)
+      .innerJoin(builds, eq(builds.id, snapshots.buildId))
+      .innerJoin(projects, eq(projects.id, builds.projectId))
       .leftJoinLateral(snapshotDiff, sql`true`)
-      .where(
-        and(
-          eq(snapshots.buildId, buildId),
-          or(eq(snapshots.id, snapshotId), listWhere({ ...filters, buildId })),
-        ),
-      ),
+      .where(or(eq(snapshots.id, snapshotId), listWhere(filters))),
   );
 
   const [adjacent] = await db

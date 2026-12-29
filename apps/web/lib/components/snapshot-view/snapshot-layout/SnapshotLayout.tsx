@@ -15,8 +15,8 @@ import { SnapshotShell } from "./SnapshotShell";
 export type SnapshotLayoutProps = {
   snapshot: SnapshotSchema;
   diff: DiffSchema | null;
-  projectId: string;
-  buildId: string;
+  backPath: string;
+  snapshotsPath: string;
   latestBuildId: string | null;
   prevSnapshotId: string | null;
   nextSnapshotId: string | null;
@@ -32,8 +32,8 @@ export type SnapshotLayoutProps = {
 export const SnapshotLayout = ({
   snapshot,
   diff,
-  projectId,
-  buildId,
+  backPath,
+  snapshotsPath,
   latestBuildId,
   prevSnapshotId,
   nextSnapshotId,
@@ -63,8 +63,8 @@ export const SnapshotLayout = ({
           <SnapshotActionsRow
             diff={diff}
             snapshot={snapshot}
-            projectId={projectId}
-            buildId={buildId}
+            backPath={backPath}
+            snapshotsPath={snapshotsPath}
             latestBuildId={latestBuildId}
             prevSnapshotId={prevSnapshotId}
             nextSnapshotId={nextSnapshotId}

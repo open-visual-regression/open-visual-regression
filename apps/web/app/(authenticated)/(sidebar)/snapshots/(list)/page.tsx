@@ -1,6 +1,5 @@
 import { dehydrate, HydrationBoundary, noop } from "@tanstack/react-query";
 
-import type { SnapshotSort } from "@ovr/api/contracts/snapshots";
 import { Typography } from "@ovr/ui/components/typography";
 
 import { SnapshotFilters } from "@/lib/components/snapshot-grid/SnapshotFilters";
@@ -11,7 +10,7 @@ import { toProjectOptions } from "@/lib/orpc/project-options";
 import { getQueryClient } from "@/lib/orpc/query-client";
 import { orpcServer } from "@/lib/orpc/server";
 import { snapshotsListInfiniteOptions } from "@/lib/orpc/snapshots-query";
-import { parseSnapshotFilters } from "@/lib/utils/snapshotFilters";
+import { parseAllSnapshotsFilters } from "@/lib/utils/snapshotFilters";
 
 import { SnapshotsPageShell } from "../_components/SnapshotsPageShell";
 
@@ -21,10 +20,8 @@ type SnapshotsPageProps = PageProps<"/snapshots">;
 
 export default async function SnapshotsPage(props: SnapshotsPageProps) {
   const rawSearchParams = await props.searchParams;
-  const urlFilters = parseSnapshotFilters(rawSearchParams);
-  const sort: SnapshotSort = urlFilters.sort === "duration" ? "duration" : "name";
-  const filters = { ...urlFilters, statuses: [], sort };
-  const { search, browsers, viewports, flags, projectIds, sortDirection } = filters;
+  const filters = parseAllSnapshotsFilters(rawSearchParams);
+  const { search, browsers, viewports, flags, projectIds, sort, sortDirection } = filters;
 
   const queryClient = getQueryClient();
 

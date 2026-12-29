@@ -47,8 +47,8 @@ const SnapshotActionsRowLayout = ({ className, children }: SnapshotActionsRowLay
 type ActionsRowProps = {
   snapshot: SnapshotSchema;
   diff: DiffSchema | null;
-  projectId: string;
-  buildId: string;
+  backPath: string;
+  snapshotsPath: string;
   latestBuildId: string | null;
   prevSnapshotId: string | null;
   nextSnapshotId: string | null;
@@ -64,8 +64,8 @@ type ActionsRowProps = {
 export const SnapshotActionsRow = ({
   diff,
   snapshot,
-  projectId,
-  buildId,
+  backPath,
+  snapshotsPath,
   latestBuildId,
   prevSnapshotId,
   nextSnapshotId,
@@ -77,11 +77,11 @@ export const SnapshotActionsRow = ({
   sidebarCollapsed,
   onToggleSidebar,
 }: ActionsRowProps) => {
-  const buildHref = withSnapshotFilters(`/projects/${projectId}/builds/${buildId}`, filters);
-  const snapshotHref = (id: string) =>
-    withSnapshotFilters(`/projects/${projectId}/builds/${buildId}/snapshots/${id}`, filters);
+  const { buildId, project } = snapshot;
+  const backHref = withSnapshotFilters(backPath, filters);
+  const snapshotHref = (id: string) => withSnapshotFilters(`${snapshotsPath}/${id}`, filters);
   const nextHref = nextSnapshotId && !hasVoted ? snapshotHref(nextSnapshotId) : null;
-  const latestBuildHref = latestBuildId ? `/projects/${projectId}/builds/${latestBuildId}` : null;
+  const latestBuildHref = latestBuildId ? `/projects/${project.id}/builds/${latestBuildId}` : null;
   const canRebuild = canReview && snapshot.isRebuildable;
   const hasDiff = hasDiffImages(diffImagesOf(diff));
   const canZoom = snapshot.imagePath !== null;
@@ -89,7 +89,7 @@ export const SnapshotActionsRow = ({
   return (
     <SnapshotActionsRowLayout>
       <div className="flex items-center flex-row gap-2">
-        <ResponsiveActionButton href={buildHref} icon={CornerLeftUpIcon}>
+        <ResponsiveActionButton href={backHref} icon={CornerLeftUpIcon}>
           back
         </ResponsiveActionButton>
         {prevSnapshotId || nextSnapshotId ? (

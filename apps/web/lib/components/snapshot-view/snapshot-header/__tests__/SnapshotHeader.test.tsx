@@ -7,6 +7,8 @@ import { SnapshotHeader } from "../SnapshotHeader";
 
 const snapshot: SnapshotSchema = {
   id: "019edfc7-e040-7492-86b2-ccfdc00cf6e2",
+  buildId: "019edfc7-e040-7492-86b2-ccfdc00cf6e0",
+  project: { id: "019edfc7-e040-7492-86b2-ccfdc00cf6e1", name: "Acme Web" },
   browser: "chromium",
   viewportWidth: 1280,
   viewportHeight: 800,
@@ -170,6 +172,13 @@ describe("SnapshotHeader", () => {
     render(<SnapshotHeader snapshot={snapshot} build={build} storybookHref={null} />);
 
     expect(screen.queryByRole("link", { name: /view code/i })).not.toBeInTheDocument();
+  });
+
+  it("should name the snapshot's project when asked to", () => {
+    const build = mocks.build.generateBuild();
+    render(<SnapshotHeader snapshot={snapshot} build={build} storybookHref={null} showProject />);
+
+    expect(screen.getByText("Acme Web")).toBeVisible();
   });
 
   it("should show how long the snapshot took", () => {

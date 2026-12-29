@@ -148,7 +148,7 @@ describe("SnapshotsSection", () => {
     expect(screen.getByText('no snapshots found matching "home"')).toBeVisible();
   });
 
-  it("should list every build's snapshots by name with their projects, without carrying filters into the links", () => {
+  it("should link each project's snapshots to the all snapshots path with the filters", () => {
     const filters = { ...NO_FILTERS, flags: ["flaky" as const] };
     const queryClient = createQueryClient();
     queryClient.setQueryData(
@@ -177,7 +177,7 @@ describe("SnapshotsSection", () => {
     expect(screen.getByText("Storefront")).toBeVisible();
     expect(screen.getByRole("link", { name: /home-page/ })).toHaveAttribute(
       "href",
-      "/projects/project-1/builds/build-1/snapshots/snapshot-1",
+      "/snapshots/snapshot-1?flag=flaky",
     );
   });
 });

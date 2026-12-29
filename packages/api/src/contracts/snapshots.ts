@@ -64,6 +64,8 @@ export type SnapshotFlagDetail = z.infer<typeof snapshotFlagDetailSchema>;
 
 export const snapshotSchema = z.object({
   id: z.uuidv7(),
+  buildId: z.uuidv7(),
+  project: z.object({ id: z.uuidv7(), name: z.string() }),
   browser: z.string().min(1),
   viewportWidth: z.number().int(),
   viewportHeight: z.number().int().nullable(),
@@ -200,7 +202,7 @@ const snapshotOrderSchema = z.object({
   sortDirection: snapshotSortDirectionSchema.default("asc"),
 });
 
-export const listInputSchema = snapshotFiltersSchema.extend({
+const snapshotListFiltersSchema = snapshotFiltersSchema.extend({
   buildId: z.uuidv7().optional().meta({
     description: "Only this build's snapshots. Without it, each project's current baselines",
   }),
@@ -213,6 +215,9 @@ export const listInputSchema = snapshotFiltersSchema.extend({
       "Only snapshots that are their project's current baseline for their target, browser and viewport. Always true without a buildId",
   }),
   ...snapshotOrderSchema.shape,
+});
+
+export const listInputSchema = snapshotListFiltersSchema.extend({
   limit: z.number().int().min(1).max(100).default(24),
   cursor: snapshotsCursorSchema.optional(),
 });
@@ -259,8 +264,7 @@ export const getCountsInputSchema = z.object({
 
 export const getCountsContract = oc.input(getCountsInputSchema).output(snapshotCountsSchema);
 
-export const getAdjacentInputSchema = snapshotFiltersSchema.extend({
-  ...snapshotOrderSchema.shape,
+export const getAdjacentInputSchema = snapshotListFiltersSchema.extend({
   snapshotId: z.uuidv7(),
 });
 

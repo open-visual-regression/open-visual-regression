@@ -41,6 +41,13 @@ describe("getBreadcrumbTrail", () => {
     ]);
   });
 
+  it("should link a snapshot opened from the all-snapshots page back to that page", () => {
+    expect(getBreadcrumbTrail(["snapshots", SNAPSHOT_ID])).toEqual([
+      { segment: "snapshots", label: "snapshots", href: "/snapshots" },
+      { segment: SNAPSHOT_ID, label: SNAPSHOT_ID, resource: "snapshot" },
+    ]);
+  });
+
   it("should humanize static segments outside of projects", () => {
     expect(getBreadcrumbTrail(["settings", "access-tokens"])).toEqual([
       { segment: "settings", label: "settings", href: "/settings" },
