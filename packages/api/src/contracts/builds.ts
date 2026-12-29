@@ -193,6 +193,7 @@ export const stackedBuildFallbackReasonSchema = z.enum([
   "ref_not_found",
   "not_stacked",
   "build_failed",
+  "timed_out",
   "not_built",
 ]);
 

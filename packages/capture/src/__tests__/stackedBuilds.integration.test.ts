@@ -7,6 +7,8 @@ import { enqueueSnapshotDiff } from "../snapshots";
 import { resolveStackedBuilds } from "../stackedBuilds";
 import { describe, expect, test } from "./fixtures";
 
+const WAIT_MINUTES = 5;
+
 const isQueued = async (
   connection: RedisConnection,
   queueName: QueueName,
@@ -35,13 +37,13 @@ describe("resolveStackedBuilds", () => {
     });
 
     await enqueueSnapshotDiff(snapshot!.id);
-    await resolveStackedBuilds();
+    await resolveStackedBuilds(WAIT_MINUTES);
 
     const diff = await dbClient.diffs.findBySnapshot(snapshot!.id);
     expect(await isQueued(connection, QueueName.SNAPSHOT_DIFF, diff!.id)).toBe(false);
 
     await dbClient.snapshots.updateStatus(parentSnapshot!.id, "success");
-    await resolveStackedBuilds();
+    await resolveStackedBuilds(WAIT_MINUTES);
 
     expect(await isQueued(connection, QueueName.SNAPSHOT_DIFF, diff!.id)).toBe(true);
     expect(await dbClient.stackedBuilds.findByBuild(build.id)).toMatchObject({
@@ -85,7 +87,7 @@ describe("resolveStackedBuilds", () => {
       })),
     });
 
-    await resolveStackedBuilds();
+    await resolveStackedBuilds(WAIT_MINUTES);
 
     const snapshots = await dbClient.snapshots.findByBuild(build.id);
     expect(
@@ -93,6 +95,54 @@ describe("resolveStackedBuilds", () => {
         snapshots.map(({ targetId, baselineSnapshotId }) => [targetId, baselineSnapshotId]),
       ),
     ).toEqual({ taken: taken!.id, skipped: mainSnapshot!.id, failed: null, added: null });
+  });
+
+  test("waits for the parent build to be uploaded, for a while after the build's own snapshots are taken", async ({
+    project,
+    user,
+    captureConfiguration,
+  }) => {
+    const build = await dbClient.builds.create({
+      projectId: project.id,
+      branch: "b",
+      commitSha: "b1",
+      processingStatus: "processing",
+      artifactPath: "builds/b/artifact",
+      createdBy: user.id,
+    });
+    await dbClient.stackedBuilds.create({
+      buildId: build!.id,
+      baseBranch: "a",
+      baseCommitShas: ["a1"],
+    });
+    const [snapshot] = await dbClient.snapshots.createMany({
+      values: [
+        {
+          buildId: build!.id,
+          ...captureConfiguration,
+          targetId: "a",
+          status: "processing",
+          updatedAt: new Date(Date.now() - 6 * 60_000).toISOString(),
+        },
+      ],
+    });
+
+    await resolveStackedBuilds(WAIT_MINUTES);
+    expect(await dbClient.stackedBuilds.findByBuild(build!.id)).toMatchObject({
+      status: "waiting",
+    });
+
+    await dbClient.snapshots.updateStatus(snapshot!.id, "success");
+    await resolveStackedBuilds(WAIT_MINUTES);
+    expect(await dbClient.stackedBuilds.findByBuild(build!.id)).toMatchObject({
+      status: "waiting",
+    });
+
+    await resolveStackedBuilds(0);
+    expect(await dbClient.stackedBuilds.findByBuild(build!.id)).toMatchObject({
+      status: "resolved",
+      fallbackReason: "timed_out",
+    });
   });
 
   test("queues the diffs again when it was interrupted while queueing them", async ({
@@ -106,7 +156,7 @@ describe("resolveStackedBuilds", () => {
     const diff = await dbClient.diffs.create({ snapshotId: snapshot!.id });
     await dbClient.stackedBuilds.markReleasing(build.id, { fallbackReason: "build_failed" });
 
-    await resolveStackedBuilds();
+    await resolveStackedBuilds(WAIT_MINUTES);
 
     expect(await isQueued(connection, QueueName.SNAPSHOT_DIFF, diff!.id)).toBe(true);
     expect(await dbClient.stackedBuilds.findByBuild(build.id)).toMatchObject({
@@ -125,7 +175,7 @@ describe("resolveStackedBuilds", () => {
       values: [{ buildId: build.id, ...captureConfiguration, targetId: "a", status: "skipped" }],
     });
 
-    await resolveStackedBuilds();
+    await resolveStackedBuilds(WAIT_MINUTES);
 
     expect(await isQueued(connection, QueueName.BUILD_FINALIZE, build.id)).toBe(true);
   });

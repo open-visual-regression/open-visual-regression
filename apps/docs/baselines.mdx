@@ -35,7 +35,7 @@ A stacked build is compared against main when:
 
 - The git history isn't available, such as in a shallow clone.
 - Your branch isn't based on the base branch, such as after the base branch was amended. Rebase onto it.
-- The base branch has no build, or its build failed or was canceled.
+- The parent build failed, was canceled, or wasn't uploaded in time. [`OVR_PARENT_BUILD_WAIT_MINUTES`](/reference/environment-variables#snapshots) sets how long OVR waits for it.
 
 The build page shows a warning icon next to main when this happens. Hover over or tap it to see why.
 

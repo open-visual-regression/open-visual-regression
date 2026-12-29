@@ -1,0 +1,25 @@
+suite: worker settings
+templates:
+  - templates/deployment-worker.yaml
+  - templates/configmap.yaml
+release:
+  name: ovr-app
+set:
+  existingSecret: ovr-secrets
+tests:
+  - it: sets no parent build wait by default, so the app default applies
+    template: templates/deployment-worker.yaml
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content: { name: OVR_PARENT_BUILD_WAIT_MINUTES }
+          any: true
+
+  - it: passes on a parent build wait of 0
+    template: templates/deployment-worker.yaml
+    set:
+      worker.parentBuildWaitMinutes: 0
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: OVR_PARENT_BUILD_WAIT_MINUTES, value: "0" }

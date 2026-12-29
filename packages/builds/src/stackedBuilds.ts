@@ -44,20 +44,37 @@ const chooseNearest = (
     return { parentBuildId: captured.id };
   }
 
+  const [newest] = builds;
+
   if (builds.some((build) => isInProgress(build) && build.isUploaded)) {
     return null;
   }
 
-  if (builds.some((build) => !isInProgress(build))) {
+  if (newest && !isInProgress(newest)) {
     return { fallbackReason: "build_failed" };
   }
 
   return chooseNearest(earlierCommitShas, candidates);
 };
 
-type StackedBuild = { projectId: string; branch: string; commitSha: string };
+type StackedBuild = {
+  projectId: string;
+  branch: string;
+  commitSha: string;
+  isWaitOver: boolean;
+};
 
-/** Null while the build to compare with is still having its snapshots taken. */
+const isUploaded = (commitSha: string | undefined, candidates: ParentBuildCandidate[]): boolean => {
+  const builds = candidates.filter((build) => build.commitSha === commitSha);
+  const [newest] = builds;
+
+  return (
+    builds.some((build) => build.isCaptured) ||
+    (newest !== undefined && (newest.isUploaded || !isInProgress(newest)))
+  );
+};
+
+/** Null while the build to compare with isn't uploaded yet or has snapshots left to take. */
 export const chooseParentBuild = async (
   build: StackedBuild,
   baseCommitShas: string[] | null,
@@ -84,5 +101,25 @@ export const chooseParentBuild = async (
     excludedBranches: [project.gitMainBranch, build.branch],
   });
 
-  return chooseNearest(commitShas, candidates);
+  const choice = chooseNearest(commitShas, candidates);
+  const [commitSha] = commitShas;
+
+  if (isUploaded(commitSha, candidates)) {
+    return choice;
+  }
+
+  const finalization = await dbClient.commitFinalizations.find({
+    organizationId: project.organizationId,
+    commitSha: commitSha!,
+  });
+
+  if (finalization) {
+    return choice;
+  }
+
+  if (!build.isWaitOver) {
+    return null;
+  }
+
+  return choice && "fallbackReason" in choice ? { fallbackReason: "timed_out" } : choice;
 };

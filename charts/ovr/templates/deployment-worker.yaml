@@ -96,6 +96,10 @@ spec:
             - name: OVR_DIFF_ENGINE
               value: {{ . | quote }}
             {{- end }}
+            {{- if ne (toString .Values.worker.parentBuildWaitMinutes) "" }}
+            - name: OVR_PARENT_BUILD_WAIT_MINUTES
+              value: {{ .Values.worker.parentBuildWaitMinutes | quote }}
+            {{- end }}
             {{- with .Values.worker.reaperStaleMinutes }}
             - name: OVR_REAPER_STALE_MINUTES
               value: {{ . | quote }}

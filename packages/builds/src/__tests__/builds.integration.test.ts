@@ -1101,7 +1101,12 @@ describe("builds", () => {
       viewportName: "desktop",
     };
 
-    const toStackedBuild = (projectId: string) => ({ projectId, branch: "b", commitSha: "b1" });
+    const toStackedBuild = (projectId: string, isWaitOver = false) => ({
+      projectId,
+      branch: "b",
+      commitSha: "b1",
+      isWaitOver,
+    });
 
     test("picks the newest build with every snapshot taken on the nearest commit", async ({
       project,
@@ -1122,12 +1127,28 @@ describe("builds", () => {
       });
     });
 
-    test("moves to an earlier commit when the nearest was never built", async ({
+    test("waits for the build of the nearest commit to be uploaded", async ({ project, user }) => {
+      const earlier = await seedParentBuild(project.id, user.id, "a1", {
+        snapshotStatus: "success",
+      });
+      await seedParentBuild(project.id, user.id, "a2", { processingStatus: "queued" });
+
+      expect(await chooseParentBuild(toStackedBuild(project.id), ["a2", "a1"])).toBeNull();
+      expect(await chooseParentBuild(toStackedBuild(project.id, true), ["a2", "a1"])).toEqual({
+        parentBuildId: earlier,
+      });
+    });
+
+    test("moves to an earlier commit when the nearest is finalized without a build", async ({
       project,
       user,
     }) => {
       const earlier = await seedParentBuild(project.id, user.id, "a1", {
         snapshotStatus: "success",
+      });
+      await dbClient.commitFinalizations.finalize({
+        organizationId: project.organizationId,
+        commitSha: "a2",
       });
 
       expect(await chooseParentBuild(toStackedBuild(project.id), ["a2", "a1"])).toEqual({
@@ -1154,6 +1175,13 @@ describe("builds", () => {
       expect(await chooseParentBuild(toStackedBuild(project.id), ["a2", "a1"])).toBeNull();
     });
 
+    test("waits for a canceled build's replacement to be uploaded", async ({ project, user }) => {
+      await seedParentBuild(project.id, user.id, "a1", { processingStatus: "canceled" });
+      await seedParentBuild(project.id, user.id, "a1", { processingStatus: "queued" });
+
+      expect(await chooseParentBuild(toStackedBuild(project.id), ["a1"])).toBeNull();
+    });
+
     test("falls back when the nearest build failed", async ({ project, user }) => {
       await seedParentBuild(project.id, user.id, "a1", { snapshotStatus: "success" });
       await seedParentBuild(project.id, user.id, "a2", { processingStatus: "error" });
@@ -1173,8 +1201,8 @@ describe("builds", () => {
       });
       await seedParentBuild(project.id, user.id, "a1", { branch: "b", snapshotStatus: "success" });
 
-      expect(await chooseParentBuild(toStackedBuild(project.id), ["a1"])).toEqual({
-        fallbackReason: "not_built",
+      expect(await chooseParentBuild(toStackedBuild(project.id, true), ["a1"])).toEqual({
+        fallbackReason: "timed_out",
       });
     });
 
