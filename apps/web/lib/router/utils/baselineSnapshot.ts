@@ -70,8 +70,8 @@ const findProjectBaselineSource = async (
   build: Build,
   project: Project,
 ): Promise<BaselineSource | null> => {
-  const comparison = await dbClient.buildComparisons.findByBuild(build.id);
-  if (comparison && !comparison.fallbackReason) {
+  const stackedBuild = await dbClient.stackedBuilds.findByBuild(build.id);
+  if (stackedBuild && !stackedBuild.fallbackReason) {
     return null;
   }
 

@@ -1013,7 +1013,7 @@ describe("extractBuild", () => {
       artifactPath: "builds/b/artifact",
       createdBy: user.id,
     });
-    await dbClient.buildComparisons.create({
+    await dbClient.stackedBuilds.create({
       buildId: build!.id,
       baseBranch: "a",
       baseCommitShas: ["a1"],
@@ -1033,10 +1033,10 @@ describe("extractBuild", () => {
         snapshots.map(({ targetId, baselineSnapshotId }) => [targetId, baselineSnapshotId]),
       ),
     ).toEqual({ taken: taken!.id, skipped: mainSnapshot!.id, failed: null, added: null });
-    expect(await dbClient.buildComparisons.findByBuild(build!.id)).toMatchObject({
+    expect(await dbClient.stackedBuilds.findByBuild(build!.id)).toMatchObject({
       status: "resolved",
       fallbackReason: null,
-      comparisonBuildId: below!.id,
+      comparedBuildId: below!.id,
     });
   });
 });

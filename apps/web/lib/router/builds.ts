@@ -407,21 +407,21 @@ export const getOne = os.builds.getOne
 
     const latestBuildId = await findLatestBuildId(build);
     const isLatestBuild = latestBuildId === null;
-    const [canceler, rebuildable, reviewable, gitIntegration, baseBuild, comparison, runNumber] =
+    const [canceler, rebuildable, reviewable, gitIntegration, baseBuild, stackedBuild, runNumber] =
       await Promise.all([
         build.canceledBy ? dbClient.users.findById(build.canceledBy) : null,
         checkRebuildable(build, { isLatestBuild }),
         checkBuildReviewable(build, { isLatestBuild }),
         dbClient.gitIntegrations.findByProject(project.id),
         build.baseBuildId ? dbClient.builds.findById(build.baseBuildId) : null,
-        dbClient.buildComparisons.findByBuild(build.id),
+        dbClient.stackedBuilds.findByBuild(build.id),
         dbClient.builds.findRunNumber(build.id),
       ]);
     const links = gitIntegration
       ? buildWebLinks(gitIntegration.provider, gitIntegration.repoIdentifier)
       : null;
-    const comparisonBuild = comparison?.comparisonBuildId
-      ? await dbClient.builds.findById(comparison.comparisonBuildId)
+    const comparedBuild = stackedBuild?.comparedBuildId
+      ? await dbClient.builds.findById(stackedBuild.comparedBuildId)
       : null;
 
     return {
@@ -451,21 +451,21 @@ export const getOne = os.builds.getOne
         mainBranch: project.gitMainBranch,
         mainBranchUrl: links?.branchUrl(project.gitMainBranch) ?? null,
         baseBuild: baseBuild ? { id: baseBuild.id, commitSha: baseBuild.commitSha } : null,
-        comparison: comparison
+        stackedOn: stackedBuild
           ? {
-              baseBranch: comparison.baseBranch,
-              baseBranchUrl: links?.branchUrl(comparison.baseBranch) ?? null,
-              status: comparison.status,
-              fallbackReason: comparison.fallbackReason,
-              build: comparisonBuild
+              branch: stackedBuild.baseBranch,
+              branchUrl: links?.branchUrl(stackedBuild.baseBranch) ?? null,
+              status: stackedBuild.status,
+              fallbackReason: stackedBuild.fallbackReason,
+              build: comparedBuild
                 ? {
-                    id: comparisonBuild.id,
-                    branch: comparisonBuild.branch,
-                    commitSha: comparisonBuild.commitSha,
-                    status: getBuildDisplayStatus(comparisonBuild),
-                    pullRequestNumber: comparisonBuild.pullRequestNumber,
-                    pullRequestUrl: comparisonBuild.pullRequestNumber
-                      ? (links?.pullRequestUrl(comparisonBuild.pullRequestNumber) ?? null)
+                    id: comparedBuild.id,
+                    branch: comparedBuild.branch,
+                    commitSha: comparedBuild.commitSha,
+                    status: getBuildDisplayStatus(comparedBuild),
+                    pullRequestNumber: comparedBuild.pullRequestNumber,
+                    pullRequestUrl: comparedBuild.pullRequestNumber
+                      ? (links?.pullRequestUrl(comparedBuild.pullRequestNumber) ?? null)
                       : null,
                   }
                 : null,

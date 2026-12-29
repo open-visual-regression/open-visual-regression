@@ -24,7 +24,7 @@ import { alias } from "drizzle-orm/pg-core";
 import { db, type DbClient } from "../db";
 import {
   baselines,
-  buildComparisons,
+  stackedBuilds,
   buildExtractDefaults,
   builds,
   diffs,
@@ -248,7 +248,7 @@ export const findMany = async (
   return limit === undefined ? query : query.limit(limit);
 };
 
-type FindComparisonCandidatesInput = {
+type FindComparedBuildCandidatesInput = {
   projectId: string;
   commitShas: string[];
   excludedBranches: string[];
@@ -256,11 +256,11 @@ type FindComparisonCandidatesInput = {
 
 // Newest first. A build is captured once none of its snapshots are left to take, even while they
 // are still being compared.
-export const findComparisonCandidates = ({
+export const findComparedBuildCandidates = ({
   projectId,
   commitShas,
   excludedBranches,
-}: FindComparisonCandidatesInput) => {
+}: FindComparedBuildCandidatesInput) => {
   const snapshotsOfBuild = db
     .select({ id: snapshots.id })
     .from(snapshots)
@@ -298,7 +298,9 @@ export const findComparisonCandidates = ({
     .orderBy(desc(builds.createdAt), desc(builds.id));
 };
 
-export type ComparisonCandidate = Awaited<ReturnType<typeof findComparisonCandidates>>[number];
+export type ComparedBuildCandidate = Awaited<
+  ReturnType<typeof findComparedBuildCandidates>
+>[number];
 
 type FindLatestForCommitInput = {
   organizationId: string;
@@ -317,7 +319,7 @@ export const findLatestForCommit = ({ organizationId, commitSha }: FindLatestFor
       processingStatus: builds.processingStatus,
       reviewStatus: builds.reviewStatus,
       createdAt: builds.createdAt,
-      fallbackReason: buildComparisons.fallbackReason,
+      fallbackReason: stackedBuilds.fallbackReason,
       integration: {
         provider: gitIntegrations.provider,
         repoIdentifier: gitIntegrations.repoIdentifier,
@@ -328,7 +330,7 @@ export const findLatestForCommit = ({ organizationId, commitSha }: FindLatestFor
     .from(builds)
     .innerJoin(projects, eq(builds.projectId, projects.id))
     .leftJoin(gitIntegrations, eq(gitIntegrations.projectId, builds.projectId))
-    .leftJoin(buildComparisons, eq(buildComparisons.buildId, builds.id))
+    .leftJoin(stackedBuilds, eq(stackedBuilds.buildId, builds.id))
     .where(and(eq(builds.commitSha, commitSha), eq(projects.organizationId, organizationId)))
     .orderBy(asc(builds.projectId), desc(builds.createdAt), desc(builds.id));
 

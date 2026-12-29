@@ -1,6 +1,6 @@
 import { dbClient } from "@ovr/db/client";
-import type { ComparisonChoice } from "@ovr/db/repository/buildComparisons";
-import type { ComparisonCandidate } from "@ovr/db/repository/builds";
+import type { ComparedBuildCandidate } from "@ovr/db/repository/builds";
+import type { ComparedBuildChoice } from "@ovr/db/repository/stackedBuilds";
 
 type StackedBranches = {
   branch: string;
@@ -17,13 +17,13 @@ export const resolveBaseBranch = ({
     ? null
     : baseBranch;
 
-const isInProgress = ({ processingStatus }: ComparisonCandidate): boolean =>
+const isInProgress = ({ processingStatus }: ComparedBuildCandidate): boolean =>
   processingStatus === "queued" || processingStatus === "processing";
 
 const chooseNearest = (
   [commitSha, ...earlierCommitShas]: string[],
-  candidates: ComparisonCandidate[],
-): ComparisonChoice => {
+  candidates: ComparedBuildCandidate[],
+): ComparedBuildChoice => {
   if (!commitSha) {
     return { fallbackReason: "not_built" };
   }
@@ -31,7 +31,7 @@ const chooseNearest = (
   const builds = candidates.filter((build) => build.commitSha === commitSha);
   const captured = builds.find((build) => build.isCaptured);
   if (captured) {
-    return { comparisonBuildId: captured.id };
+    return { comparedBuildId: captured.id };
   }
 
   if (builds.some((build) => isInProgress(build) && build.isUploaded)) {
@@ -45,12 +45,12 @@ const chooseNearest = (
   return chooseNearest(earlierCommitShas, candidates);
 };
 
-type ComparedBuild = { projectId: string; branch: string; commitSha: string };
+type StackedBuild = { projectId: string; branch: string; commitSha: string };
 
-export const chooseComparison = async (
-  build: ComparedBuild,
+export const chooseComparedBuild = async (
+  build: StackedBuild,
   baseCommitShas: string[] | null,
-): Promise<ComparisonChoice> => {
+): Promise<ComparedBuildChoice> => {
   if (!baseCommitShas) {
     return { fallbackReason: "ref_not_found" };
   }
@@ -65,7 +65,7 @@ export const chooseComparison = async (
     throw new Error(`Project not found: ${build.projectId}`);
   }
 
-  const candidates = await dbClient.builds.findComparisonCandidates({
+  const candidates = await dbClient.builds.findComparedBuildCandidates({
     projectId: project.id,
     commitShas,
     excludedBranches: [project.gitMainBranch, build.branch],

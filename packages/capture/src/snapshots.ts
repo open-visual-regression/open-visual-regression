@@ -958,8 +958,8 @@ export const diffSnapshot = async (snapshotId: string, diffId: string): Promise<
   }
 
   const isMainBranch = build.branch === project.gitMainBranch;
-  const comparison = await dbClient.buildComparisons.findByBuild(build.id);
-  const isStacked = comparison !== undefined && comparison.fallbackReason === null;
+  const stackedBuild = await dbClient.stackedBuilds.findByBuild(build.id);
+  const isStacked = stackedBuild !== undefined && stackedBuild.fallbackReason === null;
   const baselineSnapshot = isStacked
     ? await findSnapshot(snapshot.baselineSnapshotId)
     : await recordMainBaseline(snapshot, build, project);

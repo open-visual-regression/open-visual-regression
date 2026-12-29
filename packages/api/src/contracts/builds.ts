@@ -187,21 +187,21 @@ export const buildSchema = z.object({
 
 export type BuildSchema = z.infer<typeof buildSchema>;
 
-export const buildComparisonFallbackReasonSchema = z.enum([
+export const stackedBuildFallbackReasonSchema = z.enum([
   "ref_not_found",
   "not_stacked",
   "build_failed",
   "not_built",
 ]);
 
-export type BuildComparisonFallbackReason = z.infer<typeof buildComparisonFallbackReasonSchema>;
+export type StackedBuildFallbackReason = z.infer<typeof stackedBuildFallbackReasonSchema>;
 
-export const buildComparisonSchema = z.object({
-  baseBranch: z.string().min(1),
-  baseBranchUrl: z.string().nullable(),
+export const stackedOnSchema = z.object({
+  branch: z.string().min(1),
+  branchUrl: z.string().nullable(),
   status: z.enum(["waiting", "resolved"]),
   // Why the build was compared against the main branch instead of baseBranch.
-  fallbackReason: buildComparisonFallbackReasonSchema.nullable(),
+  fallbackReason: stackedBuildFallbackReasonSchema.nullable(),
   // The baseBranch build this build was compared against. Null until it's chosen, after a
   // fallback, and once that build is deleted.
   build: z
@@ -216,7 +216,7 @@ export const buildComparisonSchema = z.object({
     .nullable(),
 });
 
-export type BuildComparisonSchema = z.infer<typeof buildComparisonSchema>;
+export type StackedOnSchema = z.infer<typeof stackedOnSchema>;
 
 export const buildDetailSchema = buildSchema.extend({
   canceledBy: z.string().min(1).nullable(),
@@ -234,7 +234,7 @@ export const buildDetailSchema = buildSchema.extend({
   // for branch builds compared against the latest baselines.
   baseBuild: z.object({ id: z.uuidv7(), commitSha: z.string().min(1) }).nullable(),
   // Set when the build's pull request merges into a branch other than the main branch.
-  comparison: buildComparisonSchema.nullable(),
+  stackedOn: stackedOnSchema.nullable(),
 });
 
 export type BuildDetailSchema = z.infer<typeof buildDetailSchema>;

@@ -1,5 +1,5 @@
 {
-  "id": "ca90d7fb-39cf-4a4e-abf1-ffa7f0125d6a",
+  "id": "1089b6b7-ac71-40a5-88fc-039437cb4246",
   "prevId": "22b76874-48af-4eb8-94df-1ed7b307befe",
   "version": "7",
   "dialect": "postgresql",
@@ -2254,100 +2254,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.build_comparisons": {
-      "name": "build_comparisons",
-      "schema": "",
-      "columns": {
-        "build_id": {
-          "name": "build_id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "base_branch": {
-          "name": "base_branch",
-          "type": "varchar(255)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "base_commit_shas": {
-          "name": "base_commit_shas",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "status": {
-          "name": "status",
-          "type": "build_comparison_status",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'waiting'"
-        },
-        "fallback_reason": {
-          "name": "fallback_reason",
-          "type": "build_comparison_fallback_reason",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "comparison_build_id": {
-          "name": "comparison_build_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "build_comparisons_comparisonBuildId_idx": {
-          "name": "build_comparisons_comparisonBuildId_idx",
-          "columns": [
-            {
-              "expression": "comparison_build_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "build_comparisons_build_id_builds_id_fk": {
-          "name": "build_comparisons_build_id_builds_id_fk",
-          "tableFrom": "build_comparisons",
-          "tableTo": "builds",
-          "columnsFrom": ["build_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "build_comparisons_comparison_build_id_builds_id_fk": {
-          "name": "build_comparisons_comparison_build_id_builds_id_fk",
-          "tableFrom": "build_comparisons",
-          "tableTo": "builds",
-          "columnsFrom": ["comparison_build_id"],
-          "columnsTo": ["id"],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.build_extract_defaults": {
       "name": "build_extract_defaults",
       "schema": "",
@@ -3972,6 +3878,100 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.stacked_builds": {
+      "name": "stacked_builds",
+      "schema": "",
+      "columns": {
+        "build_id": {
+          "name": "build_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "base_branch": {
+          "name": "base_branch",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "base_commit_shas": {
+          "name": "base_commit_shas",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "status": {
+          "name": "status",
+          "type": "stacked_build_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'waiting'"
+        },
+        "fallback_reason": {
+          "name": "fallback_reason",
+          "type": "stacked_build_fallback_reason",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "compared_build_id": {
+          "name": "compared_build_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "stacked_builds_comparedBuildId_idx": {
+          "name": "stacked_builds_comparedBuildId_idx",
+          "columns": [
+            {
+              "expression": "compared_build_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "stacked_builds_build_id_builds_id_fk": {
+          "name": "stacked_builds_build_id_builds_id_fk",
+          "tableFrom": "stacked_builds",
+          "tableTo": "builds",
+          "columnsFrom": ["build_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "stacked_builds_compared_build_id_builds_id_fk": {
+          "name": "stacked_builds_compared_build_id_builds_id_fk",
+          "tableFrom": "stacked_builds",
+          "tableTo": "builds",
+          "columnsFrom": ["compared_build_id"],
+          "columnsTo": ["id"],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.storage_outbox": {
       "name": "storage_outbox",
       "schema": "",
@@ -4526,16 +4526,6 @@
     }
   },
   "enums": {
-    "public.build_comparison_fallback_reason": {
-      "name": "build_comparison_fallback_reason",
-      "schema": "public",
-      "values": ["ref_not_found", "not_stacked", "build_failed", "not_built"]
-    },
-    "public.build_comparison_status": {
-      "name": "build_comparison_status",
-      "schema": "public",
-      "values": ["waiting", "resolved"]
-    },
     "public.build_processing_status": {
       "name": "build_processing_status",
       "schema": "public",
@@ -4608,6 +4598,16 @@
         "canceled",
         "skipped"
       ]
+    },
+    "public.stacked_build_fallback_reason": {
+      "name": "stacked_build_fallback_reason",
+      "schema": "public",
+      "values": ["ref_not_found", "not_stacked", "build_failed", "not_built"]
+    },
+    "public.stacked_build_status": {
+      "name": "stacked_build_status",
+      "schema": "public",
+      "values": ["waiting", "resolved"]
     },
     "public.git_auth_type": {
       "name": "git_auth_type",

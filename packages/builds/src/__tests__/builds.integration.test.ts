@@ -41,7 +41,7 @@ import {
   rebuildSnapshots,
   updateBuildReviewStatus,
 } from "../builds";
-import { chooseComparison } from "../comparisons";
+import { chooseComparedBuild } from "../stackedBuilds";
 import { describe, expect, test } from "./fixtures";
 
 vi.mock("@ovr/queue/producer", async (importOriginal) => {
@@ -250,7 +250,7 @@ describe("builds", () => {
       );
 
       assert(result.status === "ok");
-      expect(await dbClient.buildComparisons.findByBuild(result.data)).toMatchObject({
+      expect(await dbClient.stackedBuilds.findByBuild(result.data)).toMatchObject({
         baseBranch: "feature/a",
         baseCommitShas: ["a2", "a1"],
         status: "waiting",
@@ -273,7 +273,7 @@ describe("builds", () => {
       );
 
       assert(result.status === "ok");
-      expect(await dbClient.buildComparisons.findByBuild(result.data)).toBeUndefined();
+      expect(await dbClient.stackedBuilds.findByBuild(result.data)).toBeUndefined();
     });
 
     test("records a branch build's pull request number", async ({ project, user }) => {
@@ -1065,7 +1065,7 @@ describe("builds", () => {
     });
   });
 
-  describe("chooseComparison", () => {
+  describe("chooseComparedBuild", () => {
     type StackedBuildOptions = {
       branch?: string;
       processingStatus?: BuildProcessingStatus;
@@ -1117,8 +1117,8 @@ describe("builds", () => {
         snapshotStatus: "canceled",
       });
 
-      expect(await chooseComparison(toStackedBuild(project.id), ["a2", "a1"])).toEqual({
-        comparisonBuildId: captured,
+      expect(await chooseComparedBuild(toStackedBuild(project.id), ["a2", "a1"])).toEqual({
+        comparedBuildId: captured,
       });
     });
 
@@ -1130,8 +1130,8 @@ describe("builds", () => {
         snapshotStatus: "success",
       });
 
-      expect(await chooseComparison(toStackedBuild(project.id), ["a2", "a1"])).toEqual({
-        comparisonBuildId: earlier,
+      expect(await chooseComparedBuild(toStackedBuild(project.id), ["a2", "a1"])).toEqual({
+        comparedBuildId: earlier,
       });
     });
 
@@ -1139,7 +1139,7 @@ describe("builds", () => {
       await seedStackedBuild(project.id, user.id, "a1", { snapshotStatus: "success" });
       await seedStackedBuild(project.id, user.id, "a2", { processingStatus: "error" });
 
-      expect(await chooseComparison(toStackedBuild(project.id), ["a2", "a1"])).toEqual({
+      expect(await chooseComparedBuild(toStackedBuild(project.id), ["a2", "a1"])).toEqual({
         fallbackReason: "build_failed",
       });
     });
@@ -1154,13 +1154,13 @@ describe("builds", () => {
       });
       await seedStackedBuild(project.id, user.id, "a1", { branch: "b", snapshotStatus: "success" });
 
-      expect(await chooseComparison(toStackedBuild(project.id), ["a1"])).toEqual({
+      expect(await chooseComparedBuild(toStackedBuild(project.id), ["a1"])).toEqual({
         fallbackReason: "not_built",
       });
     });
 
     test("falls back when the branch isn't based on any other commit", async ({ project }) => {
-      expect(await chooseComparison(toStackedBuild(project.id), ["b1"])).toEqual({
+      expect(await chooseComparedBuild(toStackedBuild(project.id), ["b1"])).toEqual({
         fallbackReason: "not_stacked",
       });
     });
@@ -1433,13 +1433,13 @@ describe("builds", () => {
         viewports: VIEWPORTS,
         diffThreshold: 0.05,
       });
-      await dbClient.buildComparisons.resolve(created.data, { fallbackReason: "build_failed" });
+      await dbClient.stackedBuilds.resolve(created.data, { fallbackReason: "build_failed" });
       await dbClient.builds.updateProcessingStatus(created.data, "success");
 
       const result = await rebuildBuild(created.data, user.id);
 
       assert(result.status === "ok");
-      expect(await dbClient.buildComparisons.findByBuild(result.data)).toMatchObject({
+      expect(await dbClient.stackedBuilds.findByBuild(result.data)).toMatchObject({
         baseBranch: "feature/a",
         baseCommitShas: ["a1"],
         status: "waiting",

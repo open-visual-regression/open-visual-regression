@@ -1,5 +1,5 @@
 import {
-  type BuildComparisonFallbackReason,
+  type StackedBuildFallbackReason,
   type BuildDetailSchema,
   type SnapshotDisplayStatus,
 } from "@ovr/api/contracts/builds";
@@ -44,7 +44,7 @@ export type BuildHeaderProps = {
   canReview: boolean;
 };
 
-const FALLBACK_REASON_LABEL: Record<BuildComparisonFallbackReason, string> = {
+const FALLBACK_REASON_LABEL: Record<StackedBuildFallbackReason, string> = {
   ref_not_found: "the upload couldn't find the branch",
   not_stacked: "this commit isn't based on it",
   build_failed: "its build failed",
@@ -104,10 +104,10 @@ export const BuildHeader = ({
             <RunBadge runNumber={build.runNumber} />
           </div>
           <BuildBranches build={build} />
-          {build.comparison?.fallbackReason ? (
+          {build.stackedOn?.fallbackReason ? (
             <MetadataItem icon={<Icon icon={TriangleAlertIcon} size={10} />}>
-              not compared with {build.comparison.baseBranch}:{" "}
-              {FALLBACK_REASON_LABEL[build.comparison.fallbackReason]}
+              not compared with {build.stackedOn.branch}:{" "}
+              {FALLBACK_REASON_LABEL[build.stackedOn.fallbackReason]}
             </MetadataItem>
           ) : null}
           {build.pullRequestUrl ? (

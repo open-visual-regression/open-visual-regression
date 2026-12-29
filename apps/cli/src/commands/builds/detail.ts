@@ -1,4 +1,4 @@
-import type { BuildComparisonFallbackReason, BuildDetailSchema } from "@ovr/api/contracts/builds";
+import type { BuildDetailSchema, StackedBuildFallbackReason } from "@ovr/api/contracts/builds";
 
 import { formatKeyValueRows } from "../../table";
 
@@ -15,12 +15,12 @@ export type BuildDetailFields = {
   createdAt: string;
   errorMessage: string | null;
   canceledBy: string | null;
-  comparison: BuildDetailSchema["comparison"];
+  stackedOn: BuildDetailSchema["stackedOn"];
 };
 
 const describeFallback = (
   baseBranch: string,
-  fallbackReason: BuildComparisonFallbackReason,
+  fallbackReason: StackedBuildFallbackReason,
 ): string => {
   switch (fallbackReason) {
     case "ref_not_found":
@@ -34,11 +34,11 @@ const describeFallback = (
   }
 };
 
-const formatComparison = ({
-  baseBranch,
+const formatStackedOn = ({
+  branch: baseBranch,
   fallbackReason,
   build,
-}: NonNullable<BuildDetailSchema["comparison"]>): string => {
+}: NonNullable<BuildDetailSchema["stackedOn"]>): string => {
   if (fallbackReason) {
     return `the main branch, because ${describeFallback(baseBranch, fallbackReason)}`;
   }
@@ -70,8 +70,8 @@ export const formatBuildDetail = (build: BuildDetailFields): string => {
     rows.push(["Canceled by", build.canceledBy]);
   }
 
-  if (build.comparison) {
-    rows.push(["Compared with", formatComparison(build.comparison)]);
+  if (build.stackedOn) {
+    rows.push(["Compared with", formatStackedOn(build.stackedOn)]);
   }
 
   return formatKeyValueRows(rows);
@@ -95,6 +95,6 @@ export const formatBuildOutput = (build: BuildDetailSchema, json: boolean | unde
     createdAt: build.createdAt,
     errorMessage: build.errorMessage,
     canceledBy: build.canceledBy,
-    comparison: build.comparison,
+    stackedOn: build.stackedOn,
   });
 };

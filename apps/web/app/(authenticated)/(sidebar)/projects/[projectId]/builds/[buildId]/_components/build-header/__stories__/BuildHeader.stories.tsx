@@ -201,9 +201,9 @@ export const Stacked: Story = {
     build: mocks.build.generateBuild({
       ...buildOverrides,
       status: "needs_review",
-      comparison: {
-        baseBranch: "feature/another-very-long-branch-name-that-should-be-truncated",
-        baseBranchUrl: null,
+      stackedOn: {
+        branch: "feature/another-very-long-branch-name-that-should-be-truncated",
+        branchUrl: null,
         status: "resolved",
         fallbackReason: null,
         build: {
@@ -225,9 +225,9 @@ export const StackedComparedToMain: Story = {
     build: mocks.build.generateBuild({
       ...buildOverrides,
       status: "needs_review",
-      comparison: {
-        baseBranch: "feature/empty-state-icon",
-        baseBranchUrl: null,
+      stackedOn: {
+        branch: "feature/empty-state-icon",
+        branchUrl: null,
         status: "resolved",
         fallbackReason: "build_failed",
         build: null,

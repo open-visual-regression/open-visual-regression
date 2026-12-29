@@ -1,5 +1,5 @@
 import type {
-  BuildComparisonFallbackReason,
+  StackedBuildFallbackReason,
   BuildProcessingStatus,
   BuildReviewStatus,
   GitProvider,
@@ -13,7 +13,7 @@ export type { GitStatusState };
 export type BuildStatusInput = {
   processingStatus: BuildProcessingStatus;
   reviewStatus: BuildReviewStatus;
-  fallbackReason?: BuildComparisonFallbackReason | null;
+  fallbackReason?: StackedBuildFallbackReason | null;
 };
 
 export type MappedStatus = {

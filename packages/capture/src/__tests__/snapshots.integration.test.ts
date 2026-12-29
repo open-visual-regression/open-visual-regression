@@ -1840,7 +1840,7 @@ describe("snapshots", () => {
       });
     });
 
-    test("diffs against a differently-sized baseline instead of skipping the comparison", async ({
+    test("diffs against a differently-sized baseline instead of skipping the stackedBuild", async ({
       featureBuild,
       project,
       captureConfiguration,

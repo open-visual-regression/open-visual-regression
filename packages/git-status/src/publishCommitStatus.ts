@@ -1,6 +1,6 @@
 import { dbClient } from "@ovr/db/client";
 import type {
-  BuildComparisonFallbackReason,
+  StackedBuildFallbackReason,
   BuildProcessingStatus,
   BuildReviewStatus,
   GitAuthType,
@@ -38,7 +38,7 @@ type CommitBuild = {
   projectName: string;
   processingStatus: BuildProcessingStatus;
   reviewStatus: BuildReviewStatus;
-  fallbackReason?: BuildComparisonFallbackReason | null;
+  fallbackReason?: StackedBuildFallbackReason | null;
   createdAt: string;
   combinedStatusCheck: boolean;
   integration: Integration | null;

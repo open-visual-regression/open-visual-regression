@@ -17,7 +17,7 @@ describe("formatBuildDetail", () => {
       createdAt: "2026-09-12T10:43:15Z",
       errorMessage: null,
       canceledBy: null,
-      comparison: null,
+      stackedOn: null,
     });
 
     const lines = output.split("\n");
@@ -48,7 +48,7 @@ describe("formatBuildDetail", () => {
       createdAt: "2026-09-12T10:43:15Z",
       errorMessage: null,
       canceledBy: null,
-      comparison: null,
+      stackedOn: null,
     });
 
     expect(output.split("\n")).toContain("Pull request: https://github.com/acme/web/pull/42");
@@ -68,7 +68,7 @@ describe("formatBuildDetail", () => {
       createdAt: "2026-09-12T10:43:15Z",
       errorMessage: null,
       canceledBy: null,
-      comparison: null,
+      stackedOn: null,
     });
 
     expect(output.split("\n")).toContain("Pull request: 42");
@@ -88,7 +88,7 @@ describe("formatBuildDetail", () => {
       createdAt: "2026-09-12T10:43:15Z",
       errorMessage: null,
       canceledBy: null,
-      comparison: null,
+      stackedOn: null,
     });
 
     expect(output).not.toContain("Error:");
@@ -109,7 +109,7 @@ describe("formatBuildDetail", () => {
       createdAt: "2026-09-12T10:43:15Z",
       errorMessage: "artifact upload timed out",
       canceledBy: "tgfischer",
-      comparison: null,
+      stackedOn: null,
     });
 
     const lines = output.split("\n");
@@ -132,9 +132,9 @@ describe("formatBuildDetail", () => {
       createdAt: "2026-09-12T10:43:15Z",
       errorMessage: null,
       canceledBy: null,
-      comparison: {
-        baseBranch: "feature/a",
-        baseBranchUrl: null,
+      stackedOn: {
+        branch: "feature/a",
+        branchUrl: null,
         status: "resolved",
         fallbackReason: null,
         build: {
@@ -167,9 +167,9 @@ describe("formatBuildDetail", () => {
       createdAt: "2026-09-12T10:43:15Z",
       errorMessage: null,
       canceledBy: null,
-      comparison: {
-        baseBranch: "feature/a",
-        baseBranchUrl: null,
+      stackedOn: {
+        branch: "feature/a",
+        branchUrl: null,
         status: "resolved",
         fallbackReason: "build_failed",
         build: null,

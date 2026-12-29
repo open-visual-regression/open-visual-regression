@@ -1716,7 +1716,7 @@ describe("builds", () => {
         pullRequestNumber: null,
         pullRequestUrl: null,
         baseBuild: null,
-        comparison: null,
+        stackedOn: null,
       });
     });
 
@@ -1767,19 +1767,19 @@ describe("builds", () => {
         artifactPath: "builds/b/artifact",
         createdBy: admin.id,
       });
-      await dbClient.buildComparisons.create({
+      await dbClient.stackedBuilds.create({
         buildId: build!.id,
         baseBranch: "feature/a",
         baseCommitShas: ["a".repeat(40)],
         status: "resolved",
-        comparisonBuildId: below!.id,
+        comparedBuildId: below!.id,
       });
 
       const [, result] = await serverClient.builds.getOne({ buildId: build!.id });
 
-      expect(result?.build.comparison).toEqual({
-        baseBranch: "feature/a",
-        baseBranchUrl: null,
+      expect(result?.build.stackedOn).toEqual({
+        branch: "feature/a",
+        branchUrl: null,
         status: "resolved",
         fallbackReason: null,
         build: {

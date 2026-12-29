@@ -288,11 +288,11 @@ export const test = vitest.extend<Fixtures>({
         ...build,
       });
       if (comparedWith) {
-        await dbClient.buildComparisons.create({
+        await dbClient.stackedBuilds.create({
           buildId: created!.id,
           baseBranch: "a",
           status: "resolved",
-          comparisonBuildId: comparedWith.buildId,
+          comparedBuildId: comparedWith.buildId,
         });
       }
       const imagePath = `builds/${created!.id}/snapshots/target-a.png`;

@@ -1,6 +1,6 @@
 import { dbClient } from "@ovr/db/client";
 import type {
-  BuildComparisonFallbackReason,
+  StackedBuildFallbackReason,
   BuildProcessingStatus,
   BuildReviewStatus,
   GitAuthType,
@@ -22,7 +22,7 @@ type BuildForPublish = {
   createdAt: string;
   processingStatus: BuildProcessingStatus;
   reviewStatus: BuildReviewStatus;
-  fallbackReason?: BuildComparisonFallbackReason | null;
+  fallbackReason?: StackedBuildFallbackReason | null;
 };
 
 type IntegrationForPublish = {
@@ -44,11 +44,11 @@ export type PublishBuildStatusDeps = SendStatusDeps & {
 
 const defaultDeps = (): PublishBuildStatusDeps => ({
   findBuild: async (buildId) => {
-    const [build, comparison] = await Promise.all([
+    const [build, stackedBuild] = await Promise.all([
       dbClient.builds.findById(buildId),
-      dbClient.buildComparisons.findByBuild(buildId),
+      dbClient.stackedBuilds.findByBuild(buildId),
     ]);
-    return build && { ...build, fallbackReason: comparison?.fallbackReason };
+    return build && { ...build, fallbackReason: stackedBuild?.fallbackReason };
   },
   findIntegration: dbClient.gitIntegrations.findByProject,
   hasNewerBuildForCommit: async (build) => {

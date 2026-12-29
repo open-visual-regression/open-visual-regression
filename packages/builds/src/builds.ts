@@ -26,7 +26,6 @@ import {
   type ScreenshotStability,
 } from "@ovr/storybook-compat/parameters";
 
-import { resolveBaseBranch } from "./comparisons";
 import { toCaptureGroups } from "./lib/captureGroups";
 import {
   buildDuration,
@@ -36,6 +35,7 @@ import {
   toBuildSize,
   type BuildFinishReason,
 } from "./lib/metrics";
+import { resolveBaseBranch } from "./stackedBuilds";
 import type { Result } from "./types";
 
 const logger = createLogger("builds");
@@ -305,7 +305,7 @@ export const createBuild = async (
       await dbClient.projects.incrementTotalBuildsCount(input.projectId, tx);
     }
     if (created && baseBranch) {
-      await dbClient.buildComparisons.create({
+      await dbClient.stackedBuilds.create({
         tx,
         buildId,
         baseBranch,
@@ -533,7 +533,7 @@ export const rebuildBuild = async (
     return { status: "error", error: "ARTIFACT_MISSING" };
   }
 
-  const comparison = await dbClient.buildComparisons.findByBuild(source.id);
+  const stackedBuild = await dbClient.stackedBuilds.findByBuild(source.id);
   const rebuildId = uuidv7();
   const artifactPath = getArtifactPath(source.projectId, rebuildId);
 
@@ -569,12 +569,12 @@ export const rebuildBuild = async (
       externalRequestAllowlist: extractDefaults.externalRequestAllowlist,
       unaffectedTargetIds: extractDefaults.unaffectedTargetIds,
     });
-    if (comparison) {
-      await dbClient.buildComparisons.create({
+    if (stackedBuild) {
+      await dbClient.stackedBuilds.create({
         tx,
         buildId: rebuildId,
-        baseBranch: comparison.baseBranch,
-        baseCommitShas: comparison.baseCommitShas,
+        baseBranch: stackedBuild.baseBranch,
+        baseCommitShas: stackedBuild.baseCommitShas,
       });
     }
     await dbClient.projects.incrementTotalBuildsCount(source.projectId, tx);
