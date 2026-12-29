@@ -4,6 +4,8 @@ export {
   ArrowLeftIcon,
   ArrowRightIcon,
   ArrowRightToLineIcon,
+  ArrowDownWideNarrowIcon,
+  ArrowUpNarrowWideIcon,
   FastForwardIcon,
   BoxIcon,
   CameraIcon,
