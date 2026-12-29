@@ -32,6 +32,7 @@ export const generateBuildSnapshot = (
   isFlaky: false,
   flags: [],
   processingMs: null,
+  captureDurationMs: null,
   ...overrides,
 });
 

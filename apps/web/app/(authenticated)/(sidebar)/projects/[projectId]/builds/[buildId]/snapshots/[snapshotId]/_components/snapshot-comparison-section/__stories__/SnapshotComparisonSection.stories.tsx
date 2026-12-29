@@ -54,6 +54,7 @@ const newSnapshot = {
   errorLogs: [],
   queuedMs: null,
   processingMs: null,
+  captureDurationMs: null,
 };
 
 const mobileSnapshot = {

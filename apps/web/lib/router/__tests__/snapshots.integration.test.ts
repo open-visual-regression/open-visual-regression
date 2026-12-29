@@ -1190,7 +1190,7 @@ describe("snapshots", () => {
       expect(result?.snapshots).toHaveLength(1);
     });
 
-    test("returns how long each snapshot took to process, or null if it hasn't finished", async ({
+    test("returns each snapshot's processing time and duration, or null if it hasn't finished", async ({
       admin,
     }) => {
       const { build } = await createProjectAndBuild(admin);
@@ -1205,16 +1205,26 @@ describe("snapshots", () => {
       });
       await db
         .update(snapshots)
-        .set({ startedAt: "2026-01-01 00:00:00", completedAt: "2026-01-01 00:00:02.500" })
+        .set({
+          startedAt: "2026-01-01 00:00:00",
+          completedAt: "2026-01-01 00:00:02.500",
+          captureDurationMs: 1800,
+        })
         .where(eq(snapshots.id, finished!.id));
 
       const [error, result] = await serverClient.snapshots.list({ buildId: build.id });
 
       expect(error).toBeNull();
-      expect(result?.snapshots.map(({ id, processingMs }) => ({ id, processingMs }))).toEqual(
+      expect(
+        result?.snapshots.map(({ id, processingMs, captureDurationMs }) => ({
+          id,
+          processingMs,
+          captureDurationMs,
+        })),
+      ).toEqual(
         expect.arrayContaining([
-          { id: finished!.id, processingMs: 2500 },
-          { id: expect.any(String), processingMs: null },
+          { id: finished!.id, processingMs: 2500, captureDurationMs: 1800 },
+          { id: expect.any(String), processingMs: null, captureDurationMs: null },
         ]),
       );
     });

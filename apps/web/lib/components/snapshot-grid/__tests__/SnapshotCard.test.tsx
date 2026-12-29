@@ -74,18 +74,18 @@ describe("SnapshotCard", () => {
     expect(screen.getByText("no preview")).toBeInTheDocument();
   });
 
-  it("should show the processing time when the snapshot has one", () => {
-    const snapshot = mocks.build.generateBuildSnapshot({ processingMs: 2500 });
+  it("should show the duration when the snapshot has one", () => {
+    const snapshot = mocks.build.generateBuildSnapshot({ captureDurationMs: 2500 });
     render(<SnapshotCard snapshot={snapshot} />);
 
-    expect(screen.getByRole("img", { name: "processing time" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "duration" })).toBeInTheDocument();
   });
 
-  it("should not show the processing time when the snapshot has none", () => {
-    const snapshot = mocks.build.generateBuildSnapshot({ processingMs: null });
+  it("should not show the duration when the snapshot has none", () => {
+    const snapshot = mocks.build.generateBuildSnapshot({ captureDurationMs: null });
     render(<SnapshotCard snapshot={snapshot} />);
 
-    expect(screen.queryByRole("img", { name: "processing time" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: "duration" })).not.toBeInTheDocument();
   });
 
   it("should show a warning badge when the snapshot has an uncaught page error", () => {

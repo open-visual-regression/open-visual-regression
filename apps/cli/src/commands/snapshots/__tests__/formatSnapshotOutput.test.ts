@@ -29,6 +29,7 @@ const SNAPSHOT: SnapshotSchema = {
   errorLogs: [],
   queuedMs: null,
   processingMs: null,
+  captureDurationMs: null,
 };
 
 describe("formatSnapshotOutput", () => {

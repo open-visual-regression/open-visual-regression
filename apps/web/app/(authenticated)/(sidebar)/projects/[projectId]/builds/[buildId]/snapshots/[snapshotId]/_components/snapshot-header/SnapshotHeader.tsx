@@ -39,11 +39,9 @@ export const SnapshotHeader = ({ snapshot, build, storybookHref }: SnapshotHeade
         <MetadataItem icon={<ResolutionIcon width={snapshot.viewportWidth} size={12} />}>
           {snapshot.viewportName}
         </MetadataItem>
-        {snapshot.processingMs ? (
-          <MetadataItem
-            icon={<Icon icon={TimerIcon} size={12} role="img" aria-label="processing time" />}
-          >
-            {formatDuration(snapshot.processingMs)}
+        {snapshot.captureDurationMs ? (
+          <MetadataItem icon={<Icon icon={TimerIcon} size={12} role="img" aria-label="duration" />}>
+            {formatDuration(snapshot.captureDurationMs)}
           </MetadataItem>
         ) : null}
       </MetadataList>

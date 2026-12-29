@@ -98,6 +98,9 @@ export const snapshotSchema = z.object({
   errorLogs: z.array(snapshotLogSchema),
   queuedMs: z.number().int().nullable(),
   processingMs: z.number().int().nullable(),
+  captureDurationMs: z.number().int().nonnegative().nullable().meta({
+    description: "How long the snapshot took, or null if it wasn't recorded",
+  }),
 });
 
 export type SnapshotSchema = z.infer<typeof snapshotSchema>;
@@ -148,6 +151,9 @@ export const buildSnapshotSchema = z.object({
   isFlaky: z.boolean().meta({ deprecated: true }),
   flags: z.array(snapshotFlagSchema),
   processingMs: z.number().int().nullable(),
+  captureDurationMs: z.number().int().nonnegative().nullable().meta({
+    description: "How long the snapshot took, or null if it wasn't recorded",
+  }),
 });
 
 export type BuildSnapshotSchema = z.infer<typeof buildSnapshotSchema>;

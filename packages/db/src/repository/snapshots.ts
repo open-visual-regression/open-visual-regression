@@ -710,6 +710,7 @@ export const list = async ({
       queuedAt: snapshots.queuedAt,
       startedAt: snapshots.startedAt,
       completedAt: snapshots.completedAt,
+      captureDurationMs: snapshots.captureDurationMs,
       status: displayStatusExpr,
       statusPriority: statusPriorityExpr,
       diffId: snapshotDiff.id,

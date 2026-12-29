@@ -29,7 +29,8 @@ const snapshot: SnapshotSchema = {
   isReviewable: true,
   errorLogs: [],
   queuedMs: 12_000,
-  processingMs: 3_400,
+  processingMs: 4_100,
+  captureDurationMs: 3_400,
 };
 
 describe("SnapshotHeader", () => {
@@ -171,11 +172,11 @@ describe("SnapshotHeader", () => {
     expect(screen.queryByRole("link", { name: /view code/i })).not.toBeInTheDocument();
   });
 
-  it("should show how long the snapshot took to process", () => {
+  it("should show how long the snapshot took", () => {
     const build = mocks.build.generateBuild();
     render(<SnapshotHeader snapshot={snapshot} build={build} storybookHref={null} />);
 
-    expect(screen.getByRole("img", { name: "processing time" })).toBeVisible();
+    expect(screen.getByRole("img", { name: "duration" })).toBeVisible();
     expect(screen.getByText("3.4s")).toBeVisible();
   });
 
@@ -186,16 +187,16 @@ describe("SnapshotHeader", () => {
     expect(screen.queryByText(/queued \d/)).not.toBeInTheDocument();
   });
 
-  it("should not show the processing time while the snapshot is still processing", () => {
+  it("should not show the duration while the snapshot is still processing", () => {
     const build = mocks.build.generateBuild();
     render(
       <SnapshotHeader
-        snapshot={{ ...snapshot, status: "processing", processingMs: null }}
+        snapshot={{ ...snapshot, status: "processing", captureDurationMs: null }}
         build={build}
         storybookHref={null}
       />,
     );
 
-    expect(screen.queryByRole("img", { name: "processing time" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: "duration" })).not.toBeInTheDocument();
   });
 });

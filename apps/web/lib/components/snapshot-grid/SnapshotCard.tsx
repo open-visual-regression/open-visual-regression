@@ -117,7 +117,7 @@ export const SnapshotCard = ({
           >
             {snapshot.viewportName}
           </MetadataItem>
-          {snapshot.processingMs ? (
+          {snapshot.captureDurationMs ? (
             <MetadataItem
               icon={
                 <Icon
@@ -125,11 +125,11 @@ export const SnapshotCard = ({
                   size={12}
                   className="shrink-0"
                   role="img"
-                  aria-label="processing time"
+                  aria-label="duration"
                 />
               }
             >
-              {formatDuration(snapshot.processingMs)}
+              {formatDuration(snapshot.captureDurationMs)}
             </MetadataItem>
           ) : null}
         </MetadataList>
