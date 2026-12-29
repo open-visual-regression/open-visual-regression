@@ -701,6 +701,13 @@
       "when": 1798312182995,
       "tag": "0099_add_snapshots_target_file",
       "breakpoints": true
+    },
+    {
+      "idx": 100,
+      "version": "7",
+      "when": 1798548063715,
+      "tag": "0100_add_build_median_capture_durations",
+      "breakpoints": true
     }
   ]
 }
