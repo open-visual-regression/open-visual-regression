@@ -17,7 +17,7 @@ describe("formatBuildDetail", () => {
       createdAt: "2026-09-12T10:43:15Z",
       errorMessage: null,
       canceledBy: null,
-      stackedOn: null,
+      parent: null,
     });
 
     const lines = output.split("\n");
@@ -48,7 +48,7 @@ describe("formatBuildDetail", () => {
       createdAt: "2026-09-12T10:43:15Z",
       errorMessage: null,
       canceledBy: null,
-      stackedOn: null,
+      parent: null,
     });
 
     expect(output.split("\n")).toContain("Pull request: https://github.com/acme/web/pull/42");
@@ -68,7 +68,7 @@ describe("formatBuildDetail", () => {
       createdAt: "2026-09-12T10:43:15Z",
       errorMessage: null,
       canceledBy: null,
-      stackedOn: null,
+      parent: null,
     });
 
     expect(output.split("\n")).toContain("Pull request: 42");
@@ -88,7 +88,7 @@ describe("formatBuildDetail", () => {
       createdAt: "2026-09-12T10:43:15Z",
       errorMessage: null,
       canceledBy: null,
-      stackedOn: null,
+      parent: null,
     });
 
     expect(output).not.toContain("Error:");
@@ -109,7 +109,7 @@ describe("formatBuildDetail", () => {
       createdAt: "2026-09-12T10:43:15Z",
       errorMessage: "artifact upload timed out",
       canceledBy: "tgfischer",
-      stackedOn: null,
+      parent: null,
     });
 
     const lines = output.split("\n");
@@ -118,7 +118,7 @@ describe("formatBuildDetail", () => {
     expect(lines).toContain("Canceled by: tgfischer");
   });
 
-  it("should render the build of the pull request below that it was compared with", () => {
+  it("should render the parent build that it was compared with", () => {
     const output = formatBuildDetail({
       id: "01a092d6-b0aa-71bf-9312-dd8ef48a22fb",
       status: "needs_review",
@@ -132,7 +132,7 @@ describe("formatBuildDetail", () => {
       createdAt: "2026-09-12T10:43:15Z",
       errorMessage: null,
       canceledBy: null,
-      stackedOn: {
+      parent: {
         branch: "feature/a",
         branchUrl: null,
         status: "resolved",
@@ -167,7 +167,7 @@ describe("formatBuildDetail", () => {
       createdAt: "2026-09-12T10:43:15Z",
       errorMessage: null,
       canceledBy: null,
-      stackedOn: {
+      parent: {
         branch: "feature/a",
         branchUrl: null,
         status: "resolved",

@@ -82,6 +82,6 @@ export const stackedBuildsResolved = createCounter<{ outcome: StackedBuildOutcom
   "ovr.stacked.builds.resolved",
   {
     description:
-      "Stacked builds, by whether they were compared with the build below or why they weren't.",
+      "Stacked builds, by whether they were compared with the parent build or why they weren't.",
   },
 );

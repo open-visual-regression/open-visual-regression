@@ -1,14 +1,14 @@
-import { chooseComparedBuild } from "@ovr/builds/stackedBuilds";
+import { chooseParentBuild } from "@ovr/builds/stackedBuilds";
 import { dbClient } from "@ovr/db/client";
 import type { BuildDbSchema } from "@ovr/db/repository/builds";
-import type { ComparedBuildChoice } from "@ovr/db/repository/stackedBuilds";
+import type { ParentBuildChoice } from "@ovr/db/repository/stackedBuilds";
 import { createLogger } from "@ovr/logger";
 
 import { stackedBuildsResolved, type StackedBuildOutcome } from "./lib/metrics";
 
 const logger = createLogger("capture");
 
-const toOutcome = (choice: ComparedBuildChoice): StackedBuildOutcome =>
+const toOutcome = (choice: ParentBuildChoice): StackedBuildOutcome =>
   "fallbackReason" in choice ? choice.fallbackReason : "compared";
 
 export const resolveStackedBuild = async (build: NonNullable<BuildDbSchema>): Promise<void> => {
@@ -18,15 +18,15 @@ export const resolveStackedBuild = async (build: NonNullable<BuildDbSchema>): Pr
     return;
   }
 
-  const choice = await chooseComparedBuild(build, stackedBuild.baseCommitShas);
+  const choice = await chooseParentBuild(build, stackedBuild.baseCommitShas);
 
   await dbClient.transaction(async (tx) => {
     await dbClient.stackedBuilds.resolve(build.id, choice, tx);
 
-    if ("comparedBuildId" in choice) {
+    if ("parentBuildId" in choice) {
       await dbClient.snapshots.setBaselinesFromBuild({
         buildId: build.id,
-        sourceBuildId: choice.comparedBuildId,
+        sourceBuildId: choice.parentBuildId,
         tx,
       });
     }

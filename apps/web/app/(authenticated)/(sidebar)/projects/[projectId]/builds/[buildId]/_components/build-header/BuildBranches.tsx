@@ -5,18 +5,18 @@ import { GitPill } from "./GitPill";
 
 type BranchesBuild = Pick<
   BuildDetailSchema,
-  "project" | "branch" | "branchUrl" | "mainBranch" | "mainBranchUrl" | "baseBuild" | "stackedOn"
+  "project" | "branch" | "branchUrl" | "mainBranch" | "mainBranchUrl" | "baseBuild" | "parent"
 >;
 
 export type BuildBranchesProps = {
   build: BranchesBuild;
 };
 
-const getBase = ({ project, mainBranch, mainBranchUrl, baseBuild, stackedOn }: BranchesBuild) => {
-  const isStacked = stackedOn?.fallbackReason === null;
-  const branch = isStacked ? stackedOn.branch : mainBranch;
-  const branchUrl = isStacked ? stackedOn.branchUrl : mainBranchUrl;
-  const build = isStacked ? stackedOn.build : baseBuild;
+const getBase = ({ project, mainBranch, mainBranchUrl, baseBuild, parent }: BranchesBuild) => {
+  const isStacked = parent?.fallbackReason === null;
+  const branch = isStacked ? parent.branch : mainBranch;
+  const branchUrl = isStacked ? parent.branchUrl : mainBranchUrl;
+  const build = isStacked ? parent.build : baseBuild;
 
   return build
     ? {

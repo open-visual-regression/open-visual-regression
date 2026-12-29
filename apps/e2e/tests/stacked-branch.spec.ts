@@ -62,8 +62,7 @@ test("a stacked pull request only shows its own changes", async ({
 
   await buildPage.goto(projectId, topBuildId!);
   await expect(buildPage.status()).toHaveText("unchanged");
-  await expect(buildPage.baseBuildLink("feature/bottom", bottomSha.slice(0, 7))).toHaveAttribute(
-    "href",
-    `/projects/${projectId}/builds/${bottomBuildId}`,
-  );
+  await expect(
+    buildPage.comparedBuildLink("feature/bottom", bottomSha.slice(0, 7)),
+  ).toHaveAttribute("href", `/projects/${projectId}/builds/${bottomBuildId}`);
 });

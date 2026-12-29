@@ -248,18 +248,18 @@ export const findMany = async (
   return limit === undefined ? query : query.limit(limit);
 };
 
-type FindComparedBuildCandidatesInput = {
+type FindParentBuildCandidatesInput = {
   projectId: string;
   commitShas: string[];
   excludedBranches: string[];
 };
 
 /** Newest first. `isCaptured` is true once a build has no snapshots left to take. */
-export const findComparedBuildCandidates = ({
+export const findParentBuildCandidates = ({
   projectId,
   commitShas,
   excludedBranches,
-}: FindComparedBuildCandidatesInput) => {
+}: FindParentBuildCandidatesInput) => {
   const snapshotsOfBuild = db
     .select({ id: snapshots.id })
     .from(snapshots)
@@ -297,9 +297,7 @@ export const findComparedBuildCandidates = ({
     .orderBy(desc(builds.createdAt), desc(builds.id));
 };
 
-export type ComparedBuildCandidate = Awaited<
-  ReturnType<typeof findComparedBuildCandidates>
->[number];
+export type ParentBuildCandidate = Awaited<ReturnType<typeof findParentBuildCandidates>>[number];
 
 type FindLatestForCommitInput = {
   organizationId: string;

@@ -104,7 +104,7 @@ export const generateBuild = (overrides?: Partial<BuildDetailSchema>): BuildDeta
   mainBranch: "main",
   mainBranchUrl: null,
   baseBuild: null,
-  stackedOn: null,
+  parent: null,
   buildType: "storybook",
   createdAt: faker.date.recent().toISOString(),
   queuedMs: 12_000,

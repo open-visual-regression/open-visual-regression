@@ -17,13 +17,13 @@ export const findByBuild = (buildId: string) =>
 
 export type StackedBuildDbSchema = NonNullable<Awaited<ReturnType<typeof findByBuild>>>;
 
-export type ComparedBuildChoice =
-  | { comparedBuildId: string }
+export type ParentBuildChoice =
+  | { parentBuildId: string }
   | { fallbackReason: StackedBuildFallbackReason };
 
 export const resolve = async (
   buildId: string,
-  choice: ComparedBuildChoice,
+  choice: ParentBuildChoice,
   tx: DbClient = db,
 ): Promise<void> => {
   await tx

@@ -1840,7 +1840,7 @@ describe("snapshots", () => {
       });
     });
 
-    test("diffs against a differently-sized baseline instead of skipping the stackedBuild", async ({
+    test("diffs against a differently-sized baseline instead of skipping the comparison", async ({
       featureBuild,
       project,
       captureConfiguration,
@@ -2279,7 +2279,7 @@ describe("snapshots", () => {
         { branch: "main", createdAt: "2026-01-01T00:00:00.000Z" },
         0,
       );
-      const below = await captureAndDiff(
+      const parent = await captureAndDiff(
         { branch: "a", createdAt: "2026-01-02T00:00:00.000Z", baseBuildId: main.build.id },
         255,
       );
@@ -2289,7 +2289,7 @@ describe("snapshots", () => {
           branch: "b",
           createdAt: "2026-01-03T00:00:00.000Z",
           baseBuildId: main.build.id,
-          comparedWith: { buildId: below.build.id, baselineSnapshotId: below.snapshot.id },
+          comparedWith: { buildId: parent.build.id, baselineSnapshotId: parent.snapshot.id },
         },
         255,
       );
@@ -2299,7 +2299,7 @@ describe("snapshots", () => {
       });
     });
 
-    test("should need review when the pull request below has no snapshot of the target", async ({
+    test("should need review when the parent build has no snapshot of the target", async ({
       captureAndDiff,
     }) => {
       const main = await captureAndDiff(

@@ -4,7 +4,7 @@ import { findBranchPoint, splitRemoteRef } from "./branchPoint";
 
 const MAX_BASE_COMMITS = 100;
 
-export type BaseBranch = { baseBranch: string; baseCommitShas?: string[] };
+export type BaseBranch = { name: string; commitShas?: string[] };
 
 type FindBaseBranchInput = {
   cwd: string;
@@ -15,7 +15,7 @@ type FindBaseBranchInput = {
   log?: (message: string) => void;
 };
 
-/** The branch this one is stacked on and its commits, unless it merges into the main branch. */
+/** The base branch and its commits, unless that's the main branch. */
 export const findBaseBranch = async ({
   cwd,
   branch,
@@ -39,20 +39,20 @@ export const findBaseBranch = async ({
         ? branchPoint.reason
         : `${baseRef} was not found; fetch it (e.g. actions/checkout with fetch-depth: 0)`;
     log(`Comparing with the main branch instead of ${baseBranch}: ${reason}.`);
-    return { baseBranch };
+    return { name: baseBranch };
   }
 
   const mainCommit = mainRef && (await resolveCommit(cwd, mainRef));
-  const baseCommitShas = await listBranchCommits(cwd, {
+  const commitShas = await listBranchCommits(cwd, {
     head: branchPoint.commit,
     exclude: mainCommit || undefined,
     limit: MAX_BASE_COMMITS,
   });
 
   log(
-    baseCommitShas.length > 0
+    commitShas.length > 0
       ? `Comparing with ${baseBranch} at ${branchPoint.commit.slice(0, 7)}.`
       : `Comparing with the main branch instead of ${baseBranch}: this commit isn't based on any of its commits. Rebase onto ${baseBranch} to compare with it.`,
   );
-  return { baseBranch, baseCommitShas };
+  return { name: baseBranch, commitShas };
 };

@@ -26,7 +26,7 @@ histogram_quantile(0.95, sum by (le) (rate(ovr_build_capture_wait_seconds_bucket
 | `ovr_builds_finished_total` | Counter | `processing_status`, `reason` | Builds that finished, by status (`success`, `error`, `canceled`) and reason. See [finish reasons](#finish-reasons). |
 | `ovr_build_duration_seconds` | Histogram | `processing_status`, `size` | Time from when the build was created until it finished processing. |
 | `ovr_build_capture_wait_seconds` | Histogram | `size` | Time from when a build's snapshots were queued until the first one started. |
-| `ovr_stacked_builds_resolved_total` | Counter | `outcome` | [Stacked builds](/baselines#stacked-pull-requests), by `compared` (against the build below) or why they were compared against main: `ref_not_found` (the base branch isn't in the git history), `not_stacked` (the commit isn't based on it), `build_failed`, or `not_built`. |
+| `ovr_stacked_builds_resolved_total` | Counter | `outcome` | [Stacked builds](/baselines#stacked-pull-requests), by `compared` (against the parent build) or why they were compared against main: `ref_not_found` (the base branch isn't in the git history), `not_stacked` (the commit isn't based on it), `build_failed` (the parent build failed or was canceled), or `not_built` (no commit on the base branch has a build). |
 | `ovr_builds_in_progress` | Gauge, deployment-wide | `processing_status` | Builds that are `queued` or `processing`. |
 | `ovr_builds_in_progress_oldest_age_seconds` | Gauge, deployment-wide | `processing_status` | Age of the oldest queued or processing build. A value that keeps growing means a build is stuck. |
 

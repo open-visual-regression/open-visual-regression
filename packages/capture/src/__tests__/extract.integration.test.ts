@@ -986,7 +986,7 @@ describe("extractBuild", () => {
         { buildId: mainBuild.id, ...captureConfiguration, targetId: "skipped", status: "success" },
       ],
     });
-    const below = await dbClient.builds.create({
+    const parent = await dbClient.builds.create({
       projectId: project.id,
       branch: "a",
       commitSha: "a1",
@@ -996,15 +996,15 @@ describe("extractBuild", () => {
     });
     const [taken] = await dbClient.snapshots.createMany({
       values: [
-        { buildId: below!.id, ...captureConfiguration, targetId: "taken", status: "success" },
+        { buildId: parent!.id, ...captureConfiguration, targetId: "taken", status: "success" },
         {
-          buildId: below!.id,
+          buildId: parent!.id,
           ...captureConfiguration,
           targetId: "skipped",
           status: "skipped",
           baselineSnapshotId: mainSnapshot!.id,
         },
-        { buildId: below!.id, ...captureConfiguration, targetId: "failed", status: "error" },
+        { buildId: parent!.id, ...captureConfiguration, targetId: "failed", status: "error" },
       ],
     });
     const build = await dbClient.builds.create({
@@ -1037,7 +1037,7 @@ describe("extractBuild", () => {
     expect(await dbClient.stackedBuilds.findByBuild(build!.id)).toMatchObject({
       status: "resolved",
       fallbackReason: null,
-      comparedBuildId: below!.id,
+      parentBuildId: parent!.id,
     });
     expect(await metrics.scrape()).toContain(
       'ovr_stacked_builds_resolved_total{outcome="compared"} 1',

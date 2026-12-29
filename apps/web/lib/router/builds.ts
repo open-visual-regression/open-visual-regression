@@ -30,6 +30,7 @@ import {
   reviewerMiddleware,
 } from "./middleware";
 import { os } from "./os";
+import { getPullRequestUrl, toBuildParent } from "./utils/buildParent";
 import {
   getBuildDisplayStatus,
   getBuildStatusFilters,
@@ -38,7 +39,6 @@ import {
   isTerminalBuildStatus,
 } from "./utils/buildStatus";
 import { getBuildTimings } from "./utils/buildTimings";
-import { getPullRequestUrl, toStackedOn } from "./utils/stackedOn";
 import { fillThroughputBuckets, getThroughputBuckets } from "./utils/throughput";
 
 const UPLOAD_URL_TTL_SECONDS = 3600;
@@ -421,8 +421,8 @@ export const getOne = os.builds.getOne
     const links = gitIntegration
       ? buildWebLinks(gitIntegration.provider, gitIntegration.repoIdentifier)
       : null;
-    const comparedBuild = stackedBuild?.comparedBuildId
-      ? await dbClient.builds.findById(stackedBuild.comparedBuildId)
+    const parentBuild = stackedBuild?.parentBuildId
+      ? await dbClient.builds.findById(stackedBuild.parentBuildId)
       : null;
 
     return {
@@ -450,7 +450,7 @@ export const getOne = os.builds.getOne
         mainBranch: project.gitMainBranch,
         mainBranchUrl: links?.branchUrl(project.gitMainBranch) ?? null,
         baseBuild: baseBuild ? { id: baseBuild.id, commitSha: baseBuild.commitSha } : null,
-        stackedOn: stackedBuild ? toStackedOn({ stackedBuild, comparedBuild, links }) : null,
+        parent: stackedBuild ? toBuildParent({ stackedBuild, parentBuild, links }) : null,
       },
     };
   })

@@ -1716,7 +1716,7 @@ describe("builds", () => {
         pullRequestNumber: null,
         pullRequestUrl: null,
         baseBuild: null,
-        stackedOn: null,
+        parent: null,
       });
     });
 
@@ -1746,11 +1746,9 @@ describe("builds", () => {
       });
     });
 
-    test("names the build of the pull request below that a stacked build was compared against", async ({
-      admin,
-    }) => {
+    test("names the parent build that a stacked build was compared against", async ({ admin }) => {
       const [, project] = await serverClient.projects.add(TEST_PROJECT);
-      const below = await dbClient.builds.create({
+      const parent = await dbClient.builds.create({
         projectId: project!.projectId,
         branch: "feature/a",
         commitSha: "a".repeat(40),
@@ -1772,18 +1770,18 @@ describe("builds", () => {
         baseBranch: "feature/a",
         baseCommitShas: ["a".repeat(40)],
         status: "resolved",
-        comparedBuildId: below!.id,
+        parentBuildId: parent!.id,
       });
 
       const [, result] = await serverClient.builds.getOne({ buildId: build!.id });
 
-      expect(result?.build.stackedOn).toEqual({
+      expect(result?.build.parent).toEqual({
         branch: "feature/a",
         branchUrl: null,
         status: "resolved",
         fallbackReason: null,
         build: {
-          id: below!.id,
+          id: parent!.id,
           branch: "feature/a",
           commitSha: "a".repeat(40),
           status: "rejected",

@@ -55,7 +55,7 @@ test("a branch that's behind main only shows its own changes", async ({
 
   await buildPage.goto(projectId, branchBuildId!);
   await expect(buildPage.status()).toHaveText("unchanged");
-  await expect(buildPage.baseBuildLink("main", mergeBase.slice(0, 7))).toHaveAttribute(
+  await expect(buildPage.comparedBuildLink("main", mergeBase.slice(0, 7))).toHaveAttribute(
     "href",
     `/projects/${projectId}/builds/${mergeBaseBuildId}`,
   );

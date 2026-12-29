@@ -26,7 +26,7 @@ describe("findBaseBranch", () => {
 
     const { base, output } = await find(repo.dir);
 
-    expect(base).toEqual({ baseBranch: "a", baseCommitShas: [second, first] });
+    expect(base).toEqual({ name: "a", commitShas: [second, first] });
     expect(output).toBe(`Comparing with a at ${second.slice(0, 7)}.`);
   });
 
@@ -46,7 +46,7 @@ describe("findBaseBranch", () => {
 
     const { base } = await find(repo.dir);
 
-    expect(base).toEqual({ baseBranch: "a", baseCommitShas: [merge, first] });
+    expect(base).toEqual({ name: "a", commitShas: [merge, first] });
   });
 
   test("should have no commits when the base branch was amended underneath", async ({ repo }) => {
@@ -63,7 +63,7 @@ describe("findBaseBranch", () => {
 
     const { base, output } = await find(repo.dir);
 
-    expect(base).toEqual({ baseBranch: "a", baseCommitShas: [] });
+    expect(base).toEqual({ name: "a", commitShas: [] });
     expect(output).toContain("Rebase onto a to compare with it");
   });
 

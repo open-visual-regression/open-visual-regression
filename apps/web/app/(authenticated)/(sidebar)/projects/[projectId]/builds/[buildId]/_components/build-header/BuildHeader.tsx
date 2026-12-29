@@ -104,10 +104,10 @@ export const BuildHeader = ({
             <RunBadge runNumber={build.runNumber} />
           </div>
           <BuildBranches build={build} />
-          {build.stackedOn?.fallbackReason ? (
+          {build.parent?.fallbackReason ? (
             <MetadataItem icon={<Icon icon={TriangleAlertIcon} size={10} />}>
-              not compared with {build.stackedOn.branch}:{" "}
-              {FALLBACK_REASON_LABEL[build.stackedOn.fallbackReason]}
+              not compared with {build.parent.branch}:{" "}
+              {FALLBACK_REASON_LABEL[build.parent.fallbackReason]}
             </MetadataItem>
           ) : null}
           {build.pullRequestUrl ? (

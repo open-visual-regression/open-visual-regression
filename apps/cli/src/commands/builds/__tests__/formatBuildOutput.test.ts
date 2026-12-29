@@ -30,7 +30,7 @@ const BUILD: BuildDetailSchema = {
   mainBranch: "main",
   mainBranchUrl: null,
   baseBuild: null,
-  stackedOn: null,
+  parent: null,
 };
 
 describe("formatBuildOutput", () => {
@@ -53,7 +53,7 @@ describe("formatBuildOutput", () => {
         createdAt: BUILD.createdAt,
         errorMessage: BUILD.errorMessage,
         canceledBy: BUILD.canceledBy,
-        stackedOn: BUILD.stackedOn,
+        parent: BUILD.parent,
       }),
     );
   });

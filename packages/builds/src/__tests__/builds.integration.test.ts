@@ -41,7 +41,7 @@ import {
   rebuildSnapshots,
   updateBuildReviewStatus,
 } from "../builds";
-import { chooseComparedBuild } from "../stackedBuilds";
+import { chooseParentBuild } from "../stackedBuilds";
 import { describe, expect, test } from "./fixtures";
 
 vi.mock("@ovr/queue/producer", async (importOriginal) => {
@@ -1065,18 +1065,18 @@ describe("builds", () => {
     });
   });
 
-  describe("chooseComparedBuild", () => {
-    type StackedBuildOptions = {
+  describe("chooseParentBuild", () => {
+    type ParentBuildOptions = {
       branch?: string;
       processingStatus?: BuildProcessingStatus;
       snapshotStatus?: SnapshotStatus;
     };
 
-    const seedStackedBuild = async (
+    const seedParentBuild = async (
       projectId: string,
       userId: string,
       commitSha: string,
-      { branch = "a", processingStatus = "success", snapshotStatus }: StackedBuildOptions = {},
+      { branch = "a", processingStatus = "success", snapshotStatus }: ParentBuildOptions = {},
     ) => {
       const build = await dbClient.builds.create({
         projectId,
@@ -1107,18 +1107,18 @@ describe("builds", () => {
       project,
       user,
     }) => {
-      await seedStackedBuild(project.id, user.id, "a1", { snapshotStatus: "success" });
-      const captured = await seedStackedBuild(project.id, user.id, "a2", {
+      await seedParentBuild(project.id, user.id, "a1", { snapshotStatus: "success" });
+      const captured = await seedParentBuild(project.id, user.id, "a2", {
         processingStatus: "processing",
         snapshotStatus: "success",
       });
-      await seedStackedBuild(project.id, user.id, "a2", {
+      await seedParentBuild(project.id, user.id, "a2", {
         processingStatus: "canceled",
         snapshotStatus: "canceled",
       });
 
-      expect(await chooseComparedBuild(toStackedBuild(project.id), ["a2", "a1"])).toEqual({
-        comparedBuildId: captured,
+      expect(await chooseParentBuild(toStackedBuild(project.id), ["a2", "a1"])).toEqual({
+        parentBuildId: captured,
       });
     });
 
@@ -1126,20 +1126,20 @@ describe("builds", () => {
       project,
       user,
     }) => {
-      const earlier = await seedStackedBuild(project.id, user.id, "a1", {
+      const earlier = await seedParentBuild(project.id, user.id, "a1", {
         snapshotStatus: "success",
       });
 
-      expect(await chooseComparedBuild(toStackedBuild(project.id), ["a2", "a1"])).toEqual({
-        comparedBuildId: earlier,
+      expect(await chooseParentBuild(toStackedBuild(project.id), ["a2", "a1"])).toEqual({
+        parentBuildId: earlier,
       });
     });
 
     test("falls back when the nearest build failed", async ({ project, user }) => {
-      await seedStackedBuild(project.id, user.id, "a1", { snapshotStatus: "success" });
-      await seedStackedBuild(project.id, user.id, "a2", { processingStatus: "error" });
+      await seedParentBuild(project.id, user.id, "a1", { snapshotStatus: "success" });
+      await seedParentBuild(project.id, user.id, "a2", { processingStatus: "error" });
 
-      expect(await chooseComparedBuild(toStackedBuild(project.id), ["a2", "a1"])).toEqual({
+      expect(await chooseParentBuild(toStackedBuild(project.id), ["a2", "a1"])).toEqual({
         fallbackReason: "build_failed",
       });
     });
@@ -1148,19 +1148,19 @@ describe("builds", () => {
       project,
       user,
     }) => {
-      await seedStackedBuild(project.id, user.id, "a1", {
+      await seedParentBuild(project.id, user.id, "a1", {
         branch: "main",
         snapshotStatus: "success",
       });
-      await seedStackedBuild(project.id, user.id, "a1", { branch: "b", snapshotStatus: "success" });
+      await seedParentBuild(project.id, user.id, "a1", { branch: "b", snapshotStatus: "success" });
 
-      expect(await chooseComparedBuild(toStackedBuild(project.id), ["a1"])).toEqual({
+      expect(await chooseParentBuild(toStackedBuild(project.id), ["a1"])).toEqual({
         fallbackReason: "not_built",
       });
     });
 
     test("falls back when the branch isn't based on any other commit", async ({ project }) => {
-      expect(await chooseComparedBuild(toStackedBuild(project.id), ["b1"])).toEqual({
+      expect(await chooseParentBuild(toStackedBuild(project.id), ["b1"])).toEqual({
         fallbackReason: "not_stacked",
       });
     });

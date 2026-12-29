@@ -1,6 +1,6 @@
 import { dbClient } from "@ovr/db/client";
-import type { ComparedBuildCandidate } from "@ovr/db/repository/builds";
-import type { ComparedBuildChoice } from "@ovr/db/repository/stackedBuilds";
+import type { ParentBuildCandidate } from "@ovr/db/repository/builds";
+import type { ParentBuildChoice } from "@ovr/db/repository/stackedBuilds";
 
 type StackedBranches = {
   branch: string;
@@ -20,13 +20,13 @@ export const resolveBaseBranch = ({
   return baseBranch === mainBranch || branch === mainBranch ? null : baseBranch;
 };
 
-const isInProgress = ({ processingStatus }: ComparedBuildCandidate): boolean =>
+const isInProgress = ({ processingStatus }: ParentBuildCandidate): boolean =>
   processingStatus === "queued" || processingStatus === "processing";
 
 const chooseNearest = (
   [commitSha, ...earlierCommitShas]: string[],
-  candidates: ComparedBuildCandidate[],
-): ComparedBuildChoice => {
+  candidates: ParentBuildCandidate[],
+): ParentBuildChoice => {
   if (!commitSha) {
     return { fallbackReason: "not_built" };
   }
@@ -35,7 +35,7 @@ const chooseNearest = (
   const captured = builds.find((build) => build.isCaptured);
 
   if (captured) {
-    return { comparedBuildId: captured.id };
+    return { parentBuildId: captured.id };
   }
 
   if (builds.some((build) => isInProgress(build) && build.isUploaded)) {
@@ -51,10 +51,10 @@ const chooseNearest = (
 
 type StackedBuild = { projectId: string; branch: string; commitSha: string };
 
-export const chooseComparedBuild = async (
+export const chooseParentBuild = async (
   build: StackedBuild,
   baseCommitShas: string[] | null,
-): Promise<ComparedBuildChoice> => {
+): Promise<ParentBuildChoice> => {
   if (!baseCommitShas) {
     return { fallbackReason: "ref_not_found" };
   }
@@ -71,7 +71,7 @@ export const chooseComparedBuild = async (
     throw new Error(`Project not found: ${build.projectId}`);
   }
 
-  const candidates = await dbClient.builds.findComparedBuildCandidates({
+  const candidates = await dbClient.builds.findParentBuildCandidates({
     projectId: project.id,
     commitShas,
     excludedBranches: [project.gitMainBranch, build.branch],

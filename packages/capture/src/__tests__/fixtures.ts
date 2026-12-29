@@ -293,7 +293,7 @@ export const test = vitest.extend<Fixtures>({
           buildId: created!.id,
           baseBranch: "a",
           status: "resolved",
-          comparedBuildId: comparedWith.buildId,
+          parentBuildId: comparedWith.buildId,
         });
       }
       const imagePath = `builds/${created!.id}/snapshots/target-a.png`;

@@ -79,11 +79,11 @@ describe("BuildHeader", () => {
     );
   });
 
-  it("should show a stacked build alongside the build of the pull request below it", () => {
+  it("should show a stacked build alongside its parent build", () => {
     const build = mocks.build.generateBuild({
       branch: "feature/b",
       baseBuild: { id: "0196f1c2-7a3b-7c4d-8e5f-6a7b8c9d0e1f", commitSha: "c0ffee1d2e3f" },
-      stackedOn: {
+      parent: {
         branch: "feature/a",
         branchUrl: null,
         status: "resolved",
@@ -113,7 +113,7 @@ describe("BuildHeader", () => {
   it("should say why a stacked build was compared to main", () => {
     const build = mocks.build.generateBuild({
       branch: "feature/b",
-      stackedOn: {
+      parent: {
         branch: "feature/a",
         branchUrl: null,
         status: "resolved",

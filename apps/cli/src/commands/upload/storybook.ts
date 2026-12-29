@@ -74,7 +74,7 @@ export const createStorybookCommand = (): Command =>
     .option("--pull-request <number>", "pull request number")
     .option(
       "--base-branch <name>",
-      "branch the pull request merges into. In a stack, the build is compared with the pull request below it instead of the main branch",
+      "branch the pull request merges into. In a stack, the build is compared with that branch's build instead of the main branch",
     )
     .requiredOption("--name <name>", "build name (e.g. commit message)")
     .option("--author <author>", "commit author")
@@ -147,7 +147,10 @@ export const createStorybookCommand = (): Command =>
             commitSha,
             pullRequestNumber,
             ...(base.status === "found" && { baseBuildId: base.build.id }),
-            ...baseBranch,
+            ...(baseBranch && {
+              baseBranch: baseBranch.name,
+              baseCommitShas: baseBranch.commitShas,
+            }),
             name,
             author,
             buildType: "storybook",

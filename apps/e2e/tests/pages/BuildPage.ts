@@ -21,7 +21,7 @@ export class BuildPage {
   }
 
   // The build a branch build was compared to, shown as `main @ <sha>`.
-  baseBuildLink(branch: string, shortSha: string): Locator {
+  comparedBuildLink(branch: string, shortSha: string): Locator {
     return this.page.getByRole("link", { name: `${branch} @ ${shortSha}`, exact: true });
   }
 

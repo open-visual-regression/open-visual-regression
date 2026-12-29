@@ -81,14 +81,14 @@ const flagStory = (projectId: string, captureConfiguration: Viewport, targetId: 
     sameCommitMismatchCount: 0,
   });
 
-type StackedBuildFields = Omit<typeof diffs.$inferInsert, "snapshotId">;
+type ComparisonFields = Omit<typeof diffs.$inferInsert, "snapshotId">;
 
-const NO_BASELINE_IMAGE: StackedBuildFields = {
+const NO_BASELINE_IMAGE: ComparisonFields = {
   processingStatus: "success",
   reviewStatus: "needs_review",
 };
 
-const CHANGED: StackedBuildFields = {
+const CHANGED: ComparisonFields = {
   processingStatus: "success",
   reviewStatus: "needs_review",
   pixelDiffCount: 120,
@@ -99,12 +99,12 @@ const seedComparison = async (
   buildId: string,
   captureConfiguration: Viewport,
   targetId: string,
-  stackedBuild: StackedBuildFields,
+  comparison: ComparisonFields,
 ) => {
   const [snapshot] = await dbClient.snapshots.createMany({
     values: [{ buildId, ...captureConfiguration, targetId, status: "success" }],
   });
-  await dbClient.diffs.create({ snapshotId: snapshot!.id, ...stackedBuild });
+  await dbClient.diffs.create({ snapshotId: snapshot!.id, ...comparison });
   return snapshot!;
 };
 
@@ -1666,7 +1666,7 @@ describe("snapshots", () => {
   });
 
   describe("findIsNew", () => {
-    test.for<[boolean, string, SnapshotStatus, StackedBuildFields | undefined]>([
+    test.for<[boolean, string, SnapshotStatus, ComparisonFields | undefined]>([
       [true, "needs review with no baseline image", "success", NO_BASELINE_IMAGE],
       [
         true,
@@ -1693,18 +1693,18 @@ describe("snapshots", () => {
         "success",
         { processingStatus: "success", reviewStatus: "unchanged", pixelDiffCount: 0 },
       ],
-      [false, "waiting for its stackedBuild", "success", { processingStatus: "pending" }],
-      [false, "whose stackedBuild errored", "success", { processingStatus: "error" }],
-      [false, "whose stackedBuild was canceled", "success", { processingStatus: "canceled" }],
+      [false, "waiting for its comparison", "success", { processingStatus: "pending" }],
+      [false, "whose comparison errored", "success", { processingStatus: "error" }],
+      [false, "whose comparison was canceled", "success", { processingStatus: "canceled" }],
       [false, "skipped", "skipped", undefined],
     ])(
       "returns %s for a snapshot %s",
-      async ([isNew, , status, stackedBuild], { build, captureConfiguration }) => {
+      async ([isNew, , status, comparison], { build, captureConfiguration }) => {
         const [snapshot] = await dbClient.snapshots.createMany({
           values: [{ buildId: build.id, ...captureConfiguration, targetId: "story", status }],
         });
-        if (stackedBuild) {
-          await dbClient.diffs.create({ snapshotId: snapshot!.id, ...stackedBuild });
+        if (comparison) {
+          await dbClient.diffs.create({ snapshotId: snapshot!.id, ...comparison });
         }
 
         expect(await dbClient.snapshots.findIsNew(snapshot!.id)).toBe(isNew);

@@ -15,7 +15,7 @@ export type BuildDetailFields = {
   createdAt: string;
   errorMessage: string | null;
   canceledBy: string | null;
-  stackedOn: BuildDetailSchema["stackedOn"];
+  parent: BuildDetailSchema["parent"];
 };
 
 const describeFallback = (
@@ -34,11 +34,11 @@ const describeFallback = (
   }
 };
 
-const formatStackedOn = ({
+const formatParent = ({
   branch: baseBranch,
   fallbackReason,
   build,
-}: NonNullable<BuildDetailSchema["stackedOn"]>): string => {
+}: NonNullable<BuildDetailSchema["parent"]>): string => {
   if (fallbackReason) {
     return `the main branch, because ${describeFallback(baseBranch, fallbackReason)}`;
   }
@@ -70,8 +70,8 @@ export const formatBuildDetail = (build: BuildDetailFields): string => {
     rows.push(["Canceled by", build.canceledBy]);
   }
 
-  if (build.stackedOn) {
-    rows.push(["Compared with", formatStackedOn(build.stackedOn)]);
+  if (build.parent) {
+    rows.push(["Compared with", formatParent(build.parent)]);
   }
 
   return formatKeyValueRows(rows);
@@ -95,6 +95,6 @@ export const formatBuildOutput = (build: BuildDetailSchema, json: boolean | unde
     createdAt: build.createdAt,
     errorMessage: build.errorMessage,
     canceledBy: build.canceledBy,
-    stackedOn: build.stackedOn,
+    parent: build.parent,
   });
 };

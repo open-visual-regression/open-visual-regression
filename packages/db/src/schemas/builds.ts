@@ -220,14 +220,14 @@ export const stackedBuilds = pgTable(
     status: stackedBuildStatusEnum().notNull().default("waiting"),
     // Set when the build is compared against the main branch instead of its base branch.
     fallbackReason: stackedBuildFallbackReasonEnum("fallback_reason"),
-    comparedBuildId: uuid("compared_build_id").references(() => builds.id, {
+    parentBuildId: uuid("parent_build_id").references(() => builds.id, {
       onDelete: "set null",
     }),
     createdAt: utcTimestamp("created_at")
       .default(sql`now()`)
       .notNull(),
   },
-  (table) => [index("stacked_builds_comparedBuildId_idx").on(table.comparedBuildId)],
+  (table) => [index("stacked_builds_parentBuildId_idx").on(table.parentBuildId)],
 );
 
 export const storageOutbox = pgTable(

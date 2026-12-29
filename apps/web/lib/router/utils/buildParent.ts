@@ -1,4 +1,4 @@
-import type { StackedOnSchema } from "@ovr/api/contracts/builds";
+import type { BuildParentSchema } from "@ovr/api/contracts/builds";
 import type { BuildDbSchema } from "@ovr/db/repository/builds";
 import type { StackedBuildDbSchema } from "@ovr/db/repository/stackedBuilds";
 import type { WebLinks } from "@ovr/git-status/webLinks";
@@ -10,10 +10,10 @@ export const getPullRequestUrl = (
   links: WebLinks | null,
 ): string | null => (pullRequestNumber && links?.pullRequestUrl(pullRequestNumber)) || null;
 
-const toComparedBuild = (
+const toParentBuild = (
   build: NonNullable<BuildDbSchema>,
   links: WebLinks | null,
-): StackedOnSchema["build"] => ({
+): BuildParentSchema["build"] => ({
   id: build.id,
   branch: build.branch,
   commitSha: build.commitSha,
@@ -22,20 +22,20 @@ const toComparedBuild = (
   pullRequestUrl: getPullRequestUrl(build.pullRequestNumber, links),
 });
 
-type StackedOnInput = {
+type BuildParentInput = {
   stackedBuild: StackedBuildDbSchema;
-  comparedBuild: BuildDbSchema | null;
+  parentBuild: BuildDbSchema | null;
   links: WebLinks | null;
 };
 
-export const toStackedOn = ({
+export const toBuildParent = ({
   stackedBuild,
-  comparedBuild,
+  parentBuild,
   links,
-}: StackedOnInput): StackedOnSchema => ({
+}: BuildParentInput): BuildParentSchema => ({
   branch: stackedBuild.baseBranch,
   branchUrl: links?.branchUrl(stackedBuild.baseBranch) ?? null,
   status: stackedBuild.status,
   fallbackReason: stackedBuild.fallbackReason,
-  build: comparedBuild ? toComparedBuild(comparedBuild, links) : null,
+  build: parentBuild ? toParentBuild(parentBuild, links) : null,
 });

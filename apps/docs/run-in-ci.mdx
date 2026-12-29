@@ -22,6 +22,8 @@ on:
 
 jobs:
   ovr:
+    # Editing a pull request's title or description doesn't need a new build.
+    if: github.event.action != 'edited' || github.event.changes.base
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -57,7 +59,7 @@ Three settings matter:
 
 - **The pull request's own commit.** On pull requests, GitHub checks out a merge of the pull request into its base branch by default. Checking out the pull request's head commit makes the images match the commit OVR records.
 - **`fetch-depth: 0`.** OVR uses the git history to compare a branch against main [as it was when the branch was cut](/baselines#branch-builds). In a shallow clone, it compares against main's latest baselines instead.
-- **`--base-branch` and the `edited` type.** In a stack, OVR compares each pull request with [the one below it](/baselines#stacked-pull-requests). `edited` uploads a new build when a pull request's base branch changes.
+- **`--base-branch` and the `edited` type.** In a stack, OVR compares each pull request with [its parent build](/baselines#stacked-pull-requests). `edited`, with the job's `if`, uploads a new build when a pull request's base branch changes.
 
 ## Other CI providers
 

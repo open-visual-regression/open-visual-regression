@@ -83,7 +83,7 @@ export const createBuildInputSchema = z.object({
   // The branch the pull request merges into, when that isn't the main branch.
   baseBranch: z.string().min(1).max(255).optional(),
   // Where the branch left baseBranch and that branch's earlier commits, nearest first. Missing
-  // when the uploader couldn't find baseBranch, and empty when the branch isn't stacked on it.
+  // when the uploader couldn't find baseBranch, and empty when the branch isn't based on it.
   baseCommitShas: z.array(z.string().min(1).max(64)).max(100).optional(),
   name: z.string().min(1).optional(),
   author: z.string().min(1).optional(),
@@ -196,13 +196,13 @@ export const stackedBuildFallbackReasonSchema = z.enum([
 
 export type StackedBuildFallbackReason = z.infer<typeof stackedBuildFallbackReasonSchema>;
 
-export const stackedOnSchema = z.object({
+export const buildParentSchema = z.object({
   branch: z.string().min(1),
   branchUrl: z.string().nullable(),
   status: z.enum(["waiting", "resolved"]),
-  // Why the build was compared against the main branch instead of baseBranch.
+  // Why the build was compared against the main branch instead of the parent build.
   fallbackReason: stackedBuildFallbackReasonSchema.nullable(),
-  // The baseBranch build this build was compared against. Null until it's chosen, after a
+  // The build this build was compared against. Null until it's chosen, after a
   // fallback, and once that build is deleted.
   build: z
     .object({
@@ -216,7 +216,7 @@ export const stackedOnSchema = z.object({
     .nullable(),
 });
 
-export type StackedOnSchema = z.infer<typeof stackedOnSchema>;
+export type BuildParentSchema = z.infer<typeof buildParentSchema>;
 
 export const buildDetailSchema = buildSchema.extend({
   canceledBy: z.string().min(1).nullable(),
@@ -234,7 +234,7 @@ export const buildDetailSchema = buildSchema.extend({
   // for branch builds compared against the latest baselines.
   baseBuild: z.object({ id: z.uuidv7(), commitSha: z.string().min(1) }).nullable(),
   // Set when the build's pull request merges into a branch other than the main branch.
-  stackedOn: stackedOnSchema.nullable(),
+  parent: buildParentSchema.nullable(),
 });
 
 export type BuildDetailSchema = z.infer<typeof buildDetailSchema>;

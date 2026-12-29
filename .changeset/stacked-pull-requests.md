@@ -9,4 +9,4 @@
 "@ovr/git-status": patch
 ---
 
-Compare a stacked pull request with the one below it by passing `--base-branch`, so each pull request only shows its own changes
+Compare a stacked pull request with its parent build, the build of the pull request below it, by passing `--base-branch`. Each pull request then only shows its own changes.
