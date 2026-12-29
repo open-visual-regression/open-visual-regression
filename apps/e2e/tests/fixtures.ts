@@ -17,6 +17,7 @@ import { OrganizationSettingsPage } from "./pages/OrganizationSettingsPage";
 import { OverviewPage } from "./pages/OverviewPage";
 import { ProjectBuildsPage } from "./pages/ProjectBuildsPage";
 import { Sidebar } from "./pages/Sidebar";
+import { SnapshotPage } from "./pages/SnapshotPage";
 import { SnapshotReviewPage } from "./pages/SnapshotReviewPage";
 import { SnapshotsPage } from "./pages/SnapshotsPage";
 import { UsersSettingsPage } from "./pages/UsersSettingsPage";
@@ -36,6 +37,7 @@ type TestFixtures = {
   loginPage: LoginPage;
   organizationSettingsPage: OrganizationSettingsPage;
   overviewPage: OverviewPage;
+  snapshotPage: SnapshotPage;
   snapshotsPage: SnapshotsPage;
   sidebar: Sidebar;
   identityProviderLoginPage: IdentityProviderLoginPage;
@@ -106,6 +108,9 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
   },
   overviewPage: async ({ page }, use) => {
     await use(new OverviewPage(page));
+  },
+  snapshotPage: async ({ page }, use) => {
+    await use(new SnapshotPage(page));
   },
   snapshotsPage: async ({ page }, use) => {
     await use(new SnapshotsPage(page));

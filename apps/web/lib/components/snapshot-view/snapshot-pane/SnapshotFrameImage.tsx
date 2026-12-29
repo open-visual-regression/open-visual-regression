@@ -17,6 +17,7 @@ export type SnapshotFrameImageProps = {
   canvasSize: SnapshotSize | null;
   /** A diff overlay drawn over the image, the same size as it. */
   overlay?: { imagePath: string; visible: boolean } | null;
+  missingMessage?: string;
   className?: string;
 };
 
@@ -28,6 +29,7 @@ export const SnapshotFrameImage = ({
   imageSize,
   canvasSize,
   overlay = null,
+  missingMessage = "no preview",
   className,
 }: SnapshotFrameImageProps) => {
   const cssSize = toCssSize({ imageSize, deviceScaleFactor });
@@ -35,7 +37,7 @@ export const SnapshotFrameImage = ({
   if (!imagePath) {
     return (
       <div className={cn("absolute inset-0 flex items-center justify-center", className)}>
-        <Typography variant="caption">no preview</Typography>
+        <Typography variant="caption">{missingMessage}</Typography>
       </div>
     );
   }

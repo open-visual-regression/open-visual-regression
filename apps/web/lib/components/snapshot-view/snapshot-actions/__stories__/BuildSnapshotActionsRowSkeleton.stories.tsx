@@ -1,10 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
-import { SnapshotActionsRowSkeleton } from "../SnapshotActionsRow";
+import { BuildSnapshotActionsRowSkeleton } from "../BuildSnapshotActionsRow";
 
-const meta: Meta<typeof SnapshotActionsRowSkeleton> = {
+const meta: Meta<typeof BuildSnapshotActionsRowSkeleton> = {
   title: "Web/Skeletons/SnapshotActionsRowSkeleton",
-  component: SnapshotActionsRowSkeleton,
+  component: BuildSnapshotActionsRowSkeleton,
   tags: ["autodocs"],
   parameters: {
     layout: "fullscreen",
@@ -15,6 +15,6 @@ const meta: Meta<typeof SnapshotActionsRowSkeleton> = {
 };
 
 export default meta;
-type Story = StoryObj<typeof SnapshotActionsRowSkeleton>;
+type Story = StoryObj<typeof BuildSnapshotActionsRowSkeleton>;
 
 export const Default: Story = {};

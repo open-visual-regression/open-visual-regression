@@ -182,15 +182,6 @@ describe("BuildSnapshotHeader", () => {
     expect(screen.queryByRole("link", { name: /view code/i })).not.toBeInTheDocument();
   });
 
-  it("should name the snapshot's project when asked to", () => {
-    const build = mocks.build.generateBuild();
-    render(
-      <BuildSnapshotHeader snapshot={snapshot} build={build} storybookHref={null} showProject />,
-    );
-
-    expect(screen.getByText("Acme Web")).toBeVisible();
-  });
-
   it("should show how long the snapshot took", () => {
     const build = mocks.build.generateBuild();
     render(<BuildSnapshotHeader snapshot={snapshot} build={build} storybookHref={null} />);

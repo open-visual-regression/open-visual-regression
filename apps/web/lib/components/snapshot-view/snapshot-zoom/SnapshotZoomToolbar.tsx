@@ -22,6 +22,7 @@ import type { SnapshotZoomView } from "./snapshot-zoom";
 const BUTTON_ZOOM_RATIO = 1.25;
 
 export type SnapshotZoomToolbarProps = {
+  title: React.ReactNode;
   view: SnapshotZoomView;
   onViewChange: (view: SnapshotZoomView) => void;
   baseline: BaselineSnapshotPaneData | null;
@@ -34,6 +35,7 @@ export type SnapshotZoomToolbarProps = {
 };
 
 export const SnapshotZoomToolbar = ({
+  title,
   view,
   onViewChange,
   baseline,
@@ -48,9 +50,7 @@ export const SnapshotZoomToolbar = ({
   return (
     <div className="flex shrink-0 flex-wrap items-center justify-end gap-x-1 gap-y-2 border-b border-ovr-border-subtle px-2 py-2 sm:gap-x-4 sm:px-4">
       <div className="mr-auto flex items-center gap-2 sm:gap-4">
-        <DialogTitle className={cn(baseline && "sr-only")}>
-          <Typography variant="label">{view}</Typography>
-        </DialogTitle>
+        <DialogTitle className={cn(baseline && "sr-only")}>{title}</DialogTitle>
         {baseline ? (
           <SegmentedTabs
             value={view}

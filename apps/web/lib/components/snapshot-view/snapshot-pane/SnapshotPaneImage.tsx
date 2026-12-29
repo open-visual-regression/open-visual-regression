@@ -14,6 +14,7 @@ export type SnapshotPaneImageProps = {
   canvasImages?: CanvasImage[];
   /** A diff overlay drawn over the image, the same size as it. */
   overlay?: { imagePath: string; visible: boolean };
+  missingMessage?: string;
   trigger?: React.ReactNode;
 };
 
@@ -24,6 +25,7 @@ export const SnapshotPaneImage = ({
   imageSize,
   canvasImages = [{ imageSize, deviceScaleFactor }],
   overlay,
+  missingMessage,
   trigger,
 }: SnapshotPaneImageProps) => {
   const canvasSize = getCanvasSize(canvasImages);
@@ -38,6 +40,7 @@ export const SnapshotPaneImage = ({
           imageSize={imageSize}
           canvasSize={canvasSize}
           overlay={overlay}
+          missingMessage={missingMessage}
         />
       </SnapshotPaneFrame>
       {trigger}

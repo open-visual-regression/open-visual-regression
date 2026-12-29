@@ -87,7 +87,7 @@ export default async function SnapshotsPage(props: SnapshotsPageProps) {
       }
       content={
         <HydrationBoundary state={dehydrate(queryClient)}>
-          <SnapshotsSection filters={filters} showProject />
+          <SnapshotsSection filters={filters} showProject showStatus={false} />
         </HydrationBoundary>
       }
     />

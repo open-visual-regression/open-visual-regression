@@ -14,7 +14,9 @@ export const SnapshotActionsRow = ({ navigation, children }: SnapshotActionsRowP
   </div>
 );
 
-export const SnapshotActionsRowSkeleton = () => (
+export type SnapshotActionsRowSkeletonProps = Pick<SnapshotActionsRowProps, "children">;
+
+export const SnapshotActionsRowSkeleton = ({ children }: SnapshotActionsRowSkeletonProps) => (
   <SnapshotActionsRow
     navigation={
       <>
@@ -25,8 +27,7 @@ export const SnapshotActionsRowSkeleton = () => (
       </>
     }
   >
-    <ResponsiveActionButtonSkeleton className="lg:w-20" />
-    <ResponsiveActionButtonSkeleton className="lg:w-24" />
+    {children}
     <Skeleton className="size-7 shrink-0 rounded-md" />
   </SnapshotActionsRow>
 );
