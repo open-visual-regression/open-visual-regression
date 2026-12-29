@@ -5,6 +5,7 @@ import { useState } from "react";
 import { TransformWrapper } from "react-zoom-pan-pinch";
 
 import { Dialog, DialogContent } from "@ovr/ui/components/dialog";
+import { Typography } from "@ovr/ui/components/typography";
 
 import { useSnapshotPreferences } from "@/lib/providers/SnapshotPreferencesProvider";
 
@@ -23,6 +24,7 @@ import { SnapshotZoomViewport } from "./SnapshotZoomViewport";
 const WHEEL_ZOOM_STEP = 0.002;
 
 export type SnapshotZoomDialogProps = {
+  title?: React.ReactNode;
   baseline: BaselineSnapshotPaneData | null;
   newSnapshot: SnapshotPaneData;
   diffImages: DiffImages;
@@ -30,6 +32,7 @@ export type SnapshotZoomDialogProps = {
 };
 
 export const SnapshotZoomDialog = ({
+  title,
   baseline,
   newSnapshot,
   diffImages,
@@ -60,6 +63,7 @@ export const SnapshotZoomDialog = ({
           onTransform={(_, state) => setScale(state.scale)}
         >
           <SnapshotZoomToolbar
+            title={title ?? <Typography variant="label">{view}</Typography>}
             view={view}
             onViewChange={setView}
             baseline={baseline}

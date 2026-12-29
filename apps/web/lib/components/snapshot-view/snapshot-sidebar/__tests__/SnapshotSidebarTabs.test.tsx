@@ -10,7 +10,7 @@ import { SnapshotSidebarTabsList, SnapshotSidebarTabTrigger } from "../SnapshotS
 type SidebarProps = { snapshotId: string };
 
 const Sidebar = ({ snapshotId }: SidebarProps) => (
-  <SnapshotSidebarTabs key={snapshotId}>
+  <SnapshotSidebarTabs key={snapshotId} tabs={["reviews", "history", "logs"]}>
     <SnapshotSidebarTabsList>
       <SnapshotSidebarTabTrigger value="reviews">Reviews</SnapshotSidebarTabTrigger>
       <SnapshotSidebarTabTrigger value="logs">Logs</SnapshotSidebarTabTrigger>
@@ -55,5 +55,22 @@ describe("SnapshotSidebarTabs", () => {
 
     expect(screen.getByRole("tab", { name: "History" })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByText("history for second")).toBeVisible();
+  });
+
+  it("should open on the first tab when the selected tab isn't on the page", () => {
+    render(
+      <SnapshotPreferencesProvider
+        initialPreferences={{ sidebarOpen: true, sidebarTab: "reviews", showDiff: true }}
+      >
+        <SnapshotSidebarTabs tabs={["history", "logs"]}>
+          <SnapshotSidebarTabsList>
+            <SnapshotSidebarTabTrigger value="history">History</SnapshotSidebarTabTrigger>
+            <SnapshotSidebarTabTrigger value="logs">Logs</SnapshotSidebarTabTrigger>
+          </SnapshotSidebarTabsList>
+        </SnapshotSidebarTabs>
+      </SnapshotPreferencesProvider>,
+    );
+
+    expect(screen.getByRole("tab", { name: "History" })).toHaveAttribute("aria-selected", "true");
   });
 });

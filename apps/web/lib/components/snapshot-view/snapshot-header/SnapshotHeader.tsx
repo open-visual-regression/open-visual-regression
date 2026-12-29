@@ -1,6 +1,5 @@
 import type { SnapshotSchema } from "@ovr/api/contracts/snapshots";
 import { Alert, AlertDescription, AlertTitle } from "@ovr/ui/components/alert";
-import { BadgeSkeleton } from "@ovr/ui/components/badge";
 import { GlobeIcon, Icon, TimerIcon } from "@ovr/ui/components/icon";
 import { ResolutionIcon } from "@ovr/ui/components/resolution-icon";
 import { Typography, TypographySkeleton } from "@ovr/ui/components/typography";
@@ -30,10 +29,12 @@ export const SnapshotHeader = ({
         {snapshot.targetTitle} {snapshot.targetName}
       </Typography>
       <MetadataList>
-        <div className="inline-flex gap-1">
-          {badges}
-          {snapshot.isFlaky ? <FlakyBadge /> : null}
-        </div>
+        {badges || snapshot.isFlaky ? (
+          <div className="inline-flex gap-1">
+            {badges}
+            {snapshot.isFlaky ? <FlakyBadge /> : null}
+          </div>
+        ) : null}
         {storybookHref ? <ExternalLink href={storybookHref}>view story</ExternalLink> : null}
         {snapshot.fileUrl ? <ExternalLink href={snapshot.fileUrl}>view code</ExternalLink> : null}
         {children}
@@ -67,12 +68,14 @@ export const SnapshotHeader = ({
   </div>
 );
 
-export const SnapshotHeaderSkeleton = () => (
+export type SnapshotHeaderSkeletonProps = Pick<SnapshotHeaderProps, "badges">;
+
+export const SnapshotHeaderSkeleton = ({ badges }: SnapshotHeaderSkeletonProps) => (
   <div className="flex flex-col gap-6">
     <div className="flex flex-col gap-2">
       <TypographySkeleton variant="h1" className="w-80 max-w-full" />
       <MetadataList>
-        <BadgeSkeleton className="w-24" />
+        {badges}
         <TypographySkeleton variant="caption" className="w-24" />
         <TypographySkeleton variant="caption" className="w-20" />
         <TypographySkeleton variant="caption" className="w-32" />

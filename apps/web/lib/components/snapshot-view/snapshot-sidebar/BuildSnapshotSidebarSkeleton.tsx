@@ -16,20 +16,20 @@ export const BuildSnapshotSidebarSkeleton = () => {
 
   return (
     <SnapshotSidebar collapsed={!sidebarOpen}>
-      <SnapshotSidebarTabs>
+      <SnapshotSidebarTabs tabs={["reviews", "history", "logs"]}>
         <SnapshotSidebarTabsList>
           <SnapshotSidebarTabTrigger value="reviews">Reviews</SnapshotSidebarTabTrigger>
-          <SnapshotSidebarTabTrigger value="logs">Logs</SnapshotSidebarTabTrigger>
           <SnapshotSidebarTabTrigger value="history">History</SnapshotSidebarTabTrigger>
+          <SnapshotSidebarTabTrigger value="logs">Logs</SnapshotSidebarTabTrigger>
         </SnapshotSidebarTabsList>
         <TabsContent value="reviews" className="px-3 pt-3">
           <SnapshotReviewsSkeleton />
         </TabsContent>
-        <TabsContent value="logs" className="px-3 pt-3">
-          <SnapshotLogsSkeleton />
-        </TabsContent>
         <TabsContent value="history" className="px-3 pt-3 pb-3">
           <SnapshotHistoryListSkeleton />
+        </TabsContent>
+        <TabsContent value="logs" className="px-3 pt-3">
+          <SnapshotLogsSkeleton />
         </TabsContent>
       </SnapshotSidebarTabs>
     </SnapshotSidebar>

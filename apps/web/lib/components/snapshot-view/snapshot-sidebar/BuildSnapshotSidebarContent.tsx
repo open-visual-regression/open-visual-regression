@@ -27,11 +27,11 @@ export const BuildSnapshotSidebarContent = async ({
   const session = await getCachedSession();
 
   return (
-    <SnapshotSidebarTabs>
+    <SnapshotSidebarTabs tabs={["reviews", "history", "logs"]}>
       <SnapshotSidebarTabsList>
         <SnapshotSidebarTabTrigger value="reviews">Reviews</SnapshotSidebarTabTrigger>
-        <SnapshotSidebarTabTrigger value="logs">Logs</SnapshotSidebarTabTrigger>
         <SnapshotHistoryTabTrigger snapshotId={snapshot.id} />
+        <SnapshotSidebarTabTrigger value="logs">Logs</SnapshotSidebarTabTrigger>
       </SnapshotSidebarTabsList>
       <TabsContent value="reviews" className="px-3 pt-3">
         <SnapshotReviews
@@ -42,11 +42,11 @@ export const BuildSnapshotSidebarContent = async ({
           role={session?.user.role}
         />
       </TabsContent>
-      <TabsContent value="logs" className="pt-3">
-        <SnapshotSidebarLogsContent snapshot={snapshot} />
-      </TabsContent>
       <TabsContent value="history" className="pt-3">
         <SnapshotSidebarHistoryContent projectId={projectId} snapshotId={snapshot.id} />
+      </TabsContent>
+      <TabsContent value="logs" className="pt-3">
+        <SnapshotSidebarLogsContent snapshot={snapshot} />
       </TabsContent>
     </SnapshotSidebarTabs>
   );

@@ -3,12 +3,15 @@ import type { SnapshotSchema } from "@ovr/api/contracts/snapshots";
 import { FastForwardIcon } from "@ovr/ui/components/icon";
 import { Separator } from "@ovr/ui/components/separator";
 
-import { ResponsiveActionButton } from "@/lib/components/responsive-action-button/ResponsiveActionButton";
+import {
+  ResponsiveActionButton,
+  ResponsiveActionButtonSkeleton,
+} from "@/lib/components/responsive-action-button/ResponsiveActionButton";
 import { withSnapshotFilters } from "@/lib/utils/snapshotFilters";
 
 import { diffImagesOf, hasDiffImages } from "../snapshot-pane/diffImages";
 import { BuildSnapshotActionsMenu } from "./BuildSnapshotActionsMenu";
-import { SnapshotActionsRow } from "./SnapshotActionsRow";
+import { SnapshotActionsRow, SnapshotActionsRowSkeleton } from "./SnapshotActionsRow";
 import { SnapshotDiffSwitch } from "./SnapshotDiffSwitch";
 import { SnapshotNavigation, type SnapshotNavigationProps } from "./SnapshotNavigation";
 import { SnapshotRebuildButton } from "./SnapshotRebuildButton";
@@ -96,3 +99,10 @@ export const BuildSnapshotActionsRow = ({
     </SnapshotActionsRow>
   );
 };
+
+export const BuildSnapshotActionsRowSkeleton = () => (
+  <SnapshotActionsRowSkeleton>
+    <ResponsiveActionButtonSkeleton className="lg:w-20" />
+    <ResponsiveActionButtonSkeleton className="lg:w-24" />
+  </SnapshotActionsRowSkeleton>
+);
