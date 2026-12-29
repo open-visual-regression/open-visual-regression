@@ -1,5 +1,45 @@
 # @ovr/web
 
+## 0.42.0
+
+### Minor Changes
+
+- [#883](https://github.com/open-visual-regression/open-visual-regression/pull/883) [`3293486`](https://github.com/open-visual-regression/open-visual-regression/commit/3293486ce6488791cf35085e06a4dc906802324f) Thanks [@tgfischer](https://github.com/tgfischer)! - Open a snapshot from the snapshots page and go through the rest with previous and next, in the same order and with the same filters, across projects.
+
+- [#895](https://github.com/open-visual-regression/open-visual-regression/pull/895) [`aa701a6`](https://github.com/open-visual-regression/open-visual-regression/commit/aa701a68c276258ef703bc8bba4200406272c4a0) Thanks [@tgfischer](https://github.com/tgfischer)! - The insights tab charts how long a snapshot took in main branch builds, next to the median from new builds. Upgrading runs a quick migration that adds a table.
+
+- [#894](https://github.com/open-visual-regression/open-visual-regression/pull/894) [`347212a`](https://github.com/open-visual-regression/open-visual-regression/commit/347212a4cc77e6282e74b6e2c1114fc292bee6b8) Thanks [@tgfischer](https://github.com/tgfischer)! - A new insights tab on the snapshot page shows how the snapshot did in its last 50 builds.
+
+- [#892](https://github.com/open-visual-regression/open-visual-regression/pull/892) [`7a1e8d8`](https://github.com/open-visual-regression/open-visual-regression/commit/7a1e8d86a6dfd5a4d00e73868d6e6f5ca99067d8) Thanks [@tgfischer](https://github.com/tgfischer)! - Opening a snapshot from the snapshots page now shows its screenshot at full width, without the review controls, and links to its project and build.
+
+- [#878](https://github.com/open-visual-regression/open-visual-regression/pull/878) [`5c51f8b`](https://github.com/open-visual-regression/open-visual-regression/commit/5c51f8b94aac2fb03daa15566019145f88396c92) Thanks [@tgfischer](https://github.com/tgfischer)! - Sort the snapshots page by name or duration, in either direction, so you can find the slowest snapshots across every project.
+
+- [#877](https://github.com/open-visual-regression/open-visual-regression/pull/877) [`4865945`](https://github.com/open-visual-regression/open-visual-regression/commit/4865945c7f8f0f31dbdf87b151125f0d304ae26d) Thanks [@tgfischer](https://github.com/tgfischer)! - Sort a build's snapshots by status, name, or duration, in either direction. Previous and next on the snapshot page follow the order you picked.
+
+- [#887](https://github.com/open-visual-regression/open-visual-regression/pull/887) [`0e43965`](https://github.com/open-visual-regression/open-visual-regression/commit/0e43965b9025f04c396fc1ba1409e2e3562c5ea0) Thanks [@tgfischer](https://github.com/tgfischer)! - `--only-affected` with `--base-branch` only takes the snapshots a stacked pull request's own changes can affect, and reuses the rest from its parent build.
+
+- [#884](https://github.com/open-visual-regression/open-visual-regression/pull/884) [`b731b14`](https://github.com/open-visual-regression/open-visual-regression/commit/b731b14167146d5bbe24bfb52f5abecea2310b6f) Thanks [@tgfischer](https://github.com/tgfischer)! - Compare a stacked pull request with its parent build, the build of the pull request below it, by passing `--base-branch`. Each pull request then only shows its own changes.
+
+- [#886](https://github.com/open-visual-regression/open-visual-regression/pull/886) [`2a78fd7`](https://github.com/open-visual-regression/open-visual-regression/commit/2a78fd777332fa5a5c62a11c7af42bb2b9badd21) Thanks [@tgfischer](https://github.com/tgfischer)! - A stacked build waits up to 5 minutes for its parent build to be uploaded. Set `OVR_PARENT_BUILD_WAIT_MINUTES` to change that.
+
+- [#885](https://github.com/open-visual-regression/open-visual-regression/pull/885) [`7eca1ad`](https://github.com/open-visual-regression/open-visual-regression/commit/7eca1adfe6139331820866976a2751250c022796) Thanks [@tgfischer](https://github.com/tgfischer)! - A stacked build waits for its parent build before it's compared, so you can push a whole stack at once.
+
+### Patch Changes
+
+- [#881](https://github.com/open-visual-regression/open-visual-regression/pull/881) [`da4a25f`](https://github.com/open-visual-regression/open-visual-regression/commit/da4a25f735ac457add51edea6290e8532fb8e266) Thanks [@tgfischer](https://github.com/tgfischer)! - Snapshots no longer fail when a page logs thousands of messages. The logs keep the first 1,000 console messages and 1,000 page errors, and say how many were dropped.
+
+- [#874](https://github.com/open-visual-regression/open-visual-regression/pull/874) [`056e4f1`](https://github.com/open-visual-regression/open-visual-regression/commit/056e4f1e029c38f794094f68443028678095c608) Thanks [@tgfischer](https://github.com/tgfischer)! - The build and snapshot pages show the same duration as the slowest snapshots list. Older snapshots without a recorded duration show none.
+
+- [#880](https://github.com/open-visual-regression/open-visual-regression/pull/880) [`0632d68`](https://github.com/open-visual-regression/open-visual-regression/commit/0632d681147e43027d8641134165a2849eee5b6f) Thanks [@tgfischer](https://github.com/tgfischer)! - Hovering the duration line in the slowest snapshots card no longer shows a dot or changes the cursor.
+- Updated dependencies [[`3293486`](https://github.com/open-visual-regression/open-visual-regression/commit/3293486ce6488791cf35085e06a4dc906802324f), [`aa701a6`](https://github.com/open-visual-regression/open-visual-regression/commit/aa701a68c276258ef703bc8bba4200406272c4a0), [`056e4f1`](https://github.com/open-visual-regression/open-visual-regression/commit/056e4f1e029c38f794094f68443028678095c608), [`347212a`](https://github.com/open-visual-regression/open-visual-regression/commit/347212a4cc77e6282e74b6e2c1114fc292bee6b8), [`4865945`](https://github.com/open-visual-regression/open-visual-regression/commit/4865945c7f8f0f31dbdf87b151125f0d304ae26d), [`0632d68`](https://github.com/open-visual-regression/open-visual-regression/commit/0632d681147e43027d8641134165a2849eee5b6f), [`0e43965`](https://github.com/open-visual-regression/open-visual-regression/commit/0e43965b9025f04c396fc1ba1409e2e3562c5ea0), [`b731b14`](https://github.com/open-visual-regression/open-visual-regression/commit/b731b14167146d5bbe24bfb52f5abecea2310b6f), [`2a78fd7`](https://github.com/open-visual-regression/open-visual-regression/commit/2a78fd777332fa5a5c62a11c7af42bb2b9badd21), [`7eca1ad`](https://github.com/open-visual-regression/open-visual-regression/commit/7eca1adfe6139331820866976a2751250c022796)]:
+  - @ovr/api@0.5.25
+  - @ovr/db@0.4.30
+  - @ovr/builds@0.2.36
+  - @ovr/ui@0.1.12
+  - @ovr/git-status@0.1.43
+  - @ovr/queue@0.4.20
+  - @ovr/reviews@0.1.51
+
 ## 0.41.1
 
 ### Patch Changes
