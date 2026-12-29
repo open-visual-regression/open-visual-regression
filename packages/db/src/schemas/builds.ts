@@ -103,7 +103,11 @@ export const screenshotStabilityEnum = pgEnum("screenshot_stability", ["auto", "
 
 export type ScreenshotStability = (typeof screenshotStabilityEnum.enumValues)[number];
 
-export const stackedBuildStatusEnum = pgEnum("stacked_build_status", ["waiting", "resolved"]);
+export const stackedBuildStatusEnum = pgEnum("stacked_build_status", [
+  "waiting",
+  "releasing",
+  "resolved",
+]);
 
 export type StackedBuildStatus = (typeof stackedBuildStatusEnum.enumValues)[number];
 
@@ -217,6 +221,7 @@ export const stackedBuilds = pgTable(
     baseBranch: varchar("base_branch", { length: 255 }).notNull(),
     // Nearest first. Null when the uploader couldn't find the base branch.
     baseCommitShas: jsonb("base_commit_shas").$type<string[]>(),
+    // Diffs aren't queued while waiting, and are queued while releasing.
     status: stackedBuildStatusEnum().notNull().default("waiting"),
     // Set when the build is compared against the main branch instead of its base branch.
     fallbackReason: stackedBuildFallbackReasonEnum("fallback_reason"),

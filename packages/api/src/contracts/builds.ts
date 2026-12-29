@@ -155,6 +155,8 @@ export const getBuildStatusOutputSchema = z.object({
   status: buildStatusSchema,
   reviewUrl: z.string().optional(),
   errorMessage: z.string().optional(),
+  // The base branch whose build this one waits for before it's compared.
+  waitingFor: z.string().optional(),
 });
 
 export type GetBuildStatusOutput = z.infer<typeof getBuildStatusOutputSchema>;

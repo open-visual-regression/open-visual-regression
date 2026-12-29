@@ -42,8 +42,11 @@ export type PollBuildStatusOptions = {
   buildId: string;
   timeoutSeconds: number;
   pollIntervalMs?: number;
-  onPoll?: (status: string) => void;
+  onPoll?: (message: string) => void;
 };
+
+const formatPoll = (status: string, waitingFor: string | undefined): string =>
+  waitingFor ? `  status: ${status}, waiting for the ${waitingFor} build` : `  status: ${status}`;
 
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -57,9 +60,11 @@ export const pollBuildStatus = async ({
   const deadline = Date.now() + timeoutSeconds * 1000;
 
   while (true) {
-    const { status, reviewUrl, errorMessage } = await client.builds.getBuildStatus({ buildId });
+    const { status, reviewUrl, errorMessage, waitingFor } = await client.builds.getBuildStatus({
+      buildId,
+    });
 
-    onPoll?.(status);
+    onPoll?.(formatPoll(status, waitingFor));
 
     if (status === "unchanged" || status === "auto_approved" || status === "approved") {
       return;

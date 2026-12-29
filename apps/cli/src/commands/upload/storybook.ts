@@ -189,7 +189,7 @@ export const createStorybookCommand = (): Command =>
           client,
           buildId,
           timeoutSeconds: Number(options.timeout),
-          onPoll: (status) => console.log(`  status: ${status}`),
+          onPoll: (message) => console.log(message),
         });
 
         console.log("Build passed.");

@@ -28,17 +28,22 @@ const describeFallback = (
     case "not_stacked":
       return `the commit isn't based on ${baseBranch}`;
     case "build_failed":
-      return `the ${baseBranch} build failed`;
+      return `the ${baseBranch} build failed or was canceled`;
     case "not_built":
-      return `${baseBranch} had no finished build`;
+      return `${baseBranch} had no build`;
   }
 };
 
 const formatParent = ({
   branch: baseBranch,
+  status,
   fallbackReason,
   build,
 }: NonNullable<BuildDetailSchema["parent"]>): string | null => {
+  if (status === "waiting") {
+    return `waiting for the ${baseBranch} build`;
+  }
+
   if (fallbackReason) {
     return `the main branch, because ${describeFallback(baseBranch, fallbackReason)}`;
   }

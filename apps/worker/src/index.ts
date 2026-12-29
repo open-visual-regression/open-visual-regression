@@ -12,6 +12,7 @@ import {
   buildRedisConnection,
   queueOptions,
   runCaptureGroupRetryFirst,
+  scheduleStackedBuilds,
   scheduleReaper,
   schedulePurge,
   setPurgeConcurrency,
@@ -29,6 +30,7 @@ import * as publishStatus from "./handlers/publishStatus";
 import * as purge from "./handlers/purge";
 import * as purgeDispatch from "./handlers/purgeDispatch";
 import * as reaper from "./handlers/reaper";
+import * as stackedBuild from "./handlers/stackedBuild";
 import { isFinalAttempt } from "./lib/attempts";
 import { startBrowserSweep } from "./lib/browserSweep";
 import { createCaptureSlots } from "./lib/captureSlots";
@@ -110,6 +112,7 @@ const purgeDispatchWorker = new Worker(QueueName.BUILD_PURGE_DISPATCH, purgeDisp
 const purgeWorker = new Worker(QueueName.BUILD_PURGE, purge.run, options);
 const projectPurgeWorker = new Worker(QueueName.PROJECT_PURGE, projectPurge.run, options);
 const reaperWorker = new Worker(QueueName.BUILD_REAPER, reaper.run, options);
+const stackedBuildWorker = new Worker(QueueName.STACKED_BUILD, stackedBuild.run, options);
 const publishStatusWorker = new Worker(QueueName.GIT_STATUS_PUBLISH, publishStatus.run, options);
 const publishCommitStatusWorker = new Worker(
   QueueName.GIT_COMMIT_STATUS_PUBLISH,
@@ -164,6 +167,7 @@ purgeDispatchWorker.on("failed", guard(purgeDispatch.failed));
 purgeWorker.on("failed", guard(purge.failed));
 projectPurgeWorker.on("failed", guard(projectPurge.failed));
 reaperWorker.on("failed", guard(reaper.failed));
+stackedBuildWorker.on("failed", guard(stackedBuild.failed));
 publishStatusWorker.on("failed", guard(publishStatus.failed));
 publishCommitStatusWorker.on("failed", guard(publishCommitStatus.failed));
 flakySnapshotDispatchWorker.on("failed", guard(flakySnapshotDispatch.failed));
@@ -178,6 +182,7 @@ const workers = [
   purgeWorker,
   projectPurgeWorker,
   reaperWorker,
+  stackedBuildWorker,
   publishStatusWorker,
   publishCommitStatusWorker,
   flakySnapshotDispatchWorker,
@@ -234,6 +239,12 @@ try {
   await scheduleReaper(connection);
 } catch (error) {
   logger.error({ err: error }, "failed to schedule the build reaper job");
+}
+
+try {
+  await scheduleStackedBuilds(connection);
+} catch (error) {
+  logger.error({ err: error }, "failed to schedule the stacked build job");
 }
 
 try {

@@ -174,7 +174,7 @@ describe("formatBuildDetail", () => {
     });
 
     expect(output.split("\n")).toContain(
-      "Compared with: the main branch, because the feature/a build failed",
+      "Compared with: the main branch, because the feature/a build failed or was canceled",
     );
   });
 

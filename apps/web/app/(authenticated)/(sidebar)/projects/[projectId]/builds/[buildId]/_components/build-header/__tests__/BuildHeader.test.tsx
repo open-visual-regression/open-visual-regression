@@ -107,6 +107,23 @@ describe("BuildHeader", () => {
     );
   });
 
+  it("should say which branch's build a stacked build waits for", () => {
+    const build = mocks.build.generateBuild({
+      status: "processing",
+      parent: {
+        branch: "feature/a",
+        branchUrl: null,
+        status: "waiting",
+        fallbackReason: null,
+        build: null,
+      },
+    });
+
+    renderComponent({ build });
+
+    expect(screen.getByText("waiting for the feature/a build")).toBeVisible();
+  });
+
   it("should say why a stacked build was compared to main", async ({ user }) => {
     const build = mocks.build.generateBuild({
       branch: "feature/b",

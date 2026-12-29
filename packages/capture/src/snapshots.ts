@@ -865,7 +865,10 @@ export const enqueueSnapshotDiff = async (snapshotId: string): Promise<void> => 
   const [created] = await dbClient.diffs.createMany({ values: [{ snapshotId }] });
   const diff = created ?? (await dbClient.diffs.findBySnapshot(snapshotId));
 
-  if (diff?.processingStatus === "pending") {
+  if (
+    diff?.processingStatus === "pending" &&
+    !(await dbClient.stackedBuilds.isSnapshotWaiting(snapshotId))
+  ) {
     await enqueueDiff({ snapshotId, diffId: diff.id });
   }
 };

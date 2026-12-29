@@ -24,7 +24,11 @@ export const readStatusFromBuild = (client: BuildsClient) => ({
     getBuildStatus: async ({ buildId }: BuildStatusInput) => {
       const { build } = await client.builds.getOne({ buildId });
 
-      return { status: build.status, errorMessage: build.errorMessage ?? undefined };
+      return {
+        status: build.status,
+        errorMessage: build.errorMessage ?? undefined,
+        waitingFor: build.parent?.status === "waiting" ? build.parent.branch : undefined,
+      };
     },
   },
 });
@@ -60,7 +64,7 @@ export const rebuildCommand = new Command("rebuild")
         client: readStatusFromBuild(client),
         buildId: newBuildId,
         timeoutSeconds: Number(options.timeout),
-        onPoll: (status) => console.error(`  status: ${status}`),
+        onPoll: (message) => console.error(message),
       });
 
       console.error("Build passed.");

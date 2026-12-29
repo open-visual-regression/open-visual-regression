@@ -204,7 +204,7 @@ export const getBuildStatus = os.builds.getBuildStatus
       throw new ORPCError("FORBIDDEN");
     }
 
-    return getBuildStatusOutput(build);
+    return getBuildStatusOutput(build, await dbClient.stackedBuilds.findByBuild(build.id));
   })
   .actionable();
 
@@ -216,7 +216,7 @@ export const watchStatus = os.builds.watchStatus
     const events = buildStatusHub.subscribe(build.id, signal);
 
     const current = (await dbClient.builds.findById(build.id)) ?? build;
-    let output = getBuildStatusOutput(current);
+    let output = getBuildStatusOutput(current, await dbClient.stackedBuilds.findByBuild(build.id));
     yield output;
 
     if (isTerminalBuildStatus(output.status)) {
@@ -224,7 +224,10 @@ export const watchStatus = os.builds.watchStatus
     }
 
     for await (const event of events) {
-      output = getBuildStatusOutput({ ...event, id: build.id, projectId: build.projectId });
+      output = getBuildStatusOutput(
+        { ...event, id: build.id, projectId: build.projectId },
+        await dbClient.stackedBuilds.findByBuild(build.id),
+      );
       yield output;
 
       if (isTerminalBuildStatus(output.status)) {
@@ -421,6 +424,7 @@ export const getOne = os.builds.getOne
     const links = gitIntegration
       ? buildWebLinks(gitIntegration.provider, gitIntegration.repoIdentifier)
       : null;
+    const status = getBuildDisplayStatus(build);
     const parentBuild = stackedBuild?.parentBuildId
       ? await dbClient.builds.findById(stackedBuild.parentBuildId)
       : null;
@@ -434,7 +438,7 @@ export const getOne = os.builds.getOne
         errorMessage: build.errorMessage,
         name: build.name,
         author: build.author,
-        status: getBuildDisplayStatus(build),
+        status,
         canceledBy: canceler?.name ?? null,
         isRebuildable: rebuildable.status === "ok",
         isReviewable: reviewable.status === "ok",
@@ -452,7 +456,7 @@ export const getOne = os.builds.getOne
         mainBranch: project.gitMainBranch,
         mainBranchUrl: links?.branchUrl(project.gitMainBranch) ?? null,
         baseBuild: baseBuild ? { id: baseBuild.id, commitSha: baseBuild.commitSha } : null,
-        parent: stackedBuild ? toBuildParent({ stackedBuild, parentBuild, links }) : null,
+        parent: stackedBuild ? toBuildParent({ stackedBuild, status, parentBuild, links }) : null,
       },
     };
   })

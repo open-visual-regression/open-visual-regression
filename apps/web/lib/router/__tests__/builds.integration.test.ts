@@ -621,6 +621,24 @@ describe("builds", () => {
       expect(result?.reviewUrl).toBeUndefined();
     });
 
+    test("names the branch whose build a stacked build waits for", async ({ admin: _ }) => {
+      const { apiKey } = await createProjectWithApiKey();
+      setApiKeyHeader(apiKey);
+
+      const [, createResult] = await serverClient.builds.createBuild({
+        branch: "feature/b",
+        commitSha: "b".repeat(40),
+        baseBranch: "feature/a",
+        baseCommitShas: ["a".repeat(40)],
+      });
+
+      const [, result] = await serverClient.builds.getBuildStatus({
+        buildId: createResult!.buildId,
+      });
+
+      expect(result).toEqual({ status: "queued", waitingFor: "feature/a" });
+    });
+
     test("returns a reviewUrl when the build needs review", async ({ admin: _ }) => {
       const { projectId, apiKey } = await createProjectWithApiKey();
       setApiKeyHeader(apiKey);

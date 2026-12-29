@@ -151,6 +151,11 @@ type Fixtures = {
   captureConfiguration: Viewport;
   mainBuild: NonNullable<Awaited<ReturnType<typeof dbClient.builds.create>>>;
   featureBuild: NonNullable<Awaited<ReturnType<typeof dbClient.builds.create>>>;
+  /** The snapshots of `build`'s `parent` are still being taken. */
+  stackedBuilds: {
+    parent: NonNullable<Awaited<ReturnType<typeof dbClient.builds.create>>>;
+    build: NonNullable<Awaited<ReturnType<typeof dbClient.builds.create>>>;
+  };
   connection: RedisConnection;
   stuckImageUrl: string;
   approveBaseline: (input: {
@@ -231,6 +236,37 @@ export const test = vitest.extend<Fixtures>({
       createdBy: user.id,
     });
     await use(created!);
+  },
+
+  stackedBuilds: async ({ project, user, captureConfiguration }, use) => {
+    const parent = await dbClient.builds.create({
+      projectId: project.id,
+      branch: "a",
+      commitSha: "a1",
+      processingStatus: "processing",
+      artifactPath: "builds/a/artifact",
+      createdBy: user.id,
+    });
+    await dbClient.buildExtractDefaults.create({
+      buildId: parent!.id,
+      targets: [],
+      viewports: [captureConfiguration],
+      diffThreshold: 0.05,
+    });
+    const build = await dbClient.builds.create({
+      projectId: project.id,
+      branch: "b",
+      commitSha: "b1",
+      processingStatus: "processing",
+      artifactPath: "builds/b/artifact",
+      createdBy: user.id,
+    });
+    await dbClient.stackedBuilds.create({
+      buildId: build!.id,
+      baseBranch: "a",
+      baseCommitShas: ["a1"],
+    });
+    await use({ parent: parent!, build: build! });
   },
 
   // eslint-disable-next-line no-empty-pattern

@@ -32,7 +32,7 @@ const isInProgress = ({ processingStatus }: ParentBuildCandidate): boolean =>
 const chooseNearest = (
   [commitSha, ...earlierCommitShas]: string[],
   candidates: ParentBuildCandidate[],
-): ParentBuildChoice => {
+): ParentBuildChoice | null => {
   if (!commitSha) {
     return { fallbackReason: "not_built" };
   }
@@ -45,7 +45,7 @@ const chooseNearest = (
   }
 
   if (builds.some((build) => isInProgress(build) && build.isUploaded)) {
-    return { fallbackReason: "not_built" };
+    return null;
   }
 
   if (builds.some((build) => !isInProgress(build))) {
@@ -57,10 +57,11 @@ const chooseNearest = (
 
 type StackedBuild = { projectId: string; branch: string; commitSha: string };
 
+/** Null while the build to compare with is still having its snapshots taken. */
 export const chooseParentBuild = async (
   build: StackedBuild,
   baseCommitShas: string[] | null,
-): Promise<ParentBuildChoice> => {
+): Promise<ParentBuildChoice | null> => {
   if (!baseCommitShas) {
     return { fallbackReason: "ref_not_found" };
   }
