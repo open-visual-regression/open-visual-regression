@@ -104,6 +104,7 @@ ovr upload storybook \
 | `--branch <name>` | yes | | Branch name |
 | `--commit <sha>` | yes | | Commit SHA |
 | `--pull-request <number>` | no | | Pull request number |
+| `--base-branch <name>` | no | | Branch the pull request merges into. In a stack, the build is compared with that branch's build |
 | `--name <name>` | yes | | Build name, e.g. the commit message |
 | `--author <author>` | no | | Commit author |
 | `--wait` | no | `false` | Wait for the build to finish processing before exiting |
@@ -153,6 +154,7 @@ export const Primary: Story = {
       --branch "${{ github.head_ref || github.ref_name }}" \
       --commit "${{ github.event.pull_request.head.sha || github.sha }}" \
       --pull-request "${{ github.event.pull_request.number }}" \
+      --base-branch "${{ github.base_ref }}" \
       --name "$(git log -1 --pretty=%s)" \
       --author "$(git log -1 --pretty=%an)"
 ```

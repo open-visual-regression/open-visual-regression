@@ -15,6 +15,9 @@ export const splitRemoteRef = (ref: string): RemoteRef | undefined => {
   return match ? { remote: match[1]!, branch: match[2]! } : undefined;
 };
 
+export const isShallowClone = (cwd: string): Promise<boolean> =>
+  isShallowRepository(cwd).catch(() => false);
+
 const describeError = (error: unknown): string =>
   error instanceof Error ? error.message.split("\n")[0]! : String(error);
 
@@ -41,8 +44,15 @@ const deepenToMergeBase = async (
   );
 };
 
-/** Where this commit's history left `ref`, fetching more of it when the clone is shallow. */
-export const findBranchPoint = async (cwd: string, ref: string): Promise<BranchPoint> => {
+/**
+ * Where this commit's history left `ref`, fetching more of it when the clone is shallow. Fetching
+ * can complete a shallow clone, so pass `isShallow` when looking up more than one ref.
+ */
+export const findBranchPoint = async (
+  cwd: string,
+  ref: string,
+  isShallow?: boolean,
+): Promise<BranchPoint> => {
   const local = await findMergeBaseWith(cwd, ref);
 
   if (local) {
@@ -51,7 +61,7 @@ export const findBranchPoint = async (cwd: string, ref: string): Promise<BranchP
 
   const remoteRef = splitRemoteRef(ref);
 
-  if (remoteRef && (await isShallowRepository(cwd).catch(() => false))) {
+  if (remoteRef && (isShallow ?? (await isShallowClone(cwd)))) {
     try {
       const fetched = await deepenToMergeBase(cwd, ref, remoteRef, DEEPEN_STEPS);
 

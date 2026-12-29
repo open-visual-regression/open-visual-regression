@@ -13,10 +13,10 @@ export type BuildBranchesProps = {
 };
 
 const getBase = ({ project, mainBranch, mainBranchUrl, baseBuild, parent }: BranchesBuild) => {
-  const isStacked = parent?.fallbackReason === null;
-  const branch = isStacked ? parent.branch : mainBranch;
-  const branchUrl = isStacked ? parent.branchUrl : mainBranchUrl;
-  const build = isStacked ? parent.build : baseBuild;
+  const isComparedWithParent = parent?.fallbackReason === null;
+  const branch = isComparedWithParent ? (parent.build?.branch ?? parent.branch) : mainBranch;
+  const branchUrl = isComparedWithParent ? parent.branchUrl : mainBranchUrl;
+  const build = isComparedWithParent ? parent.build : baseBuild;
 
   return build
     ? {

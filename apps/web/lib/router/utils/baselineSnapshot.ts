@@ -1,3 +1,4 @@
+import { isComparedWithParent } from "@ovr/builds/stackedBuilds";
 import { dbClient } from "@ovr/db/client";
 import { buildWebLinks } from "@ovr/git-status/webLinks";
 import { findComparisonBase, findComparisonBaseline } from "@ovr/reviews/baselines";
@@ -70,9 +71,7 @@ const findProjectBaselineSource = async (
   build: Build,
   project: Project,
 ): Promise<BaselineSource | null> => {
-  const stackedBuild = await dbClient.stackedBuilds.findByBuild(build.id);
-
-  if (stackedBuild && !stackedBuild.fallbackReason) {
+  if (isComparedWithParent(await dbClient.stackedBuilds.findByBuild(build.id))) {
     return null;
   }
 

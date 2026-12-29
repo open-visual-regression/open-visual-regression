@@ -1,3 +1,5 @@
+import path from "node:path";
+
 import { describe, expect, test, vi } from "../../../__tests__/fixtures";
 import { findBaseBranch } from "../baseBranch";
 
@@ -67,13 +69,31 @@ describe("findBaseBranch", () => {
     expect(output).toContain("Rebase onto a to compare with it");
   });
 
+  test("should leave out main-branch commits in a shallow clone of just the branch", async ({
+    repo,
+  }) => {
+    repo.commit("main 1");
+    repo.commit("main 2");
+    repo.git("checkout", "-q", "-b", "a");
+    repo.commit("a 1");
+    repo.git("checkout", "-q", "-b", "b");
+    repo.commit("b 1");
+    repo.git("checkout", "-q", "a");
+    repo.git("commit", "-q", "--amend", "--allow-empty", "-m", "a 1, amended");
+    repo.git("clone", "-q", "--depth", "1", "--branch", "b", `file://${repo.dir}`, "clone");
+
+    const { base } = await find(path.join(repo.dir, "clone"));
+
+    expect(base).toEqual({ name: "a", commitShas: [] });
+  });
+
   test("should name the base branch alone when it isn't fetched", async ({ repo }) => {
     repo.commit("main 1");
     repo.publish("main");
 
     const { base, output } = await find(repo.dir);
 
-    expect(base).toEqual({ baseBranch: "a" });
+    expect(base).toEqual({ name: "a" });
     expect(output).toContain("origin/a was not found");
   });
 });

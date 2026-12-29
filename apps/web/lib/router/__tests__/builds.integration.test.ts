@@ -1752,11 +1752,8 @@ describe("builds", () => {
         projectId: project!.projectId,
         branch: "feature/a",
         commitSha: "a".repeat(40),
-        pullRequestNumber: 41,
         artifactPath: "builds/a/artifact",
         createdBy: admin.id,
-        processingStatus: "success",
-        reviewStatus: "rejected",
       });
       const build = await dbClient.builds.create({
         projectId: project!.projectId,
@@ -1784,9 +1781,6 @@ describe("builds", () => {
           id: parent!.id,
           branch: "feature/a",
           commitSha: "a".repeat(40),
-          status: "rejected",
-          pullRequestNumber: 41,
-          pullRequestUrl: null,
         },
       });
     });

@@ -30,7 +30,7 @@ import {
   reviewerMiddleware,
 } from "./middleware";
 import { os } from "./os";
-import { getPullRequestUrl, toBuildParent } from "./utils/buildParent";
+import { toBuildParent } from "./utils/buildParent";
 import {
   getBuildDisplayStatus,
   getBuildStatusFilters,
@@ -446,7 +446,9 @@ export const getOne = os.builds.getOne
         commitUrl: links?.commitUrl(build.commitSha) ?? null,
         branchUrl: links?.branchUrl(build.branch) ?? null,
         pullRequestNumber: build.pullRequestNumber,
-        pullRequestUrl: getPullRequestUrl(build.pullRequestNumber, links),
+        pullRequestUrl: build.pullRequestNumber
+          ? (links?.pullRequestUrl(build.pullRequestNumber) ?? null)
+          : null,
         mainBranch: project.gitMainBranch,
         mainBranchUrl: links?.branchUrl(project.gitMainBranch) ?? null,
         baseBuild: baseBuild ? { id: baseBuild.id, commitSha: baseBuild.commitSha } : null,

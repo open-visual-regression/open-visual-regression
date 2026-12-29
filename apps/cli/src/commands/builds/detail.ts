@@ -38,12 +38,12 @@ const formatParent = ({
   branch: baseBranch,
   fallbackReason,
   build,
-}: NonNullable<BuildDetailSchema["parent"]>): string => {
+}: NonNullable<BuildDetailSchema["parent"]>): string | null => {
   if (fallbackReason) {
     return `the main branch, because ${describeFallback(baseBranch, fallbackReason)}`;
   }
 
-  return build ? `${build.branch} @ ${build.commitSha.slice(0, 7)} (${build.id})` : baseBranch;
+  return build ? `${build.branch} @ ${build.commitSha.slice(0, 7)} (${build.id})` : null;
 };
 
 export const formatBuildDetail = (build: BuildDetailFields): string => {
@@ -70,8 +70,10 @@ export const formatBuildDetail = (build: BuildDetailFields): string => {
     rows.push(["Canceled by", build.canceledBy]);
   }
 
-  if (build.parent) {
-    rows.push(["Compared with", formatParent(build.parent)]);
+  const comparedWith = build.parent && formatParent(build.parent);
+
+  if (comparedWith) {
+    rows.push(["Compared with", comparedWith]);
   }
 
   return formatKeyValueRows(rows);

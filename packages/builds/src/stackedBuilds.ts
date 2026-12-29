@@ -1,6 +1,6 @@
 import { dbClient } from "@ovr/db/client";
 import type { ParentBuildCandidate } from "@ovr/db/repository/builds";
-import type { ParentBuildChoice } from "@ovr/db/repository/stackedBuilds";
+import type { ParentBuildChoice, StackedBuildDbSchema } from "@ovr/db/repository/stackedBuilds";
 
 type StackedBranches = {
   branch: string;
@@ -19,6 +19,12 @@ export const resolveBaseBranch = ({
 
   return baseBranch === mainBranch || branch === mainBranch ? null : baseBranch;
 };
+
+/** False when the build fell back to the main branch. */
+export const isComparedWithParent = (
+  stackedBuild: StackedBuildDbSchema | undefined,
+): stackedBuild is StackedBuildDbSchema =>
+  stackedBuild !== undefined && stackedBuild.fallbackReason === null;
 
 const isInProgress = ({ processingStatus }: ParentBuildCandidate): boolean =>
   processingStatus === "queued" || processingStatus === "processing";

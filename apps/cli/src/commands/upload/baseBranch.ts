@@ -1,6 +1,6 @@
 import type { OnlyAffectedConfig } from "../../defineConfig";
 import { listBranchCommits, resolveCommit } from "../../git";
-import { findBranchPoint, splitRemoteRef } from "./branchPoint";
+import { findBranchPoint, isShallowClone, splitRemoteRef } from "./branchPoint";
 
 const MAX_BASE_COMMITS = 100;
 
@@ -31,7 +31,8 @@ export const findBaseBranch = async ({
   const mainRef = config?.mainRef ?? (mainBranch && `origin/${mainBranch}`);
   const remote = (mainRef && splitRemoteRef(mainRef)?.remote) ?? "origin";
   const baseRef = `${remote}/${baseBranch}`;
-  const branchPoint = await findBranchPoint(cwd, baseRef);
+  const isShallow = await isShallowClone(cwd);
+  const branchPoint = await findBranchPoint(cwd, baseRef, isShallow);
 
   if (branchPoint.status !== "found") {
     const reason =
@@ -40,6 +41,10 @@ export const findBaseBranch = async ({
         : `${baseRef} was not found; fetch it (e.g. actions/checkout with fetch-depth: 0)`;
     log(`Comparing with the main branch instead of ${baseBranch}: ${reason}.`);
     return { name: baseBranch };
+  }
+
+  if (mainRef) {
+    await findBranchPoint(cwd, mainRef, isShallow);
   }
 
   const mainCommit = mainRef && (await resolveCommit(cwd, mainRef));

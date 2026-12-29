@@ -209,9 +209,6 @@ export const buildParentSchema = z.object({
       id: z.uuidv7(),
       branch: z.string().min(1),
       commitSha: z.string().min(1),
-      status: buildStatusSchema,
-      pullRequestNumber: z.number().int().positive().nullable(),
-      pullRequestUrl: z.string().nullable(),
     })
     .nullable(),
 });
@@ -227,7 +224,7 @@ export const buildDetailSchema = buildSchema.extend({
   branchUrl: z.string().nullable(),
   pullRequestNumber: z.number().int().positive().nullable(),
   pullRequestUrl: z.string().nullable(),
-  // The project's main branch, which branch builds are compared against.
+  // The project's main branch.
   mainBranch: z.string().min(1),
   mainBranchUrl: z.string().nullable(),
   // The main-branch build at this branch build's merge base. Null for main-branch builds, and

@@ -84,7 +84,7 @@ describe("BuildHeader", () => {
       branch: "feature/b",
       baseBuild: { id: "0196f1c2-7a3b-7c4d-8e5f-6a7b8c9d0e1f", commitSha: "c0ffee1d2e3f" },
       parent: {
-        branch: "feature/a",
+        branch: "feature/without-a-build",
         branchUrl: null,
         status: "resolved",
         fallbackReason: null,
@@ -92,9 +92,6 @@ describe("BuildHeader", () => {
           id: "0196f1c2-7a3b-7c4d-8e5f-6a7b8c9d0e2f",
           branch: "feature/a",
           commitSha: "beef0001d2e3f",
-          status: "rejected",
-          pullRequestNumber: 41,
-          pullRequestUrl: null,
         },
       },
     });

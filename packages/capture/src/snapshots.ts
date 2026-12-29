@@ -6,6 +6,7 @@ import sharp from "sharp";
 import { publishStatus } from "@ovr/builds/builds";
 import { isFlakyDetectionEnabled } from "@ovr/builds/flakiness";
 import { buildCaptureWait, toBuildSize } from "@ovr/builds/lib/metrics";
+import { isComparedWithParent } from "@ovr/builds/stackedBuilds";
 import { withBundleDir } from "@ovr/builds/storybookBundleCache";
 import { launchBrowser, newPage } from "@ovr/capture-browser/browser";
 import {
@@ -959,8 +960,7 @@ export const diffSnapshot = async (snapshotId: string, diffId: string): Promise<
 
   const isMainBranch = build.branch === project.gitMainBranch;
   const stackedBuild = await dbClient.stackedBuilds.findByBuild(build.id);
-  const isStacked = stackedBuild !== undefined && stackedBuild.fallbackReason === null;
-  const baselineSnapshot = isStacked
+  const baselineSnapshot = isComparedWithParent(stackedBuild)
     ? await findSnapshot(snapshot.baselineSnapshotId)
     : await recordMainBaseline(snapshot, build, project);
 
