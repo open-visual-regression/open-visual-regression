@@ -41,6 +41,7 @@ const SnapshotCardBody = ({ className, children }: SnapshotCardSlotProps) => (
 
 type SnapshotCardProps = {
   snapshot: BuildSnapshotSchema;
+  snapshotsPath?: string;
   filters?: SnapshotFilters;
   showProject?: boolean;
   showStatus?: boolean;
@@ -48,6 +49,7 @@ type SnapshotCardProps = {
 
 export const SnapshotCard = ({
   snapshot,
+  snapshotsPath = `/projects/${snapshot.project.id}/builds/${snapshot.buildId}/snapshots`,
   filters,
   showProject = false,
   showStatus = true,
@@ -60,10 +62,7 @@ export const SnapshotCard = ({
 
   return (
     <CardLink
-      href={withSnapshotFilters(
-        `/projects/${snapshot.project.id}/builds/${snapshot.buildId}/snapshots/${snapshot.id}`,
-        filters,
-      )}
+      href={withSnapshotFilters(`${snapshotsPath}/${snapshot.id}`, filters)}
       className="gap-0 py-0"
       aria-label={label}
     >

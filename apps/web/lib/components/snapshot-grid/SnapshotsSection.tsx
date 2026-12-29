@@ -38,7 +38,8 @@ export const SnapshotsSection = ({
       renderItem={(snapshot) => (
         <SnapshotCard
           snapshot={snapshot}
-          filters={buildId ? filters : undefined}
+          snapshotsPath={buildId ? undefined : "/snapshots"}
+          filters={filters}
           showProject={showProject}
         />
       )}

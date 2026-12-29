@@ -1,6 +1,10 @@
 import { describe, expect, it } from "@/test-utils";
 
-import { parseSnapshotFilters, withSnapshotFilters } from "../snapshotFilters";
+import {
+  parseAllSnapshotsFilters,
+  parseSnapshotFilters,
+  withSnapshotFilters,
+} from "../snapshotFilters";
 
 describe("snapshotFilters", () => {
   describe("parseSnapshotFilters", () => {
@@ -63,6 +67,18 @@ describe("snapshotFilters", () => {
     });
   });
 
+  describe("parseAllSnapshotsFilters", () => {
+    it("should sort by name and leave out statuses", () => {
+      expect(
+        parseAllSnapshotsFilters({ status: "error", sort: "status", browser: "chromium" }),
+      ).toEqual(expect.objectContaining({ statuses: [], sort: "name", browsers: ["chromium"] }));
+    });
+
+    it("should keep the duration sort", () => {
+      expect(parseAllSnapshotsFilters({ sort: "duration" }).sort).toBe("duration");
+    });
+  });
+
   describe("withSnapshotFilters", () => {
     it("should repeat a parameter for each selected value", () => {
       expect(
@@ -93,12 +109,13 @@ describe("snapshotFilters", () => {
         search: "button",
         status: ["needs_review"],
         browser: "chromium",
+        project: "018f0000-0000-7000-8000-000000000001",
         sort: "duration",
         sortDirection: "desc",
       };
 
       expect(withSnapshotFilters("/builds/1", parseSnapshotFilters(searchParams))).toBe(
-        "/builds/1?search=button&status=needs_review&browser=chromium&sort=duration&sortDirection=desc",
+        "/builds/1?search=button&status=needs_review&browser=chromium&project=018f0000-0000-7000-8000-000000000001&sort=duration&sortDirection=desc",
       );
     });
   });

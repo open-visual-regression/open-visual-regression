@@ -18,6 +18,7 @@ const SEGMENT_RESOURCES: Record<string, BreadcrumbResource> = {
   "projects/*": "project",
   "projects/*/builds/*": "build",
   "projects/*/builds/*/snapshots/*": "snapshot",
+  "snapshots/*": "snapshot",
 };
 
 const SEGMENT_FILTERS = new Set<string>(["projects/*/builds", "projects/*/builds/*/snapshots"]);

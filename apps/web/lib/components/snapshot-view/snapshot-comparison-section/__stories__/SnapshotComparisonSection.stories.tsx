@@ -31,6 +31,8 @@ type Story = StoryObj<typeof SnapshotComparisonSection>;
 
 const newSnapshot = {
   id: "01970000-0000-7000-8000-000000000001",
+  buildId: "01970000-0000-7000-8000-000000000007",
+  project: { id: "01970000-0000-7000-8000-000000000008", name: "Acme Web" },
   browser: "chromium",
   viewportWidth: 1280,
   viewportHeight: 720,
