@@ -10,6 +10,7 @@ import {
   ilike,
   inArray,
   isNotNull,
+  isNull,
   lt,
   max,
   min,
@@ -269,11 +270,26 @@ const hasNoSnapshotsLeftToTake = and(
   or(ne(builds.processingStatus, "canceled"), not(hasSnapshotWithStatus("canceled"))),
 );
 
-const hasUnresolvedComparison = exists(
-  db
-    .select({ id: stackedBuilds.buildId })
-    .from(stackedBuilds)
-    .where(and(eq(stackedBuilds.buildId, builds.id), ne(stackedBuilds.status, "resolved"))),
+const isWaitingForParentBuild = and(
+  exists(db.select({ id: snapshots.id }).from(snapshots).where(eq(snapshots.buildId, builds.id))),
+  exists(
+    db
+      .select({ id: stackedBuilds.buildId })
+      .from(stackedBuilds)
+      .where(and(eq(stackedBuilds.buildId, builds.id), ne(stackedBuilds.status, "resolved"))),
+  ),
+  notExists(
+    db
+      .select({ id: snapshots.id })
+      .from(snapshots)
+      .where(
+        and(
+          eq(snapshots.buildId, builds.id),
+          inArray(snapshots.status, ["queued", "processing", "canceled"]),
+          isNull(snapshots.queuedReason),
+        ),
+      ),
+  ),
 );
 
 type FindParentBuildCandidatesInput = {
@@ -634,7 +650,7 @@ export const findStale = async (
             .where(and(eq(diffSnapshots.buildId, builds.id), gt(diffs.updatedAt, cutoff))),
         ),
         // A build waiting for its parent build is idle once its own snapshots are taken.
-        not(and(hasUnresolvedComparison, hasNoSnapshotsLeftToTake)!),
+        not(isWaitingForParentBuild!),
       ),
     )
     .orderBy(asc(builds.createdAt), asc(builds.id))

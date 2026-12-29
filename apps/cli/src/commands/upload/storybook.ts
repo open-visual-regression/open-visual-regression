@@ -21,7 +21,7 @@ import {
   resolveWaitForTimeout,
 } from "../../config";
 import { formatCliError, runStep } from "../../errors";
-import { findUnaffectedTargets } from "./affected";
+import { findUnaffected } from "./affected";
 import { uploadArtifact, withArtifactTarball } from "./artifact";
 import { findBaseBranch } from "./baseBranch";
 import { findBaseBuild } from "./baseBuild";
@@ -81,7 +81,7 @@ export const createStorybookCommand = (): Command =>
     .option("--wait", "wait for the build to finish processing before exiting")
     .option(
       "--only-affected",
-      "only take snapshots that changes since the last main-branch build can affect (needs storybook build --stats-json)",
+      "only take snapshots that changes since the last main-branch build, or since --base-branch, can affect (needs storybook build --stats-json)",
     )
     .option("--timeout <seconds>", "maximum seconds to wait for build result (with --wait)", "600")
     .option("-c, --config <path>", "path to ovr.config file")
@@ -125,16 +125,17 @@ export const createStorybookCommand = (): Command =>
           config: config?.onlyAffected,
         });
 
-        const unaffectedTargetIds = options.onlyAffected
-          ? await findUnaffectedTargets({
+        const unaffected = options.onlyAffected
+          ? await findUnaffected({
               base,
+              baseBranch,
               branch,
               storybookDir: options.dir,
               cwd: process.cwd(),
               targets,
               config: config?.onlyAffected,
             })
-          : [];
+          : {};
 
         const uploadTargets = await resolveTargetFiles({ targets, cwd: process.cwd() });
 
@@ -174,7 +175,7 @@ export const createStorybookCommand = (): Command =>
             screenshotStability,
             ...(reducedMotion && { reducedMotion }),
             ...(deviceScaleFactor !== DEFAULT_DEVICE_SCALE_FACTOR && { deviceScaleFactor }),
-            ...(unaffectedTargetIds.length > 0 && { unaffectedTargetIds }),
+            ...unaffected,
           }),
         );
 

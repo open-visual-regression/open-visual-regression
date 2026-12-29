@@ -116,7 +116,17 @@ export const extractBuild = async (
     },
   );
 
-  const unaffected = new Set(unaffectedTargetIds.filter((targetId) => !failures.has(targetId)));
+  const stackedBuild = await dbClient.stackedBuilds.findByBuild(buildId);
+  const unaffectedSinceParentTargetIds =
+    stackedBuild && (await dbClient.stackedBuilds.findUnaffectedSinceParent(buildId));
+  const unaffectedSinceParent = new Set(unaffectedSinceParentTargetIds);
+  const unaffected = new Set(
+    unaffectedTargetIds.filter(
+      (targetId) =>
+        (!unaffectedSinceParentTargetIds || unaffectedSinceParent.has(targetId)) &&
+        !failures.has(targetId),
+    ),
+  );
 
   const values = targets.flatMap((target) => {
     const override = overrides.get(target.id);
@@ -173,14 +183,19 @@ export const extractBuild = async (
         return { ...value, baselineSnapshotId };
       }
 
-      return unaffected.has(value.targetId) && baselineSnapshotId
-        ? { ...value, status: "skipped" as const, baselineSnapshotId }
+      if (unaffected.has(value.targetId) && baselineSnapshotId) {
+        return { ...value, status: "skipped" as const, baselineSnapshotId };
+      }
+
+      return unaffectedSinceParent.has(value.targetId) && !failures.has(value.targetId)
+        ? { ...value, queuedReason: "parent_build_pending" as const }
         : value;
     }),
   });
   const readable = created.filter(({ targetId }) => !failures.has(targetId));
   const skipped = readable.filter(({ status }) => status === "skipped").length;
-  snapshotsCreated.add(readable.length - skipped, { status: "queued" });
+  const pending = readable.filter(({ queuedReason }) => queuedReason !== null).length;
+  snapshotsCreated.add(readable.length - skipped - pending, { status: "queued" });
   snapshotsCreated.add(skipped, { status: "skipped" });
 
   await failUnreadableTargets(buildId, failures);
@@ -194,8 +209,6 @@ export const extractBuild = async (
   const snapshots = await dbClient.snapshots.findByBuild(buildId);
 
   if (snapshots.every((snapshot) => snapshot.status === "skipped")) {
-    const stackedBuild = await dbClient.stackedBuilds.findByBuild(buildId);
-
     if (snapshots.length === 0 || stackedBuild?.status !== "waiting") {
       await enqueueFinalize({ buildId });
     }
@@ -204,6 +217,10 @@ export const extractBuild = async (
 
   await enqueueCaptureGroups(
     buildId,
-    toCaptureGroups(snapshots.filter((snapshot) => snapshot.status === "queued")),
+    toCaptureGroups(
+      snapshots.filter(
+        ({ status, targetId }) => status === "queued" && !unaffectedSinceParent.has(targetId),
+      ),
+    ),
   );
 };

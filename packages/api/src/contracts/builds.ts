@@ -118,6 +118,8 @@ export const confirmUploadInputSchema = z.object({
   reducedMotion: reducedMotionSchema.optional(),
   deviceScaleFactor: deviceScaleFactorSchema.optional(),
   unaffectedTargetIds: z.array(z.string().min(1)).optional(),
+  // Unaffected since the nearest of the build's baseCommitShas, which the parent build is of.
+  unaffectedSinceParentTargetIds: z.array(z.string().min(1)).optional(),
 });
 
 export type ConfirmUploadInputSchema = z.infer<typeof confirmUploadInputSchema>;

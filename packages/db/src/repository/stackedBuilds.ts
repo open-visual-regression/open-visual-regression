@@ -1,4 +1,4 @@
-import { and, asc, eq, exists, inArray, ne, notExists, sql } from "drizzle-orm";
+import { and, asc, eq, exists, inArray, isNull, ne, notExists, sql } from "drizzle-orm";
 
 import { db, type DbClient } from "../db";
 import { builds, snapshots, stackedBuilds, type StackedBuildFallbackReason } from "../schema";
@@ -12,10 +12,30 @@ export const create = async ({ tx = db, ...values }: CreateInput) => {
 
 export const findByBuild = (buildId: string) =>
   db.query.stackedBuilds.findFirst({
+    columns: { unaffectedSinceParentTargetIds: false },
     where: (stackedBuilds, { eq }) => eq(stackedBuilds.buildId, buildId),
   });
 
 export type StackedBuildDbSchema = NonNullable<Awaited<ReturnType<typeof findByBuild>>>;
+
+export const findUnaffectedSinceParent = async (buildId: string): Promise<string[] | null> => {
+  const [stackedBuild] = await db
+    .select({ unaffectedSinceParentTargetIds: stackedBuilds.unaffectedSinceParentTargetIds })
+    .from(stackedBuilds)
+    .where(eq(stackedBuilds.buildId, buildId));
+
+  return stackedBuild?.unaffectedSinceParentTargetIds ?? null;
+};
+
+export const setUnaffectedSinceParent = async (
+  buildId: string,
+  unaffectedSinceParentTargetIds: string[],
+): Promise<void> => {
+  await db
+    .update(stackedBuilds)
+    .set({ unaffectedSinceParentTargetIds })
+    .where(eq(stackedBuilds.buildId, buildId));
+};
 
 export type ParentBuildChoice =
   | { parentBuildId: string }
@@ -58,7 +78,11 @@ const toIsWaitOver = (waitMinutes: number) => {
     .select({ id: snapshots.id })
     .from(snapshots)
     .where(
-      and(eq(snapshots.buildId, builds.id), inArray(snapshots.status, ["queued", "processing"])),
+      and(
+        eq(snapshots.buildId, builds.id),
+        inArray(snapshots.status, ["queued", "processing"]),
+        isNull(snapshots.queuedReason),
+      ),
     );
   const lastTakenAt = db
     .select({ at: sql`max(coalesce(${snapshots.completedAt}, ${snapshots.updatedAt}))` })

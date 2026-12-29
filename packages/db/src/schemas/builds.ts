@@ -54,6 +54,8 @@ export const snapshotStatusEnum = pgEnum("snapshot_status", [
 
 export type SnapshotStatus = (typeof snapshotStatusEnum.enumValues)[number];
 
+export const snapshotQueuedReasonEnum = pgEnum("snapshot_queued_reason", ["parent_build_pending"]);
+
 export const snapshotThroughputStatusEnum = pgEnum("snapshot_throughput_status", [
   "queued",
   "processing",
@@ -222,6 +224,8 @@ export const stackedBuilds = pgTable(
     baseBranch: varchar("base_branch", { length: 255 }).notNull(),
     // Nearest first. Null when the uploader couldn't find the base branch.
     baseCommitShas: jsonb("base_commit_shas").$type<string[]>(),
+    // Unaffected since the nearest base commit. Null when the uploader didn't work them out.
+    unaffectedSinceParentTargetIds: jsonb("unaffected_since_parent_target_ids").$type<string[]>(),
     // Diffs aren't queued while waiting, and are queued while releasing.
     status: stackedBuildStatusEnum().notNull().default("waiting"),
     // Set when the build is compared against the main branch instead of its base branch.
@@ -267,6 +271,8 @@ export const snapshots = pgTable(
     targetName: varchar("target_name", { length: 255 }).notNull().default(""),
     targetFile: text("target_file"),
     status: snapshotStatusEnum().notNull().default("queued"),
+    // Null when the snapshot is only waiting for a worker.
+    queuedReason: snapshotQueuedReasonEnum("queued_reason"),
     captureAttempt: integer("capture_attempt").notNull().default(1),
     imagePath: text("image_path"),
     imageHash: varchar("image_hash", { length: 64 }),

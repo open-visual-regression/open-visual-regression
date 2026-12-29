@@ -28,7 +28,7 @@ ovr upload storybook \
 | `--author <author>` | no | | Commit author |
 | `--wait` | no | `false` | Wait for the build's result before exiting |
 | `--timeout <seconds>` | no | `600` | How long `--wait` waits |
-| `--only-affected` | no | `false` | Only take the snapshots a change can affect. See [Only affected stories](/storybook/only-affected) |
+| `--only-affected` | no | `false` | Only take the snapshots a change can affect, since the main branch or `--base-branch`. See [Only affected stories](/storybook/only-affected) |
 | `--project <id>` | with an organization API key | `project` in `ovr.config` | ID of the project to upload to. A project's API key always uploads to its own project |
 
 Without `--wait`, the command prints the build's URL and exits as soon as the upload is done. With `--wait`, it waits for OVR to take and compare the build's snapshots, and its [exit code](/cli/overview#exit-codes) tells your CI whether the build passed.
