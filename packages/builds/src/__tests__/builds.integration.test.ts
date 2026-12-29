@@ -1474,11 +1474,11 @@ describe("builds", () => {
         Buffer.from("artifact-bytes"),
         "application/gzip",
       );
-      await dbClient.buildExtractDefaults.create({
-        buildId: created.data,
+      await confirmBuildUpload(created.data, {
         targets: TARGETS,
         viewports: VIEWPORTS,
         diffThreshold: 0.05,
+        unaffectedSinceParentTargetIds: ["story-a", "not-uploaded"],
       });
       await dbClient.stackedBuilds.markReleasing(created.data, { fallbackReason: "build_failed" });
       await dbClient.builds.updateProcessingStatus(created.data, "success");
@@ -1492,6 +1492,9 @@ describe("builds", () => {
         status: "waiting",
         fallbackReason: null,
       });
+      expect(await dbClient.stackedBuilds.findUnaffectedSinceParent(result.data)).toEqual([
+        "story-a",
+      ]);
     });
 
     test("copies the artifact so the rebuild survives the source being purged", async ({

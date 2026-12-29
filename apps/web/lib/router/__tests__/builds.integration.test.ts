@@ -393,6 +393,37 @@ describe("builds", () => {
       });
     });
 
+    test("records the targets the uploader marked unaffected since the parent build", async ({
+      admin: _,
+    }) => {
+      const { apiKey } = await createProjectWithApiKey();
+      setApiKeyHeader(apiKey);
+
+      const [, createResult] = await serverClient.builds.createBuild({
+        branch: "feature/b",
+        commitSha: "b".repeat(40),
+        baseBranch: "feature/a",
+        baseCommitShas: ["a".repeat(40)],
+      });
+      const buildId = createResult!.buildId;
+
+      const build = await dbClient.builds.findById(buildId);
+      await storage.uploadFile(build!.artifactPath, Buffer.from(""), "application/gzip");
+
+      const [error] = await serverClient.builds.confirmUpload({
+        buildId,
+        targets: [
+          { id: "story-a", title: "Story", name: "A" },
+          { id: "story-b", title: "Story", name: "B" },
+        ],
+        viewports: VIEWPORTS,
+        unaffectedSinceParentTargetIds: ["story-b"],
+      });
+
+      expect(error).toBeNull();
+      expect(await dbClient.stackedBuilds.findUnaffectedSinceParent(buildId)).toEqual(["story-b"]);
+    });
+
     test("records the uploader's wait before capture, defaulting to none", async ({ admin: _ }) => {
       const { apiKey } = await createProjectWithApiKey();
       setApiKeyHeader(apiKey);

@@ -214,6 +214,58 @@ export const setBaselinesFromBuild = async ({
     );
 };
 
+export const findQueuedForParentBuild = (buildId: string) =>
+  db
+    .select({
+      id: snapshots.id,
+      targetId: snapshots.targetId,
+      browser: snapshots.browser,
+      externalRequestAllowlist: snapshots.externalRequestAllowlist,
+      deviceScaleFactor: snapshots.deviceScaleFactor,
+    })
+    .from(snapshots)
+    .where(
+      and(
+        eq(snapshots.buildId, buildId),
+        eq(snapshots.status, "queued"),
+        eq(snapshots.queuedReason, "parent_build_pending"),
+      ),
+    )
+    .orderBy(
+      asc(snapshots.targetId),
+      asc(snapshots.browser),
+      asc(snapshots.viewportWidth),
+      asc(snapshots.viewportHeight),
+      asc(snapshots.id),
+    );
+
+/** Skips the pending snapshots that the parent build has, and returns how many there were. */
+export const skipQueuedForParentBuild = async (
+  buildId: string,
+  tx: DbClient = db,
+): Promise<number> => {
+  const { rowCount } = await tx
+    .update(snapshots)
+    .set({ status: "skipped", queuedReason: null })
+    .where(
+      and(
+        eq(snapshots.buildId, buildId),
+        eq(snapshots.status, "queued"),
+        isNotNull(snapshots.baselineSnapshotId),
+        eq(snapshots.queuedReason, "parent_build_pending"),
+      ),
+    );
+
+  return rowCount ?? 0;
+};
+
+export const clearQueuedReason = async (buildId: string): Promise<void> => {
+  await db
+    .update(snapshots)
+    .set({ queuedReason: null })
+    .where(and(eq(snapshots.buildId, buildId), isNotNull(snapshots.queuedReason)));
+};
+
 export const markErrored = async (id: string, errorMessage: string) => {
   const [snapshot] = await db
     .update(snapshots)
@@ -228,6 +280,7 @@ export const requeue = async (id: string, tx: DbClient = db) => {
     .update(snapshots)
     .set({
       status: "queued",
+      queuedReason: null,
       captureAttempt: sql`${snapshots.captureAttempt} + 1`,
       imagePath: null,
       imageHash: null,
@@ -253,7 +306,7 @@ export const markUnfinishedAs = async (
 ): Promise<string[]> => {
   const rows = await tx
     .update(snapshots)
-    .set({ status, completedAt: sql`now()` })
+    .set({ status, queuedReason: null, completedAt: sql`now()` })
     .where(
       and(
         eq(snapshots.buildId, buildId),

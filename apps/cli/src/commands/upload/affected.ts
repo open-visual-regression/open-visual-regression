@@ -11,21 +11,24 @@ import {
   listChangedFiles,
   readFileAtCommit,
 } from "../../git";
+import type { BaseBranch } from "./baseBranch";
 import type { BaseBuildLookup } from "./baseBuild";
 import { findBranchPoint } from "./branchPoint";
 
 const MAX_LISTED_STORY_FILES = 20;
 const MAX_LISTED_PACKAGES = 10;
 
-type FindUnaffectedTargetsInput = {
-  base: BaseBuildLookup;
-  branch: string;
+type TraceInput = {
   storybookDir: string;
   cwd: string;
   targets: StoryTarget[];
   config?: OnlyAffectedConfig;
   log?: (message: string) => void;
 };
+
+type FindUnaffectedSinceInput = TraceInput & { diffBase: string };
+
+type FindUnaffectedTargetsInput = TraceInput & { base: BaseBuildLookup; branch: string };
 
 const describeError = (error: unknown): string =>
   error instanceof Error ? error.message.split("\n")[0]! : String(error);
@@ -95,36 +98,20 @@ const resolveDiffBase = async ({
   return mergeBase;
 };
 
-export const findUnaffectedTargets = async ({
-  base,
-  branch,
+export const findUnaffectedSince = async ({
+  diffBase,
   storybookDir,
   cwd,
   targets,
   config,
   log = console.log,
-}: FindUnaffectedTargetsInput): Promise<string[]> => {
+}: FindUnaffectedSinceInput): Promise<string[]> => {
   const captureAll = (reason: string): string[] => {
     log(`Taking every snapshot: ${reason}.`);
     return [];
   };
 
-  if (base.status === "missing") {
-    return captureAll(base.reason);
-  }
-
-  if (branch === base.mainBranch) {
-    return captureAll(`${branch} is the project's main branch`);
-  }
-
-  let repoRoot: string;
-  try {
-    repoRoot = await getRepoRoot(cwd);
-  } catch (error) {
-    return captureAll(`could not read the git history (${describeError(error)})`);
-  }
-
-  const diffBase = await resolveDiffBase({ cwd, base, config, log });
+  const repoRoot = await getRepoRoot(cwd);
 
   let changedFiles: string[];
   try {
@@ -184,4 +171,70 @@ export const findUnaffectedTargets = async ({
   }
 
   return unaffected;
+};
+
+export const findUnaffectedTargets = async ({
+  base,
+  branch,
+  ...trace
+}: FindUnaffectedTargetsInput): Promise<string[]> => {
+  const { cwd, config, log = console.log } = trace;
+  const captureAll = (reason: string): string[] => {
+    log(`Taking every snapshot: ${reason}.`);
+    return [];
+  };
+
+  if (base.status === "missing") {
+    return captureAll(base.reason);
+  }
+
+  if (branch === base.mainBranch) {
+    return captureAll(`${branch} is the project's main branch`);
+  }
+
+  try {
+    await getRepoRoot(cwd);
+  } catch (error) {
+    return captureAll(`could not read the git history (${describeError(error)})`);
+  }
+
+  return findUnaffectedSince({
+    ...trace,
+    diffBase: await resolveDiffBase({ cwd, base, config, log }),
+  });
+};
+
+type FindUnaffectedInput = FindUnaffectedTargetsInput & { baseBranch?: BaseBranch };
+
+export type UnaffectedTargets = {
+  unaffectedTargetIds?: string[];
+  unaffectedSinceParentTargetIds?: string[];
+};
+
+/** In a stack, also finds the targets that didn't change since the base branch. */
+export const findUnaffected = async ({
+  baseBranch,
+  ...input
+}: FindUnaffectedInput): Promise<UnaffectedTargets> => {
+  const { log = console.log } = input;
+  const diffBase = baseBranch?.commitShas?.[0];
+
+  if (!baseBranch || !diffBase) {
+    return { unaffectedTargetIds: await findUnaffectedTargets(input) };
+  }
+
+  log(`Listing changes since ${baseBranch.name} (${short(diffBase)}).`);
+  const unaffectedSinceParentTargetIds = await findUnaffectedSince({ ...input, diffBase });
+
+  if (unaffectedSinceParentTargetIds.length === 0) {
+    return { unaffectedSinceParentTargetIds };
+  }
+
+  log(
+    `Listing changes since the main branch, for snapshots the ${baseBranch.name} build doesn't have.`,
+  );
+  return {
+    unaffectedTargetIds: await findUnaffectedTargets(input),
+    unaffectedSinceParentTargetIds,
+  };
 };

@@ -1,13 +1,34 @@
 import { Queue } from "bullmq";
 
 import { dbClient } from "@ovr/db/client";
-import { QueueName, queueOptions, type RedisConnection } from "@ovr/queue";
+import {
+  type CaptureGroupJobPayload,
+  QueueName,
+  queueOptions,
+  type RedisConnection,
+} from "@ovr/queue";
 
 import { enqueueSnapshotDiff } from "../snapshots";
 import { resolveStackedBuilds } from "../stackedBuilds";
 import { describe, expect, test } from "./fixtures";
 
 const WAIT_MINUTES = 5;
+
+const findCaptureJobs = async (
+  connection: RedisConnection,
+  buildId: string,
+): Promise<CaptureGroupJobPayload[]> => {
+  const queue = new Queue<CaptureGroupJobPayload>(
+    QueueName.SNAPSHOT_CAPTURE,
+    queueOptions(connection),
+  );
+  try {
+    const jobs = await queue.getJobs(["waiting", "prioritized"]);
+    return jobs.map((job) => job.data).filter((payload) => payload.buildId === buildId);
+  } finally {
+    await queue.close();
+  }
+};
 
 const isQueued = async (
   connection: RedisConnection,
@@ -178,5 +199,100 @@ describe("resolveStackedBuilds", () => {
     await resolveStackedBuilds(WAIT_MINUTES);
 
     expect(await isQueued(connection, QueueName.BUILD_FINALIZE, build.id)).toBe(true);
+  });
+
+  test("only takes the unaffected snapshots that the parent build doesn't have", async ({
+    stackedBuilds: { parent, build },
+    captureConfiguration,
+    connection,
+    metrics,
+  }) => {
+    const [taken] = await dbClient.snapshots.createMany({
+      values: [
+        { buildId: parent.id, ...captureConfiguration, targetId: "taken", status: "success" },
+        { buildId: parent.id, ...captureConfiguration, targetId: "failed", status: "error" },
+      ],
+    });
+    const [unaffected, missing] = await dbClient.snapshots.createMany({
+      values: [
+        {
+          buildId: build.id,
+          ...captureConfiguration,
+          targetId: "taken",
+          status: "queued",
+          queuedReason: "parent_build_pending",
+        },
+        {
+          buildId: build.id,
+          ...captureConfiguration,
+          targetId: "failed",
+          status: "queued",
+          queuedReason: "parent_build_pending",
+        },
+      ],
+    });
+
+    await resolveStackedBuilds(WAIT_MINUTES);
+
+    expect(await dbClient.snapshots.findById(unaffected!.id)).toMatchObject({
+      status: "skipped",
+      queuedReason: null,
+      baselineSnapshotId: taken!.id,
+    });
+    expect(await dbClient.snapshots.findById(missing!.id)).toMatchObject({
+      status: "queued",
+      queuedReason: null,
+    });
+    expect(await findCaptureJobs(connection, build.id)).toMatchObject([
+      { snapshotIds: [missing!.id] },
+    ]);
+    const body = await metrics.scrape();
+    expect(body).toContain('ovr_snapshots_created_total{status="queued"} 1');
+    expect(body).toContain('ovr_snapshots_created_total{status="skipped"} 1');
+  });
+
+  test("takes every unaffected snapshot when the build is compared with an earlier commit's build", async ({
+    stackedBuilds: { parent },
+    project,
+    user,
+    captureConfiguration,
+    connection,
+  }) => {
+    const build = await dbClient.builds.create({
+      projectId: project.id,
+      branch: "b",
+      commitSha: "b2",
+      artifactPath: "builds/b/artifact",
+      createdBy: user.id,
+    });
+    await dbClient.stackedBuilds.create({
+      buildId: build!.id,
+      baseBranch: "a",
+      baseCommitShas: ["a2", "a1"],
+    });
+    await dbClient.commitFinalizations.finalize({
+      organizationId: project.organizationId,
+      commitSha: "a2",
+    });
+    await dbClient.snapshots.createMany({
+      values: [{ buildId: parent.id, ...captureConfiguration, targetId: "a", status: "success" }],
+    });
+    const [snapshot] = await dbClient.snapshots.createMany({
+      values: [
+        {
+          buildId: build!.id,
+          ...captureConfiguration,
+          targetId: "a",
+          status: "queued",
+          queuedReason: "parent_build_pending",
+        },
+      ],
+    });
+
+    await resolveStackedBuilds(WAIT_MINUTES);
+
+    expect(await findCaptureJobs(connection, build!.id)).toMatchObject([
+      { snapshotIds: [snapshot!.id] },
+    ]);
   });
 });

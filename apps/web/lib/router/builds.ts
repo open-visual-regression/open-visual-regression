@@ -147,6 +147,7 @@ export const confirmUpload = os.builds.confirmUpload
       reducedMotion: input.reducedMotion,
       deviceScaleFactor: input.deviceScaleFactor,
       unaffectedTargetIds: input.unaffectedTargetIds,
+      unaffectedSinceParentTargetIds: input.unaffectedSinceParentTargetIds,
     });
 
     if (result.status === "error") {

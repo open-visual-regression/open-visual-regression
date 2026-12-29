@@ -131,7 +131,10 @@ describe("reaper", () => {
         updatedAt: OLD_TIMESTAMP,
       });
       await dbClient.builds.updateProcessingStatus(build!.id, "processing");
-      await dbClient.stackedBuilds.create({ buildId: build!.id, baseBranch: "parent" });
+      await dbClient.stackedBuilds.create({
+        buildId: build!.id,
+        baseBranch: "parent",
+      });
       const [snapshot] = await dbClient.snapshots.createMany({
         values: [
           {
@@ -139,6 +142,14 @@ describe("reaper", () => {
             ...captureConfiguration,
             targetId: "story-a",
             status: "success",
+            updatedAt: OLD_TIMESTAMP,
+          },
+          {
+            buildId: build!.id,
+            ...captureConfiguration,
+            targetId: "story-b",
+            status: "queued",
+            queuedReason: "parent_build_pending",
             updatedAt: OLD_TIMESTAMP,
           },
         ],

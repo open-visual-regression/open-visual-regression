@@ -73,6 +73,7 @@ type ConfirmBuildUploadInput = {
   reducedMotion?: boolean;
   deviceScaleFactor?: number;
   unaffectedTargetIds?: string[];
+  unaffectedSinceParentTargetIds?: string[];
 };
 
 export const DEFAULT_DIFF_THRESHOLD = 0.05;
@@ -366,6 +367,12 @@ export const confirmBuildUpload = async (
   const externalRequestAllowlist = toExternalRequestAllowlist(input.blockExternalRequests);
 
   try {
+    if (input.unaffectedSinceParentTargetIds) {
+      await dbClient.stackedBuilds.setUnaffectedSinceParent(
+        buildId,
+        input.unaffectedSinceParentTargetIds.filter((id) => targetIds.has(id)),
+      );
+    }
     await dbClient.buildExtractDefaults.create({
       buildId,
       targets: input.targets,
@@ -539,6 +546,9 @@ export const rebuildBuild = async (
   }
 
   const stackedBuild = await dbClient.stackedBuilds.findByBuild(source.id);
+  const unaffectedSinceParentTargetIds = stackedBuild
+    ? await dbClient.stackedBuilds.findUnaffectedSinceParent(source.id)
+    : null;
   const rebuildId = uuidv7();
   const artifactPath = getArtifactPath(source.projectId, rebuildId);
 
@@ -581,6 +591,7 @@ export const rebuildBuild = async (
         buildId: rebuildId,
         baseBranch: stackedBuild.baseBranch,
         baseCommitShas: stackedBuild.baseCommitShas,
+        unaffectedSinceParentTargetIds,
       });
     }
     await dbClient.projects.incrementTotalBuildsCount(source.projectId, tx);
