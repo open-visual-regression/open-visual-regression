@@ -150,6 +150,17 @@ const seedDiffs = async (buildId: string, viewport: Viewport, statuses: SeedDiff
   }
 };
 
+const seedCaptureDurations = (buildId: string, viewport: Viewport, durationsMs: number[]) =>
+  dbClient.snapshots.createMany({
+    values: durationsMs.map((captureDurationMs) => ({
+      buildId,
+      ...viewport,
+      targetId: crypto.randomUUID(),
+      status: "success" as const,
+      captureDurationMs,
+    })),
+  });
+
 type SeedOptions = { branch?: string; processingStatus?: BuildProcessingStatus };
 
 type BuildTimings = { startedAt: string | null; completedAt: string | null };
@@ -2198,6 +2209,74 @@ describe("builds", () => {
         { status: "unchanged", count: 2 },
         { status: "error", count: 1 },
       ]);
+    });
+
+    test("should save the median duration for each browser and viewport of a main build", async ({
+      mainBuild,
+      captureConfiguration,
+    }) => {
+      const tablet = { ...captureConfiguration, viewportWidth: 768, viewportName: "tablet" };
+      await seedCaptureDurations(mainBuild.id, captureConfiguration, [200, 500, 4000]);
+      await seedCaptureDurations(mainBuild.id, tablet, [900]);
+      await dbClient.snapshots.createMany({
+        values: [
+          {
+            buildId: mainBuild.id,
+            ...captureConfiguration,
+            targetId: "render-error",
+            status: "success",
+            captureDurationMs: 30_000,
+            hasRenderError: true,
+          },
+        ],
+      });
+
+      await finalizeBuild(mainBuild.id);
+
+      expect(await dbClient.buildMedianCaptureDurations.findByBuild(mainBuild.id)).toEqual([
+        { browser: "chromium", viewportWidth: 768, viewportHeight: 800, captureDurationMs: 900 },
+        { browser: "chromium", viewportWidth: 1280, viewportHeight: 800, captureDurationMs: 500 },
+      ]);
+    });
+
+    test("should replace the median durations when a build is finalized again", async ({
+      mainBuild,
+      captureConfiguration,
+    }) => {
+      await seedCaptureDurations(mainBuild.id, captureConfiguration, [200]);
+      await finalizeBuild(mainBuild.id);
+      await seedCaptureDurations(mainBuild.id, captureConfiguration, [400]);
+
+      await finalizeBuild(mainBuild.id);
+
+      expect(await dbClient.buildMedianCaptureDurations.findByBuild(mainBuild.id)).toEqual([
+        { browser: "chromium", viewportWidth: 1280, viewportHeight: 800, captureDurationMs: 300 },
+      ]);
+    });
+
+    test("should save no median durations for a build on another branch", async ({
+      featureBuild,
+      captureConfiguration,
+    }) => {
+      await seedCaptureDurations(featureBuild.id, captureConfiguration, [200]);
+
+      await finalizeBuild(featureBuild.id);
+
+      expect(await dbClient.buildMedianCaptureDurations.findByBuild(featureBuild.id)).toEqual([]);
+    });
+
+    test("should finish the build when its median durations fail to save", async ({
+      mainBuild,
+    }) => {
+      vi.spyOn(dbClient.buildMedianCaptureDurations, "refresh").mockRejectedValueOnce(
+        new Error("connection lost"),
+      );
+
+      await finalizeBuild(mainBuild.id);
+
+      expect(await dbClient.builds.findById(mainBuild.id)).toMatchObject({
+        processingStatus: "success",
+      });
     });
 
     test("marks the build as error when any diff errored", async ({

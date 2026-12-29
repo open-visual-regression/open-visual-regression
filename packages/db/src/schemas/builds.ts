@@ -307,6 +307,25 @@ export const buildCaptureDurations = pgTable(
   (table) => [primaryKey({ columns: [table.buildId, table.durationMs] })],
 );
 
+export const buildMedianCaptureDurations = pgTable(
+  "build_median_capture_durations",
+  {
+    buildId: uuid("build_id")
+      .references(() => builds.id, { onDelete: "cascade" })
+      .notNull(),
+    browser: varchar({ length: 50 }).notNull(),
+    viewportWidth: integer("viewport_width").notNull(),
+    viewportHeight: integer("viewport_height").notNull(),
+    captureDurationMs: integer("capture_duration_ms").notNull(),
+  },
+  (table) => [
+    primaryKey({
+      name: "build_median_capture_durations_pk",
+      columns: [table.buildId, table.browser, table.viewportWidth, table.viewportHeight],
+    }),
+  ],
+);
+
 export const dailyCaptureDurations = pgTable(
   "daily_capture_durations",
   {

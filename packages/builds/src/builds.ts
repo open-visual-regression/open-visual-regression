@@ -762,6 +762,14 @@ const computeBuildReviewStatus = (diffs: BuildDiff[]): BuildReviewStatus => {
 
 const SNAPSHOT_ERROR_MESSAGE = "Some snapshots encountered an error";
 
+const refreshMedianCaptureDurations = async (buildId: string): Promise<void> => {
+  try {
+    await dbClient.buildMedianCaptureDurations.refresh(buildId);
+  } catch (error) {
+    logger.error({ err: error, buildId }, "failed to save median capture durations");
+  }
+};
+
 export const finalizeBuild = async (buildId: string): Promise<void> => {
   await dbClient.buildSnapshotCounts.refresh(buildId);
 
@@ -769,6 +777,8 @@ export const finalizeBuild = async (buildId: string): Promise<void> => {
   if (build?.processingStatus === "canceled") {
     return;
   }
+
+  await refreshMedianCaptureDurations(buildId);
 
   const diffs = await dbClient.diffs.findByBuild(buildId);
 

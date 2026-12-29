@@ -4,6 +4,7 @@ import * as apiKeys from "./repository/apiKeys";
 import * as baselineRevisions from "./repository/baselineRevisions";
 import * as baselines from "./repository/baselines";
 import * as buildExtractDefaults from "./repository/buildExtractDefaults";
+import * as buildMedianCaptureDurations from "./repository/buildMedianCaptureDurations";
 import * as builds from "./repository/builds";
 import * as buildSnapshotCounts from "./repository/buildSnapshotCounts";
 import * as commitFinalizations from "./repository/commitFinalizations";
@@ -33,6 +34,7 @@ export const dbClient = {
   buildExtractDefaults,
   dailyCaptureDurations,
   buildSnapshotCounts,
+  buildMedianCaptureDurations,
   snapshots,
   snapshotLogs,
   snapshotVariants,
