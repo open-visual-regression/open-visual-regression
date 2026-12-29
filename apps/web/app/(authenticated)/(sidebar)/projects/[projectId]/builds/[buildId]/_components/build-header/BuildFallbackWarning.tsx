@@ -20,6 +20,8 @@ const describeFallback = (
       return `the ${baseBranch} build failed or was canceled`;
     case "not_built":
       return `${baseBranch} doesn't have a build`;
+    case "timed_out":
+      return `the ${baseBranch} build wasn't uploaded in time`;
   }
 };
 

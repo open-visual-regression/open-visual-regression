@@ -62,8 +62,8 @@ const resolveStackedBuild = async (stackedBuild: UnresolvedStackedBuild): Promis
   await releaseDiffs(stackedBuild.id);
 };
 
-export const resolveStackedBuilds = async (): Promise<void> => {
-  for (const stackedBuild of await dbClient.stackedBuilds.findUnresolved()) {
+export const resolveStackedBuilds = async (waitMinutes: number): Promise<void> => {
+  for (const stackedBuild of await dbClient.stackedBuilds.findUnresolved(waitMinutes)) {
     try {
       await resolveStackedBuild(stackedBuild);
     } catch (error) {

@@ -172,6 +172,7 @@ services:
     environment:
       <<: [*app-env, *db-pool-env]
       OVR_CAPTURE_GROUP_CONCURRENCY: ${OVR_CAPTURE_GROUP_CONCURRENCY:-2}
+      OVR_PARENT_BUILD_WAIT_MINUTES: ${OVR_PARENT_BUILD_WAIT_MINUTES:-5}
     volumes:
       - workertmp:/tmp
 

@@ -115,6 +115,7 @@ export const stackedBuildFallbackReasonEnum = pgEnum("stacked_build_fallback_rea
   "ref_not_found",
   "not_stacked",
   "build_failed",
+  "timed_out",
   "not_built",
 ]);
 

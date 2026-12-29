@@ -1,4 +1,4 @@
-import { and, asc, eq, exists, inArray, ne } from "drizzle-orm";
+import { and, asc, eq, exists, inArray, ne, notExists, sql } from "drizzle-orm";
 
 import { db, type DbClient } from "../db";
 import { builds, snapshots, stackedBuilds, type StackedBuildFallbackReason } from "../schema";
@@ -52,8 +52,26 @@ export const isSnapshotWaiting = async (snapshotId: string): Promise<boolean> =>
   return row !== undefined;
 };
 
+/** True once a build's own snapshots have been taken for `waitMinutes`. */
+const toIsWaitOver = (waitMinutes: number) => {
+  const unfinished = db
+    .select({ id: snapshots.id })
+    .from(snapshots)
+    .where(
+      and(eq(snapshots.buildId, builds.id), inArray(snapshots.status, ["queued", "processing"])),
+    );
+  const lastTakenAt = db
+    .select({ at: sql`max(coalesce(${snapshots.completedAt}, ${snapshots.updatedAt}))` })
+    .from(snapshots)
+    .where(eq(snapshots.buildId, builds.id));
+
+  return sql`(${notExists(unfinished)} and (${lastTakenAt}) < now() - make_interval(secs => ${waitMinutes * 60}))`.mapWith(
+    Boolean,
+  );
+};
+
 /** Oldest first. Leaves out builds whose snapshots aren't created yet. */
-export const findUnresolved = () =>
+export const findUnresolved = (waitMinutes: number) =>
   db
     .select({
       id: builds.id,
@@ -64,6 +82,7 @@ export const findUnresolved = () =>
       baseCommitShas: stackedBuilds.baseCommitShas,
       status: stackedBuilds.status,
       createdAt: builds.createdAt,
+      isWaitOver: toIsWaitOver(waitMinutes),
     })
     .from(stackedBuilds)
     .innerJoin(builds, eq(builds.id, stackedBuilds.buildId))
