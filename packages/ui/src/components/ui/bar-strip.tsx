@@ -217,5 +217,16 @@ const BarStripLabels = ({ slots, count, start, end }: BarStripLabelsProps) => (
   </div>
 );
 
-export { BarStrip, BarStripItem, BarStripLabels };
+type BarStripMarkLegendProps = {
+  children: React.ReactNode;
+};
+
+const BarStripMarkLegend = ({ children }: BarStripMarkLegendProps) => (
+  <li className="flex items-center gap-1 font-mono text-badge text-ovr-fg-secondary">
+    <span className="size-1 rounded-full bg-ovr-fg-secondary" />
+    {children}
+  </li>
+);
+
+export { BarStrip, BarStripItem, BarStripLabels, BarStripMarkLegend };
 export type { BarStripItemProps, BarStripProps };

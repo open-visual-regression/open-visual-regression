@@ -16,7 +16,7 @@ test.describe("Snapshot page", () => {
     await expect(snapshotPage.images()).toHaveCount(1);
     await expect(snapshotPage.approveButton()).toHaveCount(0);
     await snapshotPage.expandSidebar();
-    await expect(snapshotPage.sidebarTabs()).toHaveText(["History", "Logs"]);
+    await expect(snapshotPage.sidebarTabs()).toHaveText(["History", "Insights", "Logs"]);
 
     await snapshotPage.buildLink(build.name ?? build.commitSha.slice(0, 7)).click();
 
