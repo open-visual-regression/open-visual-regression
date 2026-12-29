@@ -76,6 +76,30 @@ describe("SnapshotsPage", () => {
     );
   });
 
+  it("should apply the sort from the url to the snapshots query and the sort control", async () => {
+    mockList.mockResolvedValue({ snapshots: [], total: 0, nextCursor: null });
+
+    await renderPage({ sort: "duration", sortDirection: "desc" });
+
+    expect(screen.getByRole("combobox", { name: "sort by duration" })).toBeVisible();
+    expect(mockList).toHaveBeenCalledWith(
+      expect.objectContaining({ sort: "duration", sortDirection: "desc" }),
+      expect.anything(),
+    );
+  });
+
+  it("should sort alphabetically when the url asks for the status order", async () => {
+    mockList.mockResolvedValue({ snapshots: [], total: 0, nextCursor: null });
+
+    await renderPage({ sort: "status" });
+
+    expect(screen.getByRole("combobox", { name: "sort by alphabetical" })).toBeVisible();
+    expect(mockList).toHaveBeenCalledWith(
+      expect.objectContaining({ sort: "name" }),
+      expect.anything(),
+    );
+  });
+
   it("should say when there are no snapshots yet", async () => {
     mockList.mockResolvedValue({ snapshots: [], total: 0, nextCursor: null });
 
