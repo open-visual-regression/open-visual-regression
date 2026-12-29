@@ -2,6 +2,8 @@
 
 import { useHotkey } from "@tanstack/react-hotkeys";
 
+import { DropdownMenuItem } from "@ovr/ui/components/dropdown-menu";
+import { EyeIcon, EyeOffIcon, Icon } from "@ovr/ui/components/icon";
 import { Switch } from "@ovr/ui/components/switch";
 import { Typography } from "@ovr/ui/components/typography";
 import { cn } from "@ovr/ui/lib/utils";
@@ -23,5 +25,16 @@ export const SnapshotDiffSwitch = ({ className }: SnapshotDiffSwitchProps) => {
       <Typography variant="caption">diff</Typography>
       <Switch checked={showDiff} onCheckedChange={setShowDiff} />
     </label>
+  );
+};
+
+export const SnapshotDiffMenuItem = () => {
+  const { showDiff, setShowDiff } = useSnapshotPreferences();
+
+  return (
+    <DropdownMenuItem onClick={() => setShowDiff(!showDiff)}>
+      <Icon icon={showDiff ? EyeOffIcon : EyeIcon} />
+      {showDiff ? "hide diff" : "show diff"}
+    </DropdownMenuItem>
   );
 };

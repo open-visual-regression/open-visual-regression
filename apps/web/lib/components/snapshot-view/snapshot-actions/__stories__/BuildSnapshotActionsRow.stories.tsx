@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { fn, userEvent, within } from "storybook/test";
+import { userEvent, within } from "storybook/test";
 
 import type { DiffSchema } from "@ovr/api/contracts/diffs";
 import type { SnapshotSchema } from "@ovr/api/contracts/snapshots";
@@ -7,16 +7,15 @@ import type { SnapshotSchema } from "@ovr/api/contracts/snapshots";
 import { SnapshotPreferencesProvider } from "@/lib/providers/SnapshotPreferencesProvider";
 
 import { SnapshotZoomProvider } from "../../snapshot-zoom/snapshot-zoom";
-import { SnapshotActionsRow } from "../SnapshotActionsRow";
+import { BuildSnapshotActionsRow } from "../BuildSnapshotActionsRow";
 
-const meta: Meta<typeof SnapshotActionsRow> = {
-  title: "Web/SnapshotActionsRow",
-  component: SnapshotActionsRow,
+const meta: Meta<typeof BuildSnapshotActionsRow> = {
+  title: "Web/BuildSnapshotActionsRow",
+  component: BuildSnapshotActionsRow,
   tags: ["autodocs"],
   args: {
     backPath: "/snapshots",
     snapshotsPath: "/snapshots",
-    onToggleSidebar: fn(),
   },
   parameters: {
     ovr: {
@@ -24,9 +23,14 @@ const meta: Meta<typeof SnapshotActionsRow> = {
     },
   },
   decorators: [
-    (Story) => (
+    (Story, { parameters }) => (
       <SnapshotPreferencesProvider
-        initialPreferences={{ sidebarOpen: false, sidebarTab: "reviews", showDiff: true }}
+        initialPreferences={{
+          sidebarOpen: false,
+          sidebarTab: "reviews",
+          showDiff: true,
+          ...parameters.preferences,
+        }}
       >
         <SnapshotZoomProvider>
           <Story />
@@ -37,7 +41,7 @@ const meta: Meta<typeof SnapshotActionsRow> = {
 };
 
 export default meta;
-type Story = StoryObj<typeof SnapshotActionsRow>;
+type Story = StoryObj<typeof BuildSnapshotActionsRow>;
 
 const snapshot: SnapshotSchema = {
   id: "019edfc7-e040-7492-86b2-ccfdc00cf6e2",
@@ -95,22 +99,16 @@ export const NeedsReview: Story = {
     snapshot,
     diff,
     latestBuildId: null,
-    prevSnapshotId,
-    nextSnapshotId,
-    position: 3,
-    total: 5,
+    adjacent: { prevSnapshotId, nextSnapshotId, position: 3, total: 5 },
     canReview: true,
     hasVoted: false,
-    sidebarCollapsed: true,
   },
 };
 
 export const SidebarExpanded: Story = {
-  args: {
-    ...NeedsReview.args,
-    sidebarCollapsed: false,
-  },
+  args: NeedsReview.args,
   parameters: {
+    preferences: { sidebarOpen: true },
     ovr: {
       viewports: ["desktop"],
     },

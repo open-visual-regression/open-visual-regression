@@ -5,16 +5,16 @@ import { Skeleton } from "@ovr/ui/components/skeleton";
 import { SnapshotActionsRowSkeleton } from "./snapshot-actions/SnapshotActionsRow";
 import { SnapshotHeaderSkeleton } from "./snapshot-header/SnapshotHeader";
 import { SnapshotShell } from "./snapshot-layout/SnapshotShell";
-import { SnapshotSidebarSkeleton } from "./snapshot-sidebar/SnapshotSidebarSkeleton";
+import { BuildSnapshotSidebarSkeleton } from "./snapshot-sidebar/BuildSnapshotSidebarSkeleton";
 
-export const SnapshotViewSkeleton = () => (
+export const BuildSnapshotViewSkeleton = () => (
   <SnapshotShell
     actions={<SnapshotActionsRowSkeleton />}
     sidebar={
       // The sidebar's open state comes from a cookie, which a prerendered shell can't read.
       // Until it can, show the default: collapsed, which takes no space.
       <Suspense fallback={null}>
-        <SnapshotSidebarSkeleton />
+        <BuildSnapshotSidebarSkeleton />
       </Suspense>
     }
   >

@@ -9,28 +9,30 @@ import { SnapshotReviews } from "./SnapshotReviews";
 import { SnapshotSidebarHistoryContent } from "./SnapshotSidebarHistoryContent";
 import { SnapshotSidebarLogsContent } from "./SnapshotSidebarLogsContent";
 import { SnapshotSidebarTabs } from "./SnapshotSidebarTabs";
-import { SnapshotSidebarTabsList } from "./SnapshotSidebarTabsList";
+import { SnapshotSidebarTabsList, SnapshotSidebarTabTrigger } from "./SnapshotSidebarTabsList";
 
-type SnapshotSidebarContentProps = {
+type BuildSnapshotSidebarContentProps = {
   projectId: string;
   snapshot: SnapshotSchema;
   diffId: string | null;
   reviews: ListReviewsOutputSchema;
 };
 
-export const SnapshotSidebarContent = async ({
+export const BuildSnapshotSidebarContent = async ({
   projectId,
   snapshot,
   diffId,
   reviews,
-}: SnapshotSidebarContentProps) => {
+}: BuildSnapshotSidebarContentProps) => {
   const session = await getCachedSession();
 
   return (
     <SnapshotSidebarTabs>
-      <SnapshotSidebarTabsList
-        historyTrigger={<SnapshotHistoryTabTrigger snapshotId={snapshot.id} />}
-      />
+      <SnapshotSidebarTabsList>
+        <SnapshotSidebarTabTrigger value="reviews">Reviews</SnapshotSidebarTabTrigger>
+        <SnapshotSidebarTabTrigger value="logs">Logs</SnapshotSidebarTabTrigger>
+        <SnapshotHistoryTabTrigger snapshotId={snapshot.id} />
+      </SnapshotSidebarTabsList>
       <TabsContent value="reviews" className="px-3 pt-3">
         <SnapshotReviews
           reviews={reviews.reviews}

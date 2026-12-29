@@ -3,7 +3,7 @@ import { useRouter } from "next/navigation";
 import { vi } from "vitest";
 
 import type { DiffSchema } from "@ovr/api/contracts/diffs";
-import type { SnapshotSchema } from "@ovr/api/contracts/snapshots";
+import type { GetAdjacentOutputSchema, SnapshotSchema } from "@ovr/api/contracts/snapshots";
 import { Toaster } from "@ovr/ui/components/sonner";
 
 import { SnapshotPreferencesProvider } from "@/lib/providers/SnapshotPreferencesProvider";
@@ -13,7 +13,7 @@ import { type SnapshotFilters } from "@/lib/utils/snapshotFilters";
 import { describe, expect, it, render, screen, waitFor } from "@/test-utils";
 
 import { SnapshotZoomProvider } from "../../snapshot-zoom/snapshot-zoom";
-import { SnapshotActionsRow } from "../SnapshotActionsRow";
+import { BuildSnapshotActionsRow } from "../BuildSnapshotActionsRow";
 
 vi.mock("@/lib/router");
 vi.mock("next/navigation");
@@ -77,20 +77,22 @@ const prevSnapshotId = "019edfc7-e040-7492-86b2-ccfdc00cf6e4";
 const nextSnapshotId = "019edfc7-e040-7492-86b2-ccfdc00cf6e5";
 const latestBuildId = "019edfc7-e040-7492-86b2-ccfdc00cf6e6";
 
+const adjacent: GetAdjacentOutputSchema = {
+  prevSnapshotId,
+  nextSnapshotId,
+  position: 3,
+  total: 5,
+};
+
 const renderComponent = (
   props: Partial<{
     snapshot: SnapshotSchema;
     diff: DiffSchema | null;
     latestBuildId: string | null;
-    prevSnapshotId: string | null;
-    nextSnapshotId: string | null;
-    position: number | null;
-    total: number | null;
+    adjacent: GetAdjacentOutputSchema;
     filters: SnapshotFilters;
     canReview: boolean;
     hasVoted: boolean;
-    sidebarCollapsed: boolean;
-    onToggleSidebar: () => void;
   }> = {},
 ) =>
   render(
@@ -101,20 +103,15 @@ const renderComponent = (
         initialPreferences={{ sidebarOpen: false, sidebarTab: "reviews", showDiff: true }}
       >
         <SnapshotZoomProvider>
-          <SnapshotActionsRow
+          <BuildSnapshotActionsRow
             snapshot={snapshot}
             diff={diff}
             backPath={`/projects/${projectId}/builds/${buildId}`}
             snapshotsPath={`/projects/${projectId}/builds/${buildId}/snapshots`}
             latestBuildId={null}
-            prevSnapshotId={prevSnapshotId}
-            nextSnapshotId={nextSnapshotId}
-            position={3}
-            total={5}
+            adjacent={adjacent}
             canReview={true}
             hasVoted={false}
-            sidebarCollapsed={true}
-            onToggleSidebar={vi.fn()}
             {...props}
           />
         </SnapshotZoomProvider>
@@ -123,7 +120,7 @@ const renderComponent = (
     </QueryClientProvider>,
   );
 
-describe("SnapshotActionsRow", () => {
+describe("BuildSnapshotActionsRow", () => {
   const nextSnapshotHref = `/projects/${projectId}/builds/${buildId}/snapshots/${nextSnapshotId}`;
 
   it("should approve the diff and navigate to the next snapshot immediately, without waiting for the request", async ({
@@ -181,7 +178,7 @@ describe("SnapshotActionsRow", () => {
     user,
   }) => {
     mockCastVote.mockResolvedValue([null, undefined]);
-    renderComponent({ nextSnapshotId: null });
+    renderComponent({ adjacent: { ...adjacent, nextSnapshotId: null } });
 
     await user.click(screen.getByRole("button", { name: /^approve$/i }));
 
@@ -193,7 +190,7 @@ describe("SnapshotActionsRow", () => {
     user,
   }) => {
     mockCastVote.mockResolvedValue([null, undefined]);
-    renderComponent({ nextSnapshotId: null });
+    renderComponent({ adjacent: { ...adjacent, nextSnapshotId: null } });
 
     await user.click(screen.getByRole("button", { name: /^reject$/i }));
 
@@ -389,46 +386,36 @@ describe("SnapshotActionsRow", () => {
   });
 
   it("should disable prev when there is no previous snapshot", () => {
-    renderComponent({ prevSnapshotId: null });
+    renderComponent({ adjacent: { ...adjacent, prevSnapshotId: null } });
 
     expect(screen.getByRole("button", { name: /prev/i })).toBeDisabled();
   });
 
   it("should disable next when there is no next snapshot", () => {
-    renderComponent({ nextSnapshotId: null });
+    renderComponent({ adjacent: { ...adjacent, nextSnapshotId: null } });
 
     expect(screen.getByRole("button", { name: /next/i })).toBeDisabled();
   });
 
   it("should show the position within the review queue", () => {
-    renderComponent({ position: 3, total: 5 });
+    renderComponent();
 
     expect(screen.getByText("3/5")).toBeVisible();
   });
 
   it("should hide the position when the snapshot isn't in the review queue", () => {
-    renderComponent({ position: null, total: null });
+    renderComponent({ adjacent: { ...adjacent, position: null, total: null } });
 
     expect(screen.queryByText(/^\d+\/\d+$/)).not.toBeInTheDocument();
   });
 
   it("should hide prev and next entirely when there is neither", () => {
-    renderComponent({ prevSnapshotId: null, nextSnapshotId: null });
+    renderComponent({
+      adjacent: { prevSnapshotId: null, nextSnapshotId: null, position: null, total: null },
+    });
 
     expect(screen.queryByRole("button", { name: /prev/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /next/i })).not.toBeInTheDocument();
-  });
-
-  it("should label the sidebar toggle as expand when the sidebar is collapsed", () => {
-    renderComponent({ sidebarCollapsed: true });
-
-    expect(screen.getByRole("button", { name: /expand sidebar/i })).toBeVisible();
-  });
-
-  it("should label the sidebar toggle as collapse when the sidebar is expanded", () => {
-    renderComponent({ sidebarCollapsed: false });
-
-    expect(screen.getByRole("button", { name: /collapse sidebar/i })).toBeVisible();
   });
 
   it("should not show the rebuild button when the snapshot cannot be rebuilt", () => {

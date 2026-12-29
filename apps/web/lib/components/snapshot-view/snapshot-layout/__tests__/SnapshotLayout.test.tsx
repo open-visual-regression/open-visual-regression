@@ -1,47 +1,19 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { vi } from "vitest";
 
-import type { SnapshotSchema } from "@ovr/api/contracts/snapshots";
-
 import { SnapshotPreferencesProvider } from "@/lib/providers/SnapshotPreferencesProvider";
 import { mockHandlers } from "@/lib/testing/mockHandlers";
 import { describe, expect, it, render, screen, waitFor } from "@/test-utils";
 
+import { SnapshotSidebarToggle } from "../../snapshot-actions/SnapshotSidebarToggle";
+import { SnapshotZoomButton } from "../../snapshot-actions/SnapshotZoomButton";
 import { SnapshotZoomDialog } from "../../snapshot-zoom/SnapshotZoomDialog";
 import { SnapshotLayout } from "../SnapshotLayout";
 
 vi.mock("@/lib/router");
 vi.mock("next/navigation");
 
-const snapshot: SnapshotSchema = {
-  id: "019edfc7-e040-7492-86b2-ccfdc00cf6e2",
-  buildId: "019edfc7-e040-7492-86b2-ccfdc00cf6e0",
-  project: { id: "019edfc7-e040-7492-86b2-ccfdc00cf6e1", name: "Acme Web" },
-  browser: "chromium",
-  viewportWidth: 1280,
-  viewportHeight: 800,
-  viewportName: "desktop",
-  deviceScaleFactor: 1,
-  targetId: "ui-button--primary",
-  targetName: "Kitchen Sink",
-  targetTitle: "UI/Button",
-  fileUrl: null,
-  imagePath: "new.png",
-  imageWidth: 1280,
-  imageHeight: 800,
-  status: "needs_review",
-  errorMessage: null,
-  hasUncaughtPageError: false,
-  isFlaky: false,
-  isNew: false,
-  flags: [],
-  isRebuildable: false,
-  isReviewable: true,
-  errorLogs: [],
-  queuedMs: null,
-  processingMs: null,
-  captureDurationMs: null,
-};
+const snapshotId = "019edfc7-e040-7492-86b2-ccfdc00cf6e2";
 
 const createQueryClient = () =>
   new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
@@ -53,17 +25,12 @@ const renderComponent = (
 ) =>
   render(
     <SnapshotLayout
-      snapshot={snapshot}
-      diff={null}
-      backPath="/snapshots"
-      snapshotsPath="/snapshots"
-      latestBuildId={null}
-      prevSnapshotId={null}
-      nextSnapshotId={null}
-      position={null}
-      total={null}
-      canReview={true}
-      hasVoted={false}
+      actions={
+        <>
+          <SnapshotZoomButton />
+          <SnapshotSidebarToggle snapshotId={snapshotId} />
+        </>
+      }
       sidebar={<div>sidebar contents</div>}
     >
       {children}
@@ -119,7 +86,7 @@ describe("SnapshotLayout", () => {
     await user.click(screen.getByRole("button", { name: /expand sidebar/i }));
 
     await waitFor(() =>
-      expect(getHistory).toHaveBeenCalledWith(expect.objectContaining({ snapshotId: snapshot.id })),
+      expect(getHistory).toHaveBeenCalledWith(expect.objectContaining({ snapshotId })),
     );
   });
 

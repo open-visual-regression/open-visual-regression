@@ -1,5 +1,5 @@
-import { SnapshotViewSkeleton } from "@/lib/components/snapshot-view/SnapshotViewSkeleton";
+import { BuildSnapshotViewSkeleton } from "@/lib/components/snapshot-view/BuildSnapshotViewSkeleton";
 
 export default function Loading() {
-  return <SnapshotViewSkeleton />;
+  return <BuildSnapshotViewSkeleton />;
 }

@@ -1,8 +1,7 @@
-import type { BuildSchema } from "@ovr/api/contracts/builds";
 import type { SnapshotSchema } from "@ovr/api/contracts/snapshots";
 import { Alert, AlertDescription, AlertTitle } from "@ovr/ui/components/alert";
 import { BadgeSkeleton } from "@ovr/ui/components/badge";
-import { FolderIcon, GlobeIcon, Icon, TimerIcon } from "@ovr/ui/components/icon";
+import { GlobeIcon, Icon, TimerIcon } from "@ovr/ui/components/icon";
 import { ResolutionIcon } from "@ovr/ui/components/resolution-icon";
 import { Typography, TypographySkeleton } from "@ovr/ui/components/typography";
 
@@ -10,22 +9,20 @@ import { ExternalLink } from "@/lib/components/external-link/ExternalLink";
 import { FlakyBadge } from "@/lib/components/FlakyBadge";
 import { MetadataItem } from "@/lib/components/metadata-item/MetadataItem";
 import { MetadataList } from "@/lib/components/metadata-list/MetadataList";
-import { NewBadge } from "@/lib/components/NewBadge";
-import { SnapshotStatusBadge } from "@/lib/components/SnapshotStatusBadge";
 import { formatDuration } from "@/lib/utils/date";
 
 export type SnapshotHeaderProps = {
   snapshot: SnapshotSchema;
-  build: BuildSchema;
   storybookHref: string | null;
-  showProject?: boolean;
+  badges?: React.ReactNode;
+  children?: React.ReactNode;
 };
 
 export const SnapshotHeader = ({
   snapshot,
-  build,
   storybookHref,
-  showProject = false,
+  badges,
+  children,
 }: SnapshotHeaderProps) => (
   <div className="flex flex-col gap-6">
     <div className="flex flex-col gap-2">
@@ -34,21 +31,12 @@ export const SnapshotHeader = ({
       </Typography>
       <MetadataList>
         <div className="inline-flex gap-1">
-          {snapshot.isNew ? <NewBadge /> : null}
-          <SnapshotStatusBadge status={snapshot.status} />
+          {badges}
           {snapshot.isFlaky ? <FlakyBadge /> : null}
         </div>
         {storybookHref ? <ExternalLink href={storybookHref}>view story</ExternalLink> : null}
         {snapshot.fileUrl ? <ExternalLink href={snapshot.fileUrl}>view code</ExternalLink> : null}
-        {showProject ? (
-          <MetadataItem
-            icon={<Icon icon={FolderIcon} size={12} className="shrink-0" />}
-            className="min-w-0 max-w-full"
-          >
-            <span className="truncate">{snapshot.project.name}</span>
-          </MetadataItem>
-        ) : null}
-        <Typography variant="caption">{build.name}</Typography>
+        {children}
         <MetadataItem icon={<Icon icon={GlobeIcon} size={12} />}>{snapshot.browser}</MetadataItem>
         <MetadataItem icon={<ResolutionIcon width={snapshot.viewportWidth} size={12} />}>
           {snapshot.viewportName}

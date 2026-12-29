@@ -1,8 +1,8 @@
 "use client";
 
-import { TabsTrigger } from "@ovr/ui/components/tabs";
-
 import { useSnapshotHistoryPrefetch } from "@/lib/orpc/useSnapshotHistoryPrefetch";
+
+import { SnapshotSidebarTabTrigger } from "./SnapshotSidebarTabsList";
 
 type SnapshotHistoryTabTriggerProps = {
   snapshotId: string;
@@ -12,14 +12,13 @@ export const SnapshotHistoryTabTrigger = ({ snapshotId }: SnapshotHistoryTabTrig
   const prefetchHistory = useSnapshotHistoryPrefetch(snapshotId);
 
   return (
-    <TabsTrigger
-      className="px-5"
+    <SnapshotSidebarTabTrigger
       value="history"
       onPointerEnter={prefetchHistory}
       onPointerDown={prefetchHistory}
       onFocus={prefetchHistory}
     >
       History
-    </TabsTrigger>
+    </SnapshotSidebarTabTrigger>
   );
 };

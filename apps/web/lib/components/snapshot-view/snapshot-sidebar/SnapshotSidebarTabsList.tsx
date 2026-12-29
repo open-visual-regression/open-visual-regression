@@ -1,17 +1,19 @@
 import { TabsList, TabsTrigger } from "@ovr/ui/components/tabs";
 
+import type { SnapshotSidebarTab } from "@/lib/preferences/snapshotPreferences";
+
 type SnapshotSidebarTabsListProps = {
-  historyTrigger: React.ReactNode;
+  children: React.ReactNode;
 };
 
-export const SnapshotSidebarTabsList = ({ historyTrigger }: SnapshotSidebarTabsListProps) => (
-  <TabsList variant="line">
-    <TabsTrigger className="px-5" value="reviews">
-      Reviews
-    </TabsTrigger>
-    <TabsTrigger className="px-5" value="logs">
-      Logs
-    </TabsTrigger>
-    {historyTrigger}
-  </TabsList>
+export const SnapshotSidebarTabsList = ({ children }: SnapshotSidebarTabsListProps) => (
+  <TabsList variant="line">{children}</TabsList>
+);
+
+type SnapshotSidebarTabTriggerProps = React.ComponentProps<typeof TabsTrigger> & {
+  value: SnapshotSidebarTab;
+};
+
+export const SnapshotSidebarTabTrigger = (props: SnapshotSidebarTabTriggerProps) => (
+  <TabsTrigger {...props} className="px-5" />
 );

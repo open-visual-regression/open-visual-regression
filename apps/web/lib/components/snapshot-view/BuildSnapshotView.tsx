@@ -7,10 +7,11 @@ import { serverError } from "@/lib/utils/errors";
 import { type SnapshotFilters } from "@/lib/utils/snapshotFilters";
 import { getStorybookStoryPath, hasHostedStorybook } from "@/lib/utils/storage";
 
+import { BuildSnapshotActionsRow } from "./snapshot-actions/BuildSnapshotActionsRow";
 import { SnapshotComparisonSection } from "./snapshot-comparison-section/SnapshotComparisonSection";
-import { SnapshotHeader } from "./snapshot-header/SnapshotHeader";
+import { BuildSnapshotHeader } from "./snapshot-header/BuildSnapshotHeader";
 import { SnapshotLayout } from "./snapshot-layout/SnapshotLayout";
-import { SnapshotSidebarContent } from "./snapshot-sidebar/SnapshotSidebarContent";
+import { BuildSnapshotSidebarContent } from "./snapshot-sidebar/BuildSnapshotSidebarContent";
 
 const getSnapshotAndBuild = async (snapshotId: string) => {
   const [snapshotError, snapshotResult] = await serverClient.snapshots.getOne({ snapshotId });
@@ -44,7 +45,7 @@ const getSnapshotAndBuild = async (snapshotId: string) => {
   };
 };
 
-type SnapshotViewProps = {
+type BuildSnapshotViewProps = {
   snapshotId: string;
   buildId?: string;
   filters: SnapshotFilters;
@@ -53,14 +54,14 @@ type SnapshotViewProps = {
   showProject?: boolean;
 };
 
-export const SnapshotView = async ({
+export const BuildSnapshotView = async ({
   snapshotId,
   buildId,
   filters,
   backPath,
   snapshotsPath,
   showProject,
-}: SnapshotViewProps) => {
+}: BuildSnapshotViewProps) => {
   const [
     session,
     { snapshot, build, baselineBuildId },
@@ -92,8 +93,6 @@ export const SnapshotView = async ({
 
   const { diff } = diffResult;
   const { baseline } = baselineResult;
-  const { prevSnapshotId, nextSnapshotId, position, total } = adjacentResult;
-
   const hasVoted = reviewsResult.reviews.some((review) => review.reviewerId === session?.user.id);
 
   const storybookHref = hasHostedStorybook(build)
@@ -102,20 +101,21 @@ export const SnapshotView = async ({
 
   return (
     <SnapshotLayout
-      snapshot={snapshot}
-      diff={diff}
-      backPath={backPath}
-      snapshotsPath={snapshotsPath}
-      latestBuildId={build.latestBuildId}
-      prevSnapshotId={prevSnapshotId}
-      nextSnapshotId={nextSnapshotId}
-      position={position}
-      total={total}
-      filters={filters}
-      canReview={canReview(session?.user.role)}
-      hasVoted={hasVoted}
+      actions={
+        <BuildSnapshotActionsRow
+          snapshot={snapshot}
+          diff={diff}
+          latestBuildId={build.latestBuildId}
+          canReview={canReview(session?.user.role)}
+          hasVoted={hasVoted}
+          backPath={backPath}
+          snapshotsPath={snapshotsPath}
+          adjacent={adjacentResult}
+          filters={filters}
+        />
+      }
       sidebar={
-        <SnapshotSidebarContent
+        <BuildSnapshotSidebarContent
           projectId={snapshot.project.id}
           snapshot={snapshot}
           diffId={diff?.id ?? null}
@@ -123,7 +123,7 @@ export const SnapshotView = async ({
         />
       }
     >
-      <SnapshotHeader
+      <BuildSnapshotHeader
         snapshot={snapshot}
         build={build}
         storybookHref={storybookHref}

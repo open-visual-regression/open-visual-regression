@@ -1,6 +1,6 @@
 "use client";
 
-import { TabsContent, TabsTrigger } from "@ovr/ui/components/tabs";
+import { TabsContent } from "@ovr/ui/components/tabs";
 
 import { useSnapshotPreferences } from "@/lib/providers/SnapshotPreferencesProvider";
 
@@ -9,21 +9,19 @@ import { SnapshotLogsSkeleton } from "./SnapshotLogs";
 import { SnapshotReviewsSkeleton } from "./SnapshotReviews";
 import { SnapshotSidebar } from "./SnapshotSidebar";
 import { SnapshotSidebarTabs } from "./SnapshotSidebarTabs";
-import { SnapshotSidebarTabsList } from "./SnapshotSidebarTabsList";
+import { SnapshotSidebarTabsList, SnapshotSidebarTabTrigger } from "./SnapshotSidebarTabsList";
 
-export const SnapshotSidebarSkeleton = () => {
+export const BuildSnapshotSidebarSkeleton = () => {
   const { sidebarOpen } = useSnapshotPreferences();
 
   return (
     <SnapshotSidebar collapsed={!sidebarOpen}>
       <SnapshotSidebarTabs>
-        <SnapshotSidebarTabsList
-          historyTrigger={
-            <TabsTrigger className="px-5" value="history">
-              History
-            </TabsTrigger>
-          }
-        />
+        <SnapshotSidebarTabsList>
+          <SnapshotSidebarTabTrigger value="reviews">Reviews</SnapshotSidebarTabTrigger>
+          <SnapshotSidebarTabTrigger value="logs">Logs</SnapshotSidebarTabTrigger>
+          <SnapshotSidebarTabTrigger value="history">History</SnapshotSidebarTabTrigger>
+        </SnapshotSidebarTabsList>
         <TabsContent value="reviews" className="px-3 pt-3">
           <SnapshotReviewsSkeleton />
         </TabsContent>
