@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { fn } from "storybook/test";
 
 import type { LinePoint, LineSeries } from "../line-chart";
 import { LineChart } from "../line-chart";
@@ -51,4 +52,8 @@ export const OutsideTicks: Story = {
 
 export const NoData: Story = {
   args: { points: POINTS.map((point) => ({ ...point, values: {} })) },
+};
+
+export const CurrentPoint: Story = {
+  args: { currentIndex: 3, onPointOpen: fn() },
 };

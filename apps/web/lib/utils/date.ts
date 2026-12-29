@@ -54,6 +54,8 @@ export const getDateFormatter = (oldest: Date) => {
   return (date: Date): string => formatter.format(date);
 };
 
+export const DURATION_TICKS_MS = [250, 500, 1000, 2000, 4000, 8000, 16_000, 32_000];
+
 export const formatDuration = (ms: number): string => {
   if (ms < 1000) {
     return `${Math.round(ms)}ms`;

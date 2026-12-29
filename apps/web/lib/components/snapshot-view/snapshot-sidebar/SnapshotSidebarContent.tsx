@@ -27,6 +27,7 @@ export const SnapshotSidebarContent = ({ snapshot }: SnapshotSidebarContentProps
       <SnapshotSidebarInsightsContent
         projectId={snapshot.project.id}
         snapshotId={snapshot.id}
+        viewportName={snapshot.viewportName}
         align="end"
       />
     </TabsContent>

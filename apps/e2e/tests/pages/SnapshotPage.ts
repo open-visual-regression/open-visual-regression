@@ -23,6 +23,15 @@ export class SnapshotPage {
     await this.page.getByRole("button", { name: "Expand sidebar" }).click();
   }
 
+  async openInsights() {
+    await this.expandSidebar();
+    await this.sidebarTabs().filter({ hasText: "Insights" }).click();
+  }
+
+  durationChart(): Locator {
+    return this.page.getByRole("application", { name: "duration" });
+  }
+
   sidebarTabs(): Locator {
     return this.page.getByRole("complementary").getByRole("tab");
   }

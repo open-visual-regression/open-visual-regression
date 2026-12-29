@@ -4,6 +4,7 @@ import { TabsContent } from "@ovr/ui/components/tabs";
 
 import { useSnapshotPreferences } from "@/lib/providers/SnapshotPreferencesProvider";
 
+import { SnapshotDurationCardSkeleton } from "./SnapshotDurationCard";
 import { SnapshotHistoryListSkeleton } from "./SnapshotHistoryList";
 import { SnapshotLogsSkeleton } from "./SnapshotLogs";
 import { SnapshotRecentHistoryCardSkeleton } from "./SnapshotRecentHistoryCard";
@@ -32,6 +33,7 @@ export const BuildSnapshotSidebarSkeleton = () => {
         </TabsContent>
         <TabsContent value="insights" className="flex flex-col gap-3 px-3 pt-3 pb-3">
           <SnapshotRecentHistoryCardSkeleton />
+          <SnapshotDurationCardSkeleton />
         </TabsContent>
         <TabsContent value="logs" className="px-3 pt-3">
           <SnapshotLogsSkeleton />

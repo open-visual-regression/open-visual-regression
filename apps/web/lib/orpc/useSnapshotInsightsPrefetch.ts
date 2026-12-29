@@ -19,8 +19,9 @@ export const useSnapshotInsightsPrefetch = ({
   const queryClient = useQueryClient();
 
   return useCallback(() => {
-    queryClient
-      .query(orpc.snapshots.getStatusHistory.queryOptions({ input: { snapshotId, align } }))
-      .catch(noop);
+    const input = { snapshotId, align };
+
+    queryClient.query(orpc.snapshots.getStatusHistory.queryOptions({ input })).catch(noop);
+    queryClient.query(orpc.snapshots.getDurationHistory.queryOptions({ input })).catch(noop);
   }, [queryClient, snapshotId, align]);
 };
