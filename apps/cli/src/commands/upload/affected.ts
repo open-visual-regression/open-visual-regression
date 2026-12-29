@@ -69,6 +69,7 @@ const resolveDiffBase = async ({
   }
 
   const branchPoint = await findBranchPoint(cwd, mainRef);
+
   if (branchPoint.status !== "found") {
     return fallBack(
       branchPoint.status === "failed"

@@ -304,6 +304,7 @@ export const createBuild = async (
     if (created) {
       await dbClient.projects.incrementTotalBuildsCount(input.projectId, tx);
     }
+
     if (created && baseBranch) {
       await dbClient.stackedBuilds.create({
         tx,
@@ -569,6 +570,7 @@ export const rebuildBuild = async (
       externalRequestAllowlist: extractDefaults.externalRequestAllowlist,
       unaffectedTargetIds: extractDefaults.unaffectedTargetIds,
     });
+
     if (stackedBuild) {
       await dbClient.stackedBuilds.create({
         tx,

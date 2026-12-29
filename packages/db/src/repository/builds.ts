@@ -254,8 +254,7 @@ type FindComparedBuildCandidatesInput = {
   excludedBranches: string[];
 };
 
-// Newest first. A build is captured once none of its snapshots are left to take, even while they
-// are still being compared.
+/** Newest first. `isCaptured` is true once a build has no snapshots left to take. */
 export const findComparedBuildCandidates = ({
   projectId,
   commitShas,

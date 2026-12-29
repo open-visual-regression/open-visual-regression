@@ -28,8 +28,7 @@ const getBase = ({ project, mainBranch, mainBranchUrl, baseBuild, stackedOn }: B
     : { branch, commit: null, href: branchUrl, external: true };
 };
 
-// Like a pull request's base and head branches: a branch build shows the build it was compared
-// against, then its own branch.
+/** The build a branch build was compared against, then its own branch. */
 export const BuildBranches = ({ build }: BuildBranchesProps) => {
   const branchPill = (
     <GitPill

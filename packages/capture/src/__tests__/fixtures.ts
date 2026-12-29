@@ -287,6 +287,7 @@ export const test = vitest.extend<Fixtures>({
         createdBy: user.id,
         ...build,
       });
+
       if (comparedWith) {
         await dbClient.stackedBuilds.create({
           buildId: created!.id,

@@ -979,6 +979,7 @@ describe("extractBuild", () => {
     user,
     mainBuild,
     captureConfiguration,
+    metrics,
   }) => {
     const [mainSnapshot] = await dbClient.snapshots.createMany({
       values: [
@@ -1038,5 +1039,8 @@ describe("extractBuild", () => {
       fallbackReason: null,
       comparedBuildId: below!.id,
     });
+    expect(await metrics.scrape()).toContain(
+      'ovr_stacked_builds_resolved_total{outcome="compared"} 1',
+    );
   });
 });

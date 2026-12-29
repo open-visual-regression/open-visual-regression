@@ -44,14 +44,17 @@ const deepenToMergeBase = async (
 /** Where this commit's history left `ref`, fetching more of it when the clone is shallow. */
 export const findBranchPoint = async (cwd: string, ref: string): Promise<BranchPoint> => {
   const local = await findMergeBaseWith(cwd, ref);
+
   if (local) {
     return { status: "found", commit: local };
   }
 
   const remoteRef = splitRemoteRef(ref);
+
   if (remoteRef && (await isShallowRepository(cwd).catch(() => false))) {
     try {
       const fetched = await deepenToMergeBase(cwd, ref, remoteRef, DEEPEN_STEPS);
+
       if (fetched) {
         return { status: "found", commit: fetched };
       }

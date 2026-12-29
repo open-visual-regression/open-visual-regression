@@ -38,6 +38,7 @@ import {
   isTerminalBuildStatus,
 } from "./utils/buildStatus";
 import { getBuildTimings } from "./utils/buildTimings";
+import { getPullRequestUrl, toStackedOn } from "./utils/stackedOn";
 import { fillThroughputBuckets, getThroughputBuckets } from "./utils/throughput";
 
 const UPLOAD_URL_TTL_SECONDS = 3600;
@@ -445,32 +446,11 @@ export const getOne = os.builds.getOne
         commitUrl: links?.commitUrl(build.commitSha) ?? null,
         branchUrl: links?.branchUrl(build.branch) ?? null,
         pullRequestNumber: build.pullRequestNumber,
-        pullRequestUrl: build.pullRequestNumber
-          ? (links?.pullRequestUrl(build.pullRequestNumber) ?? null)
-          : null,
+        pullRequestUrl: getPullRequestUrl(build.pullRequestNumber, links),
         mainBranch: project.gitMainBranch,
         mainBranchUrl: links?.branchUrl(project.gitMainBranch) ?? null,
         baseBuild: baseBuild ? { id: baseBuild.id, commitSha: baseBuild.commitSha } : null,
-        stackedOn: stackedBuild
-          ? {
-              branch: stackedBuild.baseBranch,
-              branchUrl: links?.branchUrl(stackedBuild.baseBranch) ?? null,
-              status: stackedBuild.status,
-              fallbackReason: stackedBuild.fallbackReason,
-              build: comparedBuild
-                ? {
-                    id: comparedBuild.id,
-                    branch: comparedBuild.branch,
-                    commitSha: comparedBuild.commitSha,
-                    status: getBuildDisplayStatus(comparedBuild),
-                    pullRequestNumber: comparedBuild.pullRequestNumber,
-                    pullRequestUrl: comparedBuild.pullRequestNumber
-                      ? (links?.pullRequestUrl(comparedBuild.pullRequestNumber) ?? null)
-                      : null,
-                  }
-                : null,
-            }
-          : null,
+        stackedOn: stackedBuild ? toStackedOn({ stackedBuild, comparedBuild, links }) : null,
       },
     };
   })

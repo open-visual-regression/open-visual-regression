@@ -12,10 +12,13 @@ export const resolveBaseBranch = ({
   branch,
   baseBranch,
   mainBranch,
-}: StackedBranches): string | null =>
-  !baseBranch || baseBranch === mainBranch || baseBranch === branch || branch === mainBranch
-    ? null
-    : baseBranch;
+}: StackedBranches): string | null => {
+  if (!baseBranch || baseBranch === branch) {
+    return null;
+  }
+
+  return baseBranch === mainBranch || branch === mainBranch ? null : baseBranch;
+};
 
 const isInProgress = ({ processingStatus }: ComparedBuildCandidate): boolean =>
   processingStatus === "queued" || processingStatus === "processing";
@@ -30,6 +33,7 @@ const chooseNearest = (
 
   const builds = candidates.filter((build) => build.commitSha === commitSha);
   const captured = builds.find((build) => build.isCaptured);
+
   if (captured) {
     return { comparedBuildId: captured.id };
   }
@@ -56,11 +60,13 @@ export const chooseComparedBuild = async (
   }
 
   const commitShas = baseCommitShas.filter((commitSha) => commitSha !== build.commitSha);
+
   if (commitShas.length === 0) {
     return { fallbackReason: "not_stacked" };
   }
 
   const project = await dbClient.projects.findById(build.projectId);
+
   if (!project) {
     throw new Error(`Project not found: ${build.projectId}`);
   }

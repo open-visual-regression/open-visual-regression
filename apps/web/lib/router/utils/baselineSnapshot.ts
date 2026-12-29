@@ -71,6 +71,7 @@ const findProjectBaselineSource = async (
   project: Project,
 ): Promise<BaselineSource | null> => {
   const stackedBuild = await dbClient.stackedBuilds.findByBuild(build.id);
+
   if (stackedBuild && !stackedBuild.fallbackReason) {
     return null;
   }
