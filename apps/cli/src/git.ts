@@ -106,6 +106,24 @@ export const deepenHistory = async (
   ]);
 };
 
+/** Fetches `depth` more commits of the current commit's own history for a shallow clone. */
+export const deepenCurrentHistory = async (
+  cwd: string,
+  remote: string,
+  depth: number,
+): Promise<void> => {
+  const head = (await git(cwd, ["rev-parse", "HEAD"])).trim();
+  await git(cwd, [
+    "fetch",
+    "--quiet",
+    "--no-tags",
+    `--deepen=${depth}`,
+    "--end-of-options",
+    remote,
+    head,
+  ]);
+};
+
 export const listChangedFiles = async (cwd: string, base: string): Promise<string[]> => {
   const root = await getRepoRoot(cwd);
   const [changed, untracked] = await Promise.all([

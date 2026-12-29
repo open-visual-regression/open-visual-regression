@@ -1,4 +1,10 @@
-import { deepenHistory, findMergeBase, isShallowRepository, resolveCommit } from "../../git";
+import {
+  deepenCurrentHistory,
+  deepenHistory,
+  findMergeBase,
+  isShallowRepository,
+  resolveCommit,
+} from "../../git";
 
 // How much more history to fetch, in turn, when a shallow clone doesn't reach the merge base.
 const DEEPEN_STEPS = [100, 1000];
@@ -37,6 +43,15 @@ const deepenToMergeBase = async (
   }
 
   await deepenHistory(cwd, remote, branch, depth);
+
+  const mergeBase = await findMergeBaseWith(cwd, ref);
+
+  if (mergeBase) {
+    return mergeBase;
+  }
+
+  // Newer versions of git only deepen the history of the branch they fetch.
+  await deepenCurrentHistory(cwd, remote, depth);
 
   return (
     (await findMergeBaseWith(cwd, ref)) ??
