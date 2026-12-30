@@ -1110,6 +1110,39 @@ describe("snapshots", () => {
       expect(await metrics.scrape()).toContain("ovr_capture_requests_abandoned_total 1");
     }, 60_000);
 
+    test("should log a warning naming a request that started while the page was booting", async ({
+      mainBuild,
+      captureConfiguration,
+      stuckImageUrl,
+    }) => {
+      vi.stubEnv("OVR_CAPTURE_REQUEST_TIMEOUT_MS", "1000");
+      await dbClient.projects.updateProject(mainBuild.projectId, { reloadBetweenSnapshots: false });
+      await uploadArtifactWithIframe(
+        mainBuild.artifactPath,
+        IFRAME_HTML.replace(
+          "</body>",
+          `<script>
+            window.addEventListener("load", () => {
+              document.body.style.backgroundImage = "url(${stuckImageUrl})";
+              getComputedStyle(document.body).backgroundImage;
+            });
+          </script></body>`,
+        ),
+      );
+      const [snapshot] = await dbClient.snapshots.createMany({
+        values: [{ buildId: mainBuild.id, ...captureConfiguration, targetId: "story-a" }],
+      });
+
+      await captureBuildGroup(mainBuild.id, captureConfiguration.browser, [snapshot!.id]);
+
+      expect(await dbClient.snapshotLogs.findBySnapshot(snapshot!.id)).toContainEqual(
+        expect.objectContaining({
+          level: "warning",
+          message: `Requests to ${stuckImageUrl} never finished, so the screenshot may be missing them.`,
+        }),
+      );
+    }, 60_000);
+
     test("should stop waiting for a request after OVR_CAPTURE_REQUEST_TIMEOUT_MS", async ({
       mainBuild,
       captureConfiguration,
