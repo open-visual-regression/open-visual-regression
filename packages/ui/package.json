@@ -42,7 +42,7 @@
     "@storybook/addon-vitest": "^11.1.0",
     "@storybook/react-vite": "^11.1.0",
     "@tailwindcss/vite": "^4.3.5",
-    "@tanstack/table-core": "^9.3.7",
+    "@tanstack/table-core": "9.3.7",
     "@types/node": "^22.20.8",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
