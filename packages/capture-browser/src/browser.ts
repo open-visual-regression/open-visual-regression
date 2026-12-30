@@ -17,7 +17,7 @@ import {
   CONTEXT_CLOSE_TIMEOUT_MS,
 } from "./timeouts";
 
-export const SIGNAL_HANDLING_OPTIONS = {
+const SIGNAL_HANDLING_OPTIONS = {
   handleSIGINT: false,
   handleSIGTERM: false,
   handleSIGHUP: false,
@@ -132,14 +132,22 @@ const closeBrowser = async (
   return timedOut;
 };
 
+// WebKit decodes large images in the background and leaves unfinished ones out of a screenshot, and
+// a page can't tell when a CSS background is decoded. This decodes them during painting instead.
+const WEBKIT_ARGS = [
+  `--webkit-settings=${JSON.stringify({ LargeImageAsyncDecodingEnabled: false })}`,
+];
+
 // launch() doesn't expose the browser's process, so it couldn't be killed if it never closes.
 export const launchBrowser = async (
   browserType: BrowserType,
   options: LaunchOptions = {},
 ): Promise<ManagedBrowser> => {
+  const browserArgs = browserType.name() === "webkit" ? WEBKIT_ARGS : [];
   const server = await browserType.launchServer({
     ...SIGNAL_HANDLING_OPTIONS,
     ...options,
+    args: [...browserArgs, ...(options.args ?? [])],
     // Keeps control of the browser off the network.
     host: "127.0.0.1",
   });
