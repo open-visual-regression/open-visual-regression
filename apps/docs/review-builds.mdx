@@ -11,6 +11,8 @@ The build page shows every snapshot in the build, with its status. At the top ar
 
 To narrow the list, filter by **status**, by **flags**, or by searching for a snapshot's name. Snapshots that need review are the ones to look at.
 
+Snapshots are sorted by status, with errors and the ones that need review first. Use **sort** to order them alphabetically or by duration instead, and the arrow next to it to reverse the order. **prev** and **next** on the snapshot page follow the order you picked.
+
 A snapshot with no baseline to compare against, like one for a story added on this branch, has a **new** badge on the build page and on the snapshot page. To list only those, filter by the **new** flag.
 
 ## Compare a snapshot
@@ -21,7 +23,13 @@ Turn on **diff**, or press **Shift+D**, to see what changed the way a code diff 
 
 When the project has a [git integration](/manage/git-status-checks), **view code** opens the file the snapshot comes from on GitHub, at the build's commit.
 
-The snapshot page also has its **history** across recent builds, and its **logs**: messages from the browser console, requests that hadn't finished when the screenshot was taken, and errors.
+The snapshot page also has:
+
+- **history**: the snapshot's screenshots in main branch builds.
+- **insights**: two cards about recent builds.
+  - **recent history** has a bar for each of the snapshot's last 50 builds, on any branch, colored by status. A dot marks a build on the main branch. Click a bar to open the snapshot in that build. Builds that skipped the snapshot, were canceled or haven't finished have no bar.
+  - **duration** charts how long the snapshot took in the last 50 builds on the main branch, next to the median for the snapshots with the same browser and viewport.
+- **logs**: messages from the browser console, requests that hadn't finished when the screenshot was taken, and errors.
 
 ## Approve or reject
 

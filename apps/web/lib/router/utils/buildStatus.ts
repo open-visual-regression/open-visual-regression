@@ -1,6 +1,6 @@
 import type { BuildStatus, GetBuildStatusOutput } from "@ovr/api/contracts/builds";
 import type { StatusFilter } from "@ovr/db/repository/builds";
-import type { BuildProcessingStatus, BuildReviewStatus } from "@ovr/db/schema";
+import type { StackedBuildStatus, BuildProcessingStatus, BuildReviewStatus } from "@ovr/db/schema";
 
 const STATUS_FILTER_COMBOS: Record<BuildStatus, StatusFilter> = {
   queued: { processingStatus: "queued" },
@@ -71,12 +71,20 @@ type BuildStatusSource = {
   errorMessage: string | null;
 };
 
+type StackedBuild = { baseBranch: string; status: StackedBuildStatus };
+
+export const isWaitingForParent = (status: BuildStatus, stackedBuild: StackedBuild): boolean =>
+  stackedBuild.status === "waiting" && (status === "queued" || status === "processing");
+
 export const getBuildUrl = (projectId: string, buildId: string): string => {
   const baseUrl = process.env.BASE_URL ?? "http://localhost:3000";
   return `${baseUrl}/projects/${projectId}/builds/${buildId}`;
 };
 
-export const getBuildStatusOutput = (build: BuildStatusSource): GetBuildStatusOutput => {
+export const getBuildStatusOutput = (
+  build: BuildStatusSource,
+  stackedBuild?: StackedBuild,
+): GetBuildStatusOutput => {
   const status = getBuildDisplayStatus(build);
 
   if (status === "needs_review") {
@@ -88,6 +96,10 @@ export const getBuildStatusOutput = (build: BuildStatusSource): GetBuildStatusOu
 
   if (status === "error") {
     return { status, errorMessage: build.errorMessage ?? undefined };
+  }
+
+  if (stackedBuild && isWaitingForParent(status, stackedBuild)) {
+    return { status, waitingFor: stackedBuild.baseBranch };
   }
 
   return { status };

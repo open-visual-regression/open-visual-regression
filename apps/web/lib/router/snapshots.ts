@@ -33,7 +33,7 @@ export const getOne = os.snapshots.getOne
   .use(callerMiddleware("builds", "read"))
   .use(organizationSnapshotMiddleware)
   .handler(async ({ context }) => {
-    const { snapshot, build } = context;
+    const { snapshot, build, project } = context;
 
     const [errorLogs, diff, isLatestBuild, flakySnapshot, imageSize, isNew, gitIntegration] =
       await Promise.all([
@@ -63,6 +63,8 @@ export const getOne = os.snapshots.getOne
     return {
       snapshot: {
         id: snapshot.id,
+        buildId: snapshot.buildId,
+        project: { id: project.id, name: project.name },
         targetId: snapshot.targetId,
         targetName: snapshot.targetName,
         targetTitle: snapshot.targetTitle,
@@ -94,6 +96,7 @@ export const getOne = os.snapshots.getOne
           timestamp: log.timestamp,
         })),
         ...getSnapshotTimings(snapshot),
+        captureDurationMs: snapshot.captureDurationMs,
       },
     };
   })
@@ -131,13 +134,14 @@ const toListedSnapshot = (row: ListedSnapshotRow) => ({
   isFlaky: row.isFlaky,
   flags: getSnapshotFlags(row),
   processingMs: getSnapshotTimings(row).processingMs,
+  captureDurationMs: row.captureDurationMs,
 });
 
 export const list = os.snapshots.list
   .use(callerMiddleware("builds", "read"))
   .use(optionalOrganizationBuildMiddleware)
   .handler(async ({ input, context }) => {
-    const { sort, limit, cursor, ...rest } = input;
+    const { sort, sortDirection, limit, cursor, ...rest } = input;
     const filters = {
       ...rest,
       organizationId: context.organizationId,
@@ -145,7 +149,7 @@ export const list = os.snapshots.list
     };
 
     const [{ snapshots: rows, nextCursor }, total] = await Promise.all([
-      dbClient.snapshots.list({ ...filters, sort, limit, cursor }),
+      dbClient.snapshots.list({ ...filters, sort, sortDirection, limit, cursor }),
       dbClient.snapshots.count(filters),
     ]);
 
@@ -233,6 +237,87 @@ export const getHistory = os.snapshots.getHistory
   })
   .actionable();
 
+const HISTORY_SNAPSHOT_COUNT = 50;
+const HISTORY_BUILD_COUNT = 1000;
+
+export const getStatusHistory = os.snapshots.getStatusHistory
+  .use(callerMiddleware("builds", "read"))
+  .use(organizationSnapshotMiddleware)
+  .handler(async ({ input, context }) => {
+    const { snapshot, build, project } = context;
+
+    const historyOptions = {
+      projectId: project.id,
+      browser: snapshot.browser,
+      viewportWidth: snapshot.viewportWidth,
+      viewportHeight: snapshot.viewportHeight,
+      targetId: snapshot.targetId,
+      limit: HISTORY_SNAPSHOT_COUNT,
+      buildLimit: HISTORY_BUILD_COUNT,
+    };
+
+    const rows =
+      input.align === "center"
+        ? await dbClient.snapshots.findStatusHistoryAround({
+            ...historyOptions,
+            anchor: { createdAt: build.createdAt, buildId: build.id },
+          })
+        : await dbClient.snapshots.findStatusHistory(historyOptions);
+
+    return {
+      snapshots: rows
+        .map((row) => ({ ...row, isMainBranch: row.branch === project.gitMainBranch }))
+        .reverse(),
+    };
+  })
+  .actionable();
+
+export const getDurationHistory = os.snapshots.getDurationHistory
+  .use(callerMiddleware("builds", "read"))
+  .use(organizationSnapshotMiddleware)
+  .handler(async ({ input, context }) => {
+    const { snapshot, build, project } = context;
+
+    const historyOptions = {
+      projectId: project.id,
+      branch: project.gitMainBranch,
+      browser: snapshot.browser,
+      viewportWidth: snapshot.viewportWidth,
+      viewportHeight: snapshot.viewportHeight,
+      targetId: snapshot.targetId,
+      limit: HISTORY_SNAPSHOT_COUNT,
+      buildLimit: HISTORY_BUILD_COUNT,
+    };
+
+    if (input.align === "end") {
+      const rows = await dbClient.snapshots.findDurationHistory(historyOptions);
+
+      return { snapshots: rows.reverse() };
+    }
+
+    const { captureDurationMs, hasRenderError } = snapshot;
+    const isOnMainBranch = build.branch === project.gitMainBranch;
+    const branchSnapshot =
+      isOnMainBranch || captureDurationMs === null || hasRenderError
+        ? null
+        : {
+            id: snapshot.id,
+            buildId: build.id,
+            buildName: build.name,
+            commitSha: build.commitSha,
+            createdAt: build.createdAt,
+            captureDurationMs,
+          };
+    const rows = await dbClient.snapshots.findDurationHistoryAround({
+      ...historyOptions,
+      anchor: { createdAt: build.createdAt, buildId: build.id },
+      branchSnapshot,
+    });
+
+    return { snapshots: rows.reverse() };
+  })
+  .actionable();
+
 export const getCounts = os.snapshots.getCounts
   .use(callerMiddleware("builds", "read"))
   .use(organizationBuildMiddleware)
@@ -241,15 +326,18 @@ export const getCounts = os.snapshots.getCounts
 
 export const getAdjacent = os.snapshots.getAdjacent
   .use(authenticatedMiddleware)
+  .use(optionalOrganizationBuildMiddleware)
   .use(organizationSnapshotMiddleware)
   .handler(async ({ input, context }) => {
-    const { snapshot } = context;
-    const { statuses, browsers, viewports, flags, search } = input;
+    const { snapshotId, ...rest } = input;
 
     const { prevId, nextId, position, total } = await dbClient.snapshots.findAdjacentIds(
-      snapshot.buildId,
-      snapshot.id,
-      { statuses, browsers, viewports, flags, search },
+      snapshotId,
+      {
+        ...rest,
+        organizationId: context.organizationId,
+        baseline: rest.baseline || !rest.buildId,
+      },
     );
 
     return { prevSnapshotId: prevId, nextSnapshotId: nextId, position, total };

@@ -54,6 +54,8 @@ export const snapshotStatusEnum = pgEnum("snapshot_status", [
 
 export type SnapshotStatus = (typeof snapshotStatusEnum.enumValues)[number];
 
+export const snapshotQueuedReasonEnum = pgEnum("snapshot_queued_reason", ["parent_build_pending"]);
+
 export const snapshotThroughputStatusEnum = pgEnum("snapshot_throughput_status", [
   "queued",
   "processing",
@@ -102,6 +104,24 @@ export type BuildType = (typeof buildTypeEnum.enumValues)[number];
 export const screenshotStabilityEnum = pgEnum("screenshot_stability", ["auto", "always", "off"]);
 
 export type ScreenshotStability = (typeof screenshotStabilityEnum.enumValues)[number];
+
+export const stackedBuildStatusEnum = pgEnum("stacked_build_status", [
+  "waiting",
+  "releasing",
+  "resolved",
+]);
+
+export type StackedBuildStatus = (typeof stackedBuildStatusEnum.enumValues)[number];
+
+export const stackedBuildFallbackReasonEnum = pgEnum("stacked_build_fallback_reason", [
+  "ref_not_found",
+  "not_stacked",
+  "build_failed",
+  "timed_out",
+  "not_built",
+]);
+
+export type StackedBuildFallbackReason = (typeof stackedBuildFallbackReasonEnum.enumValues)[number];
 
 export const builds = pgTable(
   "builds",
@@ -194,6 +214,32 @@ export const buildExtractDefaults = pgTable("build_extract_defaults", {
     .notNull(),
 });
 
+// One row per build whose pull request merges into a branch other than the main branch.
+export const stackedBuilds = pgTable(
+  "stacked_builds",
+  {
+    buildId: uuid("build_id")
+      .primaryKey()
+      .references(() => builds.id, { onDelete: "cascade" }),
+    baseBranch: varchar("base_branch", { length: 255 }).notNull(),
+    // Nearest first. Null when the uploader couldn't find the base branch.
+    baseCommitShas: jsonb("base_commit_shas").$type<string[]>(),
+    // Unaffected since the nearest base commit. Null when the uploader didn't work them out.
+    unaffectedSinceParentTargetIds: jsonb("unaffected_since_parent_target_ids").$type<string[]>(),
+    // Diffs aren't queued while waiting, and are queued while releasing.
+    status: stackedBuildStatusEnum().notNull().default("waiting"),
+    // Set when the build is compared against the main branch instead of its base branch.
+    fallbackReason: stackedBuildFallbackReasonEnum("fallback_reason"),
+    parentBuildId: uuid("parent_build_id").references(() => builds.id, {
+      onDelete: "set null",
+    }),
+    createdAt: utcTimestamp("created_at")
+      .default(sql`now()`)
+      .notNull(),
+  },
+  (table) => [index("stacked_builds_parentBuildId_idx").on(table.parentBuildId)],
+);
+
 export const storageOutbox = pgTable(
   "storage_outbox",
   {
@@ -225,6 +271,8 @@ export const snapshots = pgTable(
     targetName: varchar("target_name", { length: 255 }).notNull().default(""),
     targetFile: text("target_file"),
     status: snapshotStatusEnum().notNull().default("queued"),
+    // Null when the snapshot is only waiting for a worker.
+    queuedReason: snapshotQueuedReasonEnum("queued_reason"),
     captureAttempt: integer("capture_attempt").notNull().default(1),
     imagePath: text("image_path"),
     imageHash: varchar("image_hash", { length: 64 }),
@@ -305,6 +353,25 @@ export const buildCaptureDurations = pgTable(
     count: integer().notNull(),
   },
   (table) => [primaryKey({ columns: [table.buildId, table.durationMs] })],
+);
+
+export const buildMedianCaptureDurations = pgTable(
+  "build_median_capture_durations",
+  {
+    buildId: uuid("build_id")
+      .references(() => builds.id, { onDelete: "cascade" })
+      .notNull(),
+    browser: varchar({ length: 50 }).notNull(),
+    viewportWidth: integer("viewport_width").notNull(),
+    viewportHeight: integer("viewport_height").notNull(),
+    captureDurationMs: integer("capture_duration_ms").notNull(),
+  },
+  (table) => [
+    primaryKey({
+      name: "build_median_capture_durations_pk",
+      columns: [table.buildId, table.browser, table.viewportWidth, table.viewportHeight],
+    }),
+  ],
 );
 
 export const dailyCaptureDurations = pgTable(

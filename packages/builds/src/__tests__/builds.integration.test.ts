@@ -13,6 +13,7 @@ import {
   type DiffHighlight,
   type DiffProcessingStatus,
   type DiffReviewStatus,
+  type SnapshotStatus,
 } from "@ovr/db/schema";
 import {
   QueueName,
@@ -40,6 +41,7 @@ import {
   rebuildSnapshots,
   updateBuildReviewStatus,
 } from "../builds";
+import { chooseParentBuild } from "../stackedBuilds";
 import { describe, expect, test } from "./fixtures";
 
 vi.mock("@ovr/queue/producer", async (importOriginal) => {
@@ -150,6 +152,17 @@ const seedDiffs = async (buildId: string, viewport: Viewport, statuses: SeedDiff
   }
 };
 
+const seedCaptureDurations = (buildId: string, viewport: Viewport, durationsMs: number[]) =>
+  dbClient.snapshots.createMany({
+    values: durationsMs.map((captureDurationMs) => ({
+      buildId,
+      ...viewport,
+      targetId: crypto.randomUUID(),
+      status: "success" as const,
+      captureDurationMs,
+    })),
+  });
+
 type SeedOptions = { branch?: string; processingStatus?: BuildProcessingStatus };
 
 type BuildTimings = { startedAt: string | null; completedAt: string | null };
@@ -219,6 +232,48 @@ describe("builds", () => {
       expect(await dbClient.builds.findById(result.data)).toMatchObject({
         baseBuildId: mainBuild.id,
       });
+    });
+
+    test("records the branch and commits a stacked build is based on", async ({
+      project,
+      user,
+    }) => {
+      const result = await createBuild(
+        {
+          projectId: project.id,
+          branch: "feature/b",
+          commitSha: "b".repeat(40),
+          baseBranch: "feature/a",
+          baseCommitShas: ["a2", "a1"],
+        },
+        user.id,
+      );
+
+      assert(result.status === "ok");
+      expect(await dbClient.stackedBuilds.findByBuild(result.data)).toMatchObject({
+        baseBranch: "feature/a",
+        baseCommitShas: ["a2", "a1"],
+        status: "waiting",
+      });
+    });
+
+    test("treats a build whose pull request merges into the main branch like any other", async ({
+      project,
+      user,
+    }) => {
+      const result = await createBuild(
+        {
+          projectId: project.id,
+          branch: "feature/a",
+          commitSha: "b".repeat(40),
+          baseBranch: "main",
+          baseCommitShas: ["a1"],
+        },
+        user.id,
+      );
+
+      assert(result.status === "ok");
+      expect(await dbClient.stackedBuilds.findByBuild(result.data)).toBeUndefined();
     });
 
     test("records a branch build's pull request number", async ({ project, user }) => {
@@ -1010,6 +1065,154 @@ describe("builds", () => {
     });
   });
 
+  describe("chooseParentBuild", () => {
+    type ParentBuildOptions = {
+      branch?: string;
+      processingStatus?: BuildProcessingStatus;
+      snapshotStatus?: SnapshotStatus;
+    };
+
+    const seedParentBuild = async (
+      projectId: string,
+      userId: string,
+      commitSha: string,
+      { branch = "a", processingStatus = "success", snapshotStatus }: ParentBuildOptions = {},
+    ) => {
+      const build = await dbClient.builds.create({
+        projectId,
+        branch,
+        commitSha,
+        processingStatus,
+        artifactPath: "builds/seed/artifact",
+        createdBy: userId,
+      });
+      await dbClient.snapshots.createMany({
+        values: snapshotStatus
+          ? [{ buildId: build!.id, ...viewport, targetId: "a", status: snapshotStatus }]
+          : [],
+      });
+      return build!.id;
+    };
+
+    const viewport = {
+      browser: "chromium",
+      viewportWidth: 1280,
+      viewportHeight: 800,
+      viewportName: "desktop",
+    };
+
+    const toStackedBuild = (projectId: string, isWaitOver = false) => ({
+      projectId,
+      branch: "b",
+      commitSha: "b1",
+      isWaitOver,
+    });
+
+    test("picks the newest build with every snapshot taken on the nearest commit", async ({
+      project,
+      user,
+    }) => {
+      await seedParentBuild(project.id, user.id, "a1", { snapshotStatus: "success" });
+      const captured = await seedParentBuild(project.id, user.id, "a2", {
+        processingStatus: "processing",
+        snapshotStatus: "success",
+      });
+      await seedParentBuild(project.id, user.id, "a2", {
+        processingStatus: "canceled",
+        snapshotStatus: "canceled",
+      });
+
+      expect(await chooseParentBuild(toStackedBuild(project.id), ["a2", "a1"])).toEqual({
+        parentBuildId: captured,
+      });
+    });
+
+    test("waits for the build of the nearest commit to be uploaded", async ({ project, user }) => {
+      const earlier = await seedParentBuild(project.id, user.id, "a1", {
+        snapshotStatus: "success",
+      });
+      await seedParentBuild(project.id, user.id, "a2", { processingStatus: "queued" });
+
+      expect(await chooseParentBuild(toStackedBuild(project.id), ["a2", "a1"])).toBeNull();
+      expect(await chooseParentBuild(toStackedBuild(project.id, true), ["a2", "a1"])).toEqual({
+        parentBuildId: earlier,
+      });
+    });
+
+    test("moves to an earlier commit when the nearest is finalized without a build", async ({
+      project,
+      user,
+    }) => {
+      const earlier = await seedParentBuild(project.id, user.id, "a1", {
+        snapshotStatus: "success",
+      });
+      await dbClient.commitFinalizations.finalize({
+        organizationId: project.organizationId,
+        commitSha: "a2",
+      });
+
+      expect(await chooseParentBuild(toStackedBuild(project.id), ["a2", "a1"])).toEqual({
+        parentBuildId: earlier,
+      });
+    });
+
+    test("waits for a nearest build whose snapshots are still being taken", async ({
+      project,
+      user,
+    }) => {
+      await seedParentBuild(project.id, user.id, "a1", { snapshotStatus: "success" });
+      const nearest = await seedParentBuild(project.id, user.id, "a2", {
+        processingStatus: "processing",
+        snapshotStatus: "processing",
+      });
+      await dbClient.buildExtractDefaults.create({
+        buildId: nearest,
+        targets: [],
+        viewports: [viewport],
+        diffThreshold: 0.05,
+      });
+
+      expect(await chooseParentBuild(toStackedBuild(project.id), ["a2", "a1"])).toBeNull();
+    });
+
+    test("waits for a canceled build's replacement to be uploaded", async ({ project, user }) => {
+      await seedParentBuild(project.id, user.id, "a1", { processingStatus: "canceled" });
+      await seedParentBuild(project.id, user.id, "a1", { processingStatus: "queued" });
+
+      expect(await chooseParentBuild(toStackedBuild(project.id), ["a1"])).toBeNull();
+    });
+
+    test("falls back when the nearest build failed", async ({ project, user }) => {
+      await seedParentBuild(project.id, user.id, "a1", { snapshotStatus: "success" });
+      await seedParentBuild(project.id, user.id, "a2", { processingStatus: "error" });
+
+      expect(await chooseParentBuild(toStackedBuild(project.id), ["a2", "a1"])).toEqual({
+        fallbackReason: "build_failed",
+      });
+    });
+
+    test("ignores builds of the main branch and of the stacked branch itself", async ({
+      project,
+      user,
+    }) => {
+      await seedParentBuild(project.id, user.id, "a1", {
+        branch: "main",
+        snapshotStatus: "success",
+      });
+      await seedParentBuild(project.id, user.id, "a1", { branch: "b", snapshotStatus: "success" });
+
+      expect(await chooseParentBuild(toStackedBuild(project.id, true), ["a1"])).toEqual({
+        fallbackReason: "timed_out",
+      });
+    });
+
+    test("falls back when the branch isn't based on any other commit", async ({ project }) => {
+      expect(await chooseParentBuild(toStackedBuild(project.id), ["b1"])).toEqual({
+        fallbackReason: "not_stacked",
+      });
+    });
+  });
+
   describe("findBaselineBuild", () => {
     const seed = async (
       projectId: string,
@@ -1249,6 +1452,49 @@ describe("builds", () => {
       expect(await dbClient.builds.findById(result.data)).toMatchObject({
         baseBuildId: mainBuild.id,
       });
+    });
+
+    test("bases the rebuild on the same branch and commits as the source", async ({
+      project,
+      user,
+    }) => {
+      const created = await createBuild(
+        {
+          projectId: project.id,
+          branch: "feature/b",
+          commitSha: "b".repeat(40),
+          baseBranch: "feature/a",
+          baseCommitShas: ["a1"],
+        },
+        user.id,
+      );
+      assert(created.status === "ok");
+      await storage.uploadFile(
+        getArtifactPath(project.id, created.data),
+        Buffer.from("artifact-bytes"),
+        "application/gzip",
+      );
+      await confirmBuildUpload(created.data, {
+        targets: TARGETS,
+        viewports: VIEWPORTS,
+        diffThreshold: 0.05,
+        unaffectedSinceParentTargetIds: ["story-a", "not-uploaded"],
+      });
+      await dbClient.stackedBuilds.markReleasing(created.data, { fallbackReason: "build_failed" });
+      await dbClient.builds.updateProcessingStatus(created.data, "success");
+
+      const result = await rebuildBuild(created.data, user.id);
+
+      assert(result.status === "ok");
+      expect(await dbClient.stackedBuilds.findByBuild(result.data)).toMatchObject({
+        baseBranch: "feature/a",
+        baseCommitShas: ["a1"],
+        status: "waiting",
+        fallbackReason: null,
+      });
+      expect(await dbClient.stackedBuilds.findUnaffectedSinceParent(result.data)).toEqual([
+        "story-a",
+      ]);
     });
 
     test("copies the artifact so the rebuild survives the source being purged", async ({
@@ -2198,6 +2444,74 @@ describe("builds", () => {
         { status: "unchanged", count: 2 },
         { status: "error", count: 1 },
       ]);
+    });
+
+    test("should save the median duration for each browser and viewport of a main build", async ({
+      mainBuild,
+      captureConfiguration,
+    }) => {
+      const tablet = { ...captureConfiguration, viewportWidth: 768, viewportName: "tablet" };
+      await seedCaptureDurations(mainBuild.id, captureConfiguration, [200, 500, 4000]);
+      await seedCaptureDurations(mainBuild.id, tablet, [900]);
+      await dbClient.snapshots.createMany({
+        values: [
+          {
+            buildId: mainBuild.id,
+            ...captureConfiguration,
+            targetId: "render-error",
+            status: "success",
+            captureDurationMs: 30_000,
+            hasRenderError: true,
+          },
+        ],
+      });
+
+      await finalizeBuild(mainBuild.id);
+
+      expect(await dbClient.buildMedianCaptureDurations.findByBuild(mainBuild.id)).toEqual([
+        { browser: "chromium", viewportWidth: 768, viewportHeight: 800, captureDurationMs: 900 },
+        { browser: "chromium", viewportWidth: 1280, viewportHeight: 800, captureDurationMs: 500 },
+      ]);
+    });
+
+    test("should replace the median durations when a build is finalized again", async ({
+      mainBuild,
+      captureConfiguration,
+    }) => {
+      await seedCaptureDurations(mainBuild.id, captureConfiguration, [200]);
+      await finalizeBuild(mainBuild.id);
+      await seedCaptureDurations(mainBuild.id, captureConfiguration, [400]);
+
+      await finalizeBuild(mainBuild.id);
+
+      expect(await dbClient.buildMedianCaptureDurations.findByBuild(mainBuild.id)).toEqual([
+        { browser: "chromium", viewportWidth: 1280, viewportHeight: 800, captureDurationMs: 300 },
+      ]);
+    });
+
+    test("should save no median durations for a build on another branch", async ({
+      featureBuild,
+      captureConfiguration,
+    }) => {
+      await seedCaptureDurations(featureBuild.id, captureConfiguration, [200]);
+
+      await finalizeBuild(featureBuild.id);
+
+      expect(await dbClient.buildMedianCaptureDurations.findByBuild(featureBuild.id)).toEqual([]);
+    });
+
+    test("should finish the build when its median durations fail to save", async ({
+      mainBuild,
+    }) => {
+      vi.spyOn(dbClient.buildMedianCaptureDurations, "refresh").mockRejectedValueOnce(
+        new Error("connection lost"),
+      );
+
+      await finalizeBuild(mainBuild.id);
+
+      expect(await dbClient.builds.findById(mainBuild.id)).toMatchObject({
+        processingStatus: "success",
+      });
     });
 
     test("marks the build as error when any diff errored", async ({

@@ -33,6 +33,10 @@ Snapshots are still compared with that last build. If the main branch has moved 
 
 OVR finds where your branch left `origin/<main branch>`, using the main branch in the project's settings. If your remote has another name, set [`onlyAffected.mainRef`](/reference/ovr-config#only-affected).
 
+## Stacked pull requests
+
+With [`--base-branch`](/baselines#stacked-pull-requests), OVR counts the changes since the base branch instead of the main branch, so each build in a stack only takes the snapshots its own changes can affect. Every other snapshot is reused from the build it's compared against, and listed as skipped.
+
 ## Changes that don't change the code
 
 A change to a JavaScript or TypeScript file that only edits types, comments, or formatting is ignored. A changed import always counts, even one used only as a type, unless you write it as `import type`.

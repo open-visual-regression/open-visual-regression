@@ -1,7 +1,14 @@
 import { z } from "zod";
 
 import { snapshotDisplayStatusSchema, type SnapshotDisplayStatus } from "@ovr/api/contracts/builds";
-import { snapshotFlagSchema, type SnapshotFlag } from "@ovr/api/contracts/snapshots";
+import {
+  snapshotFlagSchema,
+  snapshotSortDirectionSchema,
+  snapshotSortSchema,
+  type SnapshotFlag,
+  type SnapshotSort,
+  type SnapshotSortDirection,
+} from "@ovr/api/contracts/snapshots";
 
 export type SnapshotFiltersSearchParams = Record<string, string | string[] | undefined>;
 
@@ -12,6 +19,8 @@ export type SnapshotFilters = {
   viewports: string[];
   flags: SnapshotFlag[];
   projectIds?: string[];
+  sort?: SnapshotSort;
+  sortDirection?: SnapshotSortDirection;
 };
 
 const toArray = (value: string | string[] | undefined) => {
@@ -33,6 +42,8 @@ const searchParamsSchema = z.object({
   viewport: z.preprocess(toArray, z.array(z.string())).optional().catch(undefined),
   flag: z.preprocess(toArray, z.array(snapshotFlagSchema)).optional().catch(undefined),
   project: z.preprocess(toArray, z.array(z.uuidv7())).optional().catch(undefined),
+  sort: snapshotSortSchema.optional().catch(undefined),
+  sortDirection: snapshotSortDirectionSchema.optional().catch(undefined),
 });
 
 export const parseSnapshotFilters = (
@@ -45,6 +56,8 @@ export const parseSnapshotFilters = (
     viewport = [],
     flag = [],
     project = [],
+    sort,
+    sortDirection,
   } = searchParamsSchema.parse(searchParams);
 
   return {
@@ -54,6 +67,20 @@ export const parseSnapshotFilters = (
     viewports: viewport,
     flags: flag,
     projectIds: project,
+    sort,
+    sortDirection,
+  };
+};
+
+export const parseAllSnapshotsFilters = (
+  searchParams: SnapshotFiltersSearchParams,
+): SnapshotFilters => {
+  const filters = parseSnapshotFilters(searchParams);
+
+  return {
+    ...filters,
+    statuses: [],
+    sort: filters.sort === "duration" ? "duration" : "name",
   };
 };
 
@@ -71,6 +98,13 @@ export const withSnapshotFilters = (path: string, filters?: SnapshotFilters): st
   filters.browsers.forEach((browser) => params.append("browser", browser));
   filters.viewports.forEach((viewport) => params.append("viewport", viewport));
   filters.flags.forEach((flag) => params.append("flag", flag));
+  filters.projectIds?.forEach((projectId) => params.append("project", projectId));
+  if (filters.sort) {
+    params.set("sort", filters.sort);
+  }
+  if (filters.sortDirection) {
+    params.set("sortDirection", filters.sortDirection);
+  }
 
   const query = params.toString();
   return query ? `${path}?${query}` : path;

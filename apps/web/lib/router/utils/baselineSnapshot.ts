@@ -1,3 +1,4 @@
+import { isComparedWithParent } from "@ovr/builds/stackedBuilds";
 import { dbClient } from "@ovr/db/client";
 import { buildWebLinks } from "@ovr/git-status/webLinks";
 import { findComparisonBase, findComparisonBaseline } from "@ovr/reviews/baselines";
@@ -22,7 +23,13 @@ type Snapshot = {
   viewportHeight: number;
 };
 
-type Build = { projectId: string; createdAt: string; branch: string; baseBuildId: string | null };
+type Build = {
+  id: string;
+  projectId: string;
+  createdAt: string;
+  branch: string;
+  baseBuildId: string | null;
+};
 
 type Project = { gitMainBranch: string };
 
@@ -64,6 +71,10 @@ const findProjectBaselineSource = async (
   build: Build,
   project: Project,
 ): Promise<BaselineSource | null> => {
+  if (isComparedWithParent(await dbClient.stackedBuilds.findByBuild(build.id))) {
+    return null;
+  }
+
   const baseline = await findComparisonBaseline(
     build.projectId,
     {

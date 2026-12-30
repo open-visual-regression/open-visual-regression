@@ -5,7 +5,7 @@ import path from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { findUnaffectedTargets } from "../affected";
+import { findUnaffected, findUnaffectedTargets } from "../affected";
 import { findBaseBuild } from "../baseBuild";
 
 let repo: string;
@@ -549,6 +549,29 @@ describe("findUnaffectedTargets", () => {
     expect(output).toContain(
       'build configuration changed (tsconfig.base.json: alias "@web/*" can change how apps/web/src/Button.stories.tsx resolves',
     );
+  });
+
+  it("lists what a stacked branch leaves unaffected since main and since its base branch", async () => {
+    const main = commitAll();
+    await write("apps/web/src/Form.tsx", "changed");
+    const parent = commitAll();
+    await write("apps/web/src/Form.tsx");
+    commitAll();
+
+    const unaffected = await findUnaffected({
+      base: { status: "found", build: { id: "build-1", commitSha: main }, mainBranch: "main" },
+      baseBranch: { name: "parent", commitShas: [parent] },
+      branch: "feature",
+      storybookDir: await writeStorybookBuild(),
+      cwd: projectDir,
+      targets,
+      log: vi.fn<(message: string) => void>(),
+    });
+
+    expect(unaffected).toEqual({
+      unaffectedTargetIds: ["button--default", "form--default"],
+      unaffectedSinceParentTargetIds: ["button--default"],
+    });
   });
 
   it("captures everything outside a git repository", async () => {

@@ -39,6 +39,27 @@ describe("pollBuildStatus", () => {
     ).resolves.toBeUndefined();
   });
 
+  it("should report which branch's build a stacked build waits for", async () => {
+    const getBuildStatus = vi
+      .fn<GetBuildStatus>()
+      .mockResolvedValueOnce({ status: "processing", waitingFor: "feature/a" })
+      .mockResolvedValue({ status: "unchanged" });
+    const onPoll = vi.fn<(message: string) => void>();
+
+    await pollBuildStatus({
+      client: { builds: { getBuildStatus } },
+      buildId: "build-1",
+      timeoutSeconds: 10,
+      pollIntervalMs: 1,
+      onPoll,
+    });
+
+    expect(onPoll).toHaveBeenNthCalledWith(
+      1,
+      "  status: processing, waiting for the feature/a build",
+    );
+  });
+
   it("should reject with the review URL when the build needs review", async () => {
     const getBuildStatus = vi
       .fn<GetBuildStatus>()

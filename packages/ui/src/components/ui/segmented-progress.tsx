@@ -39,24 +39,30 @@ const getColor = (color: SegmentColor) => {
 
 const formatNumber = (value: number) => value.toLocaleString("en-US");
 
+type LegendSegment = Omit<Segment, "count"> & Partial<Pick<Segment, "count">>;
+
 type SegmentLegendProps = {
-  segments: Segment[];
+  segments: LegendSegment[];
   formatCount?: (count: number) => string;
+  children?: React.ReactNode;
 };
 
-const SegmentLegend = ({ segments, formatCount = formatNumber }: SegmentLegendProps) => (
+const SegmentLegend = ({ segments, formatCount = formatNumber, children }: SegmentLegendProps) => (
   <ul className="flex flex-wrap gap-x-3.5 gap-y-1">
     {segments.map((s, i) => (
       <li
         key={i}
         className="flex items-baseline gap-1"
-        aria-label={`${formatCount(s.count)} ${s.label}`}
+        aria-label={s.count === undefined ? s.label : `${formatCount(s.count)} ${s.label}`}
       >
         <span className={cn("size-2 shrink-0", getColor(s.color))} />
-        <span className="font-mono text-badge text-ovr-fg-secondary">{formatCount(s.count)}</span>
+        {s.count === undefined ? null : (
+          <span className="font-mono text-badge text-ovr-fg-secondary">{formatCount(s.count)}</span>
+        )}
         <span className="font-mono text-badge text-ovr-fg-secondary">{s.label}</span>
       </li>
     ))}
+    {children}
   </ul>
 );
 

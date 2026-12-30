@@ -19,7 +19,7 @@ type ChartTooltipProps = {
 
 const ChartTooltip = ({ title, children }: ChartTooltipProps) => (
   <div className="flex max-w-64 flex-col gap-1 rounded-card bg-ovr-raised px-2.5 py-1.5 shadow-ovr-popover">
-    <Typography variant="caption" className="whitespace-nowrap">
+    <Typography variant="caption" className="truncate">
       {title}
     </Typography>
     {children}

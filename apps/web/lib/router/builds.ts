@@ -30,6 +30,7 @@ import {
   reviewerMiddleware,
 } from "./middleware";
 import { os } from "./os";
+import { toBuildParent } from "./utils/buildParent";
 import {
   getBuildDisplayStatus,
   getBuildStatusFilters,
@@ -97,6 +98,8 @@ export const createBuild = os.builds.createBuild
         commitSha: input.commitSha,
         pullRequestNumber: input.pullRequestNumber,
         baseBuildId: input.baseBuildId,
+        baseBranch: input.baseBranch,
+        baseCommitShas: input.baseCommitShas,
         name: input.name,
         author: input.author,
       },
@@ -144,6 +147,7 @@ export const confirmUpload = os.builds.confirmUpload
       reducedMotion: input.reducedMotion,
       deviceScaleFactor: input.deviceScaleFactor,
       unaffectedTargetIds: input.unaffectedTargetIds,
+      unaffectedSinceParentTargetIds: input.unaffectedSinceParentTargetIds,
     });
 
     if (result.status === "error") {
@@ -201,7 +205,7 @@ export const getBuildStatus = os.builds.getBuildStatus
       throw new ORPCError("FORBIDDEN");
     }
 
-    return getBuildStatusOutput(build);
+    return getBuildStatusOutput(build, await dbClient.stackedBuilds.findByBuild(build.id));
   })
   .actionable();
 
@@ -213,7 +217,7 @@ export const watchStatus = os.builds.watchStatus
     const events = buildStatusHub.subscribe(build.id, signal);
 
     const current = (await dbClient.builds.findById(build.id)) ?? build;
-    let output = getBuildStatusOutput(current);
+    let output = getBuildStatusOutput(current, await dbClient.stackedBuilds.findByBuild(build.id));
     yield output;
 
     if (isTerminalBuildStatus(output.status)) {
@@ -221,7 +225,10 @@ export const watchStatus = os.builds.watchStatus
     }
 
     for await (const event of events) {
-      output = getBuildStatusOutput({ ...event, id: build.id, projectId: build.projectId });
+      output = getBuildStatusOutput(
+        { ...event, id: build.id, projectId: build.projectId },
+        await dbClient.stackedBuilds.findByBuild(build.id),
+      );
       yield output;
 
       if (isTerminalBuildStatus(output.status)) {
@@ -405,17 +412,22 @@ export const getOne = os.builds.getOne
 
     const latestBuildId = await findLatestBuildId(build);
     const isLatestBuild = latestBuildId === null;
-    const [canceler, rebuildable, reviewable, gitIntegration, baseBuild, runNumber] =
+    const [canceler, rebuildable, reviewable, gitIntegration, baseBuild, stackedBuild, runNumber] =
       await Promise.all([
         build.canceledBy ? dbClient.users.findById(build.canceledBy) : null,
         checkRebuildable(build, { isLatestBuild }),
         checkBuildReviewable(build, { isLatestBuild }),
         dbClient.gitIntegrations.findByProject(project.id),
         build.baseBuildId ? dbClient.builds.findById(build.baseBuildId) : null,
+        dbClient.stackedBuilds.findByBuild(build.id),
         dbClient.builds.findRunNumber(build.id),
       ]);
     const links = gitIntegration
       ? buildWebLinks(gitIntegration.provider, gitIntegration.repoIdentifier)
+      : null;
+    const status = getBuildDisplayStatus(build);
+    const parentBuild = stackedBuild?.parentBuildId
+      ? await dbClient.builds.findById(stackedBuild.parentBuildId)
       : null;
 
     return {
@@ -427,7 +439,7 @@ export const getOne = os.builds.getOne
         errorMessage: build.errorMessage,
         name: build.name,
         author: build.author,
-        status: getBuildDisplayStatus(build),
+        status,
         canceledBy: canceler?.name ?? null,
         isRebuildable: rebuildable.status === "ok",
         isReviewable: reviewable.status === "ok",
@@ -445,6 +457,7 @@ export const getOne = os.builds.getOne
         mainBranch: project.gitMainBranch,
         mainBranchUrl: links?.branchUrl(project.gitMainBranch) ?? null,
         baseBuild: baseBuild ? { id: baseBuild.id, commitSha: baseBuild.commitSha } : null,
+        parent: stackedBuild ? toBuildParent({ stackedBuild, status, parentBuild, links }) : null,
       },
     };
   })

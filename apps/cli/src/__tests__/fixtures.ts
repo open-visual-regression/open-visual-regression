@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { once } from "node:events";
 import { mkdtemp, realpath, rm } from "node:fs/promises";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
@@ -28,13 +29,32 @@ type UnknownProcedureServer = {
   requestCount: () => number;
 };
 
+type GitRepo = {
+  dir: string;
+  git: (...args: string[]) => string;
+  commit: (message: string) => string;
+  /** Points `origin/<branch>` at the current commit. */
+  publish: (branch: string) => void;
+};
+
 type Fixtures = {
   advanceClock: (ms: number) => void;
   dir: string;
+  repo: GitRepo;
   unresponsiveServer: UnresponsiveServer;
   storageServer: StorageServer;
   slowStorageServer: SlowStorageServer;
   unknownProcedureServer: UnknownProcedureServer;
+};
+
+// Keeps the developer's own git settings, such as commit signing, out of the tests.
+const GIT_ENV = {
+  GIT_CONFIG_GLOBAL: "/dev/null",
+  GIT_CONFIG_NOSYSTEM: "1",
+  GIT_AUTHOR_NAME: "Test",
+  GIT_AUTHOR_EMAIL: "test@example.com",
+  GIT_COMMITTER_NAME: "Test",
+  GIT_COMMITTER_EMAIL: "test@example.com",
 };
 
 const STORAGE_IMAGES = new Map([
@@ -59,6 +79,27 @@ export const test = vitest.extend<Fixtures>({
     await use(dir);
 
     await rm(dir, { recursive: true, force: true });
+  },
+  repo: async ({ dir }, use) => {
+    const git = (...args: string[]): string =>
+      execFileSync("git", args, {
+        cwd: dir,
+        encoding: "utf-8",
+        env: { ...process.env, ...GIT_ENV },
+      }).trim();
+    git("init", "-q", "-b", "main");
+
+    await use({
+      dir,
+      git,
+      commit: (message) => {
+        git("commit", "-q", "--allow-empty", "-m", message);
+        return git("rev-parse", "HEAD");
+      },
+      publish: (branch) => {
+        git("update-ref", `refs/remotes/origin/${branch}`, "HEAD");
+      },
+    });
   },
   // eslint-disable-next-line no-empty-pattern
   unresponsiveServer: async ({}, use) => {

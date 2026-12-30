@@ -5,10 +5,16 @@ import { v7 as uuidv7 } from "uuid";
 import { vi } from "vitest";
 
 import type { AddProjectInputSchema } from "@ovr/api/contracts/projects";
+import type {
+  SnapshotsCursor,
+  SnapshotSort,
+  SnapshotSortDirection,
+} from "@ovr/api/contracts/snapshots";
 import { dbClient } from "@ovr/db/client";
 import { db } from "@ovr/db/db";
 import type { SnapshotDbSchema } from "@ovr/db/repository/snapshots";
 import {
+  buildMedianCaptureDurations,
   builds,
   flakySnapshots,
   gitIntegrations,
@@ -109,6 +115,37 @@ const seedSnapshotsWithAndWithoutBaseline = async (buildId: string) => {
   ]);
 
   return { added: added!, changed: changed! };
+};
+
+const seedSortableSnapshots = async (buildId: string) => {
+  const [a, b, c, d] = await dbClient.snapshots.createMany({
+    values: [
+      {
+        targetId: "a",
+        targetTitle: "A",
+        targetName: "a",
+        status: "success" as const,
+        captureDurationMs: 3000,
+      },
+      {
+        targetId: "b",
+        targetTitle: "B",
+        targetName: "b",
+        status: "error" as const,
+        captureDurationMs: 1000,
+      },
+      { targetId: "c", targetTitle: "C", targetName: "c", status: "skipped" as const },
+      {
+        targetId: "d",
+        targetTitle: "D",
+        targetName: "d",
+        status: "success" as const,
+        captureDurationMs: 3000,
+      },
+    ].map((target) => ({ buildId, ...VIEWPORT, ...target })),
+  });
+
+  return { a: a!, b: b!, c: c!, d: d! };
 };
 
 const makeBaseline = (admin: User, projectId: string, snapshot: SnapshotDbSchema) =>
@@ -913,6 +950,36 @@ describe("snapshots", () => {
       });
     });
 
+    test("returns no baseline for a snapshot that the parent build doesn't have", async ({
+      admin,
+    }) => {
+      const { projectId, build: mainBuild } = await createProjectAndBuild(admin);
+      await createBaseline(admin, projectId, mainBuild.id, "target-a");
+      const build = await dbClient.builds.create({
+        projectId,
+        branch: "feature/b",
+        commitSha: "b".repeat(40),
+        artifactPath: "builds/b/artifact",
+        createdBy: admin.id,
+        createdAt: new Date(Date.now() + 60_000).toISOString(),
+      });
+      await dbClient.stackedBuilds.create({
+        buildId: build!.id,
+        baseBranch: "feature/a",
+        status: "resolved",
+      });
+      const [snapshot] = await dbClient.snapshots.createMany({
+        values: [{ buildId: build!.id, ...VIEWPORT, targetId: "target-a", status: "success" }],
+      });
+
+      const [error, result] = await serverClient.snapshots.getBaseline({
+        snapshotId: snapshot!.id,
+      });
+
+      expect(error).toBeNull();
+      expect(result?.baseline).toBeNull();
+    });
+
     test("reads and saves the pixel size of a baseline captured before sizes were recorded", async ({
       admin,
     }) => {
@@ -1190,7 +1257,7 @@ describe("snapshots", () => {
       expect(result?.snapshots).toHaveLength(1);
     });
 
-    test("returns how long each snapshot took to process, or null if it hasn't finished", async ({
+    test("returns each snapshot's processing time and duration, or null if it hasn't finished", async ({
       admin,
     }) => {
       const { build } = await createProjectAndBuild(admin);
@@ -1205,16 +1272,26 @@ describe("snapshots", () => {
       });
       await db
         .update(snapshots)
-        .set({ startedAt: "2026-01-01 00:00:00", completedAt: "2026-01-01 00:00:02.500" })
+        .set({
+          startedAt: "2026-01-01 00:00:00",
+          completedAt: "2026-01-01 00:00:02.500",
+          captureDurationMs: 1800,
+        })
         .where(eq(snapshots.id, finished!.id));
 
       const [error, result] = await serverClient.snapshots.list({ buildId: build.id });
 
       expect(error).toBeNull();
-      expect(result?.snapshots.map(({ id, processingMs }) => ({ id, processingMs }))).toEqual(
+      expect(
+        result?.snapshots.map(({ id, processingMs, captureDurationMs }) => ({
+          id,
+          processingMs,
+          captureDurationMs,
+        })),
+      ).toEqual(
         expect.arrayContaining([
-          { id: finished!.id, processingMs: 2500 },
-          { id: expect.any(String), processingMs: null },
+          { id: finished!.id, processingMs: 2500, captureDurationMs: 1800 },
+          { id: expect.any(String), processingMs: null, captureDurationMs: null },
         ]),
       );
     });
@@ -1431,6 +1508,85 @@ describe("snapshots", () => {
 
       expect(error).toBeNull();
       expect(result?.snapshots.map((snapshot) => snapshot.targetId)).toEqual(["b", "a"]);
+    });
+
+    type SortInput = { sort: SnapshotSort; sortDirection: SnapshotSortDirection };
+
+    const listPageByPage = async (
+      buildId: string,
+      sortInput: SortInput,
+      cursor?: SnapshotsCursor,
+    ): Promise<string[]> => {
+      const [error, page] = await serverClient.snapshots.list({
+        buildId,
+        ...sortInput,
+        limit: 1,
+        cursor,
+      });
+      expect(error).toBeNull();
+
+      const targetIds = page!.snapshots.map((snapshot) => snapshot.targetId);
+      return page!.nextCursor
+        ? [...targetIds, ...(await listPageByPage(buildId, sortInput, page!.nextCursor))]
+        : targetIds;
+    };
+
+    test("reverses the statuses but keeps each one in name order when sorted by status descending", async ({
+      admin,
+    }) => {
+      const { build } = await createProjectAndBuild(admin);
+      await seedSortableSnapshots(build.id);
+
+      expect(await listPageByPage(build.id, { sort: "status", sortDirection: "asc" })).toEqual([
+        "b",
+        "c",
+        "a",
+        "d",
+      ]);
+      expect(await listPageByPage(build.id, { sort: "status", sortDirection: "desc" })).toEqual([
+        "a",
+        "d",
+        "c",
+        "b",
+      ]);
+    });
+
+    test("sorts by name in either direction", async ({ admin }) => {
+      const { build } = await createProjectAndBuild(admin);
+      await seedSortableSnapshots(build.id);
+
+      expect(await listPageByPage(build.id, { sort: "name", sortDirection: "asc" })).toEqual([
+        "a",
+        "b",
+        "c",
+        "d",
+      ]);
+      expect(await listPageByPage(build.id, { sort: "name", sortDirection: "desc" })).toEqual([
+        "d",
+        "c",
+        "b",
+        "a",
+      ]);
+    });
+
+    test("sorts by duration with snapshots that have none last in either direction", async ({
+      admin,
+    }) => {
+      const { build } = await createProjectAndBuild(admin);
+      await seedSortableSnapshots(build.id);
+
+      expect(await listPageByPage(build.id, { sort: "duration", sortDirection: "asc" })).toEqual([
+        "b",
+        "a",
+        "d",
+        "c",
+      ]);
+      expect(await listPageByPage(build.id, { sort: "duration", sortDirection: "desc" })).toEqual([
+        "a",
+        "d",
+        "b",
+        "c",
+      ]);
     });
   });
 
@@ -2068,6 +2224,288 @@ describe("snapshots", () => {
     });
   });
 
+  describe("getStatusHistory", () => {
+    const createStatusHistory = async (
+      projectId: string,
+      count: number,
+      overrides: Partial<typeof snapshots.$inferInsert> = {},
+    ) => {
+      const createdBuilds = await db
+        .insert(builds)
+        .values(
+          Array.from({ length: count }, (_, index) => ({
+            projectId,
+            branch: index % 2 === 0 ? "main" : "feature/other",
+            commitSha: String(index).padStart(40, "0"),
+            artifactPath: "builds/seed/artifact",
+            createdAt: new Date(Date.UTC(2026, 0, 1, 0, index)).toISOString(),
+          })),
+        )
+        .returning();
+
+      return db
+        .insert(snapshots)
+        .values(
+          createdBuilds.map(({ id }) => ({
+            buildId: id,
+            ...VIEWPORT,
+            targetId: "story-a",
+            targetTitle: "A",
+            targetName: "a",
+            status: "error" as const,
+            ...overrides,
+          })),
+        )
+        .returning();
+    };
+
+    const getIds = (entries: { id: string }[] | undefined) => entries?.map(({ id }) => id);
+
+    test("lists the snapshot in the newest builds on every branch, oldest first", async ({
+      admin: _,
+    }) => {
+      const [, addResult] = await serverClient.projects.add(TEST_PROJECT);
+      const history = await createStatusHistory(addResult!.projectId, 52);
+      await createStatusHistory(addResult!.projectId, 1, { targetId: "story-b" });
+
+      const [error, result] = await serverClient.snapshots.getStatusHistory({
+        snapshotId: history[0]!.id,
+      });
+
+      expect(error).toBeNull();
+      expect(getIds(result?.snapshots)).toEqual(getIds(history.slice(2)));
+      expect(result?.snapshots.slice(0, 2)).toEqual([
+        expect.objectContaining({ branch: "main", isMainBranch: true, status: "error" }),
+        expect.objectContaining({ branch: "feature/other", isMainBranch: false, status: "error" }),
+      ]);
+    });
+
+    test("centers on a snapshot that is too old to be among the newest", async ({ admin: _ }) => {
+      const [, addResult] = await serverClient.projects.add(TEST_PROJECT);
+      const history = await createStatusHistory(addResult!.projectId, 110);
+
+      const [error, result] = await serverClient.snapshots.getStatusHistory({
+        snapshotId: history[50]!.id,
+        align: "center",
+      });
+
+      expect(error).toBeNull();
+      expect(getIds(result?.snapshots)).toEqual(getIds(history.slice(26, 76)));
+    });
+
+    test("fills up with newer builds when few are older than the snapshot", async ({
+      admin: _,
+    }) => {
+      const [, addResult] = await serverClient.projects.add(TEST_PROJECT);
+      const history = await createStatusHistory(addResult!.projectId, 60);
+
+      const [error, result] = await serverClient.snapshots.getStatusHistory({
+        snapshotId: history[3]!.id,
+        align: "center",
+      });
+
+      expect(error).toBeNull();
+      expect(getIds(result?.snapshots)).toEqual(getIds(history.slice(0, 50)));
+    });
+
+    test("keeps the newest builds when the snapshot is among them", async ({ admin: _ }) => {
+      const [, addResult] = await serverClient.projects.add(TEST_PROJECT);
+      const history = await createStatusHistory(addResult!.projectId, 60);
+
+      const [error, result] = await serverClient.snapshots.getStatusHistory({
+        snapshotId: history[10]!.id,
+        align: "center",
+      });
+
+      expect(error).toBeNull();
+      expect(getIds(result?.snapshots)).toEqual(getIds(history.slice(10)));
+    });
+
+    test("leaves out builds where the snapshot has no result", async ({ admin: _ }) => {
+      const [, addResult] = await serverClient.projects.add(TEST_PROJECT);
+      const projectId = addResult!.projectId;
+      const [finished] = await createStatusHistory(projectId, 1);
+      await createStatusHistory(projectId, 1, { status: "skipped" });
+      await createStatusHistory(projectId, 1, { status: "canceled" });
+      const [processing] = await createStatusHistory(projectId, 1, { status: "processing" });
+
+      const [error, result] = await serverClient.snapshots.getStatusHistory({
+        snapshotId: processing!.id,
+        align: "center",
+      });
+
+      expect(error).toBeNull();
+      expect(getIds(result?.snapshots)).toEqual([finished!.id]);
+    });
+
+    test("should not find a snapshot that does not exist", async ({ admin: _ }) => {
+      const [error] = await serverClient.snapshots.getStatusHistory({
+        snapshotId: "01900000-0000-7000-8000-000000000000",
+      });
+
+      expect(error?.code).toBe("NOT_FOUND");
+    });
+  });
+
+  describe("getDurationHistory", () => {
+    const createDurationHistory = async (
+      projectId: string,
+      durations: (number | null)[],
+      overrides: Partial<typeof builds.$inferInsert> = {},
+    ) => {
+      const createdBuilds = await db
+        .insert(builds)
+        .values(
+          durations.map((_, index) => ({
+            projectId,
+            branch: "main",
+            commitSha: String(index).padStart(40, "0"),
+            artifactPath: "builds/seed/artifact",
+            createdAt: new Date(Date.UTC(2026, 0, 1, 0, index)).toISOString(),
+            ...overrides,
+          })),
+        )
+        .returning();
+      const createdSnapshots = await db
+        .insert(snapshots)
+        .values(
+          createdBuilds.map(({ id }, index) => ({
+            buildId: id,
+            ...VIEWPORT,
+            targetId: "story-a",
+            targetTitle: "A",
+            targetName: "a",
+            status: "success" as const,
+            captureDurationMs: durations[index],
+          })),
+        )
+        .returning();
+      await db.insert(snapshots).values(
+        createdBuilds.map(({ id }) => ({
+          buildId: id,
+          ...VIEWPORT,
+          viewportWidth: VIEWPORT.viewportWidth + 100,
+          targetId: "story-a",
+          targetTitle: "A",
+          targetName: "a",
+          status: "success" as const,
+          captureDurationMs: 5000,
+        })),
+      );
+      await Promise.all(
+        createdBuilds.map(({ id }) => dbClient.buildMedianCaptureDurations.refresh(id)),
+      );
+
+      return createdSnapshots;
+    };
+
+    const getDurations = (
+      entries: { captureDurationMs: number; medianCaptureDurationMs: number | null }[] | undefined,
+    ) =>
+      entries?.map(({ captureDurationMs, medianCaptureDurationMs }) => [
+        captureDurationMs,
+        medianCaptureDurationMs,
+      ]);
+
+    test("lists how long the snapshot took on the main branch, oldest first", async ({
+      admin: _,
+    }) => {
+      const [, addResult] = await serverClient.projects.add(TEST_PROJECT);
+      const projectId = addResult!.projectId;
+      const [, , latest] = await createDurationHistory(projectId, [400, null, 600]);
+      await createDurationHistory(projectId, [900], { branch: "feature/other" });
+
+      const [error, result] = await serverClient.snapshots.getDurationHistory({
+        snapshotId: latest!.id,
+      });
+
+      expect(error).toBeNull();
+      expect(getDurations(result?.snapshots)).toEqual([
+        [400, 400],
+        [600, 600],
+      ]);
+    });
+
+    test("adds a branch snapshot in date order next to the main build before it", async ({
+      admin: _,
+    }) => {
+      const [, addResult] = await serverClient.projects.add(TEST_PROJECT);
+      const projectId = addResult!.projectId;
+      await createDurationHistory(projectId, [400, 500, 600]);
+      const [branchSnapshot] = await createDurationHistory(projectId, [900], {
+        branch: "feature/other",
+        createdAt: new Date(Date.UTC(2026, 0, 1, 0, 1, 30)).toISOString(),
+      });
+
+      const [error, result] = await serverClient.snapshots.getDurationHistory({
+        snapshotId: branchSnapshot!.id,
+        align: "center",
+      });
+
+      expect(error).toBeNull();
+      expect(getDurations(result?.snapshots)).toEqual([
+        [400, 400],
+        [500, 500],
+        [900, 500],
+        [600, 600],
+      ]);
+    });
+
+    test("compares a branch snapshot with the last main build that has a median", async ({
+      admin: _,
+    }) => {
+      const [, addResult] = await serverClient.projects.add(TEST_PROJECT);
+      const projectId = addResult!.projectId;
+      const [, , canceled] = await createDurationHistory(projectId, [400, 500, 600]);
+      await db
+        .delete(buildMedianCaptureDurations)
+        .where(eq(buildMedianCaptureDurations.buildId, canceled!.buildId));
+      const [branchSnapshot] = await createDurationHistory(projectId, [900], {
+        branch: "feature/other",
+        createdAt: new Date(Date.UTC(2026, 0, 1, 1)).toISOString(),
+      });
+
+      const [error, result] = await serverClient.snapshots.getDurationHistory({
+        snapshotId: branchSnapshot!.id,
+        align: "center",
+      });
+
+      expect(error).toBeNull();
+      expect(getDurations(result?.snapshots)).toEqual([
+        [400, 400],
+        [500, 500],
+        [600, null],
+        [900, 500],
+      ]);
+    });
+
+    test("centers on a snapshot that is too old to be among the newest", async ({ admin: _ }) => {
+      const [, addResult] = await serverClient.projects.add(TEST_PROJECT);
+      const history = await createDurationHistory(
+        addResult!.projectId,
+        Array.from({ length: 110 }, (_value, index) => 100 + index),
+      );
+
+      const [error, result] = await serverClient.snapshots.getDurationHistory({
+        snapshotId: history[50]!.id,
+        align: "center",
+      });
+
+      expect(error).toBeNull();
+      expect(result?.snapshots.map(({ id }) => id)).toEqual(
+        history.slice(26, 76).map(({ id }) => id),
+      );
+    });
+
+    test("should not find a snapshot that does not exist", async ({ admin: _ }) => {
+      const [error] = await serverClient.snapshots.getDurationHistory({
+        snapshotId: "01900000-0000-7000-8000-000000000000",
+      });
+
+      expect(error?.code).toBe("NOT_FOUND");
+    });
+  });
+
   describe("getCounts", () => {
     test("should let a personal access token read a build's snapshot counts", async ({ admin }) => {
       const { build } = await createProjectAndBuild(admin);
@@ -2268,6 +2706,7 @@ describe("snapshots", () => {
 
       const [error, result] = await serverClient.snapshots.getAdjacent({
         snapshotId: first.id,
+        buildId: build.id,
       });
 
       expect(error).toBeNull();
@@ -2285,6 +2724,7 @@ describe("snapshots", () => {
 
       const [error, result] = await serverClient.snapshots.getAdjacent({
         snapshotId: first.id,
+        buildId: build.id,
         statuses: ["needs_review", "rejected"],
       });
 
@@ -2297,12 +2737,46 @@ describe("snapshots", () => {
       });
     });
 
+    test("navigates in the order of the given sort", async ({ admin }) => {
+      const { build } = await createProjectAndBuild(admin);
+      const { a, b, c } = await seedSortableSnapshots(build.id);
+
+      const [error, result] = await serverClient.snapshots.getAdjacent({
+        snapshotId: b.id,
+        buildId: build.id,
+        sort: "duration",
+        sortDirection: "asc",
+      });
+      const [reversedError, reversed] = await serverClient.snapshots.getAdjacent({
+        snapshotId: b.id,
+        buildId: build.id,
+        sort: "name",
+        sortDirection: "desc",
+      });
+
+      expect(error).toBeNull();
+      expect(result).toEqual({
+        prevSnapshotId: null,
+        nextSnapshotId: a.id,
+        position: 1,
+        total: 4,
+      });
+      expect(reversedError).toBeNull();
+      expect(reversed).toEqual({
+        prevSnapshotId: c.id,
+        nextSnapshotId: a.id,
+        position: 3,
+        total: 4,
+      });
+    });
+
     test("navigates only the snapshots matching a flag filter", async ({ admin }) => {
       const { projectId, build } = await createProjectAndBuild(admin);
       const { b, d } = await seedFlags(projectId, build.id);
 
       const [error, result] = await serverClient.snapshots.getAdjacent({
         snapshotId: b.id,
+        buildId: build.id,
         flags: ["flaky"],
       });
 
@@ -2310,6 +2784,51 @@ describe("snapshots", () => {
       expect(result).toEqual({
         prevSnapshotId: null,
         nextSnapshotId: d.id,
+        position: 1,
+        total: 2,
+      });
+    });
+
+    test("navigates the current baselines across projects when no build is given", async ({
+      admin,
+    }) => {
+      const { projectId, build } = await createProjectAndBuild(admin, "main");
+      const { projectId: otherProjectId, build: otherBuild } = await createProjectAndBuild(
+        admin,
+        "main",
+      );
+      const [badge, tabs, card] = await dbClient.snapshots.createMany({
+        values: [
+          { buildId: build.id, targetId: "badge", targetTitle: "Badge" },
+          { buildId: build.id, targetId: "tabs", targetTitle: "Tabs" },
+          { buildId: otherBuild.id, targetId: "card", targetTitle: "Card" },
+        ].map((target) => ({ ...target, ...VIEWPORT, targetName: "Default" })),
+      });
+      await makeBaseline(admin, projectId, badge!);
+      await makeBaseline(admin, projectId, tabs!);
+      await makeBaseline(admin, otherProjectId, card!);
+
+      const [error, result] = await serverClient.snapshots.getAdjacent({
+        snapshotId: card!.id,
+        sort: "name",
+      });
+      const [filteredError, filtered] = await serverClient.snapshots.getAdjacent({
+        snapshotId: badge!.id,
+        projectIds: [projectId],
+        sort: "name",
+      });
+
+      expect(error).toBeNull();
+      expect(result).toEqual({
+        prevSnapshotId: badge!.id,
+        nextSnapshotId: tabs!.id,
+        position: 2,
+        total: 3,
+      });
+      expect(filteredError).toBeNull();
+      expect(filtered).toEqual({
+        prevSnapshotId: null,
+        nextSnapshotId: tabs!.id,
         position: 1,
         total: 2,
       });

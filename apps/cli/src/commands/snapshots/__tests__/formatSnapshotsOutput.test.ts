@@ -26,6 +26,7 @@ const SNAPSHOT: BuildSnapshotSchema = {
   isFlaky: false,
   flags: [],
   processingMs: 2500,
+  captureDurationMs: 1800,
 };
 
 describe("formatSnapshotsOutput", () => {

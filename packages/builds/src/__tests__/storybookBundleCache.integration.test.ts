@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -90,6 +90,50 @@ describe("storybookBundleCache", () => {
   });
 
   describe("getBundleDir", () => {
+    test("evicts the least recently used bundle once the cache is over its cap", async () => {
+      await cacheOnItsOwnDiskWithCap(25);
+
+      const artifactPath = `${uuidv7()}/artifact.tar.gz`;
+      await uploadBundle(artifactPath, "10-bytes--");
+
+      const oldest = await getBundleDir(uuidv7(), artifactPath);
+      const older = await getBundleDir(uuidv7(), artifactPath);
+      expect(existsSync(oldest)).toBe(true);
+
+      const newest = await getBundleDir(uuidv7(), artifactPath);
+
+      expect(existsSync(oldest)).toBe(false);
+      expect(existsSync(older)).toBe(true);
+      expect(existsSync(newest)).toBe(true);
+    });
+
+    test("measures a bundle once, however many bundles are downloaded after it", async () => {
+      await cacheOnItsOwnDiskWithCap(100);
+
+      const artifactPath = `${uuidv7()}/artifact.tar.gz`;
+      await uploadBundle(artifactPath, "story-a");
+
+      const measured = await getBundleDir(uuidv7(), artifactPath);
+      await writeFile(path.join(measured, "added-later.js"), "x".repeat(1000));
+      await getBundleDir(uuidv7(), artifactPath);
+
+      expect(existsSync(measured)).toBe(true);
+    });
+
+    test("evicts a bundle whose size was never recorded", async () => {
+      await cacheOnItsOwnDiskWithCap(100);
+
+      const unrecorded = path.join(tmpdir(), "ovr-storybook-cache", uuidv7());
+      await mkdir(unrecorded, { recursive: true });
+      await writeFile(path.join(unrecorded, "iframe.html"), "x".repeat(1000));
+
+      const artifactPath = `${uuidv7()}/artifact.tar.gz`;
+      await uploadBundle(artifactPath, "story-a");
+      await getBundleDir(uuidv7(), artifactPath);
+
+      expect(existsSync(unrecorded)).toBe(false);
+    });
+
     test("re-downloads a bundle that was evicted after its build finished", async () => {
       const buildId = uuidv7();
       const artifactPath = `${uuidv7()}/artifact.tar.gz`;

@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { canReview } from "@/lib/auth/roles";
 import { getCachedSession } from "@/lib/auth/session";
 import { SnapshotFilters } from "@/lib/components/snapshot-grid/SnapshotFilters";
+import { SnapshotSortControl } from "@/lib/components/snapshot-grid/SnapshotSortControl";
 import { SnapshotsSearchField } from "@/lib/components/snapshot-grid/SnapshotsSearchField";
 import { SnapshotsSection } from "@/lib/components/snapshot-grid/SnapshotsSection";
 import { getSnapshotStatusLabel } from "@/lib/components/SnapshotStatusBadge";
@@ -25,7 +26,7 @@ export default async function BuildPage({ params, searchParams }: BuildPageProps
   const { projectId, buildId } = await params;
   const rawSearchParams = await searchParams;
   const filters = parseSnapshotFilters(rawSearchParams);
-  const { search, statuses, browsers, viewports, flags } = filters;
+  const { search, statuses, browsers, viewports, flags, sort, sortDirection } = filters;
 
   await connection();
 
@@ -125,6 +126,7 @@ export default async function BuildPage({ params, searchParams }: BuildPageProps
           className="min-w-0 flex-1 lg:w-64 lg:flex-none"
         />
       }
+      sort={<SnapshotSortControl sort={sort} sortDirection={sortDirection} />}
       grid={
         <HydrationBoundary state={dehydrate(queryClient)}>
           <SnapshotsSection buildId={buildId} filters={filters} />

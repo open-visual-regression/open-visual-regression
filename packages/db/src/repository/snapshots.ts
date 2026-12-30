@@ -14,6 +14,7 @@ import {
   notInArray,
   or,
   type SQL,
+  type SQLWrapper,
   sql,
 } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
@@ -21,6 +22,7 @@ import { alias } from "drizzle-orm/pg-core";
 import { db, type DbClient } from "../db";
 import { toInsertBatches } from "../insertBatches";
 import {
+  buildMedianCaptureDurations,
   baselines,
   builds,
   diffs,
@@ -30,6 +32,7 @@ import {
   type SnapshotStatus,
   type SnapshotThroughputStatus,
 } from "../schema";
+import type { SortDirection } from "./builds";
 
 export type SnapshotDisplayStatusCounts = {
   unchanged: number;
@@ -181,6 +184,88 @@ export const setBaseline = async (id: string, baselineSnapshotId: string | null)
   await db.update(snapshots).set({ baselineSnapshotId }).where(eq(snapshots.id, id));
 };
 
+type SetBaselinesFromBuildInput = { buildId: string; sourceBuildId: string; tx?: DbClient };
+
+export const setBaselinesFromBuild = async ({
+  buildId,
+  sourceBuildId,
+  tx = db,
+}: SetBaselinesFromBuildInput) => {
+  const source = alias(snapshots, "source_snapshots");
+
+  await tx
+    .update(snapshots)
+    .set({
+      baselineSnapshotId: sql`case when ${source.status} = 'skipped' then ${source.baselineSnapshotId} else ${source.id} end`,
+    })
+    .from(source)
+    .where(
+      and(
+        eq(snapshots.buildId, buildId),
+        ne(snapshots.status, "skipped"),
+        eq(source.buildId, sourceBuildId),
+        inArray(source.status, ["success", "skipped"]),
+        eq(source.hasRenderError, false),
+        eq(source.targetId, snapshots.targetId),
+        eq(source.browser, snapshots.browser),
+        eq(source.viewportWidth, snapshots.viewportWidth),
+        eq(source.viewportHeight, snapshots.viewportHeight),
+      ),
+    );
+};
+
+export const findQueuedForParentBuild = (buildId: string) =>
+  db
+    .select({
+      id: snapshots.id,
+      targetId: snapshots.targetId,
+      browser: snapshots.browser,
+      externalRequestAllowlist: snapshots.externalRequestAllowlist,
+      deviceScaleFactor: snapshots.deviceScaleFactor,
+    })
+    .from(snapshots)
+    .where(
+      and(
+        eq(snapshots.buildId, buildId),
+        eq(snapshots.status, "queued"),
+        eq(snapshots.queuedReason, "parent_build_pending"),
+      ),
+    )
+    .orderBy(
+      asc(snapshots.targetId),
+      asc(snapshots.browser),
+      asc(snapshots.viewportWidth),
+      asc(snapshots.viewportHeight),
+      asc(snapshots.id),
+    );
+
+/** Skips the pending snapshots that the parent build has, and returns how many there were. */
+export const skipQueuedForParentBuild = async (
+  buildId: string,
+  tx: DbClient = db,
+): Promise<number> => {
+  const { rowCount } = await tx
+    .update(snapshots)
+    .set({ status: "skipped", queuedReason: null })
+    .where(
+      and(
+        eq(snapshots.buildId, buildId),
+        eq(snapshots.status, "queued"),
+        isNotNull(snapshots.baselineSnapshotId),
+        eq(snapshots.queuedReason, "parent_build_pending"),
+      ),
+    );
+
+  return rowCount ?? 0;
+};
+
+export const clearQueuedReason = async (buildId: string): Promise<void> => {
+  await db
+    .update(snapshots)
+    .set({ queuedReason: null })
+    .where(and(eq(snapshots.buildId, buildId), isNotNull(snapshots.queuedReason)));
+};
+
 export const markErrored = async (id: string, errorMessage: string) => {
   const [snapshot] = await db
     .update(snapshots)
@@ -195,12 +280,12 @@ export const requeue = async (id: string, tx: DbClient = db) => {
     .update(snapshots)
     .set({
       status: "queued",
+      queuedReason: null,
       captureAttempt: sql`${snapshots.captureAttempt} + 1`,
       imagePath: null,
       imageHash: null,
       imageWidth: null,
       imageHeight: null,
-      baselineSnapshotId: null,
       hasRenderError: false,
       hasUncaughtPageError: false,
       errorMessage: null,
@@ -221,7 +306,7 @@ export const markUnfinishedAs = async (
 ): Promise<string[]> => {
   const rows = await tx
     .update(snapshots)
-    .set({ status, completedAt: sql`now()` })
+    .set({ status, queuedReason: null, completedAt: sql`now()` })
     .where(
       and(
         eq(snapshots.buildId, buildId),
@@ -553,19 +638,16 @@ const statusPriorityExpr = sql<number>`case (${displayStatusExpr})
   when 'canceled' then 8
 end`;
 
-const snapshotOrderBy = sql`
-  ${statusPriorityExpr} asc,
-  ${snapshots.targetTitle} asc,
-  ${snapshots.targetName} asc,
-  ${snapshots.browser} asc,
-  ${snapshots.viewportWidth} asc,
-  ${snapshots.id} asc
-`;
+export type SnapshotSort = "status" | "name" | "duration";
 
-export type SnapshotSort = "status" | "name";
+export type SnapshotOrder = {
+  sort: SnapshotSort;
+  sortDirection: SortDirection;
+};
 
 export type SnapshotsCursor = {
   statusPriority?: number;
+  captureDurationMs?: number | null;
   targetTitle: string;
   targetName: string;
   browser: string;
@@ -573,20 +655,77 @@ export type SnapshotsCursor = {
   id: string;
 };
 
-const nameOrderBy = [
-  asc(snapshots.targetTitle),
-  asc(snapshots.targetName),
-  asc(snapshots.browser),
-  asc(snapshots.viewportWidth),
-  asc(snapshots.id),
+const MAX_INTEGER = 2_147_483_647;
+
+type SortRankValues = {
+  statusPriority: SQLWrapper;
+  captureDurationMs: SQLWrapper;
+};
+
+// Always sorted ascending: descending negates the value, which keeps ties in name order and
+// snapshots without a duration last in both directions.
+const getSortRank = (
+  { sort, sortDirection }: SnapshotOrder,
+  { statusPriority, captureDurationMs }: SortRankValues,
+) => {
+  const value = sort === "duration" ? captureDurationMs : statusPriority;
+  const signedValue = sortDirection === "asc" ? value : sql`-(${value})`;
+  return sql`coalesce(${signedValue}, ${MAX_INTEGER}::int)`;
+};
+
+const nameSortKey = [
+  snapshots.targetTitle,
+  snapshots.targetName,
+  snapshots.browser,
+  snapshots.viewportWidth,
+  snapshots.id,
 ];
 
-const getCursorFilter = (cursor: SnapshotsCursor, sort: SnapshotSort) =>
-  sort === "status"
-    ? sql`(${statusPriorityExpr}, ${snapshots.targetTitle}, ${snapshots.targetName}, ${snapshots.browser}, ${snapshots.viewportWidth}, ${snapshots.id})
-      > (${cursor.statusPriority ?? 0}::int, ${cursor.targetTitle}::text, ${cursor.targetName}::text, ${cursor.browser}::text, ${cursor.viewportWidth}::int, ${cursor.id}::uuid)`
-    : sql`(${snapshots.targetTitle}, ${snapshots.targetName}, ${snapshots.browser}, ${snapshots.viewportWidth}, ${snapshots.id})
-      > (${cursor.targetTitle}::text, ${cursor.targetName}::text, ${cursor.browser}::text, ${cursor.viewportWidth}::int, ${cursor.id}::uuid)`;
+const getSortKey = (order: SnapshotOrder): SQLWrapper[] =>
+  order.sort === "name"
+    ? nameSortKey
+    : [
+        getSortRank(order, {
+          statusPriority: statusPriorityExpr,
+          captureDurationMs: snapshots.captureDurationMs,
+        }),
+        ...nameSortKey,
+      ];
+
+const getCursorSortKey = (cursor: SnapshotsCursor, order: SnapshotOrder) => {
+  const nameValues = [
+    sql`${cursor.targetTitle}::text`,
+    sql`${cursor.targetName}::text`,
+    sql`${cursor.browser}::text`,
+    sql`${cursor.viewportWidth}::int`,
+    sql`${cursor.id}::uuid`,
+  ];
+
+  if (order.sort === "name") {
+    return nameValues;
+  }
+
+  const rank = getSortRank(order, {
+    statusPriority: sql`${cursor.statusPriority ?? 0}::int`,
+    captureDurationMs: sql`${cursor.captureDurationMs ?? null}::int`,
+  });
+
+  return [rank, ...nameValues];
+};
+
+const isReversed = ({ sort, sortDirection }: SnapshotOrder) =>
+  sort === "name" && sortDirection === "desc";
+
+const getOrderBy = (order: SnapshotOrder) => getSortKey(order).map(isReversed(order) ? desc : asc);
+
+const getCursorFilter = (cursor: SnapshotsCursor, order: SnapshotOrder) => {
+  const sortKey = sql.join(getSortKey(order), sql`, `);
+  const cursorSortKey = sql.join(getCursorSortKey(cursor, order), sql`, `);
+
+  return isReversed(order)
+    ? sql`(${sortKey}) < (${cursorSortKey})`
+    : sql`(${sortKey}) > (${cursorSortKey})`;
+};
 
 export type AdjacentSnapshotIds = {
   prevId: string | null;
@@ -595,102 +734,58 @@ export type AdjacentSnapshotIds = {
   total: number | null;
 };
 
-const sortKeyExprs = {
-  status_priority: statusPriorityExpr,
-  target_title: snapshots.targetTitle,
-  target_name: snapshots.targetName,
-  browser: snapshots.browser,
-  viewport_width: snapshots.viewportWidth,
-  id: snapshots.id,
-};
-
-const sortKeyColumns = Object.keys(sortKeyExprs);
-
-const sortKeyProjection = sql.join(
-  Object.entries(sortKeyExprs).map(([column, expr]) => sql`${expr} as ${sql.raw(column)}`),
-  sql`, `,
-);
-
-const sortKey = (alias: string) =>
-  sql.raw(`(${sortKeyColumns.map((column) => `${alias}.${column}`).join(", ")})`);
-
-const sortKeyOrder = (alias: string, direction: "asc" | "desc") =>
-  sql.raw(sortKeyColumns.map((column) => `${alias}.${column} ${direction}`).join(", "));
-
 // Neighbors come from sort position rather than set membership, and the viewed
 // snapshot is counted at its own position even once a review drops it out of
 // the filters, so reviewing never blanks prev/next or shrinks the count.
 export const findAdjacentIds = async (
-  buildId: string,
   snapshotId: string,
-  filters: Omit<ListFilters, "organizationId" | "buildId" | "projectIds" | "baseline"> = {},
+  { sort = "status", sortDirection = "asc", ...filters }: ListFilters & Partial<SnapshotOrder>,
 ): Promise<AdjacentSnapshotIds> => {
-  const { rows } = await db.execute<{
-    prev_id: string | null;
-    next_id: string | null;
-    preceding: number;
-    filtered_total: number;
-    in_filtered_set: boolean;
-  }>(sql`
-    with current as (
-      select ${sortKeyProjection}
-      from ${snapshots}
-      left join lateral ${snapshotDiff} on true
-      where ${snapshots.id} = ${snapshotId} and ${snapshots.buildId} = ${buildId}
-    ),
-    filtered as (
-      select ${sortKeyProjection}
-      from ${snapshots}
-      left join lateral ${snapshotDiff} on true
-      where ${listWhere({ ...filters, buildId })}
-    )
-    select
-      (
-        select f.id from filtered f
-        where ${sortKey("f")} < ${sortKey("c")}
-        order by ${sortKeyOrder("f", "desc")}
-        limit 1
-      ) as prev_id,
-      (
-        select f.id from filtered f
-        where ${sortKey("f")} > ${sortKey("c")}
-        order by ${sortKeyOrder("f", "asc")}
-        limit 1
-      ) as next_id,
-      (
-        select count(*) from filtered f where ${sortKey("f")} <= ${sortKey("c")}
-      ) as preceding,
-      (select count(*) from filtered) as filtered_total,
-      exists (select 1 from filtered f where f.id = c.id) as in_filtered_set
-    from current c
-  `);
+  const orderBy = sql.join(getOrderBy({ sort, sortDirection }), sql`, `);
 
-  const row = rows[0];
-  if (!row) {
-    return { prevId: null, nextId: null, position: null, total: null };
-  }
+  const ordered = db.$with("ordered").as(
+    db
+      .select({
+        id: snapshots.id,
+        prevId: sql<string | null>`lag(${snapshots.id}) over (order by ${orderBy})`.as("prev_id"),
+        nextId: sql<string | null>`lead(${snapshots.id}) over (order by ${orderBy})`.as("next_id"),
+        position: sql`row_number() over (order by ${orderBy})`.mapWith(Number).as("position"),
+        total: sql`count(*) over ()`.mapWith(Number).as("total"),
+      })
+      .from(snapshots)
+      .innerJoin(builds, eq(builds.id, snapshots.buildId))
+      .innerJoin(projects, eq(projects.id, builds.projectId))
+      .leftJoinLateral(snapshotDiff, sql`true`)
+      .where(or(eq(snapshots.id, snapshotId), listWhere(filters))),
+  );
 
-  const offset = row.in_filtered_set ? 0 : 1;
-  return {
-    prevId: row.prev_id,
-    nextId: row.next_id,
-    position: Number(row.preceding) + offset,
-    total: Number(row.filtered_total) + offset,
-  };
+  const [adjacent] = await db
+    .with(ordered)
+    .select({
+      prevId: ordered.prevId,
+      nextId: ordered.nextId,
+      position: ordered.position,
+      total: ordered.total,
+    })
+    .from(ordered)
+    .where(eq(ordered.id, snapshotId));
+
+  return adjacent ?? { prevId: null, nextId: null, position: null, total: null };
 };
 
-export type ListOptions = {
-  sort?: SnapshotSort;
+export type ListOptions = Partial<SnapshotOrder> & {
   limit: number;
   cursor?: SnapshotsCursor;
 };
 
 export const list = async ({
   sort = "status",
+  sortDirection = "asc",
   limit,
   cursor,
   ...filters
 }: ListFilters & ListOptions) => {
+  const order = { sort, sortDirection };
   const rows = await db
     .select({
       id: snapshots.id,
@@ -710,6 +805,7 @@ export const list = async ({
       queuedAt: snapshots.queuedAt,
       startedAt: snapshots.startedAt,
       completedAt: snapshots.completedAt,
+      captureDurationMs: snapshots.captureDurationMs,
       status: displayStatusExpr,
       statusPriority: statusPriorityExpr,
       diffId: snapshotDiff.id,
@@ -723,8 +819,8 @@ export const list = async ({
     .innerJoin(builds, eq(builds.id, snapshots.buildId))
     .innerJoin(projects, eq(projects.id, builds.projectId))
     .leftJoinLateral(snapshotDiff, sql`true`)
-    .where(and(listWhere(filters), cursor ? getCursorFilter(cursor, sort) : undefined))
-    .orderBy(...(sort === "status" ? [snapshotOrderBy] : nameOrderBy))
+    .where(and(listWhere(filters), cursor ? getCursorFilter(cursor, order) : undefined))
+    .orderBy(...getOrderBy(order))
     .limit(limit + 1);
 
   const hasMore = rows.length > limit;
@@ -737,6 +833,7 @@ export const list = async ({
       hasMore && lastRow
         ? {
             ...(sort === "status" && { statusPriority: lastRow.statusPriority }),
+            ...(sort === "duration" && { captureDurationMs: lastRow.captureDurationMs }),
             targetTitle: lastRow.targetTitle,
             targetName: lastRow.targetName,
             browser: lastRow.browser,
@@ -899,6 +996,27 @@ const getHistoryCursorOperator = ({
   return inclusive ? "<=" : "<";
 };
 
+const getHistoryOrder = (cursor: FindHistoryOptions["cursor"] | undefined) =>
+  cursor?.direction === "previous" ? asc : desc;
+
+type HistorySnapshotKey = Pick<
+  FindHistoryOptions,
+  "browser" | "viewportWidth" | "viewportHeight" | "targetId"
+>;
+
+const matchesHistorySnapshot = ({
+  browser,
+  viewportWidth,
+  viewportHeight,
+  targetId,
+}: HistorySnapshotKey) =>
+  and(
+    eq(snapshots.browser, browser),
+    eq(snapshots.viewportWidth, viewportWidth),
+    eq(snapshots.viewportHeight, viewportHeight),
+    eq(snapshots.targetId, targetId),
+  );
+
 export const findHistory = async ({
   projectId,
   branch,
@@ -1011,6 +1129,201 @@ export const findHistoryAround = async ({
     nextCursor: older.nextCursor,
     previousCursor: newer.previousCursor,
   };
+};
+
+type HistoryStatus = Exclude<
+  SnapshotDisplayStatus,
+  "canceled" | "skipped" | "queued" | "processing"
+>;
+
+const HISTORY_STATUSES: HistoryStatus[] = [
+  "unchanged",
+  "auto_approved",
+  "approved",
+  "needs_review",
+  "rejected",
+  "error",
+];
+
+type SelectRecentBuildsOptions = Pick<FindHistoryOptions, "projectId"> & {
+  branch?: string;
+  buildLimit: number;
+  cursor?: FindHistoryOptions["cursor"];
+};
+
+const selectRecentBuilds = ({
+  projectId,
+  branch,
+  buildLimit,
+  cursor,
+}: SelectRecentBuildsOptions) => {
+  const order = getHistoryOrder(cursor);
+
+  return db
+    .select({
+      id: builds.id,
+      name: builds.name,
+      commitSha: builds.commitSha,
+      branch: builds.branch,
+      createdAt: builds.createdAt,
+    })
+    .from(builds)
+    .where(
+      and(
+        eq(builds.projectId, projectId),
+        branch ? eq(builds.branch, branch) : undefined,
+        cursor ? historyBuildComparison(getHistoryCursorOperator(cursor), cursor) : undefined,
+      ),
+    )
+    .orderBy(order(builds.createdAt), order(builds.id))
+    .limit(buildLimit)
+    .as("recent_builds");
+};
+
+export type FindStatusHistoryOptions = HistorySnapshotKey &
+  Omit<SelectRecentBuildsOptions, "branch"> & { limit: number };
+
+export const findStatusHistory = ({
+  projectId,
+  buildLimit,
+  cursor,
+  limit,
+  ...snapshotKey
+}: FindStatusHistoryOptions) => {
+  const order = getHistoryOrder(cursor);
+  const recentBuilds = selectRecentBuilds({ projectId, buildLimit, cursor });
+
+  return db
+    .select({
+      id: snapshots.id,
+      buildId: recentBuilds.id,
+      buildName: recentBuilds.name,
+      commitSha: recentBuilds.commitSha,
+      branch: recentBuilds.branch,
+      createdAt: recentBuilds.createdAt,
+      status: sql<HistoryStatus>`${displayStatusExpr}`,
+    })
+    .from(recentBuilds)
+    .innerJoin(snapshots, eq(snapshots.buildId, recentBuilds.id))
+    .leftJoinLateral(snapshotDiff, sql`true`)
+    .where(and(matchesHistorySnapshot(snapshotKey), inArray(displayStatusExpr, HISTORY_STATUSES)))
+    .orderBy(order(recentBuilds.createdAt), order(recentBuilds.id))
+    .limit(limit);
+};
+
+type GetRangeAroundOptions = {
+  newer: unknown[];
+  older: unknown[];
+  limit: number;
+};
+
+const getRangeAround = ({ newer, older, limit }: GetRangeAroundOptions): [number, number] => {
+  const isAmongNewest = newer.length < limit;
+
+  if (isAmongNewest) {
+    return [0, limit];
+  }
+
+  const start = Math.min(Math.floor(limit / 2), older.length);
+
+  return [start, start + limit];
+};
+
+export type FindStatusHistoryAroundOptions = Omit<FindStatusHistoryOptions, "cursor"> & {
+  anchor: HistoryBuildKey;
+};
+
+export const findStatusHistoryAround = async ({
+  anchor,
+  limit,
+  ...options
+}: FindStatusHistoryAroundOptions) => {
+  const [newer, older] = await Promise.all([
+    findStatusHistory({ ...options, limit, cursor: { ...anchor, direction: "previous" } }),
+    findStatusHistory({
+      ...options,
+      limit,
+      cursor: { ...anchor, direction: "next", inclusive: true },
+    }),
+  ]);
+
+  return [...newer.reverse(), ...older].slice(...getRangeAround({ newer, older, limit }));
+};
+
+export type FindDurationHistoryOptions = HistorySnapshotKey &
+  SelectRecentBuildsOptions & { branch: string; limit: number };
+
+export const findDurationHistory = ({
+  projectId,
+  branch,
+  buildLimit,
+  cursor,
+  limit,
+  ...snapshotKey
+}: FindDurationHistoryOptions) => {
+  const order = getHistoryOrder(cursor);
+  const recentBuilds = selectRecentBuilds({ projectId, branch, buildLimit, cursor });
+
+  return db
+    .select({
+      id: snapshots.id,
+      buildId: recentBuilds.id,
+      buildName: recentBuilds.name,
+      commitSha: recentBuilds.commitSha,
+      createdAt: recentBuilds.createdAt,
+      captureDurationMs: sql<number>`${snapshots.captureDurationMs}`,
+      medianCaptureDurationMs: buildMedianCaptureDurations.captureDurationMs,
+    })
+    .from(recentBuilds)
+    .innerJoin(snapshots, eq(snapshots.buildId, recentBuilds.id))
+    .leftJoin(
+      buildMedianCaptureDurations,
+      and(
+        eq(buildMedianCaptureDurations.buildId, snapshots.buildId),
+        eq(buildMedianCaptureDurations.browser, snapshots.browser),
+        eq(buildMedianCaptureDurations.viewportWidth, snapshots.viewportWidth),
+        eq(buildMedianCaptureDurations.viewportHeight, snapshots.viewportHeight),
+      ),
+    )
+    .where(and(matchesHistorySnapshot(snapshotKey), hasCaptureDuration))
+    .orderBy(order(recentBuilds.createdAt), order(recentBuilds.id))
+    .limit(limit);
+};
+
+type DurationHistoryEntry = Awaited<ReturnType<typeof findDurationHistory>>[number];
+
+export type FindDurationHistoryAroundOptions = Omit<FindDurationHistoryOptions, "cursor"> & {
+  anchor: HistoryBuildKey;
+  branchSnapshot: Omit<DurationHistoryEntry, "medianCaptureDurationMs"> | null;
+};
+
+export const findDurationHistoryAround = async ({
+  anchor,
+  branchSnapshot,
+  limit,
+  ...options
+}: FindDurationHistoryAroundOptions) => {
+  const [newer, older] = await Promise.all([
+    findDurationHistory({ ...options, limit, cursor: { ...anchor, direction: "previous" } }),
+    findDurationHistory({
+      ...options,
+      limit,
+      cursor: { ...anchor, direction: "next", inclusive: true },
+    }),
+  ]);
+  const [start, end] = getRangeAround({ newer, older, limit });
+
+  if (!branchSnapshot) {
+    return [...newer.reverse(), ...older].slice(start, end);
+  }
+
+  const latestWithMedian = older.find((entry) => entry.medianCaptureDurationMs !== null);
+  const branchEntry = {
+    ...branchSnapshot,
+    medianCaptureDurationMs: latestWithMedian?.medianCaptureDurationMs ?? null,
+  };
+
+  return [...newer.reverse(), branchEntry, ...older].slice(start, end + 1);
 };
 
 export type SnapshotDbSchema = Awaited<ReturnType<typeof findByBuild>>[number];

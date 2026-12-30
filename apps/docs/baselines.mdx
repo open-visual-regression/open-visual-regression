@@ -7,6 +7,10 @@ A project's baseline build is its latest successful build on its main branch. Bu
 
 Open it from a project's page with **view baseline**. The button uses the [stable link](#stable-links), so you can copy it from there.
 
+## Browse the current baselines
+
+**snapshots** on the overview page lists the current baselines of every project. Open one to see the screenshot on its own, with its **history**, **insights** and **logs**. Click the build's name to open the same snapshot in its build, where you can compare and review it.
+
 ## Branch builds
 
 A build on any other branch is compared against main as it was when the branch was cut, not main's latest. Changes that landed on main since then don't show up as changes on the branch, so a branch that's behind main only shows its own changes.
@@ -18,6 +22,22 @@ The CLI finds the most recent successful main-branch build in the commit's histo
 - The main-branch build has been removed by the project's retention period.
 
 If main changed a snapshot after the branch was cut and the build holding its earlier screenshot has been removed, that snapshot is also compared against main's latest. Taking every snapshot on every main build keeps those screenshots as recent as possible.
+
+## Stacked pull requests
+
+When a pull request merges into another pull request's branch, its build can be compared against that pull request's build, called its parent build. Each pull request in a stack then only shows its own changes.
+
+Pass the branch the pull request merges into as `--base-branch`. [Run OVR in CI](/run-in-ci) has the variable for each provider. The build page shows the build it was compared against: `feature/a @ c0ffee1 ← feature/b`. That build doesn't have to be approved.
+
+You can push a whole stack at once. Each build waits until its parent build has its snapshots, and shows `waiting for the feature/a build` until then.
+
+A stacked build is compared against main when:
+
+- The git history isn't available, such as in a shallow clone.
+- Your branch isn't based on the base branch, such as after the base branch was amended. Rebase onto it.
+- The parent build failed, was canceled, or wasn't uploaded in time. [`OVR_PARENT_BUILD_WAIT_MINUTES`](/reference/environment-variables#snapshots) sets how long OVR waits for it.
+
+The build page shows a warning icon next to main when this happens. Hover over or tap it to see why.
 
 ## Stable links
 

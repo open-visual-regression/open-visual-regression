@@ -1,4 +1,4 @@
-import type { BuildDetailSchema } from "@ovr/api/contracts/builds";
+import type { BuildDetailSchema, StackedBuildFallbackReason } from "@ovr/api/contracts/builds";
 
 import { formatKeyValueRows } from "../../table";
 
@@ -15,6 +15,42 @@ export type BuildDetailFields = {
   createdAt: string;
   errorMessage: string | null;
   canceledBy: string | null;
+  parent: BuildDetailSchema["parent"];
+};
+
+const describeFallback = (
+  baseBranch: string,
+  fallbackReason: StackedBuildFallbackReason,
+): string => {
+  switch (fallbackReason) {
+    case "ref_not_found":
+      return `the upload couldn't find ${baseBranch}`;
+    case "not_stacked":
+      return `the commit isn't based on ${baseBranch}`;
+    case "build_failed":
+      return `the ${baseBranch} build failed or was canceled`;
+    case "not_built":
+      return `${baseBranch} had no build`;
+    case "timed_out":
+      return `the ${baseBranch} build wasn't uploaded in time`;
+  }
+};
+
+const formatParent = ({
+  branch: baseBranch,
+  status,
+  fallbackReason,
+  build,
+}: NonNullable<BuildDetailSchema["parent"]>): string | null => {
+  if (status === "waiting") {
+    return `waiting for the ${baseBranch} build`;
+  }
+
+  if (fallbackReason) {
+    return `the main branch, because ${describeFallback(baseBranch, fallbackReason)}`;
+  }
+
+  return build ? `${build.branch} @ ${build.commitSha.slice(0, 7)} (${build.id})` : null;
 };
 
 export const formatBuildDetail = (build: BuildDetailFields): string => {
@@ -41,6 +77,12 @@ export const formatBuildDetail = (build: BuildDetailFields): string => {
     rows.push(["Canceled by", build.canceledBy]);
   }
 
+  const comparedWith = build.parent && formatParent(build.parent);
+
+  if (comparedWith) {
+    rows.push(["Compared with", comparedWith]);
+  }
+
   return formatKeyValueRows(rows);
 };
 
@@ -62,5 +104,6 @@ export const formatBuildOutput = (build: BuildDetailSchema, json: boolean | unde
     createdAt: build.createdAt,
     errorMessage: build.errorMessage,
     canceledBy: build.canceledBy,
+    parent: build.parent,
   });
 };

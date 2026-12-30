@@ -10,7 +10,7 @@ export type BaseBuild = { id: string; commitSha: string };
 
 export type BaseBuildLookup =
   | { status: "found"; build: BaseBuild; mainBranch?: string }
-  | { status: "missing"; reason: string };
+  | { status: "missing"; reason: string; mainBranch?: string };
 
 type FindBaseBuildInput = {
   client: Pick<OvrClient, "builds">;
@@ -71,6 +71,7 @@ export const findBaseBuild = async ({
     return {
       status: "missing",
       reason: "no successful main-branch build was found in this commit's history",
+      ...(mainBranch && { mainBranch }),
     };
   }
 
@@ -78,6 +79,7 @@ export const findBaseBuild = async ({
     return {
       status: "missing",
       reason: "the server returned a build that is not in this commit's history",
+      ...(mainBranch && { mainBranch }),
     };
   }
 
