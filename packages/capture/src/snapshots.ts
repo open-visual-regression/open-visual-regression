@@ -238,6 +238,7 @@ const launchCapturePage = async (
   let page: Page;
   let blockedHosts: BlockedHosts;
   let pageLogs: PageLogs;
+  let networkActivity: NetworkActivity;
 
   try {
     const context = await browser.newContext({
@@ -254,6 +255,7 @@ const launchCapturePage = async (
     await disableLazyLoading(page);
 
     pageLogs = trackPageLogs(page);
+    networkActivity = trackNetworkActivity(page, requestTimeoutMs());
 
     await bootTargetPage(page, proxy.origin, strategy);
   } catch (error) {
@@ -263,8 +265,6 @@ const launchCapturePage = async (
   const bootMs = performance.now() - bootStart;
   logger.info({ buildId, browser: browserName, bootMs: Math.round(bootMs) }, "capture page booted");
   capturePageBootDuration.record(bootMs / 1000, { browser: browserName });
-
-  const networkActivity = trackNetworkActivity(page, requestTimeoutMs());
 
   return {
     page,
