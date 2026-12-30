@@ -53,6 +53,7 @@ export const BuildSnapshotSidebarContent = async ({
           projectId={projectId}
           snapshotId={snapshot.id}
           viewportName={snapshot.viewportName}
+          captureDurationMs={snapshot.captureDurationMs}
           align="center"
         />
       </TabsContent>

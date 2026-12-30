@@ -1146,17 +1146,11 @@ const HISTORY_STATUSES: HistoryStatus[] = [
 ];
 
 type SelectRecentBuildsOptions = Pick<FindHistoryOptions, "projectId"> & {
-  branch?: string;
   buildLimit: number;
   cursor?: FindHistoryOptions["cursor"];
 };
 
-const selectRecentBuilds = ({
-  projectId,
-  branch,
-  buildLimit,
-  cursor,
-}: SelectRecentBuildsOptions) => {
+const selectRecentBuilds = ({ projectId, buildLimit, cursor }: SelectRecentBuildsOptions) => {
   const order = getHistoryOrder(cursor);
 
   return db
@@ -1171,7 +1165,6 @@ const selectRecentBuilds = ({
     .where(
       and(
         eq(builds.projectId, projectId),
-        branch ? eq(builds.branch, branch) : undefined,
         cursor ? historyBuildComparison(getHistoryCursorOperator(cursor), cursor) : undefined,
       ),
     )
@@ -1181,7 +1174,7 @@ const selectRecentBuilds = ({
 };
 
 export type FindStatusHistoryOptions = HistorySnapshotKey &
-  Omit<SelectRecentBuildsOptions, "branch"> & { limit: number };
+  SelectRecentBuildsOptions & { limit: number };
 
 export const findStatusHistory = ({
   projectId,
@@ -1250,56 +1243,86 @@ export const findStatusHistoryAround = async ({
   return [...newer.reverse(), ...older].slice(...getRangeAround({ newer, older, limit }));
 };
 
-export type FindDurationHistoryOptions = HistorySnapshotKey &
-  SelectRecentBuildsOptions & { branch: string; limit: number };
+export type FindDurationHistoryOptions = FindStatusHistoryOptions & { mainBranch: string };
 
 export const findDurationHistory = ({
   projectId,
-  branch,
+  mainBranch,
   buildLimit,
   cursor,
   limit,
   ...snapshotKey
 }: FindDurationHistoryOptions) => {
   const order = getHistoryOrder(cursor);
-  const recentBuilds = selectRecentBuilds({ projectId, branch, buildLimit, cursor });
+  const recentBuilds = selectRecentBuilds({ projectId, buildLimit, cursor });
 
-  return db
+  const durations = db
     .select({
-      id: snapshots.id,
+      id: sql<string>`${snapshots.id}`.as("snapshot_id"),
       buildId: recentBuilds.id,
       buildName: recentBuilds.name,
       commitSha: recentBuilds.commitSha,
       createdAt: recentBuilds.createdAt,
-      captureDurationMs: sql<number>`${snapshots.captureDurationMs}`,
-      medianCaptureDurationMs: buildMedianCaptureDurations.captureDurationMs,
+      captureDurationMs: snapshots.captureDurationMs,
     })
     .from(recentBuilds)
     .innerJoin(snapshots, eq(snapshots.buildId, recentBuilds.id))
-    .leftJoin(
-      buildMedianCaptureDurations,
-      and(
-        eq(buildMedianCaptureDurations.buildId, snapshots.buildId),
-        eq(buildMedianCaptureDurations.browser, snapshots.browser),
-        eq(buildMedianCaptureDurations.viewportWidth, snapshots.viewportWidth),
-        eq(buildMedianCaptureDurations.viewportHeight, snapshots.viewportHeight),
-      ),
-    )
     .where(and(matchesHistorySnapshot(snapshotKey), hasCaptureDuration))
     .orderBy(order(recentBuilds.createdAt), order(recentBuilds.id))
-    .limit(limit);
-};
+    .limit(limit)
+    .as("durations");
 
-type DurationHistoryEntry = Awaited<ReturnType<typeof findDurationHistory>>[number];
+  const mainBuilds = db
+    .select({ id: builds.id, createdAt: builds.createdAt })
+    .from(builds)
+    .where(
+      and(
+        eq(builds.projectId, projectId),
+        eq(builds.branch, mainBranch),
+        sql`(${builds.createdAt}, ${builds.id}) <= (${durations.createdAt}, ${durations.buildId})`,
+      ),
+    )
+    .orderBy(desc(builds.createdAt), desc(builds.id))
+    .limit(limit)
+    .as("main_builds");
+
+  const latestMedian = db
+    .select({ captureDurationMs: buildMedianCaptureDurations.captureDurationMs })
+    .from(mainBuilds)
+    .innerJoin(
+      buildMedianCaptureDurations,
+      and(
+        eq(buildMedianCaptureDurations.buildId, mainBuilds.id),
+        eq(buildMedianCaptureDurations.browser, snapshotKey.browser),
+        eq(buildMedianCaptureDurations.viewportWidth, snapshotKey.viewportWidth),
+        eq(buildMedianCaptureDurations.viewportHeight, snapshotKey.viewportHeight),
+      ),
+    )
+    .orderBy(desc(mainBuilds.createdAt), desc(mainBuilds.id))
+    .limit(1)
+    .as("latest_median");
+
+  return db
+    .select({
+      id: durations.id,
+      buildId: durations.buildId,
+      buildName: durations.buildName,
+      commitSha: durations.commitSha,
+      createdAt: durations.createdAt,
+      captureDurationMs: sql<number>`${durations.captureDurationMs}`,
+      medianCaptureDurationMs: latestMedian.captureDurationMs,
+    })
+    .from(durations)
+    .leftJoinLateral(latestMedian, sql`true`)
+    .orderBy(order(durations.createdAt), order(durations.buildId));
+};
 
 export type FindDurationHistoryAroundOptions = Omit<FindDurationHistoryOptions, "cursor"> & {
   anchor: HistoryBuildKey;
-  branchSnapshot: Omit<DurationHistoryEntry, "medianCaptureDurationMs"> | null;
 };
 
 export const findDurationHistoryAround = async ({
   anchor,
-  branchSnapshot,
   limit,
   ...options
 }: FindDurationHistoryAroundOptions) => {
@@ -1311,19 +1334,8 @@ export const findDurationHistoryAround = async ({
       cursor: { ...anchor, direction: "next", inclusive: true },
     }),
   ]);
-  const [start, end] = getRangeAround({ newer, older, limit });
 
-  if (!branchSnapshot) {
-    return [...newer.reverse(), ...older].slice(start, end);
-  }
-
-  const latestWithMedian = older.find((entry) => entry.medianCaptureDurationMs !== null);
-  const branchEntry = {
-    ...branchSnapshot,
-    medianCaptureDurationMs: latestWithMedian?.medianCaptureDurationMs ?? null,
-  };
-
-  return [...newer.reverse(), branchEntry, ...older].slice(start, end + 1);
+  return [...newer.reverse(), ...older].slice(...getRangeAround({ newer, older, limit }));
 };
 
 export type SnapshotDbSchema = Awaited<ReturnType<typeof findByBuild>>[number];

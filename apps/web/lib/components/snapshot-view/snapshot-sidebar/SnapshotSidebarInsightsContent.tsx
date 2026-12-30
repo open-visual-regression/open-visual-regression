@@ -7,6 +7,7 @@ type SnapshotSidebarInsightsContentProps = {
   projectId: string;
   snapshotId: string;
   viewportName: string;
+  captureDurationMs: number | null;
   align: SnapshotHistoryAlign;
 };
 
@@ -14,6 +15,7 @@ export const SnapshotSidebarInsightsContent = ({
   projectId,
   snapshotId,
   viewportName,
+  captureDurationMs,
   align,
 }: SnapshotSidebarInsightsContentProps) => (
   <div className="flex flex-col gap-3 px-3 pb-3">
@@ -22,6 +24,7 @@ export const SnapshotSidebarInsightsContent = ({
       projectId={projectId}
       snapshotId={snapshotId}
       viewportName={viewportName}
+      captureDurationMs={captureDurationMs}
       align={align}
     />
   </div>
