@@ -8,7 +8,7 @@ type SparklineProps = {
 };
 
 const Sparkline = ({ label, values }: SparklineProps) => (
-  <div role="img" aria-label={label} className="h-8 w-24">
+  <div role="img" aria-label={label} className="pointer-events-none h-8 w-24">
     <ResponsiveContainer>
       <LineChart
         accessibilityLayer={false}

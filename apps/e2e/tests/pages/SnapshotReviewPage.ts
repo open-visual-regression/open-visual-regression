@@ -76,7 +76,7 @@ export class SnapshotReviewPage {
     return this.page.getByRole("button", { name: "Collapse sidebar" });
   }
 
-  sidebarTab(name: "Reviews" | "Logs" | "History"): Locator {
+  sidebarTab(name: "Reviews" | "History" | "Insights" | "Logs"): Locator {
     return this.sidebar().getByRole("tab", { name });
   }
 

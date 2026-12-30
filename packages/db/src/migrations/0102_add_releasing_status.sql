@@ -1,0 +1,1 @@
+ALTER TYPE "public"."stacked_build_status" ADD VALUE 'releasing' BEFORE 'resolved';

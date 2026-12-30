@@ -35,6 +35,7 @@ import {
   toBuildSize,
   type BuildFinishReason,
 } from "./lib/metrics";
+import { resolveBaseBranch } from "./stackedBuilds";
 import type { Result } from "./types";
 
 const logger = createLogger("builds");
@@ -54,6 +55,8 @@ type CreateBuildInput = {
   commitSha: string;
   pullRequestNumber?: number;
   baseBuildId?: string;
+  baseBranch?: string;
+  baseCommitShas?: string[];
   name?: string;
   author?: string;
   buildType?: BuildType;
@@ -70,6 +73,7 @@ type ConfirmBuildUploadInput = {
   reducedMotion?: boolean;
   deviceScaleFactor?: number;
   unaffectedTargetIds?: string[];
+  unaffectedSinceParentTargetIds?: string[];
 };
 
 export const DEFAULT_DIFF_THRESHOLD = 0.05;
@@ -99,13 +103,7 @@ const enqueueGitStatusPublish = async (buildId: string): Promise<void> => {
   }
 };
 
-export const publishStatus = async (buildId: string): Promise<void> => {
-  try {
-    await enqueueGitStatusPublish(buildId);
-  } catch (error) {
-    logger.error({ err: error, buildId }, "failed to enqueue git status publish");
-  }
-
+export const publishStatusEvent = async (buildId: string): Promise<void> => {
   try {
     const build = await dbClient.builds.findById(buildId);
     if (build) {
@@ -119,6 +117,16 @@ export const publishStatus = async (buildId: string): Promise<void> => {
   } catch (error) {
     logger.error({ err: error, buildId }, "failed to publish build status event");
   }
+};
+
+export const publishStatus = async (buildId: string): Promise<void> => {
+  try {
+    await enqueueGitStatusPublish(buildId);
+  } catch (error) {
+    logger.error({ err: error, buildId }, "failed to enqueue git status publish");
+  }
+
+  await publishStatusEvent(buildId);
 };
 
 export const failBuild = async (
@@ -274,6 +282,11 @@ export const createBuild = async (
 
   const buildId = input.buildId ?? uuidv7();
   const baseBuildId = await resolveBaseBuildId(project, input);
+  const baseBranch = resolveBaseBranch({
+    branch: input.branch,
+    baseBranch: input.baseBranch,
+    mainBranch: project.gitMainBranch,
+  });
 
   const build = await dbClient.transaction(async (tx) => {
     const created = await dbClient.builds.createIfAbsent({
@@ -295,6 +308,15 @@ export const createBuild = async (
     });
     if (created) {
       await dbClient.projects.incrementTotalBuildsCount(input.projectId, tx);
+    }
+
+    if (created && baseBranch) {
+      await dbClient.stackedBuilds.create({
+        tx,
+        buildId,
+        baseBranch,
+        baseCommitShas: input.baseCommitShas,
+      });
     }
     return created;
   });
@@ -345,6 +367,12 @@ export const confirmBuildUpload = async (
   const externalRequestAllowlist = toExternalRequestAllowlist(input.blockExternalRequests);
 
   try {
+    if (input.unaffectedSinceParentTargetIds) {
+      await dbClient.stackedBuilds.setUnaffectedSinceParent(
+        buildId,
+        input.unaffectedSinceParentTargetIds.filter((id) => targetIds.has(id)),
+      );
+    }
     await dbClient.buildExtractDefaults.create({
       buildId,
       targets: input.targets,
@@ -517,6 +545,10 @@ export const rebuildBuild = async (
     return { status: "error", error: "ARTIFACT_MISSING" };
   }
 
+  const stackedBuild = await dbClient.stackedBuilds.findByBuild(source.id);
+  const unaffectedSinceParentTargetIds = stackedBuild
+    ? await dbClient.stackedBuilds.findUnaffectedSinceParent(source.id)
+    : null;
   const rebuildId = uuidv7();
   const artifactPath = getArtifactPath(source.projectId, rebuildId);
 
@@ -552,6 +584,16 @@ export const rebuildBuild = async (
       externalRequestAllowlist: extractDefaults.externalRequestAllowlist,
       unaffectedTargetIds: extractDefaults.unaffectedTargetIds,
     });
+
+    if (stackedBuild) {
+      await dbClient.stackedBuilds.create({
+        tx,
+        buildId: rebuildId,
+        baseBranch: stackedBuild.baseBranch,
+        baseCommitShas: stackedBuild.baseCommitShas,
+        unaffectedSinceParentTargetIds,
+      });
+    }
     await dbClient.projects.incrementTotalBuildsCount(source.projectId, tx);
   });
 
@@ -762,6 +804,14 @@ const computeBuildReviewStatus = (diffs: BuildDiff[]): BuildReviewStatus => {
 
 const SNAPSHOT_ERROR_MESSAGE = "Some snapshots encountered an error";
 
+const refreshMedianCaptureDurations = async (buildId: string): Promise<void> => {
+  try {
+    await dbClient.buildMedianCaptureDurations.refresh(buildId);
+  } catch (error) {
+    logger.error({ err: error, buildId }, "failed to save median capture durations");
+  }
+};
+
 export const finalizeBuild = async (buildId: string): Promise<void> => {
   await dbClient.buildSnapshotCounts.refresh(buildId);
 
@@ -769,6 +819,8 @@ export const finalizeBuild = async (buildId: string): Promise<void> => {
   if (build?.processingStatus === "canceled") {
     return;
   }
+
+  await refreshMedianCaptureDurations(buildId);
 
   const diffs = await dbClient.diffs.findByBuild(buildId);
 

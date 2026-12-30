@@ -18,6 +18,7 @@ export type IngestOptions = {
   apiKey: string;
   project?: string;
   branch?: string;
+  baseBranch?: string;
   commitSha?: string;
   name?: string;
   wait?: boolean;
@@ -45,6 +46,7 @@ const buildArgs = (commitSha: string, options: IngestOptions): string[] => [
   getBaseURL(),
   "--branch",
   options.branch ?? "main",
+  ...(options.baseBranch ? ["--base-branch", options.baseBranch] : []),
   "--commit",
   commitSha,
   "--name",

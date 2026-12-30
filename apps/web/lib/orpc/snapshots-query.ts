@@ -3,6 +3,7 @@ import {
   type SnapshotFlag,
   type SnapshotHistoryCursor,
   type SnapshotSort,
+  type SnapshotSortDirection,
   type SnapshotsCursor,
 } from "@ovr/api/contracts/snapshots";
 
@@ -17,6 +18,7 @@ export const SNAPSHOT_CAROUSEL_PAGE_SIZE = 30;
 type SnapshotsListInput = {
   buildId: string | undefined;
   sort: SnapshotSort | undefined;
+  sortDirection: SnapshotSortDirection | undefined;
   search: string | undefined;
   statuses: SnapshotDisplayStatus[] | undefined;
   browsers: string[] | undefined;
@@ -37,17 +39,26 @@ type SnapshotsListInfiniteOptions = {
 
 export type SnapshotsListScope = {
   buildId?: string;
-  sort?: SnapshotSort;
   limit?: number;
 };
 
 export const snapshotsListInfiniteOptions = (
-  { buildId, sort, limit = SNAPSHOTS_PAGE_SIZE }: SnapshotsListScope,
-  { search, statuses, browsers, viewports, flags, projectIds }: Partial<SnapshotFilters> = {},
+  { buildId, limit = SNAPSHOTS_PAGE_SIZE }: SnapshotsListScope,
+  {
+    search,
+    statuses,
+    browsers,
+    viewports,
+    flags,
+    projectIds,
+    sort,
+    sortDirection,
+  }: Partial<SnapshotFilters> = {},
 ): SnapshotsListInfiniteOptions => ({
   input: (cursor) => ({
     buildId,
     sort,
+    sortDirection,
     search,
     statuses,
     browsers,
@@ -80,8 +91,8 @@ export const flakySnapshotsListInfiniteOptions = (): FlakySnapshotsListInfiniteO
 
 export const warningSnapshotsListInfiniteOptions = () =>
   snapshotsListInfiniteOptions(
-    { sort: "name", limit: SNAPSHOT_CAROUSEL_PAGE_SIZE },
-    { flags: ["warning"] },
+    { limit: SNAPSHOT_CAROUSEL_PAGE_SIZE },
+    { flags: ["warning"], sort: "name" },
   );
 
 type SnapshotHistoryInput = {

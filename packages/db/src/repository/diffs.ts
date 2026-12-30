@@ -1,4 +1,4 @@
-import { and, eq, exists, inArray, ne, not, notExists, or, sql } from "drizzle-orm";
+import { and, asc, eq, exists, inArray, ne, not, notExists, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
 import { db, type DbClient } from "../db";
@@ -126,6 +126,14 @@ export const findPendingIds = async (buildId: string, tx: DbClient = db): Promis
   return rows.map((row) => row.id);
 };
 
+export const findPending = (buildId: string) =>
+  db
+    .select({ diffId: diffs.id, snapshotId: diffs.snapshotId })
+    .from(diffs)
+    .innerJoin(snapshots, eq(diffs.snapshotId, snapshots.id))
+    .where(and(eq(snapshots.buildId, buildId), eq(diffs.processingStatus, "pending")))
+    .orderBy(asc(diffs.id));
+
 export const markPendingAs = async (
   buildId: string,
   status: DiffProcessingStatus,
@@ -150,8 +158,8 @@ const hasNoFinishedDiff = notExists(
     .where(and(eq(diffs.snapshotId, snapshots.id), ne(diffs.processingStatus, "pending"))),
 );
 
-// Captured snapshots still waiting on a capture or a diff. The first two checks hit partial
-// indexes; a `left join diffs` would scan every diff in the table.
+// Captured snapshots still waiting on a capture or a diff. The first check hits a partial index.
+// Both only read the build's own snapshots, because other builds can have many pending diffs.
 const pendingSnapshotsOf = (buildId: string) =>
   or(
     exists(
@@ -165,13 +173,6 @@ const pendingSnapshotsOf = (buildId: string) =>
             hasNoFinishedDiff,
           ),
         ),
-    ),
-    exists(
-      db
-        .select({ one: sql`1` })
-        .from(diffs)
-        .innerJoin(snapshots, eq(snapshots.id, diffs.snapshotId))
-        .where(and(eq(diffs.processingStatus, "pending"), capturedSnapshotsOf(buildId))),
     ),
     exists(
       db

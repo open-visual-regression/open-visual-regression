@@ -6,6 +6,7 @@ import sharp from "sharp";
 import { publishStatus } from "@ovr/builds/builds";
 import { isFlakyDetectionEnabled } from "@ovr/builds/flakiness";
 import { buildCaptureWait, toBuildSize } from "@ovr/builds/lib/metrics";
+import { isComparedWithParent } from "@ovr/builds/stackedBuilds";
 import { withBundleDir } from "@ovr/builds/storybookBundleCache";
 import { launchBrowser, newPage } from "@ovr/capture-browser/browser";
 import {
@@ -23,8 +24,12 @@ import {
   forgetEarlierImages,
   getCaptureViewport,
   takeStableScreenshot,
+  toLogMessage,
   trackBlockedHosts,
+  trackPageLogs,
   type BlockedHosts,
+  type PageLog,
+  type PageLogs,
 } from "@ovr/capture-browser/page";
 import {
   settlePage,
@@ -36,6 +41,7 @@ import { RENDER_TIMEOUT_MS, SETTLE_TIMEOUT_MS } from "@ovr/capture-browser/timeo
 import { dbClient } from "@ovr/db/client";
 import { db } from "@ovr/db/db";
 import type { BuildDbSchema } from "@ovr/db/repository/builds";
+import type { ProjectDbSchema } from "@ovr/db/repository/projects";
 import type { SnapshotDbSchema } from "@ovr/db/repository/snapshots";
 import type { BuildProcessingStatus, DiffHighlight } from "@ovr/db/schema";
 import { encodeLayout, layoutPathFor, type Layout } from "@ovr/diff-analysis/layout";
@@ -174,9 +180,6 @@ const getBrowserLauncher = (browser: string) => {
   return launcher;
 };
 
-type CaptureLog = { level: string; message: string };
-type PageLogState = { logs: CaptureLog[]; hasPageError: boolean };
-
 type CapturePage = {
   page: Page;
   origin: string;
@@ -185,7 +188,7 @@ type CapturePage = {
   renderedTargetId: string | null;
   // The value the current document loaded with, or null while unknown after a failed boot.
   reducedMotion: boolean | null;
-  pageLogState: PageLogState;
+  pageLogs: PageLogs;
   networkActivity: NetworkActivity;
   blockedHosts: BlockedHosts;
   close: () => Promise<void>;
@@ -231,10 +234,10 @@ const launchCapturePage = async (
     logger.error({ buildId, browser: browserName }, "capture browser disconnected unexpectedly");
   });
 
-  const pageLogState: PageLogState = { logs: [], hasPageError: false };
   const bootStart = performance.now();
   let page: Page;
   let blockedHosts: BlockedHosts;
+  let pageLogs: PageLogs;
 
   try {
     const context = await browser.newContext({
@@ -250,13 +253,7 @@ const launchCapturePage = async (
 
     await disableLazyLoading(page);
 
-    page.on("console", (message) => {
-      pageLogState.logs.push({ level: message.type(), message: message.text() });
-    });
-    page.on("pageerror", (error) => {
-      pageLogState.hasPageError = true;
-      pageLogState.logs.push({ level: "error", message: error.message });
-    });
+    pageLogs = trackPageLogs(page);
 
     await bootTargetPage(page, proxy.origin, strategy);
   } catch (error) {
@@ -275,12 +272,13 @@ const launchCapturePage = async (
     freshViewport: page.viewportSize(),
     renderedTargetId: null,
     reducedMotion,
-    pageLogState,
+    pageLogs,
     networkActivity,
     blockedHosts,
     close: async () => {
       networkActivity.dispose();
       blockedHosts.dispose();
+      pageLogs.dispose();
       await closeBrowser();
     },
   };
@@ -321,7 +319,7 @@ type CapturedSnapshot = {
   imagePath: string;
   screenshot: Buffer;
   layout: Layout | null;
-  logs: CaptureLog[];
+  logs: PageLog[];
   renderError: RenderFailure | null;
   hasUncaughtPageError: boolean;
   bootMs: number;
@@ -372,7 +370,7 @@ const captureSnapshotOnPage = async (
     await publishStatus(build.id);
   }
 
-  const { page, pageLogState, networkActivity, blockedHosts } = capturePage;
+  const { page, pageLogs, networkActivity, blockedHosts } = capturePage;
   const { fullPage, width, height } = getCaptureViewport(
     snapshot.viewportWidth,
     snapshot.viewportHeight,
@@ -429,11 +427,9 @@ const captureSnapshotOnPage = async (
       }),
     );
 
-    const renderError = renderResult.ok ? null : renderResult.error;
-
-    if (renderError) {
-      pageLogState.logs.push({ level: "error", message: renderError.message });
-    }
+    const renderError = renderResult.ok
+      ? null
+      : { ...renderResult.error, message: toLogMessage(renderResult.error.message) };
 
     const [settled, settleMs] = renderResult.ok
       ? await runPagePhase("settle", () => settlePage(page, networkActivity, SETTLE_TIMEOUT_MS))
@@ -467,8 +463,21 @@ const captureSnapshotOnPage = async (
       return null;
     });
 
+    const { logs, dropped, hasPageError } = pageLogs.take();
+
+    if (dropped > 0) {
+      logs.push({
+        level: "warning",
+        message: `The page logged too much, so ${dropped} more logs were dropped.`,
+      });
+    }
+
+    if (renderError) {
+      logs.push({ level: "error", message: renderError.message });
+    }
+
     if (!stable) {
-      pageLogState.logs.push({
+      logs.push({
         level: "warning",
         message:
           "The screenshot kept changing, so it may differ between builds. Stop the animation in this story or set screenshotStability to off.",
@@ -477,7 +486,7 @@ const captureSnapshotOnPage = async (
 
     const blocked = blockedHosts.take();
     if (blocked.length > 0) {
-      pageLogState.logs.push({
+      logs.push({
         level: "warning",
         message: `Blocked requests to ${blocked.join(", ")}. Add them to blockExternalRequests.allow to load them.`,
       });
@@ -486,7 +495,7 @@ const captureSnapshotOnPage = async (
     const abandoned = networkActivity.abandoned.take();
     if (abandoned.length > 0) {
       requestsAbandoned.add(abandoned.length, {});
-      pageLogState.logs.push({
+      logs.push({
         level: "warning",
         message: `Requests to ${abandoned.join(", ")} never finished, so the screenshot may be missing them.`,
       });
@@ -498,10 +507,10 @@ const captureSnapshotOnPage = async (
       imagePath,
       screenshot,
       layout,
-      logs: [...pageLogState.logs],
+      logs,
       bootMs,
       renderError,
-      hasUncaughtPageError: pageLogState.hasPageError,
+      hasUncaughtPageError: hasPageError,
       renderMs,
       settleMs,
       waitMs,
@@ -659,7 +668,8 @@ export const markSnapshotErrored = async (snapshotId: string, error: unknown): P
     return;
   }
 
-  const message = error instanceof Error ? error.message : String(error);
+  const reason = error instanceof Error && error.cause instanceof Error ? error.cause : error;
+  const message = reason instanceof Error ? reason.message : String(reason);
   await dbClient.snapshotLogs.createMany({ values: [{ snapshotId, level: "error", message }] });
   await dbClient.snapshots.markErrored(snapshotId, message);
   if (snapshot) {
@@ -827,8 +837,7 @@ export const captureBuildGroup = async (
                 index--;
               }
             } finally {
-              capturePage.pageLogState.logs = [];
-              capturePage.pageLogState.hasPageError = false;
+              capturePage.pageLogs.take();
               capturePage.blockedHosts.take();
               capturePage.networkActivity.abandoned.take();
             }
@@ -856,7 +865,10 @@ export const enqueueSnapshotDiff = async (snapshotId: string): Promise<void> => 
   const [created] = await dbClient.diffs.createMany({ values: [{ snapshotId }] });
   const diff = created ?? (await dbClient.diffs.findBySnapshot(snapshotId));
 
-  if (diff?.processingStatus === "pending") {
+  if (
+    diff?.processingStatus === "pending" &&
+    !(await dbClient.stackedBuilds.isSnapshotWaiting(snapshotId))
+  ) {
     await enqueueDiff({ snapshotId, diffId: diff.id });
   }
 };
@@ -884,6 +896,40 @@ const findBaselineSnapshot = async (
   const recaptured = isMainBranch ? await findRecapturedSnapshot(build, latestSnapshotId) : null;
 
   return recaptured ? findSnapshot(recaptured.baselineSnapshotId) : findSnapshot(latestSnapshotId);
+};
+
+const recordMainBaseline = async (
+  snapshot: NonNullable<SnapshotDbSchema>,
+  build: NonNullable<BuildDbSchema>,
+  project: Pick<ProjectDbSchema, "id" | "gitMainBranch">,
+) => {
+  const baseline = await findComparisonBaseline(
+    project.id,
+    {
+      browser: snapshot.browser,
+      viewportWidth: snapshot.viewportWidth,
+      viewportHeight: snapshot.viewportHeight,
+    },
+    snapshot.targetId,
+    await findComparisonBase(build, project),
+  );
+
+  if (baseline.source === "expired") {
+    logger.warn(
+      { snapshotId: snapshot.id, buildId: build.id, baseBuildId: build.baseBuildId },
+      "merge-base baseline was purged; comparing against the latest baseline instead",
+    );
+  }
+
+  // Before the failure check: the snapshot page shows failed snapshots' baselines too.
+  const baselineSnapshot = await findBaselineSnapshot(
+    build,
+    baseline.snapshotId,
+    build.branch === project.gitMainBranch,
+  );
+  await dbClient.snapshots.setBaseline(snapshot.id, baselineSnapshot?.id ?? null);
+
+  return baselineSnapshot;
 };
 
 export const diffSnapshot = async (snapshotId: string, diffId: string): Promise<void> => {
@@ -916,28 +962,10 @@ export const diffSnapshot = async (snapshotId: string, diffId: string): Promise<
   }
 
   const isMainBranch = build.branch === project.gitMainBranch;
-
-  const baseline = await findComparisonBaseline(
-    project.id,
-    {
-      browser: snapshot.browser,
-      viewportWidth: snapshot.viewportWidth,
-      viewportHeight: snapshot.viewportHeight,
-    },
-    snapshot.targetId,
-    await findComparisonBase(build, project),
-  );
-
-  if (baseline.source === "expired") {
-    logger.warn(
-      { snapshotId, buildId: build.id, baseBuildId: build.baseBuildId },
-      "merge-base baseline was purged; comparing against the latest baseline instead",
-    );
-  }
-
-  // Before the failure check: the snapshot page shows failed snapshots' baselines too.
-  const baselineSnapshot = await findBaselineSnapshot(build, baseline.snapshotId, isMainBranch);
-  await dbClient.snapshots.setBaseline(snapshotId, baselineSnapshot?.id ?? null);
+  const stackedBuild = await dbClient.stackedBuilds.findByBuild(build.id);
+  const baselineSnapshot = isComparedWithParent(stackedBuild)
+    ? await findSnapshot(snapshot.baselineSnapshotId)
+    : await recordMainBaseline(snapshot, build, project);
 
   if (snapshot.status === "error" || snapshot.hasRenderError) {
     await dbClient.diffs.updateProcessingStatus(diffId, "error");

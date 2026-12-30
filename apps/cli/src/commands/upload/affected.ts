@@ -6,31 +6,29 @@ import type { StoryTarget } from "@ovr/storybook-compat/manifest";
 import type { OnlyAffectedConfig } from "../../defineConfig";
 import {
   countCommits,
-  deepenHistory,
-  findMergeBase,
   getRepoRoot,
   isAncestor,
-  isShallowRepository,
   listChangedFiles,
   readFileAtCommit,
-  resolveCommit,
 } from "../../git";
+import type { BaseBranch } from "./baseBranch";
 import type { BaseBuildLookup } from "./baseBuild";
+import { findBranchPoint } from "./branchPoint";
 
 const MAX_LISTED_STORY_FILES = 20;
 const MAX_LISTED_PACKAGES = 10;
-// How much more history to fetch, in turn, when a shallow clone doesn't reach the merge base.
-const DEEPEN_STEPS = [100, 1000];
 
-type FindUnaffectedTargetsInput = {
-  base: BaseBuildLookup;
-  branch: string;
+type TraceInput = {
   storybookDir: string;
   cwd: string;
   targets: StoryTarget[];
   config?: OnlyAffectedConfig;
   log?: (message: string) => void;
 };
+
+type FindUnaffectedSinceInput = TraceInput & { diffBase: string };
+
+type FindUnaffectedTargetsInput = TraceInput & { base: BaseBuildLookup; branch: string };
 
 const describeError = (error: unknown): string =>
   error instanceof Error ? error.message.split("\n")[0]! : String(error);
@@ -41,11 +39,6 @@ const toRepoGlobs = (globs: string[] | undefined, repoRoot: string, cwd: string)
 };
 
 const short = (commit: string): string => commit.slice(0, 7);
-
-const splitRemoteRef = (ref: string): { remote: string; branch: string } | undefined => {
-  const match = /^(?:refs\/remotes\/)?([^/]+)\/(.+)$/.exec(ref);
-  return match ? { remote: match[1]!, branch: match[2]! } : undefined;
-};
 
 type ResolveDiffBaseInput = {
   cwd: string;
@@ -78,36 +71,17 @@ const resolveDiffBase = async ({
     );
   }
 
-  const findMainMergeBase = async (): Promise<string | undefined> => {
-    const main = await resolveCommit(cwd, mainRef);
-    return main && (await findMergeBase(cwd, "HEAD", main));
-  };
+  const branchPoint = await findBranchPoint(cwd, mainRef);
 
-  let mergeBase = await findMainMergeBase();
-  const remoteRef = splitRemoteRef(mainRef);
-  if (!mergeBase && remoteRef && (await isShallowRepository(cwd).catch(() => false))) {
-    for (const depth of DEEPEN_STEPS) {
-      try {
-        await deepenHistory(cwd, remoteRef.remote, remoteRef.branch, depth);
-      } catch (error) {
-        return fallBack(
-          `this is a shallow clone, and fetching more history to find the merge base with ${mainRef} failed (${describeError(error)})`,
-        );
-      }
-      mergeBase = await findMainMergeBase();
-      if (mergeBase) {
-        break;
-      }
-    }
-  }
-
-  if (!mergeBase) {
+  if (branchPoint.status !== "found") {
     return fallBack(
-      (await resolveCommit(cwd, mainRef))
-        ? `${mainRef} shares no history with this commit here`
+      branchPoint.status === "failed"
+        ? branchPoint.reason
         : `${mainRef} was not found; fetch it, or set "mainRef" in "onlyAffected"`,
     );
   }
+
+  const mergeBase = branchPoint.commit;
   if (mergeBase === baseCommit) {
     return baseCommit;
   }
@@ -124,36 +98,20 @@ const resolveDiffBase = async ({
   return mergeBase;
 };
 
-export const findUnaffectedTargets = async ({
-  base,
-  branch,
+export const findUnaffectedSince = async ({
+  diffBase,
   storybookDir,
   cwd,
   targets,
   config,
   log = console.log,
-}: FindUnaffectedTargetsInput): Promise<string[]> => {
+}: FindUnaffectedSinceInput): Promise<string[]> => {
   const captureAll = (reason: string): string[] => {
     log(`Taking every snapshot: ${reason}.`);
     return [];
   };
 
-  if (base.status === "missing") {
-    return captureAll(base.reason);
-  }
-
-  if (branch === base.mainBranch) {
-    return captureAll(`${branch} is the project's main branch`);
-  }
-
-  let repoRoot: string;
-  try {
-    repoRoot = await getRepoRoot(cwd);
-  } catch (error) {
-    return captureAll(`could not read the git history (${describeError(error)})`);
-  }
-
-  const diffBase = await resolveDiffBase({ cwd, base, config, log });
+  const repoRoot = await getRepoRoot(cwd);
 
   let changedFiles: string[];
   try {
@@ -213,4 +171,70 @@ export const findUnaffectedTargets = async ({
   }
 
   return unaffected;
+};
+
+export const findUnaffectedTargets = async ({
+  base,
+  branch,
+  ...trace
+}: FindUnaffectedTargetsInput): Promise<string[]> => {
+  const { cwd, config, log = console.log } = trace;
+  const captureAll = (reason: string): string[] => {
+    log(`Taking every snapshot: ${reason}.`);
+    return [];
+  };
+
+  if (base.status === "missing") {
+    return captureAll(base.reason);
+  }
+
+  if (branch === base.mainBranch) {
+    return captureAll(`${branch} is the project's main branch`);
+  }
+
+  try {
+    await getRepoRoot(cwd);
+  } catch (error) {
+    return captureAll(`could not read the git history (${describeError(error)})`);
+  }
+
+  return findUnaffectedSince({
+    ...trace,
+    diffBase: await resolveDiffBase({ cwd, base, config, log }),
+  });
+};
+
+type FindUnaffectedInput = FindUnaffectedTargetsInput & { baseBranch?: BaseBranch };
+
+export type UnaffectedTargets = {
+  unaffectedTargetIds?: string[];
+  unaffectedSinceParentTargetIds?: string[];
+};
+
+/** In a stack, also finds the targets that didn't change since the base branch. */
+export const findUnaffected = async ({
+  baseBranch,
+  ...input
+}: FindUnaffectedInput): Promise<UnaffectedTargets> => {
+  const { log = console.log } = input;
+  const diffBase = baseBranch?.commitShas?.[0];
+
+  if (!baseBranch || !diffBase) {
+    return { unaffectedTargetIds: await findUnaffectedTargets(input) };
+  }
+
+  log(`Listing changes since ${baseBranch.name} (${short(diffBase)}).`);
+  const unaffectedSinceParentTargetIds = await findUnaffectedSince({ ...input, diffBase });
+
+  if (unaffectedSinceParentTargetIds.length === 0) {
+    return { unaffectedSinceParentTargetIds };
+  }
+
+  log(
+    `Listing changes since the main branch, for snapshots the ${baseBranch.name} build doesn't have.`,
+  );
+  return {
+    unaffectedTargetIds: await findUnaffectedTargets(input),
+    unaffectedSinceParentTargetIds,
+  };
 };

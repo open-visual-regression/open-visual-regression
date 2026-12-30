@@ -1,3 +1,4 @@
+import type { StackedBuildFallbackReason } from "@ovr/db/schema";
 import { createCounter, createHistogram, DURATION_BUCKETS_SECONDS } from "@ovr/metrics";
 
 export type DiffResult =
@@ -74,3 +75,23 @@ export const browserRelaunches = createCounter<{ browser: string; reason: "timeo
 export const diffsCompared = createCounter<{ result: DiffResult }>("ovr.diffs.compared", {
   description: "Snapshots compared against their baseline, by result.",
 });
+
+export type StackedBuildOutcome = "compared" | StackedBuildFallbackReason;
+
+export const stackedBuildsResolved = createCounter<{ outcome: StackedBuildOutcome }>(
+  "ovr.stacked.builds.resolved",
+  {
+    description:
+      "Stacked builds, by whether they were compared with the parent build or why they weren't.",
+  },
+);
+
+export const stackedBuildWait = createHistogram<{ outcome: StackedBuildOutcome }>(
+  "ovr.stacked.build.wait.seconds",
+  {
+    description:
+      "Time from a stacked build's creation until the build to compare it with was chosen.",
+    unit: "s",
+    buckets: DURATION_BUCKETS_SECONDS,
+  },
+);

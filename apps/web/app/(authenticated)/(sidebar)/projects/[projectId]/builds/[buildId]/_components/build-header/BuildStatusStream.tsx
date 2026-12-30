@@ -14,9 +14,14 @@ const REFRESH_DEBOUNCE_MS = 400;
 type BuildStatusStreamProps = {
   buildId: string;
   initialStatus: BuildStatus;
+  initialWaitingFor?: string;
 };
 
-export const BuildStatusStream = ({ buildId, initialStatus }: BuildStatusStreamProps) => {
+export const BuildStatusStream = ({
+  buildId,
+  initialStatus,
+  initialWaitingFor,
+}: BuildStatusStreamProps) => {
   const refreshReview = useReviewRefresh();
 
   const { data } = useQuery(
@@ -26,16 +31,17 @@ export const BuildStatusStream = ({ buildId, initialStatus }: BuildStatusStreamP
     }),
   );
 
-  const streamedStatus = data?.status;
+  const isOutdated =
+    data !== undefined && (data.status !== initialStatus || data.waitingFor !== initialWaitingFor);
 
   useEffect(() => {
-    if (!streamedStatus || streamedStatus === initialStatus) {
+    if (!isOutdated) {
       return;
     }
 
     const timeout = setTimeout(refreshReview, REFRESH_DEBOUNCE_MS);
     return () => clearTimeout(timeout);
-  }, [streamedStatus, initialStatus, refreshReview]);
+  }, [isOutdated, data?.status, refreshReview]);
 
   return (
     <span role="status" aria-label="build status" className="inline-flex">

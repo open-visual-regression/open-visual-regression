@@ -4,7 +4,9 @@ import type { BuildDetailSchema } from "@ovr/api/contracts/builds";
 import type {
   BuildSnapshotSchema,
   SnapshotCountsSchema,
+  SnapshotDurationHistoryEntrySchema,
   SnapshotHistoryEntrySchema,
+  SnapshotStatusHistoryEntrySchema,
 } from "@ovr/api/contracts/snapshots";
 import type { CommitBuildDbSchema } from "@ovr/db/repository/builds";
 
@@ -32,6 +34,7 @@ export const generateBuildSnapshot = (
   isFlaky: false,
   flags: [],
   processingMs: null,
+  captureDurationMs: null,
   ...overrides,
 });
 
@@ -48,6 +51,33 @@ export const generateSnapshotHistoryEntry = (
   variantId: faker.string.uuid(),
   imagePath: faker.system.filePath(),
   flags: [],
+  ...overrides,
+});
+
+export const generateSnapshotStatusHistoryEntry = (
+  overrides?: Partial<SnapshotStatusHistoryEntrySchema>,
+): SnapshotStatusHistoryEntrySchema => ({
+  id: faker.string.uuid(),
+  buildId: faker.string.uuid(),
+  buildName: faker.git.commitMessage(),
+  commitSha: faker.git.commitSha(),
+  branch: "main",
+  isMainBranch: true,
+  createdAt: faker.date.recent().toISOString(),
+  status: "unchanged",
+  ...overrides,
+});
+
+export const generateSnapshotDurationHistoryEntry = (
+  overrides?: Partial<SnapshotDurationHistoryEntrySchema>,
+): SnapshotDurationHistoryEntrySchema => ({
+  id: faker.string.uuid(),
+  buildId: faker.string.uuid(),
+  buildName: faker.git.commitMessage(),
+  commitSha: faker.git.commitSha(),
+  createdAt: faker.date.recent().toISOString(),
+  captureDurationMs: 1200,
+  medianCaptureDurationMs: 800,
   ...overrides,
 });
 
@@ -74,6 +104,7 @@ export const generateBuild = (overrides?: Partial<BuildDetailSchema>): BuildDeta
   mainBranch: "main",
   mainBranchUrl: null,
   baseBuild: null,
+  parent: null,
   buildType: "storybook",
   createdAt: faker.date.recent().toISOString(),
   queuedMs: 12_000,
@@ -111,6 +142,7 @@ export const generateCommitBuild = (
   processingStatus: "success",
   reviewStatus: "unchanged",
   createdAt: faker.date.recent().toISOString(),
+  fallbackReason: null,
   integration: {
     provider: "github",
     repoIdentifier: "acme/web",

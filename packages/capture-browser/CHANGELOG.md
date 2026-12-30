@@ -1,5 +1,11 @@
 # @ovr/capture-browser
 
+## 0.0.19
+
+### Patch Changes
+
+- [#881](https://github.com/open-visual-regression/open-visual-regression/pull/881) [`da4a25f`](https://github.com/open-visual-regression/open-visual-regression/commit/da4a25f735ac457add51edea6290e8532fb8e266) Thanks [@tgfischer](https://github.com/tgfischer)! - Snapshots no longer fail when a page logs thousands of messages. The logs keep the first 1,000 console messages and 1,000 page errors, and say how many were dropped.
+
 ## 0.0.18
 
 ### Patch Changes

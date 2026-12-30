@@ -1,5 +1,12 @@
 # @ovr/diff-eval
 
+## 0.0.10
+
+### Patch Changes
+
+- Updated dependencies [[`da4a25f`](https://github.com/open-visual-regression/open-visual-regression/commit/da4a25f735ac457add51edea6290e8532fb8e266)]:
+  - @ovr/capture-browser@0.0.19
+
 ## 0.0.9
 
 ### Patch Changes

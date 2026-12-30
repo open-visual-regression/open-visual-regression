@@ -6,6 +6,8 @@ import { formatSnapshotOutput } from "../detail";
 
 const SNAPSHOT: SnapshotSchema = {
   id: "01a092d6-b0aa-71bf-9312-dd8ef48a22fb",
+  buildId: "019edfc7-e040-7492-86b2-ccfdc00cf6e0",
+  project: { id: "019edfc7-e040-7492-86b2-ccfdc00cf6e1", name: "Acme Web" },
   browser: "chromium",
   viewportWidth: 1280,
   viewportHeight: 800,
@@ -29,6 +31,7 @@ const SNAPSHOT: SnapshotSchema = {
   errorLogs: [],
   queuedMs: null,
   processingMs: null,
+  captureDurationMs: null,
 };
 
 describe("formatSnapshotOutput", () => {

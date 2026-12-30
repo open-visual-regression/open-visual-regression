@@ -43,6 +43,13 @@ export const mockHandlers = {
     mockProcedure<Inputs["builds"]["getOne"]>("builds/getOne", options),
   mockGetHistory: (options?: MockProcedureOptions) =>
     mockProcedure<Inputs["snapshots"]["getHistory"]>("snapshots/getHistory", options),
+  mockGetStatusHistory: (options?: MockProcedureOptions) =>
+    mockProcedure<Inputs["snapshots"]["getStatusHistory"]>("snapshots/getStatusHistory", options),
+  mockGetDurationHistory: (options?: MockProcedureOptions) =>
+    mockProcedure<Inputs["snapshots"]["getDurationHistory"]>(
+      "snapshots/getDurationHistory",
+      options,
+    ),
   mockGetProject: (options?: MockProcedureOptions) =>
     mockProcedure<Inputs["projects"]["getOne"]>("projects/getOne", options),
 };

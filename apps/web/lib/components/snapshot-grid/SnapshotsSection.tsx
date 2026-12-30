@@ -12,16 +12,17 @@ import { SnapshotGrid, SnapshotGridSkeleton } from "./SnapshotGrid";
 type SnapshotsSectionProps = SnapshotsListScope & {
   filters?: SnapshotFilters;
   showProject?: boolean;
+  showStatus?: boolean;
 };
 
 export const SnapshotsSection = ({
   buildId,
-  sort,
   filters,
   showProject = false,
+  showStatus = true,
 }: SnapshotsSectionProps) => {
   const { data, isPending, hasNextPage, isFetchingNextPage, fetchNextPage } = useInfiniteQuery(
-    orpc.snapshots.list.infiniteOptions(snapshotsListInfiniteOptions({ buildId, sort }, filters)),
+    orpc.snapshots.list.infiniteOptions(snapshotsListInfiniteOptions({ buildId }, filters)),
   );
 
   const skeleton = <SnapshotCardSkeleton showProject={showProject} />;
@@ -39,8 +40,10 @@ export const SnapshotsSection = ({
       renderItem={(snapshot) => (
         <SnapshotCard
           snapshot={snapshot}
-          filters={buildId ? filters : undefined}
+          snapshotsPath={buildId ? undefined : "/snapshots"}
+          filters={filters}
           showProject={showProject}
+          showStatus={showStatus}
         />
       )}
       skeleton={skeleton}

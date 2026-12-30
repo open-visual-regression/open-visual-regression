@@ -52,8 +52,6 @@ test.describe("Overview", () => {
 
     await snapshotsPage.cardsForProject(projectName).first().click();
 
-    await expect(page).toHaveURL(
-      new RegExp(`/projects/${projectId}/builds/[^/]+/snapshots/[^/]+$`),
-    );
+    await expect(page).toHaveURL(new RegExp(`/snapshots/[^/]+\\?project=${projectId}`));
   });
 });

@@ -1,5 +1,15 @@
 import { createWriteStream } from "node:fs";
-import { mkdir, mkdtemp, readdir, rename, rm, stat, utimes } from "node:fs/promises";
+import {
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rename,
+  rm,
+  stat,
+  utimes,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { pipeline } from "node:stream/promises";
@@ -14,6 +24,8 @@ const logger = createLogger("storybook-cache");
 const cacheRoot = (): string => path.join(tmpdir(), "ovr-storybook-cache");
 
 const bundleDirFor = (buildId: string): string => path.join(cacheRoot(), buildId);
+
+const sizeFileFor = (bundleDir: string): string => `${bundleDir}.size`;
 
 const maxCacheBytes = (): number => {
   const parsed = Number(process.env.OVR_STORYBOOK_CACHE_BYTES);
@@ -53,24 +65,40 @@ const directorySize = async (dir: string): Promise<number> => {
   return sizes.reduce((total, size) => total + size, 0);
 };
 
+const recordSize = async (bundleDir: string, contentsDir: string): Promise<number> => {
+  const size = await directorySize(contentsDir);
+  await writeFile(sizeFileFor(bundleDir), String(size));
+  return size;
+};
+
+const bundleSize = async (bundleDir: string): Promise<number> => {
+  const recorded = Number(await readFile(sizeFileFor(bundleDir), "utf-8").catch(() => null));
+  return recorded > 0 ? recorded : recordSize(bundleDir, bundleDir);
+};
+
+const removeBundle = async (bundleDir: string): Promise<void> => {
+  await rm(bundleDir, { recursive: true, force: true });
+  await rm(sizeFileFor(bundleDir), { force: true });
+};
+
+type CachedBundle = { fullPath: string; mtimeMs: number; size: number };
+
 const evictIfOverCap = async (keep: string): Promise<void> => {
   const root = cacheRoot();
   const maxBytes = maxCacheBytes();
 
   try {
     const names = await readdir(root);
-    const dirs = await Promise.all(
-      names.map(async (name) => {
-        const fullPath = path.join(root, name);
-        const stats = await statOrNull(fullPath);
-        if (!stats?.isDirectory()) {
-          return null;
-        }
-        return { fullPath, mtimeMs: stats.mtimeMs, size: await directorySize(fullPath) };
-      }),
-    );
+    const present: CachedBundle[] = [];
 
-    const present = dirs.filter((dir): dir is NonNullable<typeof dir> => dir !== null);
+    for (const name of names) {
+      const fullPath = path.join(root, name);
+      const stats = await statOrNull(fullPath);
+      if (stats?.isDirectory()) {
+        present.push({ fullPath, mtimeMs: stats.mtimeMs, size: await bundleSize(fullPath) });
+      }
+    }
+
     let total = present.reduce((sum, dir) => sum + dir.size, 0);
 
     for (const dir of present.sort((a, b) => a.mtimeMs - b.mtimeMs)) {
@@ -80,7 +108,7 @@ const evictIfOverCap = async (keep: string): Promise<void> => {
       if (dir.fullPath === keep || leased.has(dir.fullPath)) {
         continue;
       }
-      await rm(dir.fullPath, { recursive: true, force: true }).catch((err: unknown) => {
+      await removeBundle(dir.fullPath).catch((err: unknown) => {
         logger.warn({ err, dir: dir.fullPath }, "failed to evict cached storybook bundle");
       });
       total -= dir.size;
@@ -105,6 +133,7 @@ const materialize = async (
     await pipeline(artifactStream, createWriteStream(tarballPath));
     await mkdir(stagingDir, { recursive: true });
     await tar.x({ file: tarballPath, cwd: stagingDir });
+    await recordSize(bundleDir, stagingDir);
 
     try {
       await rename(stagingDir, bundleDir);

@@ -366,6 +366,10 @@
           "type": ["string", "number"],
           "description": "Under the deadline policy, the most minutes after it's queued a build is due. Empty string uses the app default."
         },
+        "parentBuildWaitMinutes": {
+          "type": ["string", "number"],
+          "description": "Minutes a stacked build waits for its parent build to be uploaded. 0 doesn't wait. Empty string uses the app default."
+        },
         "reaperStaleMinutes": {
           "type": ["string", "integer"],
           "description": "Minutes without snapshot or diff activity, and with no jobs left to run, before an unfinished build is errored. Empty string uses the app default."

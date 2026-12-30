@@ -16,6 +16,8 @@ export const createRun =
   };
 
 export const failed = async (job: CaptureGroupJob, error: Error): Promise<void> => {
+  const reason = error.cause instanceof Error ? error.cause : error;
+
   for (const snapshotId of job.data.snapshotIds) {
     const snapshot = await dbClient.snapshots.findById(snapshotId);
     if (snapshot?.status === "success" || snapshot?.status === "canceled") {
@@ -23,9 +25,9 @@ export const failed = async (job: CaptureGroupJob, error: Error): Promise<void> 
     }
 
     await dbClient.snapshotLogs.createMany({
-      values: [{ snapshotId, level: "error", message: error.message }],
+      values: [{ snapshotId, level: "error", message: reason.message }],
     });
-    await dbClient.snapshots.markErrored(snapshotId, error.message);
+    await dbClient.snapshots.markErrored(snapshotId, reason.message);
     await enqueueSnapshotDiff(snapshotId);
   }
 };

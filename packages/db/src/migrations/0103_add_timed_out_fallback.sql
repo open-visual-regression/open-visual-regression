@@ -1,0 +1,1 @@
+ALTER TYPE "public"."stacked_build_fallback_reason" ADD VALUE 'timed_out' BEFORE 'not_built';
