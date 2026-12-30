@@ -36,11 +36,17 @@ const createQueryClient = () =>
 
 type RenderCardOptions = {
   entries?: SnapshotDurationHistoryEntrySchema[];
+  captureDurationMs?: number | null;
   align?: SnapshotHistoryAlign;
   sidebarOpen?: boolean;
 };
 
-const renderCard = ({ entries, align = "end", sidebarOpen = true }: RenderCardOptions = {}) => {
+const renderCard = ({
+  entries,
+  captureDurationMs = 2100,
+  align = "end",
+  sidebarOpen = true,
+}: RenderCardOptions = {}) => {
   const queryClient = createQueryClient();
   queryClient.setQueryData(
     orpc.snapshots.getDurationHistory.queryKey({ input: { snapshotId: SNAPSHOT_ID, align } }),
@@ -52,6 +58,7 @@ const renderCard = ({ entries, align = "end", sidebarOpen = true }: RenderCardOp
       projectId={PROJECT_ID}
       snapshotId={SNAPSHOT_ID}
       viewportName="tablet"
+      captureDurationMs={captureDurationMs}
       align={align}
     />,
     {
@@ -71,18 +78,18 @@ const renderCard = ({ entries, align = "end", sidebarOpen = true }: RenderCardOp
 };
 
 describe("SnapshotDurationCard", () => {
-  it("should show the latest duration next to the median for the viewport", () => {
+  it("should show the snapshot's duration next to the median for the viewport", () => {
     renderCard({ entries: ENTRIES });
-
-    expect(screen.getByRole("listitem", { name: "1.4s snapshot" })).toBeVisible();
-    expect(screen.getByRole("listitem", { name: "800ms tablet" })).toBeVisible();
-  });
-
-  it("should show the duration in the build being viewed", () => {
-    renderCard({ entries: ENTRIES, align: "center" });
 
     expect(screen.getByRole("listitem", { name: "2.1s snapshot" })).toBeVisible();
     expect(screen.getByRole("listitem", { name: "700ms tablet" })).toBeVisible();
+  });
+
+  it("should show the snapshot's duration when its build is too old for the chart", () => {
+    renderCard({ entries: ENTRIES.slice(1) });
+
+    expect(screen.getByRole("listitem", { name: "2.1s snapshot" })).toBeVisible();
+    expect(screen.getByRole("listitem", { name: "tablet" })).toBeVisible();
   });
 
   it("should show only the snapshot's duration when the median is unknown", () => {
@@ -91,11 +98,11 @@ describe("SnapshotDurationCard", () => {
     });
 
     expect(screen.getAllByRole("listitem")).toHaveLength(1);
-    expect(screen.getByRole("listitem", { name: "1.4s snapshot" })).toBeVisible();
+    expect(screen.getByRole("listitem", { name: "2.1s snapshot" })).toBeVisible();
   });
 
   it("should say when the build being viewed has no duration", () => {
-    renderCard({ entries: ENTRIES.slice(1), align: "center" });
+    renderCard({ entries: ENTRIES.slice(1), captureDurationMs: null, align: "center" });
 
     expect(screen.getByText("no duration in this build")).toBeVisible();
     expect(screen.queryByText("1.4s")).not.toBeInTheDocument();
@@ -104,7 +111,7 @@ describe("SnapshotDurationCard", () => {
   it("should say when there are no durations", () => {
     renderCard({ entries: [] });
 
-    expect(screen.getByText("no durations on the main branch yet")).toBeVisible();
+    expect(screen.getByText("no durations yet")).toBeVisible();
   });
 
   it("should say when the durations fail to load", async () => {

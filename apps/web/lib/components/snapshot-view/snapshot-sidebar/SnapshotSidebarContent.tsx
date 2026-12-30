@@ -28,6 +28,7 @@ export const SnapshotSidebarContent = ({ snapshot }: SnapshotSidebarContentProps
         projectId={snapshot.project.id}
         snapshotId={snapshot.id}
         viewportName={snapshot.viewportName}
+        captureDurationMs={snapshot.captureDurationMs}
         align="end"
       />
     </TabsContent>

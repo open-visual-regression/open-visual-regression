@@ -2407,13 +2407,14 @@ describe("snapshots", () => {
         medianCaptureDurationMs,
       ]);
 
-    test("lists how long the snapshot took on the main branch, oldest first", async ({
-      admin: _,
-    }) => {
+    test("lists how long the snapshot took on any branch, oldest first", async ({ admin: _ }) => {
       const [, addResult] = await serverClient.projects.add(TEST_PROJECT);
       const projectId = addResult!.projectId;
       const [, , latest] = await createDurationHistory(projectId, [400, null, 600]);
-      await createDurationHistory(projectId, [900], { branch: "feature/other" });
+      await createDurationHistory(projectId, [900], {
+        branch: "feature/other",
+        createdAt: new Date(Date.UTC(2026, 0, 1, 0, 1, 30)).toISOString(),
+      });
 
       const [error, result] = await serverClient.snapshots.getDurationHistory({
         snapshotId: latest!.id,
@@ -2422,31 +2423,7 @@ describe("snapshots", () => {
       expect(error).toBeNull();
       expect(getDurations(result?.snapshots)).toEqual([
         [400, 400],
-        [600, 600],
-      ]);
-    });
-
-    test("adds a branch snapshot in date order next to the main build before it", async ({
-      admin: _,
-    }) => {
-      const [, addResult] = await serverClient.projects.add(TEST_PROJECT);
-      const projectId = addResult!.projectId;
-      await createDurationHistory(projectId, [400, 500, 600]);
-      const [branchSnapshot] = await createDurationHistory(projectId, [900], {
-        branch: "feature/other",
-        createdAt: new Date(Date.UTC(2026, 0, 1, 0, 1, 30)).toISOString(),
-      });
-
-      const [error, result] = await serverClient.snapshots.getDurationHistory({
-        snapshotId: branchSnapshot!.id,
-        align: "center",
-      });
-
-      expect(error).toBeNull();
-      expect(getDurations(result?.snapshots)).toEqual([
-        [400, 400],
-        [500, 500],
-        [900, 500],
+        [900, 400],
         [600, 600],
       ]);
     });
@@ -2474,7 +2451,7 @@ describe("snapshots", () => {
       expect(getDurations(result?.snapshots)).toEqual([
         [400, 400],
         [500, 500],
-        [600, null],
+        [600, 500],
         [900, 500],
       ]);
     });
