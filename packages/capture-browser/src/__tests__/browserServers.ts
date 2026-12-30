@@ -5,7 +5,7 @@ import { vi } from "vitest";
 
 import { listProcessFamily } from "../processTree";
 
-// CI installs Chromium only.
+// CI installs Chromium and WebKit.
 export const BROWSER_TYPES = [chromium, firefox, webkit].map((browserType) => ({
   name: browserType.name(),
   browserType,

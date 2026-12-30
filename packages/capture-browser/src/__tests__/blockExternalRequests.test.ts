@@ -7,7 +7,7 @@ import { blockExternalRequests } from "../page";
 import { settlePage, trackNetworkActivity } from "../settle";
 import { EXTERNAL_ADDRESS, describe, expect, test } from "./fixtures";
 
-// CI installs Chromium only.
+// CI installs Chromium and WebKit.
 const BROWSER_TYPES = [chromium, firefox, webkit].map((browserType) => ({
   name: browserType.name(),
   browserType,

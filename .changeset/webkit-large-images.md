@@ -5,4 +5,4 @@
 "@ovr/capture-browser": patch
 ---
 
-Large background images are no longer blank in some WebKit screenshots, so unchanged snapshots don't show up as changed.
+Large background images are no longer blank in some WebKit screenshots. With `ovr capture storybook`, that needs Playwright 1.66.1 or later. Snapshots approved with a blank image change once.
