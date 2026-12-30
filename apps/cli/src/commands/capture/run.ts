@@ -122,8 +122,15 @@ const captureOnce = async (
     }
   }
 
+  const { image } = await takeStableScreenshot(
+    page,
+    networkActivity,
+    fullPage,
+    target.screenshotStability,
+  );
+
   return {
-    screenshot: (await takeStableScreenshot(page, fullPage, target.screenshotStability)).image,
+    screenshot: image,
     error: renderResult.ok ? null : renderResult.error.message,
   };
 };

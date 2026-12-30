@@ -451,7 +451,7 @@ const captureSnapshotOnPage = async (
     const imagePath = `${build.projectId}/builds/${build.id}/snapshots/${snapshotId}-${snapshot.captureAttempt}.png`;
 
     const [{ image: screenshot, stable }, screenshotMs] = await runPagePhase("screenshot", () =>
-      takeStableScreenshot(page, fullPage, snapshot.screenshotStability),
+      takeStableScreenshot(page, networkActivity, fullPage, snapshot.screenshotStability),
     );
 
     const layout = await withDeadline(
