@@ -1,4 +1,5 @@
 import type { ChildProcess } from "node:child_process";
+import { createRequire } from "node:module";
 
 import type {
   Browser,
@@ -17,7 +18,7 @@ import {
   CONTEXT_CLOSE_TIMEOUT_MS,
 } from "./timeouts";
 
-export const SIGNAL_HANDLING_OPTIONS = {
+const SIGNAL_HANDLING_OPTIONS = {
   handleSIGINT: false,
   handleSIGTERM: false,
   handleSIGHUP: false,
@@ -132,6 +133,28 @@ const closeBrowser = async (
   return timedOut;
 };
 
+const PLAYWRIGHT_WITH_WEBKIT_SETTINGS = "1.66.1";
+
+const isVersionAtLeast = (version: string, minimum: string): boolean =>
+  version.localeCompare(minimum, undefined, { numeric: true }) >= 0;
+
+/**
+ * WebKit decodes large images in the background and leaves unfinished ones out of a screenshot, and
+ * a page can't tell when a CSS background is decoded. This decodes them during painting instead.
+ * An older WebKit doesn't launch with a flag it doesn't know.
+ */
+export const getWebkitArgs = (playwrightVersion: string): string[] =>
+  isVersionAtLeast(playwrightVersion, PLAYWRIGHT_WITH_WEBKIT_SETTINGS)
+    ? [`--webkit-settings=${JSON.stringify({ LargeImageAsyncDecodingEnabled: false })}`]
+    : [];
+
+/** The CLI runs with the Playwright installed next to it, which can be any version. */
+const getPlaywrightVersion = (): string =>
+  createRequire(import.meta.url)("playwright/package.json").version;
+
+const getBrowserArgs = (browserType: BrowserType): string[] =>
+  browserType.name() === "webkit" ? getWebkitArgs(getPlaywrightVersion()) : [];
+
 // launch() doesn't expose the browser's process, so it couldn't be killed if it never closes.
 export const launchBrowser = async (
   browserType: BrowserType,
@@ -140,6 +163,7 @@ export const launchBrowser = async (
   const server = await browserType.launchServer({
     ...SIGNAL_HANDLING_OPTIONS,
     ...options,
+    args: [...getBrowserArgs(browserType), ...(options.args ?? [])],
     // Keeps control of the browser off the network.
     host: "127.0.0.1",
   });
