@@ -4,6 +4,7 @@ import type { ScreenshotStability } from "@ovr/storybook-compat/parameters";
 
 import { isAllowedUrl, toProxyBypass } from "./allowedHosts";
 import type { CaptureStrategy } from "./captureStrategies";
+import { settlePage, type NetworkActivity } from "./settle";
 import { BOOT_TIMEOUT_MS } from "./timeouts";
 
 const DEFAULT_VIEWPORT_HEIGHT = 800;
@@ -218,6 +219,25 @@ export const emulateReducedMotion = (page: Page, reducedMotion: boolean): Promis
 export const takeScreenshot = (page: Page, fullPage: boolean): Promise<Buffer> =>
   page.screenshot({ fullPage, animations: "disabled" });
 
+/**
+ * Playwright finishes running animations for the screenshot, which can start requests, like a
+ * background image in the last keyframe. The screenshot is retaken once they've loaded.
+ */
+const takeSettledScreenshot = async (
+  page: Page,
+  activity: NetworkActivity,
+  fullPage: boolean,
+): Promise<Buffer> => {
+  const requestCount = activity.requestCount();
+  const image = await takeScreenshot(page, fullPage);
+  if (activity.requestCount() === requestCount) {
+    return image;
+  }
+
+  await settlePage(page, activity, activity.abandonAfterMs);
+  return takeScreenshot(page, fullPage);
+};
+
 const STABILITY_INTERVAL_MS = 250;
 export const MAX_STABILITY_SCREENSHOTS = 6;
 
@@ -232,10 +252,11 @@ const mayRepaintOnItsOwn = (): boolean => {
 // Retakes the screenshot until two in a row match, like Playwright's toHaveScreenshot.
 export const takeStableScreenshot = async (
   page: Page,
+  activity: NetworkActivity,
   fullPage: boolean,
   stability: ScreenshotStability,
 ): Promise<{ image: Buffer; stable: boolean }> => {
-  let image = await takeScreenshot(page, fullPage);
+  let image = await takeSettledScreenshot(page, activity, fullPage);
   if (stability === "off" || (stability === "auto" && !(await page.evaluate(mayRepaintOnItsOwn)))) {
     return { image, stable: true };
   }

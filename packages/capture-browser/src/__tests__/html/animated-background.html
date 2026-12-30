@@ -1,0 +1,23 @@
+<!doctype html>
+<html>
+  <head>
+    <style>
+      #hero {
+        width: 200px;
+        height: 100px;
+        animation: reveal 60s linear forwards;
+      }
+      @keyframes reveal {
+        from {
+          background-image: none;
+        }
+        to {
+          background-image: url("/pixel.png");
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="hero"></div>
+  </body>
+</html>
