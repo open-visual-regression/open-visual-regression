@@ -36,6 +36,19 @@ describe("publisher", () => {
       ).toEqual(mapBuildStatus({ processingStatus: "success", reviewStatus: "unchanged" }));
     });
 
+    it("says when a stacked build was compared with the main branch", () => {
+      expect(
+        mapBuildStatus({
+          processingStatus: "success",
+          reviewStatus: "needs_review",
+          fallbackReason: "build_failed",
+        }),
+      ).toEqual({
+        state: "pending",
+        description: "changes need review, compared with the main branch",
+      });
+    });
+
     it("maps a canceled build to skipped", () => {
       expect(
         mapBuildStatus({ processingStatus: "canceled", reviewStatus: "not_required" }),

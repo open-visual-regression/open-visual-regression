@@ -201,6 +201,7 @@ export const serverClient: typeof RealServerClient = {
           errorLogs: [],
           queuedMs: null,
           processingMs: null,
+          captureDurationMs: null,
         },
       }))
       .actionable(),

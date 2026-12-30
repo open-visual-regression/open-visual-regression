@@ -64,6 +64,8 @@ export type SnapshotFlagDetail = z.infer<typeof snapshotFlagDetailSchema>;
 
 export const snapshotSchema = z.object({
   id: z.uuidv7(),
+  buildId: z.uuidv7(),
+  project: z.object({ id: z.uuidv7(), name: z.string() }),
   browser: z.string().min(1),
   viewportWidth: z.number().int(),
   viewportHeight: z.number().int().nullable(),
@@ -98,6 +100,9 @@ export const snapshotSchema = z.object({
   errorLogs: z.array(snapshotLogSchema),
   queuedMs: z.number().int().nullable(),
   processingMs: z.number().int().nullable(),
+  captureDurationMs: z.number().int().nonnegative().nullable().meta({
+    description: "How long the snapshot took, or null if it wasn't recorded",
+  }),
 });
 
 export type SnapshotSchema = z.infer<typeof snapshotSchema>;
@@ -148,12 +153,20 @@ export const buildSnapshotSchema = z.object({
   isFlaky: z.boolean().meta({ deprecated: true }),
   flags: z.array(snapshotFlagSchema),
   processingMs: z.number().int().nullable(),
+  captureDurationMs: z.number().int().nonnegative().nullable().meta({
+    description: "How long the snapshot took, or null if it wasn't recorded",
+  }),
 });
 
 export type BuildSnapshotSchema = z.infer<typeof buildSnapshotSchema>;
 
 export const snapshotsCursorSchema = z.object({
   statusPriority: z.number().int().optional().meta({ description: "Set when sorting by status" }),
+  captureDurationMs: z
+    .number()
+    .int()
+    .nullish()
+    .meta({ description: "Set when sorting by duration" }),
   targetTitle: z.string(),
   targetName: z.string(),
   browser: z.string(),
@@ -173,14 +186,23 @@ export const snapshotFiltersSchema = z.object({
 
 export type SnapshotFiltersSchema = z.infer<typeof snapshotFiltersSchema>;
 
-export const snapshotSortSchema = z.enum(["status", "name"]).meta({
+export const snapshotSortSchema = z.enum(["status", "name", "duration"]).meta({
   description:
-    "status puts errors and snapshots awaiting review first; name sorts alphabetically by target title, target name, browser and viewport",
+    "status puts errors and snapshots awaiting review first; name sorts alphabetically by target title, target name, browser and viewport; duration puts the fastest snapshots first and those without a duration last in both directions",
 });
 
 export type SnapshotSort = z.infer<typeof snapshotSortSchema>;
 
-export const listInputSchema = snapshotFiltersSchema.extend({
+export const snapshotSortDirectionSchema = z.enum(["asc", "desc"]);
+
+export type SnapshotSortDirection = z.infer<typeof snapshotSortDirectionSchema>;
+
+const snapshotOrderSchema = z.object({
+  sort: snapshotSortSchema.default("status"),
+  sortDirection: snapshotSortDirectionSchema.default("asc"),
+});
+
+const snapshotListFiltersSchema = snapshotFiltersSchema.extend({
   buildId: z.uuidv7().optional().meta({
     description: "Only this build's snapshots. Without it, each project's current baselines",
   }),
@@ -192,7 +214,10 @@ export const listInputSchema = snapshotFiltersSchema.extend({
     description:
       "Only snapshots that are their project's current baseline for their target, browser and viewport. Always true without a buildId",
   }),
-  sort: snapshotSortSchema.default("status"),
+  ...snapshotOrderSchema.shape,
+});
+
+export const listInputSchema = snapshotListFiltersSchema.extend({
   limit: z.number().int().min(1).max(100).default(24),
   cursor: snapshotsCursorSchema.optional(),
 });
@@ -239,7 +264,9 @@ export const getCountsInputSchema = z.object({
 
 export const getCountsContract = oc.input(getCountsInputSchema).output(snapshotCountsSchema);
 
-export const getAdjacentInputSchema = snapshotFiltersSchema.extend({ snapshotId: z.uuidv7() });
+export const getAdjacentInputSchema = snapshotListFiltersSchema.extend({
+  snapshotId: z.uuidv7(),
+});
 
 export const getAdjacentOutputSchema = z.object({
   prevSnapshotId: z.uuidv7().nullable(),
@@ -347,6 +374,85 @@ export type GetHistoryOutputSchema = z.infer<typeof getHistoryOutputSchema>;
 
 export const getHistoryContract = oc.input(getHistoryInputSchema).output(getHistoryOutputSchema);
 
+export const snapshotHistoryStatusSchema = snapshotDisplayStatusSchema.exclude([
+  "canceled",
+  "skipped",
+  "queued",
+  "processing",
+]);
+
+export type SnapshotHistoryStatus = z.infer<typeof snapshotHistoryStatusSchema>;
+
+export const snapshotStatusHistoryEntrySchema = z.object({
+  id: z.uuidv7(),
+  buildId: z.uuidv7(),
+  buildName: z.string().nullable(),
+  commitSha: z.string().min(1),
+  branch: z.string().min(1),
+  isMainBranch: z.boolean(),
+  createdAt: z.string().nonempty(),
+  status: snapshotHistoryStatusSchema,
+});
+
+export type SnapshotStatusHistoryEntrySchema = z.infer<typeof snapshotStatusHistoryEntrySchema>;
+
+export const snapshotHistoryAlignSchema = z.enum(["end", "center"]).default("end").meta({
+  description:
+    "Which builds to include: end takes the newest ones, center takes the ones around this snapshot when it is too old to be among the newest",
+});
+
+export type SnapshotHistoryAlign = z.infer<typeof snapshotHistoryAlignSchema>;
+
+export const getStatusHistoryInputSchema = z.object({
+  snapshotId: z.uuidv7(),
+  align: snapshotHistoryAlignSchema,
+});
+
+export const getStatusHistoryOutputSchema = z.object({
+  snapshots: z.array(snapshotStatusHistoryEntrySchema).meta({
+    description: "This snapshot in recent builds on any branch, oldest first",
+  }),
+});
+
+export type GetStatusHistoryOutputSchema = z.infer<typeof getStatusHistoryOutputSchema>;
+
+export const getStatusHistoryContract = oc
+  .input(getStatusHistoryInputSchema)
+  .output(getStatusHistoryOutputSchema);
+
+export const snapshotDurationHistoryEntrySchema = z.object({
+  id: z.uuidv7(),
+  buildId: z.uuidv7(),
+  buildName: z.string().nullable(),
+  commitSha: z.string().min(1),
+  createdAt: z.string().nonempty(),
+  captureDurationMs: z.number().int().nonnegative(),
+  medianCaptureDurationMs: z.number().int().nonnegative().nullable().meta({
+    description:
+      "Median duration of the snapshots with the same browser and viewport in the build, or null when it was not recorded. A branch build gets the value of the main branch build before it",
+  }),
+});
+
+export type SnapshotDurationHistoryEntrySchema = z.infer<typeof snapshotDurationHistoryEntrySchema>;
+
+export const getDurationHistoryInputSchema = z.object({
+  snapshotId: z.uuidv7(),
+  align: snapshotHistoryAlignSchema,
+});
+
+export const getDurationHistoryOutputSchema = z.object({
+  snapshots: z.array(snapshotDurationHistoryEntrySchema).meta({
+    description:
+      "How long this snapshot took in recent builds on the main branch, oldest first. With align center, this snapshot is included on any branch",
+  }),
+});
+
+export type GetDurationHistoryOutputSchema = z.infer<typeof getDurationHistoryOutputSchema>;
+
+export const getDurationHistoryContract = oc
+  .input(getDurationHistoryInputSchema)
+  .output(getDurationHistoryOutputSchema);
+
 export const rebuildInputSchema = z.object({
   buildId: z.uuidv7(),
   snapshotIds: z.array(z.uuidv7()).min(1).max(MAX_REBUILD_SNAPSHOTS),
@@ -435,6 +541,8 @@ export const contract = {
   getCounts: getCountsContract,
   getAdjacent: getAdjacentContract,
   getHistory: getHistoryContract,
+  getStatusHistory: getStatusHistoryContract,
+  getDurationHistory: getDurationHistoryContract,
   listStatuses: listStatusesContract,
   listBrowsers: listBrowsersContract,
   listViewports: listViewportsContract,

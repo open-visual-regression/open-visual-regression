@@ -5,6 +5,7 @@ import {
   Icon,
   FastForwardIcon,
   CircleSlash2Icon,
+  HourglassIcon,
   TimerIcon,
   UserIcon,
 } from "@ovr/ui/components/icon";
@@ -49,6 +50,7 @@ export const BuildHeader = ({
   const hasReviewable =
     snapshotCounts.approved + snapshotCounts.rejected + snapshotCounts.needs_review > 0;
   const isCancelable = build.status === "queued" || build.status === "processing";
+  const waitingFor = build.parent?.status === "waiting" ? build.parent.branch : undefined;
   const isCanceled = build.status === "canceled";
   const showCancel = canReview && isCancelable;
   const showRebuild = canReview && !isCancelable && build.isRebuildable;
@@ -88,10 +90,19 @@ export const BuildHeader = ({
         </div>
         <MetadataList className="md:order-3 md:basis-full">
           <div className="flex items-center gap-2">
-            <BuildStatusStream buildId={build.id} initialStatus={build.status} />
+            <BuildStatusStream
+              buildId={build.id}
+              initialStatus={build.status}
+              initialWaitingFor={waitingFor}
+            />
             <RunBadge runNumber={build.runNumber} />
           </div>
           <BuildBranches build={build} />
+          {waitingFor ? (
+            <MetadataItem icon={<Icon icon={HourglassIcon} size={10} />}>
+              waiting for the {waitingFor} build
+            </MetadataItem>
+          ) : null}
           {build.pullRequestUrl ? (
             <ExternalLink href={build.pullRequestUrl} className="hidden md:inline-flex">
               view pull request

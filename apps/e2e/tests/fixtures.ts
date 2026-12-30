@@ -17,13 +17,16 @@ import { OrganizationSettingsPage } from "./pages/OrganizationSettingsPage";
 import { OverviewPage } from "./pages/OverviewPage";
 import { ProjectBuildsPage } from "./pages/ProjectBuildsPage";
 import { Sidebar } from "./pages/Sidebar";
+import { SnapshotPage } from "./pages/SnapshotPage";
 import { SnapshotReviewPage } from "./pages/SnapshotReviewPage";
 import { SnapshotsPage } from "./pages/SnapshotsPage";
 import { UsersSettingsPage } from "./pages/UsersSettingsPage";
 import { seedClientForContext, type SeedClient } from "./seed/client";
+import { createGitRepo, type GitRepo } from "./support/gitRepo";
 import { spawnIngest, STORYBOOK_DIR, type IngestOptions } from "./support/ingest";
 
 const SMALL_STORYBOOK_STORIES = 3;
+const RESTYLE = "<style>body { box-shadow: inset 0 0 0 8px #e11d48; }</style>";
 
 type TestFixtures = {
   seed: SeedData;
@@ -36,15 +39,19 @@ type TestFixtures = {
   loginPage: LoginPage;
   organizationSettingsPage: OrganizationSettingsPage;
   overviewPage: OverviewPage;
+  snapshotPage: SnapshotPage;
   snapshotsPage: SnapshotsPage;
   sidebar: Sidebar;
   identityProviderLoginPage: IdentityProviderLoginPage;
   forbiddenPage: ForbiddenPage;
   usersSettingsPage: UsersSettingsPage;
+  gitRepo: GitRepo;
   ingestBuild: (options: IngestOptions & { commitSha: string }) => ChildProcess;
 };
 
 type WorkerFixtures = {
+  /** A Storybook in which every snapshot looks different. */
+  restyledStorybookDir: string;
   smallStorybookDir: string;
 };
 
@@ -53,6 +60,22 @@ type StorybookIndex = {
 };
 
 export const test = base.extend<TestFixtures, WorkerFixtures>({
+  restyledStorybookDir: [
+    // eslint-disable-next-line no-empty-pattern -- fixture takes no dependencies
+    async ({}, use) => {
+      const workDir = await mkdtemp(path.join(tmpdir(), "ovr-e2e-storybook-"));
+      const dir = path.join(workDir, "storybook");
+      await cp(STORYBOOK_DIR, dir, { recursive: true });
+      const iframePath = path.join(dir, "iframe.html");
+      const html = await readFile(iframePath, "utf-8");
+      await writeFile(iframePath, html.replace("</head>", `${RESTYLE}</head>`));
+
+      await use(dir);
+
+      await rm(workDir, { recursive: true, force: true });
+    },
+    { scope: "worker" },
+  ],
   smallStorybookDir: [
     // eslint-disable-next-line no-empty-pattern -- fixture takes no dependencies
     async ({}, use) => {
@@ -107,6 +130,9 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
   overviewPage: async ({ page }, use) => {
     await use(new OverviewPage(page));
   },
+  snapshotPage: async ({ page }, use) => {
+    await use(new SnapshotPage(page));
+  },
   snapshotsPage: async ({ page }, use) => {
     await use(new SnapshotsPage(page));
   },
@@ -121,6 +147,14 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
   },
   usersSettingsPage: async ({ page }, use) => {
     await use(new UsersSettingsPage(page));
+  },
+  // eslint-disable-next-line no-empty-pattern -- fixture takes no dependencies
+  gitRepo: async ({}, use) => {
+    const dir = await mkdtemp(path.join(tmpdir(), "ovr-e2e-repo-"));
+
+    await use(createGitRepo(dir));
+
+    await rm(dir, { recursive: true, force: true });
   },
   // eslint-disable-next-line no-empty-pattern -- fixture takes no dependencies
   ingestBuild: async ({}, use) => {

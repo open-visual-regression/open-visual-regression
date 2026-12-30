@@ -1023,6 +1023,59 @@ describe("snapshots", () => {
     });
   });
 
+  describe("captureBuildGroup page logs", () => {
+    test("should keep the snapshot and the error it throws when the page floods the console", async ({
+      mainBuild,
+      captureConfiguration,
+    }) => {
+      await uploadArtifactWithIframe(
+        mainBuild.artifactPath,
+        IFRAME_HTML.replace(
+          'for (const listener of this._l["storyRendered"] || []) {',
+          `for (let i = 0; i < 20000; i++) console.warn("render " + i);
+          setTimeout(() => { throw new Error("thrown after the flood"); }, 0);
+          for (const listener of this._l["storyRendered"] || []) {`,
+        ),
+      );
+      const [snapshot] = await dbClient.snapshots.createMany({
+        values: [{ buildId: mainBuild.id, ...captureConfiguration, targetId: "story-a" }],
+      });
+
+      await captureBuildGroup(mainBuild.id, captureConfiguration.browser, [snapshot!.id]);
+
+      expect(await dbClient.snapshots.findById(snapshot!.id)).toMatchObject({
+        status: "success",
+        hasUncaughtPageError: true,
+      });
+      const messages = (await dbClient.snapshotLogs.findBySnapshot(snapshot!.id)).map(
+        (log) => log.message,
+      );
+      expect(messages).toHaveLength(1002);
+      expect(messages).toContain("thrown after the flood");
+      expect(messages).toContain("The page logged too much, so 19000 more logs were dropped.");
+    }, 60_000);
+
+    test("should record the cause of an error that wraps another", async ({
+      mainBuild,
+      captureConfiguration,
+    }) => {
+      await uploadArtifactWithIframe(mainBuild.artifactPath, IFRAME_HTML);
+      const [snapshot] = await dbClient.snapshots.createMany({
+        values: [{ buildId: mainBuild.id, ...captureConfiguration, targetId: "story-a" }],
+      });
+      vi.spyOn(dbClient.snapshots, "updateCaptureResult").mockRejectedValue(
+        new Error("Failed query: update snapshots", { cause: new Error("connection lost") }),
+      );
+
+      await captureBuildGroup(mainBuild.id, captureConfiguration.browser, [snapshot!.id]);
+
+      expect(await dbClient.snapshots.findById(snapshot!.id)).toMatchObject({
+        status: "error",
+        errorMessage: "connection lost",
+      });
+    }, 60_000);
+  });
+
   describe("captureBuildGroup requests that never finish", () => {
     const iframeWithStoryImage = (src: string) =>
       IFRAME_HTML.replace(
@@ -2214,6 +2267,61 @@ describe("snapshots", () => {
       });
       expect(await dbClient.snapshots.findById(snapshot!.id)).toMatchObject({
         baselineSnapshotId: latest.snapshot.id,
+      });
+    });
+  });
+
+  describe("diffSnapshot on a stacked build", () => {
+    test("should compare against the baseline chosen for the snapshot", async ({
+      captureAndDiff,
+    }) => {
+      const main = await captureAndDiff(
+        { branch: "main", createdAt: "2026-01-01T00:00:00.000Z" },
+        0,
+      );
+      const parent = await captureAndDiff(
+        { branch: "a", createdAt: "2026-01-02T00:00:00.000Z", baseBuildId: main.build.id },
+        255,
+      );
+
+      const stacked = await captureAndDiff(
+        {
+          branch: "b",
+          createdAt: "2026-01-03T00:00:00.000Z",
+          baseBuildId: main.build.id,
+          comparedWith: { buildId: parent.build.id, baselineSnapshotId: parent.snapshot.id },
+        },
+        255,
+      );
+
+      expect(await dbClient.diffs.findById(stacked.diff.id)).toMatchObject({
+        reviewStatus: "unchanged",
+      });
+    });
+
+    test("should need review when the parent build has no snapshot of the target", async ({
+      captureAndDiff,
+    }) => {
+      const main = await captureAndDiff(
+        { branch: "main", createdAt: "2026-01-01T00:00:00.000Z" },
+        0,
+      );
+
+      const stacked = await captureAndDiff(
+        {
+          branch: "b",
+          createdAt: "2026-01-03T00:00:00.000Z",
+          baseBuildId: main.build.id,
+          comparedWith: { buildId: main.build.id, baselineSnapshotId: null },
+        },
+        0,
+      );
+
+      expect(await dbClient.diffs.findById(stacked.diff.id)).toMatchObject({
+        reviewStatus: "needs_review",
+      });
+      expect(await dbClient.snapshots.findById(stacked.snapshot.id)).toMatchObject({
+        baselineSnapshotId: null,
       });
     });
   });

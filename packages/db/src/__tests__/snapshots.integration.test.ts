@@ -666,7 +666,7 @@ describe("snapshots", () => {
         imageHash: null,
         imageWidth: null,
         imageHeight: null,
-        baselineSnapshotId: null,
+        baselineSnapshotId: baseline!.id,
         hasRenderError: false,
         hasUncaughtPageError: false,
         errorMessage: null,
@@ -1797,14 +1797,14 @@ describe("snapshots", () => {
     }) => {
       const { first, errored } = await seedReviewQueue(build, captureConfiguration);
 
-      const result = await dbClient.snapshots.findAdjacentIds(build.id, errored.id);
+      const result = await dbClient.snapshots.findAdjacentIds(errored.id, { buildId: build.id });
       expect(result).toEqual({ prevId: null, nextId: first.id, position: 1, total: 4 });
     });
 
     test("returns the previous id in sort order", async ({ build, captureConfiguration }) => {
       const { second, noDiff } = await seedReviewQueue(build, captureConfiguration);
 
-      const result = await dbClient.snapshots.findAdjacentIds(build.id, noDiff.id);
+      const result = await dbClient.snapshots.findAdjacentIds(noDiff.id, { buildId: build.id });
       expect(result).toEqual({ prevId: second.id, nextId: null, position: 4, total: 4 });
     });
 
@@ -1814,7 +1814,8 @@ describe("snapshots", () => {
     }) => {
       const { first, second } = await seedReviewQueue(build, captureConfiguration);
 
-      const result = await dbClient.snapshots.findAdjacentIds(build.id, first.id, {
+      const result = await dbClient.snapshots.findAdjacentIds(first.id, {
+        buildId: build.id,
         statuses: ["needs_review", "rejected"],
       });
       expect(result).toEqual({ prevId: null, nextId: second.id, position: 1, total: 2 });
@@ -1827,7 +1828,8 @@ describe("snapshots", () => {
     }) => {
       const { flagged, both } = await seedFlags(build, project, captureConfiguration);
 
-      const result = await dbClient.snapshots.findAdjacentIds(build.id, both.id, {
+      const result = await dbClient.snapshots.findAdjacentIds(both.id, {
+        buildId: build.id,
         flags: ["flaky"],
       });
       expect(result).toEqual({ prevId: flagged.id, nextId: null, position: 2, total: 2 });
@@ -1839,7 +1841,8 @@ describe("snapshots", () => {
     }) => {
       const { second } = await seedReviewQueue(build, captureConfiguration);
 
-      const result = await dbClient.snapshots.findAdjacentIds(build.id, second.id, {
+      const result = await dbClient.snapshots.findAdjacentIds(second.id, {
+        buildId: build.id,
         search: "B",
       });
       expect(result).toEqual({ prevId: null, nextId: null, position: 1, total: 1 });
@@ -1850,22 +1853,27 @@ describe("snapshots", () => {
       captureConfiguration,
     }) => {
       const { first, second } = await seedReviewQueue(build, captureConfiguration);
-      const filters: ListFilters = { statuses: ["needs_review", "rejected"] };
+      const filters: ListFilters = {
+        buildId: build.id,
+        statuses: ["needs_review", "rejected"],
+      };
       const diff = await dbClient.diffs.findBySnapshot(first.id);
 
-      const before = await dbClient.snapshots.findAdjacentIds(build.id, first.id, filters);
+      const before = await dbClient.snapshots.findAdjacentIds(first.id, filters);
       expect(before).toEqual({ prevId: null, nextId: second.id, position: 1, total: 2 });
 
       await dbClient.diffs.updateReviewStatus(diff!.id, "approved");
 
-      const after = await dbClient.snapshots.findAdjacentIds(build.id, first.id, filters);
+      const after = await dbClient.snapshots.findAdjacentIds(first.id, filters);
       expect(after).toEqual({ prevId: null, nextId: second.id, position: 1, total: 2 });
     });
 
     test("returns nulls for a snapshot that does not exist", async ({ build }) => {
       const result = await dbClient.snapshots.findAdjacentIds(
-        build.id,
         "019edfc7-e040-7492-86b2-ccfdc00cf6e4",
+        {
+          buildId: build.id,
+        },
       );
       expect(result).toEqual({ prevId: null, nextId: null, position: null, total: null });
     });

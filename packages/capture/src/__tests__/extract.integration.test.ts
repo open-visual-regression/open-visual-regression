@@ -924,6 +924,60 @@ describe("extractBuild", () => {
       expect(snapshot).toMatchObject({ status: "queued", baselineSnapshotId: null });
     });
 
+    test("keeps targets that are only unaffected since the base branch queued for the parent build", async ({
+      mainBuild,
+      stackedBuilds: { build },
+      connection,
+    }) => {
+      await seedBaseline(mainBuild, "story-a", desktop);
+      await seedBaseline(mainBuild, "story-c", desktop);
+      await dbClient.stackedBuilds.setUnaffectedSinceParent(build.id, ["story-a", "story-b"]);
+      await storage.uploadFile(
+        build.artifactPath,
+        await buildArtifactTarball(),
+        "application/gzip",
+      );
+
+      await extractBuild(
+        build.id,
+        [...targets, { id: "story-c", title: "Story", name: "C" }],
+        [viewports[0]!],
+        0.05,
+        ["story-a", "story-c"],
+      );
+
+      const snapshots = await dbClient.snapshots.findByBuild(build.id);
+      expect(snapshots).toMatchObject([
+        { status: "skipped", queuedReason: null },
+        { status: "queued", queuedReason: "parent_build_pending" },
+        { status: "queued", queuedReason: null },
+      ]);
+      const [job] = await collectCaptureGroupJobs(connection, 1);
+      expect(job!.snapshotIds).toEqual([snapshots[2]!.id]);
+    });
+
+    test("leaves targets it kept for the parent build out when it runs again after their release", async ({
+      stackedBuilds: { build },
+      connection,
+    }) => {
+      await dbClient.stackedBuilds.setUnaffectedSinceParent(build.id, ["story-a"]);
+      await storage.uploadFile(
+        build.artifactPath,
+        await buildArtifactTarball(),
+        "application/gzip",
+      );
+
+      await extractBuild(build.id, targets, [viewports[0]!], 0.05);
+      await dbClient.snapshots.clearQueuedReason(build.id);
+      await extractBuild(build.id, targets, [viewports[0]!], 0.05);
+
+      const [, affected] = await dbClient.snapshots.findByBuild(build.id);
+      expect(await collectCaptureGroupJobs(connection, 2)).toMatchObject([
+        { snapshotIds: [affected!.id] },
+        { snapshotIds: [affected!.id] },
+      ]);
+    });
+
     test("does not use another project's baselines", async ({
       featureBuild,
       user,
@@ -972,5 +1026,46 @@ describe("extractBuild", () => {
       const [job] = await collectJobs<FinalizeJobPayload>(connection, QueueName.BUILD_FINALIZE, 1);
       expect(job).toEqual({ buildId: featureBuild.id });
     });
+  });
+
+  test("finalizes a stacked build that has no stories", async ({
+    stackedBuilds: { build },
+    captureConfiguration,
+    connection,
+  }) => {
+    await storage.uploadFile(build.artifactPath, await buildArtifactTarball(), "application/gzip");
+
+    await extractBuild(build.id, [], [captureConfiguration], 0.05);
+
+    const finalizeQueue = new Queue(QueueName.BUILD_FINALIZE, queueOptions(connection));
+    try {
+      expect(await finalizeQueue.getJob(build.id)).toBeDefined();
+    } finally {
+      await finalizeQueue.close();
+    }
+  });
+
+  test("leaves a stacked build with every story skipped to finish after it's compared", async ({
+    stackedBuilds,
+    captureConfiguration,
+    connection,
+  }) => {
+    const { build } = stackedBuilds;
+    const tarball = await buildArtifactTarball({ "story-a": { skip: true } });
+    await storage.uploadFile(build.artifactPath, tarball, "application/gzip");
+
+    await extractBuild(
+      build.id,
+      [{ id: "story-a", title: "Story", name: "A" }],
+      [captureConfiguration],
+      0.05,
+    );
+
+    const queue = new Queue(QueueName.BUILD_FINALIZE, queueOptions(connection));
+    try {
+      expect(await queue.getJob(build.id)).toBeUndefined();
+    } finally {
+      await queue.close();
+    }
   });
 });

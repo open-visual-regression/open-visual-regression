@@ -393,6 +393,37 @@ describe("builds", () => {
       });
     });
 
+    test("records the targets the uploader marked unaffected since the parent build", async ({
+      admin: _,
+    }) => {
+      const { apiKey } = await createProjectWithApiKey();
+      setApiKeyHeader(apiKey);
+
+      const [, createResult] = await serverClient.builds.createBuild({
+        branch: "feature/b",
+        commitSha: "b".repeat(40),
+        baseBranch: "feature/a",
+        baseCommitShas: ["a".repeat(40)],
+      });
+      const buildId = createResult!.buildId;
+
+      const build = await dbClient.builds.findById(buildId);
+      await storage.uploadFile(build!.artifactPath, Buffer.from(""), "application/gzip");
+
+      const [error] = await serverClient.builds.confirmUpload({
+        buildId,
+        targets: [
+          { id: "story-a", title: "Story", name: "A" },
+          { id: "story-b", title: "Story", name: "B" },
+        ],
+        viewports: VIEWPORTS,
+        unaffectedSinceParentTargetIds: ["story-b"],
+      });
+
+      expect(error).toBeNull();
+      expect(await dbClient.stackedBuilds.findUnaffectedSinceParent(buildId)).toEqual(["story-b"]);
+    });
+
     test("records the uploader's wait before capture, defaulting to none", async ({ admin: _ }) => {
       const { apiKey } = await createProjectWithApiKey();
       setApiKeyHeader(apiKey);
@@ -619,6 +650,24 @@ describe("builds", () => {
       expect(error).toBeNull();
       expect(result?.status).toBe("queued");
       expect(result?.reviewUrl).toBeUndefined();
+    });
+
+    test("names the branch whose build a stacked build waits for", async ({ admin: _ }) => {
+      const { apiKey } = await createProjectWithApiKey();
+      setApiKeyHeader(apiKey);
+
+      const [, createResult] = await serverClient.builds.createBuild({
+        branch: "feature/b",
+        commitSha: "b".repeat(40),
+        baseBranch: "feature/a",
+        baseCommitShas: ["a".repeat(40)],
+      });
+
+      const [, result] = await serverClient.builds.getBuildStatus({
+        buildId: createResult!.buildId,
+      });
+
+      expect(result).toEqual({ status: "queued", waitingFor: "feature/a" });
     });
 
     test("returns a reviewUrl when the build needs review", async ({ admin: _ }) => {
@@ -1716,6 +1765,7 @@ describe("builds", () => {
         pullRequestNumber: null,
         pullRequestUrl: null,
         baseBuild: null,
+        parent: null,
       });
     });
 
@@ -1742,6 +1792,45 @@ describe("builds", () => {
 
       expect(result?.build).toMatchObject({
         baseBuild: { id: mergeBaseBuild!.id, commitSha: "a".repeat(40) },
+      });
+    });
+
+    test("names the parent build that a stacked build was compared against", async ({ admin }) => {
+      const [, project] = await serverClient.projects.add(TEST_PROJECT);
+      const parent = await dbClient.builds.create({
+        projectId: project!.projectId,
+        branch: "feature/a",
+        commitSha: "a".repeat(40),
+        artifactPath: "builds/a/artifact",
+        createdBy: admin.id,
+      });
+      const build = await dbClient.builds.create({
+        projectId: project!.projectId,
+        branch: "feature/b",
+        commitSha: "b".repeat(40),
+        artifactPath: "builds/b/artifact",
+        createdBy: admin.id,
+      });
+      await dbClient.stackedBuilds.create({
+        buildId: build!.id,
+        baseBranch: "feature/a",
+        baseCommitShas: ["a".repeat(40)],
+        status: "resolved",
+        parentBuildId: parent!.id,
+      });
+
+      const [, result] = await serverClient.builds.getOne({ buildId: build!.id });
+
+      expect(result?.build.parent).toEqual({
+        branch: "feature/a",
+        branchUrl: null,
+        status: "resolved",
+        fallbackReason: null,
+        build: {
+          id: parent!.id,
+          branch: "feature/a",
+          commitSha: "a".repeat(40),
+        },
       });
     });
 

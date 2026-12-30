@@ -116,6 +116,53 @@ describe("reaper", () => {
       expect(await captureGroup!.getState()).toBe("prioritized");
     });
 
+    test("should leave a build untouched while it waits for its parent build", async ({
+      project,
+      user,
+      captureConfiguration,
+    }) => {
+      const build = await dbClient.builds.create({
+        projectId: project.id,
+        branch: "feature",
+        commitSha: "a".repeat(40),
+        artifactPath: "builds/stacked/artifact",
+        createdBy: user.id,
+        createdAt: OLD_TIMESTAMP,
+        updatedAt: OLD_TIMESTAMP,
+      });
+      await dbClient.builds.updateProcessingStatus(build!.id, "processing");
+      await dbClient.stackedBuilds.create({
+        buildId: build!.id,
+        baseBranch: "parent",
+      });
+      const [snapshot] = await dbClient.snapshots.createMany({
+        values: [
+          {
+            buildId: build!.id,
+            ...captureConfiguration,
+            targetId: "story-a",
+            status: "success",
+            updatedAt: OLD_TIMESTAMP,
+          },
+          {
+            buildId: build!.id,
+            ...captureConfiguration,
+            targetId: "story-b",
+            status: "queued",
+            queuedReason: "parent_build_pending",
+            updatedAt: OLD_TIMESTAMP,
+          },
+        ],
+      });
+      await dbClient.diffs.create({ snapshotId: snapshot!.id, updatedAt: OLD_TIMESTAMP });
+
+      await resolveStaleBuilds(STALE_MINUTES);
+
+      expect(await dbClient.builds.findById(build!.id)).toMatchObject({
+        processingStatus: "processing",
+      });
+    });
+
     test("should leave a build untouched while a diff job waits out its retry backoff", async ({
       project,
       user,

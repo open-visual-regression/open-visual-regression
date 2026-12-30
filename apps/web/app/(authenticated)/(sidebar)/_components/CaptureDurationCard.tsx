@@ -14,7 +14,7 @@ import { Typography } from "@ovr/ui/components/typography";
 
 import { CardSurface } from "@/lib/components/card-link/CardSurface";
 import { orpc } from "@/lib/orpc/client";
-import { formatDuration } from "@/lib/utils/date";
+import { DURATION_TICKS_MS, formatDuration } from "@/lib/utils/date";
 
 import { StackedBarChartCardSkeleton } from "./StackedBarChartCard";
 
@@ -23,8 +23,6 @@ const PERCENTILE_SERIES: (LineSeries & { key: keyof CaptureDurationPercentiles }
   { key: "p90", label: "p90", color: "amber" },
   { key: "p99", label: "p99", color: "red" },
 ];
-
-const DURATION_TICKS_MS = [250, 500, 1000, 2000, 4000, 8000, 16_000, 32_000];
 
 const tickFormatter = new Intl.DateTimeFormat("en-US", {
   month: "short",

@@ -21,8 +21,9 @@ import {
   resolveWaitForTimeout,
 } from "../../config";
 import { formatCliError, runStep } from "../../errors";
-import { findUnaffectedTargets } from "./affected";
+import { findUnaffected } from "./affected";
 import { uploadArtifact, withArtifactTarball } from "./artifact";
+import { findBaseBranch } from "./baseBranch";
 import { findBaseBuild } from "./baseBuild";
 import {
   BuildFailedError,
@@ -38,6 +39,7 @@ type StorybookCommandOptions = {
   branch: string;
   commit: string;
   pullRequest?: string;
+  baseBranch?: string;
   name: string;
   author?: string;
   wait?: boolean;
@@ -70,12 +72,16 @@ export const createStorybookCommand = (): Command =>
     .requiredOption("--branch <name>", "branch name")
     .requiredOption("--commit <sha>", "commit SHA")
     .option("--pull-request <number>", "pull request number")
+    .option(
+      "--base-branch <name>",
+      "branch the pull request merges into. In a stack, the build is compared with that branch's build instead of the main branch",
+    )
     .requiredOption("--name <name>", "build name (e.g. commit message)")
     .option("--author <author>", "commit author")
     .option("--wait", "wait for the build to finish processing before exiting")
     .option(
       "--only-affected",
-      "only take snapshots that changes since the last main-branch build can affect (needs storybook build --stats-json)",
+      "only take snapshots that changes since the last main-branch build, or since --base-branch, can affect (needs storybook build --stats-json)",
     )
     .option("--timeout <seconds>", "maximum seconds to wait for build result (with --wait)", "600")
     .option("-c, --config <path>", "path to ovr.config file")
@@ -111,16 +117,25 @@ export const createStorybookCommand = (): Command =>
           );
         }
 
-        const unaffectedTargetIds = options.onlyAffected
-          ? await findUnaffectedTargets({
+        const baseBranch = await findBaseBranch({
+          cwd: process.cwd(),
+          branch,
+          baseBranch: options.baseBranch,
+          mainBranch: base.mainBranch,
+          config: config?.onlyAffected,
+        });
+
+        const unaffected = options.onlyAffected
+          ? await findUnaffected({
               base,
+              baseBranch,
               branch,
               storybookDir: options.dir,
               cwd: process.cwd(),
               targets,
               config: config?.onlyAffected,
             })
-          : [];
+          : {};
 
         const uploadTargets = await resolveTargetFiles({ targets, cwd: process.cwd() });
 
@@ -133,6 +148,10 @@ export const createStorybookCommand = (): Command =>
             commitSha,
             pullRequestNumber,
             ...(base.status === "found" && { baseBuildId: base.build.id }),
+            ...(baseBranch && {
+              baseBranch: baseBranch.name,
+              baseCommitShas: baseBranch.commitShas,
+            }),
             name,
             author,
             buildType: "storybook",
@@ -156,7 +175,7 @@ export const createStorybookCommand = (): Command =>
             screenshotStability,
             ...(reducedMotion && { reducedMotion }),
             ...(deviceScaleFactor !== DEFAULT_DEVICE_SCALE_FACTOR && { deviceScaleFactor }),
-            ...(unaffectedTargetIds.length > 0 && { unaffectedTargetIds }),
+            ...unaffected,
           }),
         );
 
@@ -171,7 +190,7 @@ export const createStorybookCommand = (): Command =>
           client,
           buildId,
           timeoutSeconds: Number(options.timeout),
-          onPoll: (status) => console.log(`  status: ${status}`),
+          onPoll: (message) => console.log(message),
         });
 
         console.log("Build passed.");

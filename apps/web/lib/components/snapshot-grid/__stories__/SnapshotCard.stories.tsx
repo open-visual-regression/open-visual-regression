@@ -107,8 +107,8 @@ export const KitchenSink: Story = {
           })}
         />
       </Variant>
-      <Variant label="processing time">
-        <SnapshotCard snapshot={snapshot({ id: "snapshot-6", processingMs: 2500 })} />
+      <Variant label="duration">
+        <SnapshotCard snapshot={snapshot({ id: "snapshot-6", captureDurationMs: 2500 })} />
       </Variant>
       <Variant label="with project">
         <SnapshotCard snapshot={snapshot({ id: "snapshot-7" })} showProject />

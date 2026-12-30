@@ -134,11 +134,14 @@ export type Viewport = {
   viewportName: string;
 };
 
+type ComparedWith = { buildId: string; baselineSnapshotId: string | null };
+
 type CaptureAndDiffBuild = {
   branch: string;
   createdAt: string;
   baseBuildId?: string;
   commitSha?: string;
+  comparedWith?: ComparedWith;
 };
 
 type Fixtures = {
@@ -148,6 +151,11 @@ type Fixtures = {
   captureConfiguration: Viewport;
   mainBuild: NonNullable<Awaited<ReturnType<typeof dbClient.builds.create>>>;
   featureBuild: NonNullable<Awaited<ReturnType<typeof dbClient.builds.create>>>;
+  /** The snapshots of `build`'s `parent` are still being taken. */
+  stackedBuilds: {
+    parent: NonNullable<Awaited<ReturnType<typeof dbClient.builds.create>>>;
+    build: NonNullable<Awaited<ReturnType<typeof dbClient.builds.create>>>;
+  };
   connection: RedisConnection;
   stuckImageUrl: string;
   approveBaseline: (input: {
@@ -230,6 +238,37 @@ export const test = vitest.extend<Fixtures>({
     await use(created!);
   },
 
+  stackedBuilds: async ({ project, user, captureConfiguration }, use) => {
+    const parent = await dbClient.builds.create({
+      projectId: project.id,
+      branch: "a",
+      commitSha: "a1",
+      processingStatus: "processing",
+      artifactPath: "builds/a/artifact",
+      createdBy: user.id,
+    });
+    await dbClient.buildExtractDefaults.create({
+      buildId: parent!.id,
+      targets: [],
+      viewports: [captureConfiguration],
+      diffThreshold: 0.05,
+    });
+    const build = await dbClient.builds.create({
+      projectId: project.id,
+      branch: "b",
+      commitSha: "b1",
+      processingStatus: "processing",
+      artifactPath: "builds/b/artifact",
+      createdBy: user.id,
+    });
+    await dbClient.stackedBuilds.create({
+      buildId: build!.id,
+      baseBranch: "a",
+      baseCommitShas: ["a1"],
+    });
+    await use({ parent: parent!, build: build! });
+  },
+
   // eslint-disable-next-line no-empty-pattern
   connection: async ({}, use) => {
     const connection = buildRedisConnection(process.env.REDIS_URL ?? "redis://localhost:6379", {
@@ -276,7 +315,7 @@ export const test = vitest.extend<Fixtures>({
   // Captures target-a as a solid `fill` image in a new build and diffs it, the way the worker
   // does, then marks the build successful so later builds can use it as their merge base.
   captureAndDiff: async ({ project, user, captureConfiguration }, use) => {
-    await use(async (build, fill) => {
+    await use(async ({ comparedWith, ...build }, fill) => {
       const created = await dbClient.builds.create({
         projectId: project.id,
         commitSha: uuidv7().replaceAll("-", ""),
@@ -284,6 +323,15 @@ export const test = vitest.extend<Fixtures>({
         createdBy: user.id,
         ...build,
       });
+
+      if (comparedWith) {
+        await dbClient.stackedBuilds.create({
+          buildId: created!.id,
+          baseBranch: "a",
+          status: "resolved",
+          parentBuildId: comparedWith.buildId,
+        });
+      }
       const imagePath = `builds/${created!.id}/snapshots/target-a.png`;
       const png = new PNG({ width: 2, height: 2 });
       png.data.fill(fill);
@@ -296,6 +344,7 @@ export const test = vitest.extend<Fixtures>({
             targetId: "target-a",
             status: "success",
             imagePath,
+            baselineSnapshotId: comparedWith?.baselineSnapshotId,
           },
         ],
       });
