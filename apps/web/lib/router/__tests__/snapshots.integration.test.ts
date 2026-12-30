@@ -2327,6 +2327,7 @@ describe("snapshots", () => {
       const [finished] = await createStatusHistory(projectId, 1);
       await createStatusHistory(projectId, 1, { status: "skipped" });
       await createStatusHistory(projectId, 1, { status: "canceled" });
+      await createStatusHistory(projectId, 1, { status: "success" });
       const [processing] = await createStatusHistory(projectId, 1, { status: "processing" });
 
       const [error, result] = await serverClient.snapshots.getStatusHistory({

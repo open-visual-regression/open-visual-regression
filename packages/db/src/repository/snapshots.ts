@@ -1136,14 +1136,17 @@ type HistoryStatus = Exclude<
   "canceled" | "skipped" | "queued" | "processing"
 >;
 
-const HISTORY_STATUSES: HistoryStatus[] = [
-  "unchanged",
-  "auto_approved",
-  "approved",
-  "needs_review",
-  "rejected",
-  "error",
-];
+const hasHistoryStatus = and(
+  ne(snapshots.status, "skipped"),
+  or(
+    eq(snapshots.status, "error"),
+    eq(snapshots.hasRenderError, true),
+    and(
+      eq(snapshots.status, "success"),
+      inArray(snapshotDiff.processingStatus, ["success", "error"]),
+    ),
+  ),
+);
 
 type SelectRecentBuildsOptions = Pick<FindHistoryOptions, "projectId"> & {
   buildLimit: number;
@@ -1199,7 +1202,7 @@ export const findStatusHistory = ({
     .from(recentBuilds)
     .innerJoin(snapshots, eq(snapshots.buildId, recentBuilds.id))
     .leftJoinLateral(snapshotDiff, sql`true`)
-    .where(and(matchesHistorySnapshot(snapshotKey), inArray(displayStatusExpr, HISTORY_STATUSES)))
+    .where(and(matchesHistorySnapshot(snapshotKey), hasHistoryStatus))
     .orderBy(order(recentBuilds.createdAt), order(recentBuilds.id))
     .limit(limit);
 };
