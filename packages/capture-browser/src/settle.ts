@@ -19,6 +19,7 @@ export type NetworkActivity = {
   abandonAfterMs: number;
   whenQuiet: (quietWindowMs: number, timeoutMs: number) => Promise<boolean>;
   requestCount: () => number;
+  imageAndFontRequestCount: () => number;
   abandoned: AbandonedRequests;
   dispose: () => void;
 };
@@ -32,6 +33,9 @@ declare global {
   var __OVR_LOADING_IMAGES__: WeakMap<HTMLImageElement, LoadingImage> | undefined;
   var __OVR_ABANDONED_IMAGE_SRCS__: Set<string> | undefined;
 }
+
+const isImageOrFont = (request: Request): boolean =>
+  request.resourceType() === "image" || request.resourceType() === "font";
 
 const isSameImage = (a: Request, b: Request): boolean =>
   a.resourceType() === "image" &&
@@ -47,6 +51,7 @@ export const trackNetworkActivity = (
   const pending = new Map<Request, ReturnType<typeof setTimeout>>();
   const listeners = new Set<() => void>();
   let requestCount = 0;
+  let imageAndFontRequestCount = 0;
   let abandoned = new Set<string>();
 
   const notify = () => {
@@ -69,6 +74,9 @@ export const trackNetworkActivity = (
   // never arrives cannot stall every later snapshot on this page.
   const add = (request: Request) => {
     requestCount += 1;
+    if (isImageOrFont(request)) {
+      imageAndFontRequestCount += 1;
+    }
     pending.set(
       request,
       setTimeout(() => {
@@ -125,6 +133,7 @@ export const trackNetworkActivity = (
         onChange();
       }),
     requestCount: () => requestCount,
+    imageAndFontRequestCount: () => imageAndFontRequestCount,
     abandoned: {
       take: () => {
         const urls = [...abandoned].sort();

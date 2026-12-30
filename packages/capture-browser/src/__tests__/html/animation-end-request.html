@@ -1,0 +1,28 @@
+<!doctype html>
+<html>
+  <head>
+    <style>
+      #toast {
+        width: 200px;
+        height: 100px;
+        background: green;
+        animation: expire 60s linear forwards;
+      }
+      @keyframes expire {
+        to {
+          width: 100px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="toast"></div>
+    <script>
+      const toast = document.getElementById("toast");
+      toast.addEventListener("animationend", async () => {
+        await fetch("/dismissed");
+        toast.remove();
+      });
+    </script>
+  </body>
+</html>

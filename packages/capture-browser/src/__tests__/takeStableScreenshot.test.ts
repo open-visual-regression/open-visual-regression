@@ -92,4 +92,20 @@ describe("takeStableScreenshot", () => {
     await page.waitForLoadState("networkidle");
     expect(image.equals(await takeScreenshot(page, false))).toBe(true);
   });
+
+  test("doesn't wait for a data request that finishing an animation starts", async ({
+    browser,
+    site,
+  }) => {
+    const { page, activity } = await openPage(browser, `${site.origin}/animation-end-request.html`);
+    await page.route("**/dismissed", async (route) => {
+      await sleep(SLOW_RESPONSE_MS);
+      await route.fulfill();
+    });
+
+    const { image } = await takeStableScreenshot(page, activity, false, "auto");
+
+    await page.locator("#toast").waitFor({ state: "detached" });
+    expect(image.equals(await takeScreenshot(page, false))).toBe(false);
+  });
 });

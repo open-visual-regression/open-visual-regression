@@ -5,7 +5,7 @@ import type { ScreenshotStability } from "@ovr/storybook-compat/parameters";
 import { isAllowedUrl, toProxyBypass } from "./allowedHosts";
 import type { CaptureStrategy } from "./captureStrategies";
 import { settlePage, type NetworkActivity } from "./settle";
-import { BOOT_TIMEOUT_MS } from "./timeouts";
+import { BOOT_TIMEOUT_MS, SETTLE_TIMEOUT_MS } from "./timeouts";
 
 const DEFAULT_VIEWPORT_HEIGHT = 800;
 
@@ -220,21 +220,22 @@ export const takeScreenshot = (page: Page, fullPage: boolean): Promise<Buffer> =
   page.screenshot({ fullPage, animations: "disabled" });
 
 /**
- * Playwright finishes running animations for the screenshot, which can start requests, like a
- * background image in the last keyframe. The screenshot is retaken once they've loaded.
+ * Playwright finishes running animations for the screenshot, which can start loading an image or
+ * font, like a background image in the last keyframe. The screenshot is retaken once it's loaded.
+ * Other requests, like polling, don't count, because the page moves on while they're waited for.
  */
 const takeSettledScreenshot = async (
   page: Page,
   activity: NetworkActivity,
   fullPage: boolean,
 ): Promise<Buffer> => {
-  const requestCount = activity.requestCount();
+  const requestCount = activity.imageAndFontRequestCount();
   const image = await takeScreenshot(page, fullPage);
-  if (activity.requestCount() === requestCount) {
+  if (activity.imageAndFontRequestCount() === requestCount) {
     return image;
   }
 
-  await settlePage(page, activity, activity.abandonAfterMs);
+  await settlePage(page, activity, Math.min(activity.abandonAfterMs, SETTLE_TIMEOUT_MS));
   return takeScreenshot(page, fullPage);
 };
 
