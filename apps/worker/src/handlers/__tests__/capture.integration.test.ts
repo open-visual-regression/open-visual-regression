@@ -93,6 +93,38 @@ describe("capture", () => {
       });
     });
 
+    test("should create the missing diff of a snapshot that was already captured", async ({
+      build,
+      captureConfiguration,
+    }) => {
+      const [snapshot] = await dbClient.snapshots.createMany({
+        values: [
+          {
+            buildId: build.id,
+            ...captureConfiguration,
+            targetId: "story-a",
+            status: "success",
+            imagePath: "builds/seed/snapshots/already-captured.png",
+          },
+        ],
+      });
+
+      await failed(
+        {
+          data: {
+            buildId: build.id,
+            browser: captureConfiguration.browser,
+            snapshotIds: [snapshot!.id],
+          },
+        },
+        new Error("browser crashed"),
+      );
+
+      expect(await dbClient.diffs.findBySnapshot(snapshot!.id)).toMatchObject({
+        processingStatus: "pending",
+      });
+    });
+
     test("should leave a snapshot that already succeeded untouched when the rest of the group fails", async ({
       build,
       captureConfiguration,

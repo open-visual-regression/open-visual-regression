@@ -344,16 +344,17 @@ const captureSnapshotOnPage = async (
     throw new Error(`Snapshot not found: ${snapshotId}`);
   }
 
-  if (
-    snapshot.status === "success" ||
-    snapshot.status === "canceled" ||
-    snapshot.status === "error"
-  ) {
+  if (snapshot.status === "canceled") {
     return undefined;
   }
 
   const currentBuild = await dbClient.builds.findById(build.id);
   if (!currentBuild || isTerminalBuild(currentBuild)) {
+    return undefined;
+  }
+
+  if (snapshot.status === "success" || snapshot.status === "error") {
+    await enqueueSnapshotDiff(snapshotId);
     return undefined;
   }
 
