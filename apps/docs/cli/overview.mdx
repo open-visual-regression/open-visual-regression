@@ -55,16 +55,6 @@ Every command reads its credential from `OVR_API_KEY`. Uploads and `ovr commits 
 | [`ovr snapshots`](/cli/snapshots) | Lists, counts, inspects, and rebuilds a build's snapshots |
 | [`ovr diffs`](/cli/diffs) | Inspects, approves, and rejects a snapshot's diff |
 
-## Use it with an AI agent
-
-The OVR skill teaches an AI agent to review a build, explain why a snapshot needs review, and debug flaky snapshots. Add it to your project:
-
-```sh
-npx skills add https://docs.openvisualregression.com
-```
-
-The agent uses your access token from `OVR_API_KEY`. A token without extra permissions can look at builds. Give it `reviews:write` only if the agent should also approve and reject.
-
 ## Global flags
 
 Every command that talks to OVR takes these:

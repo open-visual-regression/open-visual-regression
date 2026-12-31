@@ -28,7 +28,7 @@ rejections.
   | --- | --- | --- |
   | `package-lock.json` | `npx --no-install ovr` | `npx @open-visual-regression/cli` |
   | `pnpm-lock.yaml` | `pnpm exec ovr` | `pnpm dlx @open-visual-regression/cli` |
-  | `yarn.lock` | `yarn run ovr` | `yarn dlx @open-visual-regression/cli`, or `npx` with Yarn 1 |
+  | `yarn.lock` | `yarn run ovr` | `npx @open-visual-regression/cli` |
   | `bun.lock` | `bunx --no-install ovr` | `bunx @open-visual-regression/cli` |
 
   Never use plain `npx ovr` or `bunx ovr`. If the CLI isn't installed, they can fetch an

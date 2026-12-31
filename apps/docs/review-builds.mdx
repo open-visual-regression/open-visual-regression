@@ -71,3 +71,9 @@ Everything on this page can also be done with the CLI, by you or by an AI agent 
 | Rebuild | `ovr builds rebuild <buildId>`, `ovr snapshots rebuild <buildId> <snapshotId...>` |
 
 The CLI needs an [access token](/manage/api-keys-and-tokens#access-tokens) with the right permissions.
+
+The OVR skill teaches an AI agent to review a build with these commands, and to find out why a snapshot is flaky. Add it to your repository:
+
+```sh
+npx skills add https://docs.openvisualregression.com
+```
