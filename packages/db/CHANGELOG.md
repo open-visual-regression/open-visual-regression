@@ -1,5 +1,13 @@
 # @ovr/db
 
+## 0.4.31
+
+### Patch Changes
+
+- [#903](https://github.com/open-visual-regression/open-visual-regression/pull/903) [`a85429c`](https://github.com/open-visual-regression/open-visual-regression/commit/a85429c3198598662eeda4c34ea4b0fe18327050) Thanks [@tgfischer](https://github.com/tgfischer)! - The duration chart on the insights tab includes pull request builds, so it covers the same builds as the recent history card.
+
+- [#902](https://github.com/open-visual-regression/open-visual-regression/pull/902) [`908b908`](https://github.com/open-visual-regression/open-visual-regression/commit/908b90891b652e072feaf4f75bdb02648d2b5272) Thanks [@tgfischer](https://github.com/tgfischer)! - The recent history card on the insights tab loads faster in projects with many builds.
+
 ## 0.4.30
 
 ### Patch Changes

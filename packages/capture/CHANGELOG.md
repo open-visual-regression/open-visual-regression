@@ -1,5 +1,22 @@
 # @ovr/capture
 
+## 0.3.47
+
+### Patch Changes
+
+- [#901](https://github.com/open-visual-regression/open-visual-regression/pull/901) [`4b3870f`](https://github.com/open-visual-regression/open-visual-regression/commit/4b3870f0f36eb14244f1632522d7be2add395806) Thanks [@tgfischer](https://github.com/tgfischer)! - Screenshots wait for images that only start loading once an animation ends, so those images are no longer missing from some builds.
+
+- [#900](https://github.com/open-visual-regression/open-visual-regression/pull/900) [`58b1768`](https://github.com/open-visual-regression/open-visual-regression/commit/58b1768920ca18691f931ede317a3946383dc276) Thanks [@tgfischer](https://github.com/tgfischer)! - Screenshots no longer miss a background image that Storybook was still loading as it started, in projects that don't reload between snapshots or use a 1280×720 viewport.
+
+- [#906](https://github.com/open-visual-regression/open-visual-regression/pull/906) [`d775cd6`](https://github.com/open-visual-regression/open-visual-regression/commit/d775cd6ddd02b3a699fbfdd086e188763199ba48) Thanks [@tgfischer](https://github.com/tgfischer)! - Builds no longer stay in progress until they time out when a worker stops right after capturing a snapshot, because the next attempt now compares that snapshot.
+- Updated dependencies [[`a85429c`](https://github.com/open-visual-regression/open-visual-regression/commit/a85429c3198598662eeda4c34ea4b0fe18327050), [`4b3870f`](https://github.com/open-visual-regression/open-visual-regression/commit/4b3870f0f36eb14244f1632522d7be2add395806), [`908b908`](https://github.com/open-visual-regression/open-visual-regression/commit/908b90891b652e072feaf4f75bdb02648d2b5272), [`93d5c20`](https://github.com/open-visual-regression/open-visual-regression/commit/93d5c205373bd6c52adf6c5b59a7a0e7a0228424), [`978b1b2`](https://github.com/open-visual-regression/open-visual-regression/commit/978b1b2f99c7ffcd4bc2c1652a2c16a0802b5ad2)]:
+  - @ovr/api@0.5.26
+  - @ovr/db@0.4.31
+  - @ovr/capture-browser@0.0.20
+  - @ovr/builds@0.2.37
+  - @ovr/reviews@0.1.52
+  - @ovr/queue@0.4.21
+
 ## 0.3.46
 
 ### Patch Changes

@@ -1,5 +1,30 @@
 # @ovr/worker
 
+## 0.43.0
+
+### Patch Changes
+
+- [#901](https://github.com/open-visual-regression/open-visual-regression/pull/901) [`4b3870f`](https://github.com/open-visual-regression/open-visual-regression/commit/4b3870f0f36eb14244f1632522d7be2add395806) Thanks [@tgfischer](https://github.com/tgfischer)! - Screenshots wait for images that only start loading once an animation ends, so those images are no longer missing from some builds.
+
+- [#900](https://github.com/open-visual-regression/open-visual-regression/pull/900) [`58b1768`](https://github.com/open-visual-regression/open-visual-regression/commit/58b1768920ca18691f931ede317a3946383dc276) Thanks [@tgfischer](https://github.com/tgfischer)! - Screenshots no longer miss a background image that Storybook was still loading as it started, in projects that don't reload between snapshots or use a 1280×720 viewport.
+
+- [#871](https://github.com/open-visual-regression/open-visual-regression/pull/871) [`17f14b8`](https://github.com/open-visual-regression/open-visual-regression/commit/17f14b835c75d89a833edfe5f5ab5995559c5ef1) Thanks [@renovate](https://github.com/apps/renovate)! - Bundled dependencies are updated to their latest minor and patch releases.
+
+- [#906](https://github.com/open-visual-regression/open-visual-regression/pull/906) [`d775cd6`](https://github.com/open-visual-regression/open-visual-regression/commit/d775cd6ddd02b3a699fbfdd086e188763199ba48) Thanks [@tgfischer](https://github.com/tgfischer)! - Builds no longer stay in progress until they time out when a worker stops right after capturing a snapshot, because the next attempt now compares that snapshot.
+
+- [#899](https://github.com/open-visual-regression/open-visual-regression/pull/899) [`3f690f7`](https://github.com/open-visual-regression/open-visual-regression/commit/3f690f72897c4c19350fede6536d7c7309478d3b) Thanks [@tgfischer](https://github.com/tgfischer)! - Captures handed to another worker during a shutdown no longer log `job failed` errors. Web page errors are logged with their cause, and background prerenders no longer log false ones.
+
+- [#897](https://github.com/open-visual-regression/open-visual-regression/pull/897) [`93d5c20`](https://github.com/open-visual-regression/open-visual-regression/commit/93d5c205373bd6c52adf6c5b59a7a0e7a0228424) Thanks [@tgfischer](https://github.com/tgfischer)! - Workers no longer pause after each Storybook download to measure every build in their cache, so a long-running worker stays as fast as a new one.
+
+- [#904](https://github.com/open-visual-regression/open-visual-regression/pull/904) [`978b1b2`](https://github.com/open-visual-regression/open-visual-regression/commit/978b1b2f99c7ffcd4bc2c1652a2c16a0802b5ad2) Thanks [@tgfischer](https://github.com/tgfischer)! - Large background images are no longer blank in some WebKit screenshots. With `ovr capture storybook`, that needs Playwright 1.66.1 or later. Snapshots approved with a blank image change once.
+- Updated dependencies [[`a85429c`](https://github.com/open-visual-regression/open-visual-regression/commit/a85429c3198598662eeda4c34ea4b0fe18327050), [`4b3870f`](https://github.com/open-visual-regression/open-visual-regression/commit/4b3870f0f36eb14244f1632522d7be2add395806), [`58b1768`](https://github.com/open-visual-regression/open-visual-regression/commit/58b1768920ca18691f931ede317a3946383dc276), [`d775cd6`](https://github.com/open-visual-regression/open-visual-regression/commit/d775cd6ddd02b3a699fbfdd086e188763199ba48), [`908b908`](https://github.com/open-visual-regression/open-visual-regression/commit/908b90891b652e072feaf4f75bdb02648d2b5272), [`93d5c20`](https://github.com/open-visual-regression/open-visual-regression/commit/93d5c205373bd6c52adf6c5b59a7a0e7a0228424), [`978b1b2`](https://github.com/open-visual-regression/open-visual-regression/commit/978b1b2f99c7ffcd4bc2c1652a2c16a0802b5ad2)]:
+  - @ovr/db@0.4.31
+  - @ovr/capture@0.3.47
+  - @ovr/capture-browser@0.0.20
+  - @ovr/builds@0.2.37
+  - @ovr/git-status@0.1.44
+  - @ovr/queue@0.4.21
+
 ## 0.42.0
 
 ### Minor Changes
