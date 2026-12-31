@@ -7,7 +7,7 @@ A story that renders differently from one snapshot to the next shows up as a cha
 
 ## What OVR waits for
 
-Before taking a story's screenshot, OVR waits for its network requests, images, and fonts to finish loading and for the page to stop changing. It also stops CSS animations.
+Before taking a story's screenshot, OVR waits for its network requests, images, and fonts to finish loading and for the page to stop changing. It also stops CSS animations. If stopping them starts loading a new image or font, OVR waits for it and takes the screenshot again.
 
 A request that hasn't finished after 5 seconds is left behind, and the screenshot is taken without it. The snapshot's logs list the requests that were left behind. Operators can change the timeout with [`OVR_CAPTURE_REQUEST_TIMEOUT_MS`](/reference/environment-variables#snapshots).
 

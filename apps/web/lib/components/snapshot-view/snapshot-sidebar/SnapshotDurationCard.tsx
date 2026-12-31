@@ -38,27 +38,29 @@ const getValues = ({
   median: medianCaptureDurationMs ?? undefined,
 });
 
-type SnapshotDurationHistoryProps = {
+type SnapshotDurationHistoryProps = Omit<SnapshotDurationCardProps, "align"> & {
   entries: SnapshotDurationHistoryEntrySchema[];
-  projectId: string;
-  viewportName: string;
-  currentSnapshotId?: string;
+  isMarked: boolean;
 };
 
 const SnapshotDurationHistory = ({
   entries,
   projectId,
+  snapshotId,
   viewportName,
-  currentSnapshotId,
+  captureDurationMs,
+  isMarked,
 }: SnapshotDurationHistoryProps) => {
   const router = useRouter();
-  const currentIndex = entries.findIndex(({ id }) => id === currentSnapshotId);
-  const oldest = entries.at(0);
-  const newest = entries.at(-1);
-  const highlighted = currentSnapshotId ? entries[currentIndex] : newest;
+  const currentIndex = entries.findIndex(({ id }) => id === snapshotId);
+  const [oldest] = entries;
+  const currentValues: Record<DurationKey, number | undefined> = {
+    snapshot: captureDurationMs ?? undefined,
+    median: entries[currentIndex]?.medianCaptureDurationMs ?? undefined,
+  };
 
-  if (!oldest || !newest) {
-    return <Typography variant="body-muted">no durations on the main branch yet</Typography>;
+  if (!oldest) {
+    return <Typography variant="body-muted">no durations yet</Typography>;
   }
 
   const formatDate = getDateFormatter(new Date(oldest.createdAt));
@@ -94,10 +96,10 @@ const SnapshotDurationHistory = ({
 
   return (
     <div className="flex flex-col gap-3">
-      {highlighted ? (
-        <Typography variant="h1">{formatDuration(highlighted.captureDurationMs)}</Typography>
-      ) : (
+      {captureDurationMs === null ? (
         <Typography variant="body-muted">no duration in this build</Typography>
+      ) : (
+        <Typography variant="h1">{formatDuration(captureDurationMs)}</Typography>
       )}
       <LineChart
         label="duration"
@@ -114,13 +116,13 @@ const SnapshotDurationHistory = ({
         }))}
         ticks={DURATION_TICKS_MS}
         formatValue={formatDuration}
-        currentIndex={currentIndex}
+        currentIndex={isMarked ? currentIndex : undefined}
         onPointOpen={handlePointOpen}
       />
       <SegmentLegend
         segments={series.map(({ key, ...segment }) => ({
           ...segment,
-          count: highlighted ? getValues(highlighted)[key] : undefined,
+          count: currentValues[key],
         }))}
         formatCount={formatDuration}
       />
@@ -132,6 +134,7 @@ type SnapshotDurationCardProps = {
   projectId: string;
   snapshotId: string;
   viewportName: string;
+  captureDurationMs: number | null;
   align: SnapshotHistoryAlign;
 };
 
@@ -139,6 +142,7 @@ export const SnapshotDurationCard = ({
   projectId,
   snapshotId,
   viewportName,
+  captureDurationMs,
   align,
 }: SnapshotDurationCardProps) => {
   const titleId = useId();
@@ -164,8 +168,10 @@ export const SnapshotDurationCard = ({
           <SnapshotDurationHistory
             entries={data.snapshots}
             projectId={projectId}
+            snapshotId={snapshotId}
             viewportName={viewportName}
-            currentSnapshotId={align === "center" ? snapshotId : undefined}
+            captureDurationMs={captureDurationMs}
+            isMarked={align === "center"}
           />
         ) : (
           <Typography variant="body-muted">failed to load durations</Typography>

@@ -280,7 +280,7 @@ export const getDurationHistory = os.snapshots.getDurationHistory
 
     const historyOptions = {
       projectId: project.id,
-      branch: project.gitMainBranch,
+      mainBranch: project.gitMainBranch,
       browser: snapshot.browser,
       viewportWidth: snapshot.viewportWidth,
       viewportHeight: snapshot.viewportHeight,
@@ -289,30 +289,13 @@ export const getDurationHistory = os.snapshots.getDurationHistory
       buildLimit: HISTORY_BUILD_COUNT,
     };
 
-    if (input.align === "end") {
-      const rows = await dbClient.snapshots.findDurationHistory(historyOptions);
-
-      return { snapshots: rows.reverse() };
-    }
-
-    const { captureDurationMs, hasRenderError } = snapshot;
-    const isOnMainBranch = build.branch === project.gitMainBranch;
-    const branchSnapshot =
-      isOnMainBranch || captureDurationMs === null || hasRenderError
-        ? null
-        : {
-            id: snapshot.id,
-            buildId: build.id,
-            buildName: build.name,
-            commitSha: build.commitSha,
-            createdAt: build.createdAt,
-            captureDurationMs,
-          };
-    const rows = await dbClient.snapshots.findDurationHistoryAround({
-      ...historyOptions,
-      anchor: { createdAt: build.createdAt, buildId: build.id },
-      branchSnapshot,
-    });
+    const rows =
+      input.align === "center"
+        ? await dbClient.snapshots.findDurationHistoryAround({
+            ...historyOptions,
+            anchor: { createdAt: build.createdAt, buildId: build.id },
+          })
+        : await dbClient.snapshots.findDurationHistory(historyOptions);
 
     return { snapshots: rows.reverse() };
   })

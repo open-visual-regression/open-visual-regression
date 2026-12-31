@@ -1,4 +1,4 @@
-import { launchBrowser } from "../browser";
+import { getWebkitArgs, launchBrowser } from "../browser";
 import { BROWSER_TYPES, processesOf, spyOnServers } from "./browserServers";
 import { describe, expect, test } from "./fixtures";
 
@@ -12,5 +12,17 @@ describe.each(BROWSER_TYPES)("launchBrowser ($name)", ({ browserType, installed 
 
     expect(await close()).toEqual([]);
     expect(await processesOf(servers[0])).toEqual([]);
+  });
+});
+
+describe("getWebkitArgs", () => {
+  test("turns off background image decoding", () => {
+    expect(getWebkitArgs("1.66.1")).toEqual([
+      '--webkit-settings={"LargeImageAsyncDecodingEnabled":false}',
+    ]);
+  });
+
+  test("passes nothing to a WebKit without the setting", () => {
+    expect(getWebkitArgs("1.66.0")).toEqual([]);
   });
 });

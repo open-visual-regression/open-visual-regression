@@ -39,6 +39,7 @@ const meta: Meta<typeof SnapshotDurationCard> = {
     projectId: "project-1",
     snapshotId: "snapshot-31",
     viewportName: "tablet",
+    captureDurationMs: ENTRIES[30]?.captureDurationMs ?? null,
     align: "center",
   },
   parameters: {

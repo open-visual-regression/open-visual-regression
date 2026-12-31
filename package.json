@@ -29,8 +29,8 @@
     "eslint-plugin-playwright": "^2.12.3",
     "husky": "^9.1.7",
     "lint-staged": "^17.7.1",
-    "oxfmt": "^0.83.0",
-    "oxlint": "^1.98.0",
+    "oxfmt": "^0.84.0",
+    "oxlint": "^1.99.0",
     "oxlint-plugin-eslint": "^1.99.0",
     "oxlint-tsgolint": "^7.1.2000",
     "turbo": "^2.11.17",
@@ -49,5 +49,5 @@
   "engines": {
     "node": ">=22"
   },
-  "packageManager": "pnpm@11.9.0"
+  "packageManager": "pnpm@12.30.1"
 }

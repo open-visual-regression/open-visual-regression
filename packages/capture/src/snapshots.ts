@@ -238,6 +238,7 @@ const launchCapturePage = async (
   let page: Page;
   let blockedHosts: BlockedHosts;
   let pageLogs: PageLogs;
+  let networkActivity: NetworkActivity;
 
   try {
     const context = await browser.newContext({
@@ -254,6 +255,7 @@ const launchCapturePage = async (
     await disableLazyLoading(page);
 
     pageLogs = trackPageLogs(page);
+    networkActivity = trackNetworkActivity(page, requestTimeoutMs());
 
     await bootTargetPage(page, proxy.origin, strategy);
   } catch (error) {
@@ -263,8 +265,6 @@ const launchCapturePage = async (
   const bootMs = performance.now() - bootStart;
   logger.info({ buildId, browser: browserName, bootMs: Math.round(bootMs) }, "capture page booted");
   capturePageBootDuration.record(bootMs / 1000, { browser: browserName });
-
-  const networkActivity = trackNetworkActivity(page, requestTimeoutMs());
 
   return {
     page,
@@ -344,16 +344,17 @@ const captureSnapshotOnPage = async (
     throw new Error(`Snapshot not found: ${snapshotId}`);
   }
 
-  if (
-    snapshot.status === "success" ||
-    snapshot.status === "canceled" ||
-    snapshot.status === "error"
-  ) {
+  if (snapshot.status === "canceled") {
     return undefined;
   }
 
   const currentBuild = await dbClient.builds.findById(build.id);
   if (!currentBuild || isTerminalBuild(currentBuild)) {
+    return undefined;
+  }
+
+  if (snapshot.status === "success" || snapshot.status === "error") {
+    await enqueueSnapshotDiff(snapshotId);
     return undefined;
   }
 
@@ -451,7 +452,7 @@ const captureSnapshotOnPage = async (
     const imagePath = `${build.projectId}/builds/${build.id}/snapshots/${snapshotId}-${snapshot.captureAttempt}.png`;
 
     const [{ image: screenshot, stable }, screenshotMs] = await runPagePhase("screenshot", () =>
-      takeStableScreenshot(page, fullPage, snapshot.screenshotStability),
+      takeStableScreenshot(page, networkActivity, fullPage, snapshot.screenshotStability),
     );
 
     const layout = await withDeadline(

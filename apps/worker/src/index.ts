@@ -34,6 +34,7 @@ import * as stackedBuild from "./handlers/stackedBuild";
 import { isFinalAttempt } from "./lib/attempts";
 import { startBrowserSweep } from "./lib/browserSweep";
 import { createCaptureSlots } from "./lib/captureSlots";
+import { logJobFailure } from "./lib/jobFailureLog";
 import { observeJobs } from "./lib/jobMetrics";
 import { observeBrowserProcesses, startMemoryReports } from "./lib/memoryReport";
 import { APP_VERSION } from "./lib/version";
@@ -136,10 +137,7 @@ const guard =
     if (!job) {
       return;
     }
-    logger.error(
-      { err: error, jobId: job.id, queue: job.queueName, attempt: job.attemptsMade },
-      "job failed",
-    );
+    logJobFailure(logger, job, error);
     if (!isFinalAttempt(job)) {
       return;
     }

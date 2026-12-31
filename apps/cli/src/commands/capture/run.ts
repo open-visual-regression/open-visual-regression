@@ -11,7 +11,7 @@ import {
   type Page,
 } from "playwright";
 
-import { SIGNAL_HANDLING_OPTIONS, newPage } from "@ovr/capture-browser/browser";
+import { launchBrowser, newPage } from "@ovr/capture-browser/browser";
 import type { CaptureStrategy } from "@ovr/capture-browser/captureStrategies";
 import {
   blockExternalRequests,
@@ -122,8 +122,15 @@ const captureOnce = async (
     }
   }
 
+  const { image } = await takeStableScreenshot(
+    page,
+    networkActivity,
+    fullPage,
+    target.screenshotStability,
+  );
+
   return {
-    screenshot: (await takeStableScreenshot(page, fullPage, target.screenshotStability)).image,
+    screenshot: image,
     error: renderResult.ok ? null : renderResult.error.message,
   };
 };
@@ -188,10 +195,10 @@ const captureWithBrowser = async (
   origin: string,
   options: CaptureRunOptions,
 ): Promise<CaptureResult[]> => {
-  const browser = await getBrowserLauncher(browserName).launch({
-    ...SIGNAL_HANDLING_OPTIONS,
-    ...options.launchOptions,
-  });
+  const { browser, close } = await launchBrowser(
+    getBrowserLauncher(browserName),
+    options.launchOptions,
+  );
 
   try {
     const context = await browser.newContext({
@@ -226,7 +233,7 @@ const captureWithBrowser = async (
       blockedHosts.dispose();
     }
   } finally {
-    await browser.close();
+    await close();
   }
 };
 

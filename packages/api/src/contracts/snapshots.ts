@@ -429,7 +429,7 @@ export const snapshotDurationHistoryEntrySchema = z.object({
   captureDurationMs: z.number().int().nonnegative(),
   medianCaptureDurationMs: z.number().int().nonnegative().nullable().meta({
     description:
-      "Median duration of the snapshots with the same browser and viewport in the build, or null when it was not recorded. A branch build gets the value of the main branch build before it",
+      "Median duration of the snapshots with the same browser and viewport in the latest main branch build up to this one, or null when it was not recorded",
   }),
 });
 
@@ -442,8 +442,7 @@ export const getDurationHistoryInputSchema = z.object({
 
 export const getDurationHistoryOutputSchema = z.object({
   snapshots: z.array(snapshotDurationHistoryEntrySchema).meta({
-    description:
-      "How long this snapshot took in recent builds on the main branch, oldest first. With align center, this snapshot is included on any branch",
+    description: "How long this snapshot took in recent builds on any branch, oldest first",
   }),
 });
 
