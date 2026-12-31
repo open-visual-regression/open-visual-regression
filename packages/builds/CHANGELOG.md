@@ -1,5 +1,15 @@
 # @ovr/builds
 
+## 0.2.37
+
+### Patch Changes
+
+- [#897](https://github.com/open-visual-regression/open-visual-regression/pull/897) [`93d5c20`](https://github.com/open-visual-regression/open-visual-regression/commit/93d5c205373bd6c52adf6c5b59a7a0e7a0228424) Thanks [@tgfischer](https://github.com/tgfischer)! - Workers no longer pause after each Storybook download to measure every build in their cache, so a long-running worker stays as fast as a new one.
+- Updated dependencies [[`a85429c`](https://github.com/open-visual-regression/open-visual-regression/commit/a85429c3198598662eeda4c34ea4b0fe18327050), [`908b908`](https://github.com/open-visual-regression/open-visual-regression/commit/908b90891b652e072feaf4f75bdb02648d2b5272)]:
+  - @ovr/api@0.5.26
+  - @ovr/db@0.4.31
+  - @ovr/queue@0.4.21
+
 ## 0.2.36
 
 ### Patch Changes

@@ -1,5 +1,13 @@
 # @ovr/capture-browser
 
+## 0.0.20
+
+### Patch Changes
+
+- [#901](https://github.com/open-visual-regression/open-visual-regression/pull/901) [`4b3870f`](https://github.com/open-visual-regression/open-visual-regression/commit/4b3870f0f36eb14244f1632522d7be2add395806) Thanks [@tgfischer](https://github.com/tgfischer)! - Screenshots wait for images that only start loading once an animation ends, so those images are no longer missing from some builds.
+
+- [#904](https://github.com/open-visual-regression/open-visual-regression/pull/904) [`978b1b2`](https://github.com/open-visual-regression/open-visual-regression/commit/978b1b2f99c7ffcd4bc2c1652a2c16a0802b5ad2) Thanks [@tgfischer](https://github.com/tgfischer)! - Large background images are no longer blank in some WebKit screenshots. With `ovr capture storybook`, that needs Playwright 1.66.1 or later. Snapshots approved with a blank image change once.
+
 ## 0.0.19
 
 ### Patch Changes

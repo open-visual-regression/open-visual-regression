@@ -1,5 +1,11 @@
 # @ovr/api
 
+## 0.5.26
+
+### Patch Changes
+
+- [#903](https://github.com/open-visual-regression/open-visual-regression/pull/903) [`a85429c`](https://github.com/open-visual-regression/open-visual-regression/commit/a85429c3198598662eeda4c34ea4b0fe18327050) Thanks [@tgfischer](https://github.com/tgfischer)! - The duration chart on the insights tab includes pull request builds, so it covers the same builds as the recent history card.
+
 ## 0.5.25
 
 ### Patch Changes
