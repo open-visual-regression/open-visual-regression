@@ -1,5 +1,4 @@
 ---
-"@ovr/capture": patch
 "@ovr/web": patch
 "@ovr/worker": patch
 ---
