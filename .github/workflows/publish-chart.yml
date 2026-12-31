@@ -35,7 +35,7 @@ jobs:
           ref: ${{ github.event_name == 'workflow_dispatch' && format('v{0}', inputs.version) || github.sha }}
       - uses: azure/setup-helm@v5
         with:
-          version: v3.22.2
+          version: v4.3.3
       - uses: sigstore/cosign-installer@v4.1.4
 
       - name: Stamp the release version
