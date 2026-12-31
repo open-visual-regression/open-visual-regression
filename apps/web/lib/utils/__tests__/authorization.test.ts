@@ -45,10 +45,11 @@ describe("verifyRole", () => {
   });
 
   it("should return an error when the session cannot be retrieved", async () => {
-    mockGetSession.mockRejectedValue(new Error("DB connection failed"));
+    const error = new Error("DB connection failed");
+    mockGetSession.mockRejectedValue(error);
 
     const result = await verifyRole("admin");
 
-    expect(result).toEqual({ status: "error", error: "DB connection failed" });
+    expect(result).toEqual({ status: "error", error });
   });
 });

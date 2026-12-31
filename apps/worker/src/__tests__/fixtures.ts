@@ -1,6 +1,14 @@
 import { spawn, type ChildProcess } from "node:child_process";
+import { once } from "node:events";
 
-import { Queue, Worker, type Job, type Processor, type WorkerOptions } from "bullmq";
+import {
+  Queue,
+  Worker,
+  type Job,
+  type JobsOptions,
+  type Processor,
+  type WorkerOptions,
+} from "bullmq";
 import { v7 as uuidv7 } from "uuid";
 import { test as vitest } from "vitest";
 
@@ -8,7 +16,7 @@ import { dbClient } from "@ovr/db/client";
 import { db } from "@ovr/db/db";
 import { organization, projects, user as userTable } from "@ovr/db/schema";
 import { metricsFixture, type TestMetrics } from "@ovr/metrics/testing";
-import { buildRedisConnection, type QueueName, type RedisConnection } from "@ovr/queue";
+import { buildRedisConnection, QueueName, type RedisConnection } from "@ovr/queue";
 
 export { describe, expect } from "vitest";
 
@@ -33,6 +41,8 @@ type Fixtures = {
     options?: Omit<WorkerOptions, "connection">,
   ) => Worker;
   trackJob: <T extends Job>(job: T) => T;
+  /** Runs a job whose first attempt fails with the error, and returns it as the worker saw it. */
+  failJob: (error: Error, options?: JobsOptions) => Promise<Job>;
   metrics: TestMetrics;
   /** Stands in for a launched browser. */
   childProcess: ChildProcess;
@@ -136,6 +146,20 @@ export const test = vitest.extend<Fixtures>({
     });
 
     await Promise.all(jobs.map((job) => job.remove()));
+  },
+
+  failJob: async ({ openQueue, openWorker, trackJob }, use) => {
+    await use(async (error, options) => {
+      const worker = openWorker(QueueName.SNAPSHOT_CAPTURE, async () => {
+        throw error;
+      });
+      const failed = once(worker, "failed");
+
+      trackJob(await openQueue(QueueName.SNAPSHOT_CAPTURE).add("job", {}, options));
+
+      const [job] = await failed;
+      return job;
+    });
   },
 
   metrics: metricsFixture,
