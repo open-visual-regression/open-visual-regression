@@ -7,7 +7,7 @@ import { getCachedSession } from "@/lib/auth/session";
 
 import type { Result } from "../types";
 
-export const verifyRole = async (role: Role): Promise<Result<boolean>> => {
+export const verifyRole = async (role: Role): Promise<Result<boolean, unknown>> => {
   try {
     const session = await getCachedSession();
 
@@ -15,9 +15,6 @@ export const verifyRole = async (role: Role): Promise<Result<boolean>> => {
   } catch (err) {
     unstable_rethrow(err);
 
-    return {
-      status: "error",
-      error: err instanceof Error ? err.message : "Failed to verify the user's role",
-    };
+    return { status: "error", error: err };
   }
 };

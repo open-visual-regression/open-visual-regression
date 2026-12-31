@@ -3,4 +3,4 @@
 "@ovr/worker": patch
 ---
 
-Worker shutdowns no longer log `job failed` errors for captures that will run again. Web logs no longer show false page errors, and real ones include their cause.
+Captures handed to another worker during a shutdown no longer log `job failed` errors. Web page errors are logged with their cause, and background prerenders no longer log false ones.

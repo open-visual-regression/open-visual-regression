@@ -1,4 +1,4 @@
-import { implement, onError, ORPCError } from "@orpc/server";
+import { implement, onError, ORPCError, ValidationError } from "@orpc/server";
 import { headers } from "next/headers";
 
 import { contract } from "@ovr/api/contracts/contract";
@@ -7,6 +7,14 @@ import { createLogger } from "@ovr/logger";
 import { hasNextDigest, isNextControlFlowError, UnexpectedError } from "@/lib/utils/errors";
 
 const logger = createLogger("rpc");
+
+const isExpectedError = (error: unknown) =>
+  error instanceof ORPCError
+    ? error.code !== "INTERNAL_SERVER_ERROR"
+    : isNextControlFlowError(error);
+
+const getValidationIssues = (error: unknown) =>
+  error instanceof Error && error.cause instanceof ValidationError ? error.cause.issues : undefined;
 
 export const os = implement(contract)
   .use(async ({ next, path }) => {
@@ -24,9 +32,14 @@ export const os = implement(contract)
   })
   .use(
     onError((error, { path }) => {
-      if (!(error instanceof ORPCError) && !isNextControlFlowError(error)) {
-        logger.error({ err: error, path: path.join(".") }, "unexpected error");
+      if (isExpectedError(error)) {
+        return;
       }
+
+      logger.error(
+        { err: error, issues: getValidationIssues(error), path: path.join(".") },
+        "unexpected error",
+      );
     }),
   )
   .use(async ({ next }) => {

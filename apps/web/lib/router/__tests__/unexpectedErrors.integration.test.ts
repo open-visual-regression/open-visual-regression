@@ -1,3 +1,4 @@
+import { createRouterClient } from "@orpc/server";
 import { vi } from "vitest";
 
 import { dbClient } from "@ovr/db/client";
@@ -38,6 +39,28 @@ describe("unexpected errors", () => {
     );
   });
 
+  test("should log what is wrong with a result that breaks the contract", async ({ admin: _ }) => {
+    vi.spyOn(dbClient.projects, "countProjects").mockResolvedValue(Number.NaN);
+
+    const [error] = await serverClient.projects.count();
+
+    expect(error).toMatchObject({ code: "INTERNAL_SERVER_ERROR" });
+    expect(logError).toHaveBeenCalledWith(
+      expect.objectContaining({
+        err: expect.objectContaining({ message: "Output validation failed" }),
+        issues: [expect.objectContaining({ path: ["total"] })],
+      }),
+      "unexpected error",
+    );
+  });
+
+  test("should not log an error that a procedure returns on purpose", async () => {
+    const [error] = await serverClient.projects.count();
+
+    expect(error).toMatchObject({ code: "UNAUTHORIZED" });
+    expect(logError).not.toHaveBeenCalled();
+  });
+
   test("should not log a procedure that Next aborted", async ({ admin: _ }) => {
     vi.spyOn(dbClient.projects, "countProjects").mockRejectedValue(
       new DOMException("This operation was aborted", "AbortError"),
@@ -50,13 +73,22 @@ describe("unexpected errors", () => {
   });
 
   test("should log the original error when a page fails", async ({ admin: _ }) => {
-    const abortError = new DOMException("This operation was aborted", "AbortError");
-    vi.spyOn(dbClient.projects, "countProjects").mockRejectedValue(abortError);
+    const databaseError = new Error("simulated db failure");
+    vi.spyOn(dbClient.projects, "countProjects").mockRejectedValue(databaseError);
 
     const [error] = await serverClient.projects.count();
 
     expect(() => serverError(error)).toThrow("An unexpected server error occurred");
-    expect(logError).toHaveBeenCalledWith({ err: abortError }, "unhandled page error");
+    expect(logError).toHaveBeenCalledWith({ err: databaseError }, "unhandled page error");
+  });
+
+  test("should throw the original error to a router client", async ({ admin: _ }) => {
+    const abortError = new DOMException("This operation was aborted", "AbortError");
+    vi.spyOn(dbClient.projects, "countProjects").mockRejectedValue(abortError);
+
+    const routerClient = createRouterClient(serverClient);
+
+    await expect(routerClient.projects.count()).rejects.toBe(abortError);
   });
 
   test("should give Next its own prerender errors back", async ({ admin: _ }) => {
