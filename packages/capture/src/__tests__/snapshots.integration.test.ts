@@ -847,6 +847,23 @@ describe("snapshots", () => {
       expect(uploadSpy).not.toHaveBeenCalled();
     });
 
+    test("creates the missing diff of a snapshot that a previous attempt marked as errored", async ({
+      mainBuild,
+      captureConfiguration,
+    }) => {
+      await uploadArtifactWithIframe(mainBuild.artifactPath, IFRAME_HTML);
+      const [snapshot] = await dbClient.snapshots.createMany({
+        values: [{ buildId: mainBuild.id, ...captureConfiguration, targetId: "story-a" }],
+      });
+      await dbClient.snapshots.markErrored(snapshot!.id, "browser crashed");
+
+      await captureBuildGroup(mainBuild.id, captureConfiguration.browser, [snapshot!.id]);
+
+      expect(await dbClient.diffs.findBySnapshot(snapshot!.id)).toMatchObject({
+        processingStatus: "pending",
+      });
+    });
+
     test("keeps the build queued until its first snapshot starts capturing", async ({
       mainBuild,
       captureConfiguration,

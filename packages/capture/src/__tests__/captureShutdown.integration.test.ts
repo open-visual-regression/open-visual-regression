@@ -72,6 +72,33 @@ describe("captureBuildGroup", () => {
     expect(await dbClient.snapshots.findById(second!.id)).toMatchObject({ status: "queued" });
   }, 60_000);
 
+  test("creates the diff on the retry when the shutdown came before it was created", async ({
+    mainBuild,
+    captureConfiguration,
+  }) => {
+    await uploadArtifactWithIframe(mainBuild.artifactPath, IFRAME_HTML);
+    const [snapshot] = await dbClient.snapshots.createMany({
+      values: [{ buildId: mainBuild.id, ...captureConfiguration, targetId: "story-a" }],
+    });
+
+    const shutdown = new AbortController();
+    vi.spyOn(dbClient.diffs, "createMany").mockImplementationOnce(async () => {
+      shutdown.abort();
+      throw new Error("database is unreachable");
+    });
+
+    await expect(
+      captureBuildGroup(mainBuild.id, captureConfiguration.browser, [snapshot!.id], {
+        shutdownSignal: shutdown.signal,
+      }),
+    ).rejects.toThrow(ShutdownInterruptError);
+    await captureBuildGroup(mainBuild.id, captureConfiguration.browser, [snapshot!.id]);
+
+    expect(await dbClient.diffs.findBySnapshot(snapshot!.id)).toMatchObject({
+      processingStatus: "pending",
+    });
+  }, 60_000);
+
   test("fails the group when a failed upload cannot be recorded, so the job is retried", async ({
     mainBuild,
     captureConfiguration,
