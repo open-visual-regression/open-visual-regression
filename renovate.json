@@ -1,7 +1,12 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended", "customManagers:dockerfileVersions"],
+  "extends": [
+    "config:recommended",
+    "customManagers:dockerfileVersions",
+    "customManagers:githubActionsVersions"
+  ],
   "schedule": ["before 6am on monday"],
+  "prHourlyLimit": 0,
   "minimumReleaseAge": "3 days",
   "ignorePaths": ["**/node_modules/**", ".agents/**", "packages/storybook-compat/fixtures/**"],
   "vulnerabilityAlerts": {

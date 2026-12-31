@@ -13,7 +13,12 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 env:
+  # renovate: datasource=github-releases depName=yannh/kubeconform
   KUBECONFORM_VERSION: v0.6.7
+  # renovate: datasource=github-releases depName=helm-unittest/helm-unittest
+  HELM_UNITTEST_VERSION: v0.7.2
+  # renovate: datasource=docker depName=prom/prometheus
+  PROMETHEUS_VERSION: v3.1.0
 
 jobs:
   detect-changes:
@@ -67,13 +72,13 @@ jobs:
 
       - name: Unit tests
         run: |
-          helm plugin install https://github.com/helm-unittest/helm-unittest --version v0.7.2 --verify=false
+          helm plugin install https://github.com/helm-unittest/helm-unittest --version "$HELM_UNITTEST_VERSION" --verify=false
           helm unittest charts/ovr
 
       - name: Test alert rules
         run: |
           docker run --rm --entrypoint promtool -v "$PWD/charts/ovr/files:/rules" -w /rules \
-            prom/prometheus:v3.1.0 test rules prometheus-rules.test.yaml
+            "prom/prometheus:$PROMETHEUS_VERSION" test rules prometheus-rules.test.yaml
 
       - name: Install kubeconform
         run: |
