@@ -60,6 +60,9 @@ export type SnapshotsOutput = {
   filters?: AppliedFilters;
 };
 
+const FLAKY_DETECTION_HINT =
+  "OVR only looks for flaky snapshots when flaky detection is on, and it's off by default. An admin can check it under Settings → Jobs.";
+
 export const formatSnapshotsOutput = (
   { snapshots, total, nextCursor, filters }: SnapshotsOutput,
   json: boolean | undefined,
@@ -69,7 +72,13 @@ export const formatSnapshotsOutput = (
   }
 
   if (snapshots.length === 0) {
-    return ["No snapshots found.", formatAppliedFilters(filters)].filter(Boolean).join("\n");
+    return [
+      "No snapshots found.",
+      formatAppliedFilters(filters),
+      filters?.flag?.includes("flaky") && FLAKY_DETECTION_HINT,
+    ]
+      .filter(Boolean)
+      .join("\n");
   }
 
   const table = formatSnapshotsTable(
