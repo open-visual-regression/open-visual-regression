@@ -107,7 +107,7 @@ describe("BuildHeader", () => {
     );
   });
 
-  it("should say which branch's build a stacked build waits for", () => {
+  it("should say when a stacked build is waiting for its parent", () => {
     const build = mocks.build.generateBuild({
       status: "processing",
       parent: {
@@ -121,7 +121,7 @@ describe("BuildHeader", () => {
 
     renderComponent({ build });
 
-    expect(screen.getByText("waiting for the feature/a build")).toBeVisible();
+    expect(screen.getByText("waiting for its parent build")).toBeVisible();
   });
 
   it("should say why a stacked build was compared to main", async ({ user }) => {

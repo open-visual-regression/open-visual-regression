@@ -223,7 +223,7 @@ export const StackedWaiting: Story = {
       ...buildOverrides,
       status: "processing",
       parent: {
-        branch: "feature/empty-state-icon",
+        branch: "feature/add_empty_state_icon_to_the_snapshots_overview_page",
         branchUrl: null,
         status: "waiting",
         fallbackReason: null,

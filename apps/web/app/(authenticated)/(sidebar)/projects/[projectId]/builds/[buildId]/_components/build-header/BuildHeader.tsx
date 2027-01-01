@@ -100,7 +100,7 @@ export const BuildHeader = ({
           <BuildBranches build={build} />
           {waitingFor ? (
             <MetadataItem icon={<Icon icon={HourglassIcon} size={10} />}>
-              waiting for the {waitingFor} build
+              waiting for its parent build
             </MetadataItem>
           ) : null}
           {build.pullRequestUrl ? (
