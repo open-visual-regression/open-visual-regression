@@ -32,7 +32,7 @@ Baseline commit: a1b2c3d
 Baseline commit URL: https://github.com/example/repo/commit/a1b2c3d
 ```
 
-A snapshot with nothing to compare, because it's new or failed, prints `No diff for this snapshot.`
+A new snapshot has no baseline to compare against, so its pixel diff is `-`, and `--download` saves only `new.png`. For a failed snapshot, `Processing` is `error`.
 
 `--analyze` describes the change: how many pixels changed and where, whether the content moved, and whether the image changed size. Content that moves by a few pixels between builds usually points to an animation or something that depends on timing.
 

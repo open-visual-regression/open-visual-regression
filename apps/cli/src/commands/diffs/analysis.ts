@@ -11,9 +11,9 @@ export const analyzeImages = async (
   client: StorageClient,
   baselineImagePath: string | null,
   imagePath: string | null,
-): Promise<DiffAnalysis> => {
+): Promise<DiffAnalysis | null> => {
   if (!baselineImagePath || !imagePath) {
-    throw new Error("This snapshot has no baseline to analyze against.");
+    return null;
   }
 
   const [baseline, current] = await Promise.all([
@@ -27,12 +27,12 @@ export const analyzeImages = async (
 const formatDistance = (pixels: number, negative: string, positive: string): string | null =>
   pixels === 0 ? null : `${Math.abs(pixels)}px ${pixels < 0 ? negative : positive}`;
 
-export const formatDiffAnalysis = ({
-  changedPixelCount,
-  changedRegion,
-  shift,
-  sizeChange,
-}: DiffAnalysis): string => {
+export const formatDiffAnalysis = (analysis: DiffAnalysis | null): string => {
+  if (!analysis) {
+    return "Nothing to analyze, because there's no new image or no baseline image.";
+  }
+
+  const { changedPixelCount, changedRegion, shift, sizeChange } = analysis;
   const lines: string[] = [];
 
   if (sizeChange) {

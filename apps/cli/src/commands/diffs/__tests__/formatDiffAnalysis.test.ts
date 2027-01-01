@@ -30,6 +30,12 @@ describe("formatDiffAnalysis", () => {
     );
   });
 
+  it("should say when an image is missing", () => {
+    expect(formatDiffAnalysis(null)).toBe(
+      "Nothing to analyze, because there's no new image or no baseline image.",
+    );
+  });
+
   it("should report a size change and no changed pixels", () => {
     expect(
       formatDiffAnalysis({

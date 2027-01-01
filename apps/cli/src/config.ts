@@ -4,7 +4,7 @@ import { pathToFileURL } from "node:url";
 
 import { createJiti } from "jiti";
 
-import { createBuildInputSchema } from "@ovr/api/contracts/builds";
+import { confirmUploadInputSchema, createBuildInputSchema } from "@ovr/api/contracts/builds";
 import {
   DEFAULT_DEVICE_SCALE_FACTOR,
   DEFAULT_SCREENSHOT_STABILITY,
@@ -135,18 +135,14 @@ export const resolveDiffThreshold = (config: OvrConfig | undefined): number => {
     console.warn(`ovr.config: "diffThreshold" is deprecated. Use "diff.threshold" instead.`);
   }
 
-  const value = threshold ?? deprecated;
   const key = threshold === undefined ? "diffThreshold" : "diff.threshold";
+  const result = confirmUploadInputSchema.shape.diffThreshold.safeParse(threshold ?? deprecated);
 
-  if (value === undefined) {
-    return DEFAULT_DIFF_THRESHOLD;
+  if (!result.success) {
+    throw new Error(`ovr.config: "${key}" must be between 0.01 and 1`);
   }
 
-  if (typeof value !== "number" || !(value > 0 && value <= 1)) {
-    throw new Error(`ovr.config: "${key}" must be greater than 0 and at most 1`);
-  }
-
-  return value;
+  return result.data ?? DEFAULT_DIFF_THRESHOLD;
 };
 
 export const resolveDiffHighlight = (config: OvrConfig | undefined): DiffHighlight | undefined => {
