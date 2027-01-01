@@ -12,6 +12,7 @@ import { createClient } from "../../client";
 import { getApiKey, getServerUrl } from "../../config";
 import { formatCliError } from "../../errors";
 import { MAX_LIMIT, parseEnumOption } from "../../filters";
+import { parseBuildId, parseSnapshotIds } from "../../ids";
 import { collectAllPages } from "../../paginate";
 
 // The server refuses to rebuild a snapshot that is still being captured or whose story is skipped.
@@ -69,8 +70,12 @@ export const formatSnapshotsRebuildOutput = (
 
 export const rebuildCommand = new Command("rebuild")
   .description("Capture some of a build's snapshots again, by id or by filter")
-  .argument("<buildId>", "build id")
-  .argument("[snapshotIds...]", "snapshot ids to rebuild; omit to choose them with filters")
+  .argument("<buildId>", "build ID or URL", parseBuildId)
+  .argument(
+    "[snapshotIds...]",
+    "snapshot IDs or URLs to rebuild; omit to choose them with filters",
+    parseSnapshotIds,
+  )
   .option("--server-url <url>", "OVR server URL (defaults to ovr.config's serverUrl)")
   .option("--status <status...>", "rebuild snapshots with these statuses")
   .option("--browser <name...>", "rebuild snapshots captured in these browsers")

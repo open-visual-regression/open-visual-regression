@@ -15,12 +15,12 @@ export const finalize = os.commits.finalize
     const { keyScope, organizationId } = context;
 
     if (keyScope.kind === "project") {
-      const [build] = await dbClient.builds.findMany(
-        { projectIds: [keyScope.projectId], commitShas: [input.commitSha] },
-        { limit: 1 },
-      );
+      const builds = await dbClient.builds.findLatestForCommit({
+        organizationId,
+        commitSha: input.commitSha,
+      });
 
-      if (!build) {
+      if (!builds.some((build) => build.projectId === keyScope.projectId)) {
         throw new ORPCError("NOT_FOUND", {
           message: "this API key's project has no build for this commit",
         });

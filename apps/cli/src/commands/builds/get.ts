@@ -3,6 +3,7 @@ import { Command } from "commander";
 import { createClient } from "../../client";
 import { getApiKey, getServerUrl } from "../../config";
 import { formatCliError } from "../../errors";
+import { parseBuildId } from "../../ids";
 import { formatBuildOutput } from "./detail";
 
 type BuildsGetCommandOptions = {
@@ -13,7 +14,7 @@ type BuildsGetCommandOptions = {
 
 export const getCommand = new Command("get")
   .description("Show a single build")
-  .argument("<buildId>", "build id")
+  .argument("<buildId>", "build ID or URL", parseBuildId)
   .option("--server-url <url>", "OVR server URL (defaults to ovr.config's serverUrl)")
   .option("-c, --config <path>", "path to ovr.config file")
   .option("--json", "print the build as JSON instead of formatted text")

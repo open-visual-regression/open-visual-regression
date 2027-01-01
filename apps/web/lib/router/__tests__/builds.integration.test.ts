@@ -1083,6 +1083,31 @@ describe("builds", () => {
       expect(result?.builds.map((build) => build.id)).toEqual([matchingBuild!.id]);
     });
 
+    test("should find a build by its short commit sha", async ({ admin }) => {
+      const [, project] = await serverClient.projects.add(TEST_PROJECT);
+
+      await dbClient.builds.create({
+        projectId: project!.projectId,
+        branch: "main",
+        commitSha: "a".repeat(40),
+        artifactPath: "builds/a/artifact",
+        createdBy: admin.id,
+      });
+
+      const matchingBuild = await dbClient.builds.create({
+        projectId: project!.projectId,
+        branch: "main",
+        commitSha: "b".repeat(40),
+        artifactPath: "builds/b/artifact",
+        createdBy: admin.id,
+      });
+
+      const [error, result] = await serverClient.builds.list({ commitShas: ["bbbbbbb"] });
+
+      expect(error).toBeNull();
+      expect(result?.builds.map((build) => build.id)).toEqual([matchingBuild!.id]);
+    });
+
     test("should only return builds with a name matching the search term", async ({ admin }) => {
       const [, project] = await serverClient.projects.add(TEST_PROJECT);
 

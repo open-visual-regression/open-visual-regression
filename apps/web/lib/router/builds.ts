@@ -310,7 +310,7 @@ export const list = os.builds.list
       reviewStatus,
       statuses: statuses ? getBuildStatusFilters(statuses) : undefined,
       branches,
-      commitShas,
+      commitShas: commitShas?.map((commitSha) => commitSha.toLowerCase()),
       authors,
       search,
       sortDirection,

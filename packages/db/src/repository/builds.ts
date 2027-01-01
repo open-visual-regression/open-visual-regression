@@ -167,6 +167,16 @@ const getStatusFilter = (statuses?: StatusFilter[]) =>
       )
     : undefined;
 
+/** Matches full and short SHAs. "g" sorts after every hex digit, so a range covers each prefix. */
+const getCommitFilter = (commitShas?: string[]) =>
+  commitShas?.length
+    ? or(
+        ...commitShas.map((commitSha) =>
+          and(gte(builds.commitSha, commitSha), lt(builds.commitSha, `${commitSha}g`)),
+        ),
+      )
+    : undefined;
+
 const getFilters = ({
   organizationId,
   projectIds,
@@ -185,7 +195,7 @@ const getFilters = ({
     organizationId ? eq(projects.organizationId, organizationId) : undefined,
     projectIds?.length ? inArray(builds.projectId, projectIds) : undefined,
     branches?.length ? inArray(builds.branch, branches) : undefined,
-    commitShas?.length ? inArray(builds.commitSha, commitShas) : undefined,
+    getCommitFilter(commitShas),
     authors?.length ? inArray(builds.author, authors) : undefined,
     search ? ilike(builds.name, `%${search}%`) : undefined,
     processingStatus ? eq(builds.processingStatus, processingStatus) : undefined,

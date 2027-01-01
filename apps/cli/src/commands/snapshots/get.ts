@@ -4,6 +4,7 @@ import { createClient } from "../../client";
 import { getApiKey, getServerUrl } from "../../config";
 import { downloadImages } from "../../download";
 import { formatCliError } from "../../errors";
+import { parseSnapshotId } from "../../ids";
 import { formatSnapshotOutput } from "./detail";
 
 type SnapshotsGetCommandOptions = {
@@ -15,7 +16,7 @@ type SnapshotsGetCommandOptions = {
 
 export const getCommand = new Command("get")
   .description("Show a single snapshot")
-  .argument("<snapshotId>", "snapshot id")
+  .argument("<snapshotId>", "snapshot ID or URL", parseSnapshotId)
   .option("--server-url <url>", "OVR server URL (defaults to ovr.config's serverUrl)")
   .option("-c, --config <path>", "path to ovr.config file")
   .option("--json", "print the snapshot as JSON instead of formatted text")
