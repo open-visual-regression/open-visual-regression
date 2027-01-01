@@ -70,7 +70,8 @@ export type DiffHighlight = "exact" | "smart";
 
 export type DiffConfig = {
   /**
-   * Fraction of pixels that may differ (0, 1] before a snapshot needs review.
+   * Percentage of pixels that may differ before a snapshot needs review, from 0.01 to 1.
+   * `0.05` is 0.05%.
    * Override per story via `parameters.ovr.diff.threshold`.
    * @default 0.05
    */
@@ -84,7 +85,7 @@ export type DiffConfig = {
 };
 
 export type StoryDiffParameters = {
-  /** Replaces the config's `diff.threshold` for this story only. */
+  /** Replaces the config's `diff.threshold` for this story only. From 0 to 1. */
   threshold?: number;
   /** Replaces the config's `diff.highlight` for this story only. */
   highlight?: DiffHighlight;

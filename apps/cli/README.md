@@ -58,7 +58,7 @@ export default defineConfig({
 |--------|------|---------|-------------|
 | `viewports` | `Viewport[]` | `[]` | Every viewport available, named or not |
 | `defaultViewports` | `string[]` | every named viewport | Names from `viewports` captured automatically for every story |
-| `diff.threshold` | `number`, `(0, 1]` | `0.05` | Fraction of pixels that may differ before a snapshot needs review |
+| `diff.threshold` | `number`, `[0.01, 1]` | `0.05` | Percentage of pixels that may differ before a snapshot needs review, so `0.05` is 0.05% |
 | `diff.highlight` | `"exact" \| "smart"` | `"smart"` | How diff images mark what changed |
 | `diffThreshold` | `number` | | Deprecated. Use `diff.threshold` |
 | `waitForTimeout` | `number`, `[0, 30000]` | `0` | Milliseconds to wait before each screenshot, e.g. for slow-loading data or images |
@@ -132,7 +132,7 @@ export const Primary: Story = {
 | Field | Type | Description |
 |-------|------|-------------|
 | `viewports` | `(string \| { browser?, width, height? })[]` | Replaces (not merges with) the config's default viewport list for this story only. String entries reference a `name` from `ovr.config.ts`; object entries define a one-off viewport inline |
-| `diff.threshold` | `number` | Replaces the config's `diff.threshold` for this story only |
+| `diff.threshold` | `number`, `[0, 1]` | Replaces the config's `diff.threshold` for this story only. A value outside this range is ignored |
 | `diff.highlight` | `"exact" \| "smart"` | Replaces the config's `diff.highlight` for this story only |
 | `diffThreshold` | `number` | Deprecated. Use `diff.threshold` |
 | `waitForTimeout` | `number` | Replaces the config's `waitForTimeout` for this story only. Set `0` to opt a story out of a config-wide wait |

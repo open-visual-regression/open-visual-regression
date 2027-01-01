@@ -28,7 +28,7 @@ export default defineConfig({
 | `project` | `string` | | ID of the project to upload to, from its URL in OVR. Needed with an [organization API key](/manage/api-keys-and-tokens#api-keys). Overridden by `upload storybook --project` |
 | `viewports` | `Viewport[]` | `[]` | Every viewport available, named or not |
 | `defaultViewports` | `string[]` | every named viewport | Names from `viewports` to use by default |
-| `diff.threshold` | `number`, `(0, 1]` | `0.05` | Fraction of pixels that may differ before a snapshot needs review |
+| `diff.threshold` | `number`, `[0.01, 1]` | `0.05` | Percentage of pixels that may differ before a snapshot needs review, so `0.05` is 0.05% |
 | `diff.highlight` | `"exact" \| "smart"` | `"smart"` | How [diff images](/review-builds) mark what changed, for this build |
 | `diffThreshold` | `number` | | Deprecated. Use `diff.threshold`. Setting both is an error |
 | `waitForTimeout` | `number`, `[0, 30000]` | `0` | Milliseconds to wait before each screenshot, e.g. for slow-loading data or images |
