@@ -75,22 +75,16 @@ request is **stacked** on another one.
 
 ### 3. List what changed
 
-Include `approved` and `rejected`, or a build someone already reviewed looks empty. Save the
-list to a file outside the repository, because it can be long:
-
 ```bash
-mkdir -p /tmp/ovr/<buildId>
 ovr snapshots counts <buildId>
-ovr snapshots list <buildId> --status needs_review approved rejected error \
-  --limit 100 --all --json > /tmp/ovr/<buildId>/snapshots.json
-jq -r '.snapshots | group_by(.targetId)[] | [(map(.status) | unique | join(",")),
-  "\(.[0].targetTitle) / \(.[0].targetName)",
-  (map("\(.viewportName)/\(.browser) \(.diffPercent // (if .status == "error" then "failed" else "new" end)) \(.id)") | join("; "))] | @tsv' \
-  /tmp/ovr/<buildId>/snapshots.json
+ovr snapshots list <buildId> --status needs_review approved rejected error --all
 ```
 
-That prints one line per story. `skipped` in the counts means the snapshot wasn't taken, usually
-because the change couldn't affect it. OVR doesn't report stories that were deleted.
+Include `approved` and `rejected`, or a build someone already reviewed looks empty. `DIFF%` is `-`
+for a new or failed snapshot. If the list is long, save it to a file outside the repository.
+
+`skipped` in the counts means the snapshot wasn't taken, usually because the change couldn't affect
+it. OVR doesn't report stories that were deleted.
 
 ### 4. Look at the images and decide
 
@@ -164,16 +158,12 @@ ovr snapshots list <buildId> --search "<story name>"     # one story
 ```
 
 Flaky detection is off by default, so no results doesn't mean nothing is flaky. An admin can
-check it under **Settings → Jobs**. Without it, count how often each snapshot changed on main, and
-read the history of those that changed most:
+check it under **Settings → Jobs**. Without it, list what changed in the latest main builds, and
+read the history of each snapshot that changed in more than one:
 
 ```bash
-ovr builds list --branch main --limit 100 --json |
-  jq -r '.builds[] | select(.status == "auto_approved") | .id' |
-  while read -r id; do
-    ovr snapshots list "$id" --status auto_approved --limit 100 --all --json |
-      jq -r '.snapshots[] | "\(.targetId) \(.viewportName) \(.browser)"'
-  done | sort | uniq -c | sort -rn | head -20
+ovr builds list --branch main --status auto_approved
+ovr snapshots list <buildId> --status auto_approved --all
 ```
 
 ### 2. Read its history
