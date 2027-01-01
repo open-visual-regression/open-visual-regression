@@ -85,7 +85,7 @@ export type DiffConfig = {
 };
 
 export type StoryDiffParameters = {
-  /** Replaces the config's `diff.threshold` for this story only. */
+  /** Replaces the config's `diff.threshold` for this story only. From 0 to 1. */
   threshold?: number;
   /** Replaces the config's `diff.highlight` for this story only. */
   highlight?: DiffHighlight;

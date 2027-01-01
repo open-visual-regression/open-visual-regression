@@ -132,7 +132,7 @@ export const Primary: Story = {
 | Field | Type | Description |
 |-------|------|-------------|
 | `viewports` | `(string \| { browser?, width, height? })[]` | Replaces (not merges with) the config's default viewport list for this story only. String entries reference a `name` from `ovr.config.ts`; object entries define a one-off viewport inline |
-| `diff.threshold` | `number` | Replaces the config's `diff.threshold` for this story only |
+| `diff.threshold` | `number`, `[0, 1]` | Replaces the config's `diff.threshold` for this story only. A value outside this range is ignored |
 | `diff.highlight` | `"exact" \| "smart"` | Replaces the config's `diff.highlight` for this story only |
 | `diffThreshold` | `number` | Deprecated. Use `diff.threshold` |
 | `waitForTimeout` | `number` | Replaces the config's `waitForTimeout` for this story only. Set `0` to opt a story out of a config-wide wait |
