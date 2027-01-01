@@ -63,10 +63,21 @@ describe("formatSnapshotsOutput", () => {
   it("should report every flag that produced an empty result", () => {
     expect(
       formatSnapshotsOutput(
-        { snapshots: [], total: 0, nextCursor: null, filters: { flag: ["flaky", "warning"] } },
+        { snapshots: [], total: 0, nextCursor: null, filters: { flag: ["warning", "new"] } },
         false,
       ),
-    ).toBe("No snapshots found.\nFilters: flag=flaky,warning");
+    ).toBe("No snapshots found.\nFilters: flag=warning,new");
+  });
+
+  it("should say that flaky detection may be off when there are no flaky snapshots", () => {
+    expect(
+      formatSnapshotsOutput(
+        { snapshots: [], total: 0, nextCursor: null, filters: { flag: ["flaky"] } },
+        false,
+      ),
+    ).toBe(
+      "No snapshots found.\nFilters: flag=flaky\nOVR only looks for flaky snapshots when flaky detection is on, and it's off by default. An admin can check it under Settings → Jobs.",
+    );
   });
 
   it("should print a row carrying the story, viewport and diff percentage", () => {
