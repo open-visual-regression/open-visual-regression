@@ -126,6 +126,15 @@ export const updateResult = async (id: string, result: UpdateResultInput) => {
   return build;
 };
 
+export const updateReviewStatus = async (id: string, reviewStatus: BuildReviewStatus) => {
+  const [build] = await db
+    .update(builds)
+    .set({ reviewStatus })
+    .where(and(eq(builds.id, id), ne(builds.processingStatus, "canceled")))
+    .returning();
+  return build;
+};
+
 export type BuildDbSchema = Awaited<ReturnType<typeof findById>>;
 
 export type SortDirection = "asc" | "desc";

@@ -2699,6 +2699,28 @@ describe("builds", () => {
       });
     });
 
+    test("should keep a build finished when it finishes during a vote", async ({
+      mainBuild,
+      captureConfiguration,
+    }) => {
+      await dbClient.builds.updateProcessingStatus(mainBuild.id, "processing");
+      await seedDiffs(mainBuild.id, captureConfiguration, [
+        { processingStatus: "success", reviewStatus: "approved" },
+      ]);
+      const findByBuild = dbClient.diffs.findByBuild;
+      vi.spyOn(dbClient.diffs, "findByBuild").mockImplementationOnce(async (buildId) => {
+        await dbClient.builds.updateProcessingStatus(buildId, "success");
+        return findByBuild(buildId);
+      });
+
+      await updateBuildReviewStatus(mainBuild.id);
+
+      expect(await dbClient.builds.findById(mainBuild.id)).toMatchObject({
+        processingStatus: "success",
+        reviewStatus: "approved",
+      });
+    });
+
     test("leaves a canceled build canceled even when a diff is voted on", async ({
       featureBuild,
       captureConfiguration,
