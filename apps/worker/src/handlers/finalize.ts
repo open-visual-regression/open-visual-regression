@@ -5,8 +5,15 @@ import { retryChangedSnapshots } from "@ovr/builds/snapshotRetries";
 import { dbClient } from "@ovr/db/client";
 import type { FinalizeJobPayload } from "@ovr/queue";
 
+const DEFAULT_RETRY_MAX_PERCENT = 10;
+
 const getRetryMaxPercent = (): number =>
-  z.coerce.number().min(0).max(100).catch(0).parse(process.env.OVR_SNAPSHOT_RETRY_MAX_PERCENT);
+  z.coerce
+    .number()
+    .min(0)
+    .max(100)
+    .catch(DEFAULT_RETRY_MAX_PERCENT)
+    .parse(process.env.OVR_SNAPSHOT_RETRY_MAX_PERCENT || undefined);
 
 type FinalizeJob = { data: FinalizeJobPayload };
 

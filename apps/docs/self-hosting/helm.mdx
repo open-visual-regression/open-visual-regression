@@ -72,7 +72,7 @@ serviceAccount:
 
 ## Sizing
 
-CPU and memory grow with how many snapshots are taken at once. Each worker takes `worker.concurrency` snapshots at a time, two by default, each in its own browser. The chart sets no requests or limits, so set `worker.resources` from what you see under load.
+CPU and memory grow with how many snapshots are taken at once. Each worker takes `worker.concurrency` snapshots at a time, two by default, each in its own browser, and [retries changed snapshots](/flaky-snapshots#retry-changed-snapshots) in one more. The chart sets no requests or limits, so set `worker.resources` from what you see under load.
 
 | Value | Default | Description |
 | --- | --- | --- |

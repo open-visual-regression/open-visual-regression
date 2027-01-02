@@ -12,7 +12,6 @@ describe("snapshotRetry", () => {
     photoPage,
     runBuild,
   }) => {
-    vi.stubEnv("OVR_SNAPSHOT_RETRY_MAX_PERCENT", "10");
     const page = photoPage([400, null, 400]);
     await runBuild("main", page);
 
@@ -26,13 +25,25 @@ describe("snapshotRetry", () => {
     photoPage,
     runBuild,
   }) => {
-    vi.stubEnv("OVR_SNAPSHOT_RETRY_MAX_PERCENT", "10");
     const page = photoPage([400, null, 400]);
     await runBuild("main", page);
     await runBuild("main", page);
 
     expect(await runBuild("feature", page)).toMatchObject({ reviewStatus: "unchanged" });
   }, 60_000);
+
+  test("should leave a change to review when retries are turned off", async ({
+    comparedBuild: { build },
+  }) => {
+    vi.stubEnv("OVR_SNAPSHOT_RETRY_MAX_PERCENT", "0");
+
+    await finalize.run({ data: { buildId: build.id } });
+
+    expect(await dbClient.builds.findById(build.id)).toMatchObject({
+      processingStatus: "success",
+      reviewStatus: "needs_review",
+    });
+  });
 
   test("should finish a build with the results it has when its retries fail", async ({
     comparedBuild: { build, snapshot },

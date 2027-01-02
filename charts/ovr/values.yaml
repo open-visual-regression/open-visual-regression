@@ -210,7 +210,7 @@ worker:
   captureQueueMaxDeadlineMinutes: ""
   # Take a build's changed snapshots a second time when at most this
   # percentage of them changed. 0 turns it off. Empty uses the app
-  # default (0).
+  # default (10).
   snapshotRetryMaxPercent: ""
   # Minutes a stacked build waits for its parent build to be uploaded.
   # 0 doesn't wait. Empty uses the app default (5).

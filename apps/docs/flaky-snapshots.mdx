@@ -35,7 +35,7 @@ On the main branch, changes are approved automatically, so a flaked screenshot i
 
 A retried snapshot's logs are the first try's.
 
-Retries are off by default. Set [`OVR_SNAPSHOT_RETRY_MAX_PERCENT`](/reference/environment-variables#snapshots) on the worker to turn them on.
+A build where a large share of the snapshots changed isn't retried. Set [`OVR_SNAPSHOT_RETRY_MAX_PERCENT`](/reference/environment-variables#snapshots) on the worker to change the limit or turn retries off.
 
 ## Turn on detection
 
