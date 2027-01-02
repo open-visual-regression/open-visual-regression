@@ -36,12 +36,10 @@ describe("verifyRole", () => {
     expect(result).toEqual({ status: "ok", data: false });
   });
 
-  it("should deny access when the user is not logged in", async () => {
+  it("should redirect to login when the user is not logged in", async () => {
     mockGetSession.mockResolvedValue(null);
 
-    const result = await verifyRole("admin");
-
-    expect(result).toEqual({ status: "ok", data: false });
+    await expect(verifyRole("admin")).rejects.toThrow("NEXT_REDIRECT");
   });
 
   it("should return an error when the session cannot be retrieved", async () => {

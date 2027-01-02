@@ -3,15 +3,19 @@ import { beforeEach, vi } from "vitest";
 
 import { mocks } from "@ovr/mocks";
 
+import { auth } from "@/lib/auth/auth";
 import { orpcServerClient } from "@/lib/orpc/server";
 import { describe, expect, it, render, screen, within } from "@/test-utils";
 
 import OverviewPage from "../page";
 
+vi.mock("next/headers");
 vi.mock("next/server");
 
+vi.mock("@/lib/auth/auth");
 vi.mock("@/lib/orpc/server");
 
+const mockGetSession = vi.mocked(auth.api.getSession);
 const listFlakySnapshots = vi.mocked(orpcServerClient.snapshots.listFlaky);
 const listSnapshots = vi.mocked(orpcServerClient.snapshots.list);
 
@@ -29,6 +33,10 @@ const renderPage = async () =>
 
 describe("OverviewPage", () => {
   beforeEach(() => {
+    mockGetSession.mockResolvedValue({
+      user: mocks.user.generateAuthUser(),
+      session: mocks.session.generateSession(),
+    });
     getBuildThroughput.mockResolvedValue({ buckets: [] });
     getSnapshotThroughput.mockResolvedValue({ buckets: [] });
     getCaptureDurations.mockResolvedValue({ overall: null, days: [] });

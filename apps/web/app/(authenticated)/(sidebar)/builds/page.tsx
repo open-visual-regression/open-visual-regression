@@ -2,6 +2,7 @@ import { dehydrate, HydrationBoundary, noop } from "@tanstack/react-query";
 
 import { Typography } from "@ovr/ui/components/typography";
 
+import { requireSession } from "@/lib/auth/session";
 import { BuildsFilters } from "@/lib/components/builds-section/BuildsFilters";
 import { BuildsSearchField } from "@/lib/components/builds-section/BuildsSearchField";
 import { parseBuildsSearchParams } from "@/lib/components/builds-section/buildsSearchParams";
@@ -23,6 +24,8 @@ export default async function BuildsPage(props: BuildsPageProps) {
   const rawSearchParams = await props.searchParams;
   const { search, projectIds, statuses, branches, authors, commitShas } =
     parseBuildsSearchParams(rawSearchParams);
+
+  await requireSession();
 
   const queryClient = getQueryClient();
 

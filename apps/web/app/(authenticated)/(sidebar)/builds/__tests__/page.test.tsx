@@ -3,15 +3,20 @@ import { beforeEach, vi } from "vitest";
 
 import { mocks } from "@ovr/mocks";
 
+import { auth } from "@/lib/auth/auth";
 import { orpcServerClient } from "@/lib/orpc/server";
 import { describe, expect, it, render, screen } from "@/test-utils";
 
 import BuildsPage from "../page";
 
+vi.mock("next/headers");
 vi.mock("next/navigation");
+vi.mock("next/server");
 
+vi.mock("@/lib/auth/auth");
 vi.mock("@/lib/orpc/server");
 
+const mockGetSession = vi.mocked(auth.api.getSession);
 const listBuilds = vi.mocked(orpcServerClient.builds.list);
 const listStatuses = vi.mocked(orpcServerClient.builds.listStatuses);
 const listBranches = vi.mocked(orpcServerClient.builds.listBranches);
@@ -40,6 +45,10 @@ const renderPage = async (searchParams: Record<string, string | string[]> = {}) 
 
 describe("BuildsPage", () => {
   beforeEach(() => {
+    mockGetSession.mockResolvedValue({
+      user: mocks.user.generateAuthUser(),
+      session: mocks.session.generateSession(),
+    });
     listProjects.mockResolvedValue({ projects: PROJECTS, nextCursor: null });
     listStatuses.mockResolvedValue({ statuses: ["queued", "needs_review"] });
     listBranches.mockResolvedValue({ branches: ["main", "develop"] });

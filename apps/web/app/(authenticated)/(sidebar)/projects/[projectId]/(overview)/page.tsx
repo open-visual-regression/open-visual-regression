@@ -2,7 +2,7 @@ import { dehydrate, HydrationBoundary, noop } from "@tanstack/react-query";
 import { notFound } from "next/navigation";
 
 import { toRole } from "@/lib/auth/roles";
-import { getCachedSession } from "@/lib/auth/session";
+import { requireSession } from "@/lib/auth/session";
 import { BuildsFilters } from "@/lib/components/builds-section/BuildsFilters";
 import { BuildsSearchField } from "@/lib/components/builds-section/BuildsSearchField";
 import { parseBuildsSearchParams } from "@/lib/components/builds-section/buildsSearchParams";
@@ -27,6 +27,8 @@ export default async function ProjectPage(props: ProjectPageProps) {
   const { search, statuses, branches, authors, commitShas } =
     parseBuildsSearchParams(rawSearchParams);
 
+  const session = await requireSession();
+
   const [[projectError, projectResult], [baselineError, baselineResult]] = await Promise.all([
     serverClient.projects.getOne({ projectId }),
     serverClient.projects.getBaselineBuild({ projectId }),
@@ -42,34 +44,32 @@ export default async function ProjectPage(props: ProjectPageProps) {
 
   const queryClient = getQueryClient();
 
-  const [session, statusesResult, branchesResult, authorsResult, commitShasResult] =
-    await Promise.all([
-      getCachedSession(),
-      queryClient.query(orpcServer.builds.listStatuses.queryOptions({ input: { projectId } })),
-      queryClient.query(
-        orpcServer.builds.listBranches.queryOptions({ input: { projectId, search: undefined } }),
-      ),
-      queryClient.query(
-        orpcServer.builds.listAuthors.queryOptions({ input: { projectId, search: undefined } }),
-      ),
-      queryClient.query(
-        orpcServer.builds.listCommitShas.queryOptions({ input: { projectId, search: undefined } }),
-      ),
-      queryClient
-        .infiniteQuery(
-          orpcServer.builds.list.infiniteOptions(
-            buildsListInfiniteOptions({
-              projectIds: [projectId],
-              search,
-              statuses,
-              branches,
-              authors,
-              commitShas,
-            }),
-          ),
-        )
-        .catch(noop),
-    ]);
+  const [statusesResult, branchesResult, authorsResult, commitShasResult] = await Promise.all([
+    queryClient.query(orpcServer.builds.listStatuses.queryOptions({ input: { projectId } })),
+    queryClient.query(
+      orpcServer.builds.listBranches.queryOptions({ input: { projectId, search: undefined } }),
+    ),
+    queryClient.query(
+      orpcServer.builds.listAuthors.queryOptions({ input: { projectId, search: undefined } }),
+    ),
+    queryClient.query(
+      orpcServer.builds.listCommitShas.queryOptions({ input: { projectId, search: undefined } }),
+    ),
+    queryClient
+      .infiniteQuery(
+        orpcServer.builds.list.infiniteOptions(
+          buildsListInfiniteOptions({
+            projectIds: [projectId],
+            search,
+            statuses,
+            branches,
+            authors,
+            commitShas,
+          }),
+        ),
+      )
+      .catch(noop),
+  ]);
 
   const statusOptions = statusesResult.statuses.map((status) => ({
     value: status,
@@ -95,7 +95,7 @@ export default async function ProjectPage(props: ProjectPageProps) {
           projectId={projectId}
           projectName={projectResult.project.name}
           hasBaseline={Boolean(baselineResult.build)}
-          role={toRole(session?.user.role)}
+          role={toRole(session.user.role)}
         />
       }
       filters={

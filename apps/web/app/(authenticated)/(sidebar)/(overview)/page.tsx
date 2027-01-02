@@ -3,6 +3,7 @@ import { connection } from "next/server";
 
 import { Typography } from "@ovr/ui/components/typography";
 
+import { requireSession } from "@/lib/auth/session";
 import { getQueryClient } from "@/lib/orpc/query-client";
 import { orpcServer } from "@/lib/orpc/server";
 import {
@@ -21,6 +22,7 @@ import { WarningSnapshotsSection } from "../_components/WarningSnapshotsSection"
 
 export default async function OverviewPage() {
   await connection();
+  await requireSession();
 
   const queryClient = getQueryClient();
 
