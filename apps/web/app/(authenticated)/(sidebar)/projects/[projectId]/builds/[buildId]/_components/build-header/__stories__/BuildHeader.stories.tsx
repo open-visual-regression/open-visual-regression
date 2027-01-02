@@ -232,6 +232,10 @@ export const StackedWaiting: Story = {
     }),
     snapshotCounts,
   },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "why this build is waiting" }));
+  },
 };
 
 export const StackedComparedToMain: Story = {

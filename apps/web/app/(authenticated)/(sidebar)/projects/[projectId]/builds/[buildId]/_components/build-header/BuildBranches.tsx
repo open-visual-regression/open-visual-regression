@@ -1,6 +1,7 @@
 import { type BuildDetailSchema } from "@ovr/api/contracts/builds";
-import { ArrowLeftIcon, GitBranchIcon, Icon } from "@ovr/ui/components/icon";
+import { ArrowLeftIcon, GitBranchIcon, HourglassIcon, Icon } from "@ovr/ui/components/icon";
 
+import { BuildBaseNote } from "./BuildBaseNote";
 import { BuildFallbackWarning } from "./BuildFallbackWarning";
 import { GitPill } from "./GitPill";
 
@@ -69,6 +70,15 @@ export const BuildBranches = ({ build }: BuildBranchesProps) => {
           baseBranch={build.parent.branch}
           fallbackReason={build.parent.fallbackReason}
         />
+      ) : null}
+      {build.parent?.status === "waiting" ? (
+        <BuildBaseNote
+          icon={HourglassIcon}
+          label="why this build is waiting"
+          className="text-ovr-fg-secondary"
+        >
+          This build is waiting for the {build.parent.branch} build&apos;s snapshots to compare to.
+        </BuildBaseNote>
       ) : null}
       <Icon icon={ArrowLeftIcon} size={10} className="shrink-0 text-ovr-fg-secondary" />
       {branchPill}

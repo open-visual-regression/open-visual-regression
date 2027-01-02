@@ -5,7 +5,6 @@ import {
   Icon,
   FastForwardIcon,
   CircleSlash2Icon,
-  HourglassIcon,
   TimerIcon,
   UserIcon,
 } from "@ovr/ui/components/icon";
@@ -98,11 +97,6 @@ export const BuildHeader = ({
             <RunBadge runNumber={build.runNumber} />
           </div>
           <BuildBranches build={build} />
-          {waitingFor ? (
-            <MetadataItem icon={<Icon icon={HourglassIcon} size={10} />}>
-              waiting for its parent build
-            </MetadataItem>
-          ) : null}
           {build.pullRequestUrl ? (
             <ExternalLink href={build.pullRequestUrl} className="hidden md:inline-flex">
               view pull request
