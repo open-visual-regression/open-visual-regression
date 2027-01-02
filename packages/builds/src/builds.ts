@@ -876,11 +876,7 @@ export const updateBuildReviewStatus = async (buildId: string): Promise<void> =>
     return;
   }
 
-  await dbClient.builds.updateResult(buildId, {
-    processingStatus: build.processingStatus,
-    reviewStatus,
-    errorMessage: build.errorMessage,
-  });
+  await dbClient.builds.updateReviewStatus(buildId, reviewStatus);
 
   await publishStatus(buildId);
 };
