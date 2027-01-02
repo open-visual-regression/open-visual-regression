@@ -66,6 +66,16 @@ Every command that talks to OVR takes these:
 
 Commands that print results also take `--json`, which prints JSON instead of a table. Progress messages go to stderr, so the JSON on stdout can be piped to `jq`.
 
+## Behind a proxy
+
+Node.js doesn't use `HTTPS_PROXY` or `HTTP_PROXY` by default. To send the CLI's requests through your proxy, also set:
+
+```sh
+export NODE_USE_ENV_PROXY=1
+```
+
+Hosts in `NO_PROXY` are still reached directly. This needs Node.js 22.21 or later.
+
 ## Exit codes
 
 Commands exit `0` on success and `1` on failure. With `--wait`, a command exits `0` only when the build is `unchanged`, `auto_approved`, or `approved`. It exits `1` when the build needs review, is rejected or canceled, fails, or times out.
