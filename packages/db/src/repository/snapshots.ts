@@ -180,6 +180,16 @@ export const findIdenticalCaptures = (
     .orderBy(desc(snapshots.id))
     .limit(limit);
 
+export type UpdateImageInput = Pick<
+  typeof snapshots.$inferSelect,
+  "imagePath" | "imageHash" | "imageWidth" | "imageHeight" | "hasUncaughtPageError"
+>;
+
+export const updateImage = async (id: string, image: UpdateImageInput, tx: DbClient = db) => {
+  const [snapshot] = await tx.update(snapshots).set(image).where(eq(snapshots.id, id)).returning();
+  return snapshot;
+};
+
 export const setBaseline = async (id: string, baselineSnapshotId: string | null) => {
   await db.update(snapshots).set({ baselineSnapshotId }).where(eq(snapshots.id, id));
 };

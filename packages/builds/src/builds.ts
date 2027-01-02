@@ -496,7 +496,7 @@ export const checkIsLatestBuild = async (build: BranchBuild): Promise<boolean> =
 
 type RebuildableOptions = { isLatestBuild?: boolean };
 
-const isBuildInProgress = (build: Pick<BuildCandidate, "processingStatus">): boolean =>
+export const isBuildInProgress = (build: Pick<BuildCandidate, "processingStatus">): boolean =>
   build.processingStatus === "queued" || build.processingStatus === "processing";
 
 export const checkRebuildable = async (

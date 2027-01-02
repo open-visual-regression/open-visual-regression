@@ -180,7 +180,7 @@ const getBrowserLauncher = (browser: string) => {
   return launcher;
 };
 
-type CapturePage = {
+export type CapturePage = {
   page: Page;
   origin: string;
   // The viewport Storybook loaded at, while no story has rendered on the page yet.
@@ -194,7 +194,7 @@ type CapturePage = {
   close: () => Promise<void>;
 };
 
-const launchCapturePage = async (
+export const launchCapturePage = async (
   buildId: string,
   browserName: string,
   proxy: StaticProxy,
@@ -313,7 +313,7 @@ const reloadTargetPage = async (
   });
 };
 
-type CapturedSnapshot = {
+export type CapturedSnapshot = {
   snapshotId: string;
   browser: string;
   screenshot: Buffer;
@@ -371,7 +371,7 @@ const startSnapshot = async (
   return snapshot;
 };
 
-const captureSnapshotOnPage = async (
+export const captureSnapshotOnPage = async (
   capturePage: CapturePage,
   strategy: CaptureStrategy,
   buildId: string,
@@ -562,14 +562,15 @@ const captureSnapshotOnPage = async (
   }
 };
 
-const toSnapshotImagePath = (
+export const toSnapshotImagePath = (
   build: Pick<NonNullable<BuildDbSchema>, "id" | "projectId">,
   name: string,
 ): string => `${build.projectId}/builds/${build.id}/snapshots/${name}.png`;
 
-const toImageHash = (image: Buffer): string => createHash("sha256").update(image).digest("hex");
+export const toImageHash = (image: Buffer): string =>
+  createHash("sha256").update(image).digest("hex");
 
-const storeScreenshot = async (
+export const storeScreenshot = async (
   imagePath: string,
   captured: Pick<CapturedSnapshot, "screenshot" | "layout">,
 ) => {
@@ -914,7 +915,7 @@ const diffResult = (
   return changed ? "changed" : "unchanged";
 };
 
-const findSnapshot = async (snapshotId: string | null | undefined) =>
+export const findSnapshot = async (snapshotId: string | null | undefined) =>
   snapshotId ? ((await dbClient.snapshots.findById(snapshotId)) ?? null) : null;
 
 type BaselineLookupBuild = { id: string; commitSha: string };

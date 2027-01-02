@@ -19,6 +19,7 @@ import * as organizations from "./repository/organizations";
 import * as projects from "./repository/projects";
 import * as settings from "./repository/settings";
 import * as snapshotLogs from "./repository/snapshotLogs";
+import * as snapshotRetries from "./repository/snapshotRetries";
 import * as snapshots from "./repository/snapshots";
 import * as snapshotVariants from "./repository/snapshotVariants";
 import * as stackedBuilds from "./repository/stackedBuilds";
@@ -39,6 +40,7 @@ export const dbClient = {
   buildMedianCaptureDurations,
   snapshots,
   snapshotLogs,
+  snapshotRetries,
   snapshotVariants,
   flakySnapshots,
   diffs,

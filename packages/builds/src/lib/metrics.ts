@@ -1,4 +1,4 @@
-import type { BuildType } from "@ovr/db/schema";
+import type { BuildType, SnapshotRetryResult } from "@ovr/db/schema";
 import { createCounter, createHistogram, DURATION_BUCKETS_SECONDS } from "@ovr/metrics";
 
 export type BuildTrigger = "upload" | "rebuild";
@@ -50,6 +50,11 @@ export const buildDuration = createHistogram<{
   unit: "s",
   buckets: DURATION_BUCKETS_SECONDS,
 });
+
+export const snapshotsRetried = createCounter<{ result: SnapshotRetryResult }>(
+  "ovr.snapshots.retried",
+  { description: "Changed snapshots taken a second time, by result." },
+);
 
 export const buildCaptureWait = createHistogram<{ size: BuildSize }>(
   "ovr.build.capture.wait.seconds",

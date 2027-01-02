@@ -1,6 +1,6 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 
-import { db } from "../db";
+import { db, type DbClient } from "../db";
 import { diffReviews } from "../schema";
 
 export const upsertVote = async (values: typeof diffReviews.$inferInsert) => {
@@ -34,6 +34,14 @@ export const removeVote = async (diffId: string, reviewerId: string) => {
   await db
     .delete(diffReviews)
     .where(and(eq(diffReviews.diffId, diffId), eq(diffReviews.reviewerId, reviewerId)));
+};
+
+export const existsForDiff = async (diffId: string, tx: DbClient): Promise<boolean> => {
+  const vote = await tx.query.diffReviews.findFirst({
+    columns: { diffId: true },
+    where: eq(diffReviews.diffId, diffId),
+  });
+  return vote !== undefined;
 };
 
 const reviewerColumns = { id: true, name: true, image: true } as const;

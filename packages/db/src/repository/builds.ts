@@ -93,6 +93,18 @@ export const lock = async (id: string, tx: DbClient): Promise<void> => {
   await tx.select({ id: builds.id }).from(builds).where(eq(builds.id, id)).for("no key update");
 };
 
+const IN_PROGRESS_STATUSES: BuildProcessingStatus[] = ["queued", "processing"];
+
+/** Lock a build and return whether it is still in progress. */
+export const lockIfInProgress = async (id: string, tx: DbClient): Promise<boolean> => {
+  const [build] = await tx
+    .select({ id: builds.id })
+    .from(builds)
+    .where(and(eq(builds.id, id), inArray(builds.processingStatus, IN_PROGRESS_STATUSES)))
+    .for("no key update");
+  return build !== undefined;
+};
+
 export const cancelIfInProgress = async (
   id: string,
   canceledBy: string | null,
@@ -106,7 +118,7 @@ export const cancelIfInProgress = async (
       canceledBy,
       ...markCompletedIfFinished("canceled"),
     })
-    .where(and(eq(builds.id, id), inArray(builds.processingStatus, ["queued", "processing"])))
+    .where(and(eq(builds.id, id), inArray(builds.processingStatus, IN_PROGRESS_STATUSES)))
     .returning();
   return build;
 };

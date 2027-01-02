@@ -123,6 +123,21 @@ export const stackedBuildFallbackReasonEnum = pgEnum("stacked_build_fallback_rea
 
 export type StackedBuildFallbackReason = (typeof stackedBuildFallbackReasonEnum.enumValues)[number];
 
+export const snapshotRetryResultEnum = pgEnum("snapshot_retry_result", [
+  // Matched the first image, so the change is real.
+  "reproduced",
+  // Matched the baseline, so the first image was a flake.
+  "flaked",
+  // The first image matches the baseline now that the baseline's own flake was corrected.
+  "baseline_flaked",
+  // Matched neither.
+  "unstable",
+  // Couldn't be taken, rendered or compared.
+  "failed",
+]);
+
+export type SnapshotRetryResult = (typeof snapshotRetryResultEnum.enumValues)[number];
+
 export const builds = pgTable(
   "builds",
   {
@@ -330,6 +345,22 @@ export const snapshots = pgTable(
       .concurrently(),
   ],
 );
+
+// One row per changed snapshot that is taken a second time.
+export const snapshotRetries = pgTable("snapshot_retries", {
+  id: uuid().primaryKey().$defaultFn(uuidv7),
+  snapshotId: uuid("snapshot_id")
+    .references(() => snapshots.id, { onDelete: "cascade" })
+    .notNull()
+    .unique(),
+  // Null until the retry is taken and compared.
+  result: snapshotRetryResultEnum(),
+  // The image the snapshot doesn't use: the retry's, or the first one when the retry replaced it.
+  imagePath: text("image_path"),
+  createdAt: utcTimestamp("created_at")
+    .default(sql`now()`)
+    .notNull(),
+});
 
 export const buildSnapshotCounts = pgTable(
   "build_snapshot_counts",
