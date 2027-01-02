@@ -477,6 +477,14 @@ const captureSnapshotOnPage = async (
       logs.push({ level: "error", message: renderError.message });
     }
 
+    if (renderResult.ok && !settled && snapshot.waitForTimeout === 0) {
+      logs.push({
+        level: "warning",
+        message:
+          "The page was still loading or changing, so the screenshot may be missing part of it.",
+      });
+    }
+
     if (!stable) {
       logs.push({
         level: "warning",

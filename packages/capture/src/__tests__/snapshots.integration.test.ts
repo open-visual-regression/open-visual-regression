@@ -1180,6 +1180,36 @@ describe("snapshots", () => {
     }, 60_000);
   });
 
+  describe("captureBuildGroup settling", () => {
+    test("should log a warning when the page never stops changing", async ({
+      mainBuild,
+      captureConfiguration,
+    }) => {
+      await uploadArtifactWithIframe(
+        mainBuild.artifactPath,
+        IFRAME_HTML.replace(
+          "</body>",
+          `<script>
+            setInterval(() => document.body.setAttribute("data-tick", String(Date.now())), 20);
+          </script></body>`,
+        ),
+      );
+      const [snapshot] = await dbClient.snapshots.createMany({
+        values: [{ buildId: mainBuild.id, ...captureConfiguration, targetId: "story-a" }],
+      });
+
+      await captureBuildGroup(mainBuild.id, captureConfiguration.browser, [snapshot!.id]);
+
+      expect(await dbClient.snapshotLogs.findBySnapshot(snapshot!.id)).toContainEqual(
+        expect.objectContaining({
+          level: "warning",
+          message:
+            "The page was still loading or changing, so the screenshot may be missing part of it.",
+        }),
+      );
+    });
+  });
+
   describe("captureBuildGroup waitForTimeout", () => {
     const LATE_LOG = "late data loaded";
     const iframeWithLateLog = IFRAME_HTML.replace(
