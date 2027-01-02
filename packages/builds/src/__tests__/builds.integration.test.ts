@@ -647,6 +647,24 @@ describe("builds", () => {
       },
     );
 
+    test("should let a main build finish its retries", async ({
+      project,
+      user,
+      captureConfiguration,
+    }) => {
+      const retrying = await createBuildOnBranch(project.id, user.id, "main", "a");
+      const [snapshot] = await dbClient.snapshots.createMany({
+        values: [{ buildId: retrying, ...captureConfiguration, targetId: "target" }],
+      });
+      await dbClient.snapshotRetries.createMany({ values: [{ snapshotId: snapshot!.id }] });
+
+      await createBuildOnBranch(project.id, user.id, "main", "b");
+
+      expect(await dbClient.builds.findById(retrying)).toMatchObject({
+        processingStatus: "queued",
+      });
+    });
+
     test("cancels nothing when the build has no branch to supersede on", async ({
       project,
       user,

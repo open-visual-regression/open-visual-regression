@@ -22,6 +22,18 @@ describe("snapshotRetry", () => {
     });
   });
 
+  test("should leave nothing to review after a photo fails to load once on main", async ({
+    photoPage,
+    runBuild,
+  }) => {
+    vi.stubEnv("OVR_SNAPSHOT_RETRY_MAX_PERCENT", "10");
+    const page = photoPage([400, null, 400]);
+    await runBuild("main", page);
+    await runBuild("main", page);
+
+    expect(await runBuild("feature", page)).toMatchObject({ reviewStatus: "unchanged" });
+  }, 60_000);
+
   test("should finish a build with the results it has when its retries fail", async ({
     comparedBuild: { build, snapshot },
     openWorker,

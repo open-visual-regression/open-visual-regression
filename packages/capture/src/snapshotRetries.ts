@@ -34,9 +34,45 @@ type BaselineDiff = { pixelDiffCount: number; diffPercent: number };
 
 type FlakedRetry = { result: "flaked"; image: UpdateImageInput; diff: BaselineDiff };
 
+type BaselineFlakedRetry = {
+  result: "baseline_flaked";
+  image: { imagePath: string | null };
+  diff: BaselineDiff;
+};
+
 type ComparedRetry =
   | FlakedRetry
+  | BaselineFlakedRetry
   | { result: "reproduced" | "unstable" | "failed"; image: { imagePath: string | null } };
+
+/** The snapshot may have changed only because its baseline had flaked, and was corrected since. */
+const compareWithCorrectedBaseline = async (
+  snapshot: SnapshotDbSchema,
+  reproduced: ComparedRetry,
+): Promise<ComparedRetry> => {
+  const baseline = await findSnapshot(snapshot.baselineSnapshotId);
+  const baselineRetry = baseline && (await dbClient.snapshotRetries.findBySnapshot(baseline.id));
+
+  if (baselineRetry?.result !== "flaked" || !baseline?.imagePath || !snapshot.imagePath) {
+    return reproduced;
+  }
+
+  const { pixelDiffCount, diffPercent } = await compareImages(
+    snapshot.imagePath,
+    baseline.imagePath,
+    { captureScale: snapshot.deviceScaleFactor, baselineScale: baseline.deviceScaleFactor },
+  );
+
+  if (diffPercent > snapshot.diffThreshold) {
+    return reproduced;
+  }
+
+  return {
+    result: "baseline_flaked",
+    image: { imagePath: reproduced.image.imagePath },
+    diff: { pixelDiffCount, diffPercent },
+  };
+};
 
 const compareRetry = async (
   build: Build,
@@ -106,6 +142,10 @@ const takeRetry = async (
 
   const first = await retry(reloadBetweenSnapshots);
 
+  if (first.result === "reproduced") {
+    return compareWithCorrectedBaseline(snapshot, first);
+  }
+
   if (first.result !== "flaked") {
     return first;
   }
@@ -130,10 +170,8 @@ const resolveRetry = (
 
     const diff = await dbClient.diffs.lockBySnapshot(snapshot.id, tx);
     // Someone who voted on the diff saw the first image.
-    const replacesFirstImage =
-      compared.result === "flaked" &&
-      diff !== undefined &&
-      !(await dbClient.diffReviews.existsForDiff(diff.id, tx));
+    const isUndecided = diff && !(await dbClient.diffReviews.existsForDiff(diff.id, tx));
+    const replacesFirstImage = isUndecided && compared.result === "flaked";
 
     const resolved = await dbClient.snapshotRetries.resolve(
       id,
@@ -146,6 +184,9 @@ const resolveRetry = (
 
     if (resolved && replacesFirstImage) {
       await dbClient.snapshots.updateImage(snapshot.id, compared.image, tx);
+    }
+
+    if (resolved && isUndecided && "diff" in compared) {
       await dbClient.diffs.updateResult(
         diff.id,
         {
