@@ -46,7 +46,7 @@ export const InvitationForm = ({ invitationId, email }: InvitationFormProps) => 
   const isPending = status === "pending" || isSubmitting;
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate>
+    <form method="post" onSubmit={handleSubmit(onSubmit)} noValidate>
       <FieldGroup>
         <Field>
           <FieldLabel htmlFor="email">email</FieldLabel>

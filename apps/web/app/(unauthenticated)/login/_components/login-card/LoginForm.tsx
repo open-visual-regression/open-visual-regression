@@ -39,7 +39,7 @@ export const LoginForm = ({ redirectPath }: LoginFormProps) => {
   const isPending = status === "pending" || status === "success";
 
   return (
-    <form onSubmit={handleSubmit((values) => execute(values))} noValidate>
+    <form method="post" onSubmit={handleSubmit((values) => execute(values))} noValidate>
       <FieldGroup>
         <Field data-invalid={!!errors.email}>
           <FieldLabel htmlFor="email">email</FieldLabel>
