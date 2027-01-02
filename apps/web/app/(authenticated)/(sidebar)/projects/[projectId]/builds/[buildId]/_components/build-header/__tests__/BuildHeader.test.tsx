@@ -126,7 +126,7 @@ describe("BuildHeader", () => {
     await user.hover(within(branches).getByRole("button", { name: "why this build is waiting" }));
 
     expect(await screen.findByRole("dialog")).toHaveAccessibleDescription(
-      "This build is waiting for its parent build.",
+      "Waiting for parent build",
     );
   });
 

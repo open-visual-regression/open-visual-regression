@@ -2,4 +2,4 @@
 "@ovr/web": patch
 ---
 
-A long parent branch name no longer makes the build page scroll sideways on mobile while a stacked build waits. An hourglass next to the branch explains the wait.
+Long parent branch names no longer make the build page scroll sideways on mobile. A build waiting for its parent build shows an hourglass next to the parent's branch.

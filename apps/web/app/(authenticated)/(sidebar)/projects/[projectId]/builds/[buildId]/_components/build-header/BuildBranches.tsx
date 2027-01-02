@@ -77,7 +77,7 @@ export const BuildBranches = ({ build }: BuildBranchesProps) => {
           label="why this build is waiting"
           className="text-ovr-fg-secondary"
         >
-          This build is waiting for its parent build.
+          Waiting for parent build
         </BuildBaseNote>
       ) : null}
       <Icon icon={ArrowLeftIcon} size={10} className="shrink-0 text-ovr-fg-secondary" />
