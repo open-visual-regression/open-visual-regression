@@ -53,7 +53,7 @@ export const UpdatePasswordForm = () => {
   const isSubmitting = status === "pending";
 
   return (
-    <form onSubmit={handleSubmit(handleFormSubmit)} noValidate>
+    <form method="post" onSubmit={handleSubmit(handleFormSubmit)} noValidate>
       <UpdatePasswordFormLayout
         currentPassword={
           <Field data-invalid={!!errors.currentPassword}>
