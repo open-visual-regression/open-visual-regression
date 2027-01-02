@@ -118,6 +118,7 @@ export enum QueueName {
   BUILD_EXTRACT = "build-extract",
   SNAPSHOT_CAPTURE = "snapshot-capture",
   SNAPSHOT_DIFF = "snapshot-diff",
+  SNAPSHOT_RETRY = "snapshot-retry",
   BUILD_FINALIZE = "build-finalize",
   BUILD_PURGE_DISPATCH = "build-purge-dispatch",
   BUILD_PURGE = "build-purge",
@@ -180,6 +181,11 @@ export type DiffJobPayload = {
   diffId: string;
 };
 
+export type SnapshotRetryGroupJobPayload = Omit<
+  CaptureGroupJobPayload,
+  "deadline" | "snapshotIds"
+> & { retryIds: string[] };
+
 export type FinalizeJobPayload = {
   buildId: string;
 };
@@ -233,6 +239,11 @@ const JOB_OPTIONS: Record<QueueName, JobsOptions> = {
     attempts: 3,
     backoff: { type: "exponential", delay: 2000 },
     ...RETENTION,
+  },
+  [QueueName.SNAPSHOT_RETRY]: {
+    backoff: { type: "fixed", delay: 1000 },
+    removeOnComplete: true,
+    removeOnFail: true,
   },
   [QueueName.BUILD_FINALIZE]: {
     attempts: 3,
@@ -489,6 +500,51 @@ export const enqueueFinalize = (
 ): Promise<Job<FinalizeJobPayload>> =>
   enqueue(QueueName.BUILD_FINALIZE, payload, connection, { jobId: payload.buildId });
 
+// Attempts a retry group has left when none of its retries fail, for a worker that shuts down.
+const INTERRUPTED_RETRY_ATTEMPTS = 2;
+
+const toRetriedFinalizeJobId = (buildId: string): string => `${buildId}-retried`;
+
+/** Its own job id, so a finalize that is already running for the build doesn't swallow it. */
+export const enqueueRetriedFinalize = (
+  payload: FinalizeJobPayload,
+  connection: RedisConnection,
+): Promise<Job<FinalizeJobPayload>> =>
+  enqueue(QueueName.BUILD_FINALIZE, payload, connection, {
+    jobId: toRetriedFinalizeJobId(payload.buildId),
+  });
+
+export const enqueueSnapshotRetryGroups = async (
+  buildId: string,
+  groups: Omit<SnapshotRetryGroupJobPayload, "buildId">[],
+  connection: RedisConnection,
+): Promise<Job<SnapshotRetryGroupJobPayload>[]> => {
+  const queue = new Queue<
+    SnapshotRetryGroupJobPayload,
+    void,
+    string,
+    SnapshotRetryGroupJobPayload,
+    void,
+    string
+  >(QueueName.SNAPSHOT_RETRY, queueOptions(connection));
+
+  try {
+    return await queue.addBulk(
+      groups.map((group) => ({
+        name: QueueName.SNAPSHOT_RETRY,
+        data: { buildId, ...group },
+        opts: {
+          ...JOB_OPTIONS[QueueName.SNAPSHOT_RETRY],
+          // A retry that fails ends its attempt, and the next one takes the rest of the group.
+          attempts: group.retryIds.length + INTERRUPTED_RETRY_ATTEMPTS,
+        },
+      })),
+    );
+  } finally {
+    await queue.close();
+  }
+};
+
 export const enqueuePurge = (
   payload: PurgeJobPayload,
   connection: RedisConnection,
@@ -669,12 +725,16 @@ export const findBuildsWithLiveJobs = async (
   const extractQueue = new Queue(QueueName.BUILD_EXTRACT, queueOptions(connection));
   const captureQueue = new Queue(QueueName.SNAPSHOT_CAPTURE, queueOptions(connection));
   const diffQueue = new Queue(QueueName.SNAPSHOT_DIFF, queueOptions(connection));
+  const retryQueue = new Queue(QueueName.SNAPSHOT_RETRY, queueOptions(connection));
   const finalizeQueue = new Queue(QueueName.BUILD_FINALIZE, queueOptions(connection));
 
   try {
-    // Capture group job ids are random, so find them by payload.
-    for (const job of await captureQueue.getJobs([...LIVE_JOB_STATES])) {
-      const { buildId } = job.data as CaptureGroupJobPayload;
+    // Group job ids aren't the build's, so find them by payload.
+    for (const job of [
+      ...(await captureQueue.getJobs([...LIVE_JOB_STATES])),
+      ...(await retryQueue.getJobs([...LIVE_JOB_STATES])),
+    ]) {
+      const { buildId } = job.data as CaptureGroupJobPayload | SnapshotRetryGroupJobPayload;
       if (buildIds.has(buildId)) {
         live.add(buildId);
       }
@@ -687,6 +747,7 @@ export const findBuildsWithLiveJobs = async (
       const states = await Promise.all([
         extractQueue.getJobState(buildId),
         finalizeQueue.getJobState(buildId),
+        finalizeQueue.getJobState(toRetriedFinalizeJobId(buildId)),
         ...diffIds.map((diffId) => diffQueue.getJobState(diffId)),
       ]);
       if (states.some(isLiveState)) {
@@ -698,6 +759,7 @@ export const findBuildsWithLiveJobs = async (
       extractQueue.close(),
       captureQueue.close(),
       diffQueue.close(),
+      retryQueue.close(),
       finalizeQueue.close(),
     ]);
   }

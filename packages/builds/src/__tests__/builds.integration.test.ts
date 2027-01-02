@@ -2076,6 +2076,7 @@ describe("builds", () => {
       await dbClient.snapshotLogs.createMany({
         values: [{ snapshotId: snapshot.id, level: "error", message: "flaked" }],
       });
+      await dbClient.snapshotRetries.createMany({ values: [{ snapshotId: snapshot.id }] });
 
       const result = await rebuildSnapshots(buildId, [snapshot.id], user.id);
 
@@ -2089,6 +2090,7 @@ describe("builds", () => {
       expect(await dbClient.diffs.findBySnapshot(snapshot.id)).toBeUndefined();
       expect(await dbClient.diffReviews.findByDiff(diff!.id)).toEqual([]);
       expect(await dbClient.snapshotLogs.findBySnapshot(snapshot.id)).toEqual([]);
+      expect(await dbClient.snapshotRetries.findBySnapshot(snapshot.id)).toBeUndefined();
     });
 
     test("puts the build back to queued and clears the error it reported", async ({

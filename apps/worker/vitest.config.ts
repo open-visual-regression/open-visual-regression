@@ -9,6 +9,7 @@ export default defineConfig({
     globalSetup: ["./vitest.integration.globalSetup.ts"],
     setupFiles: ["./vitest.integration.setup.ts"],
     fileParallelism: false,
+    unstubEnvs: true,
     testTimeout: 30_000,
   },
 });

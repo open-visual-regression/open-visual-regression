@@ -366,6 +366,10 @@
           "type": ["string", "number"],
           "description": "Under the deadline policy, the most minutes after it's queued a build is due. Empty string uses the app default."
         },
+        "snapshotRetryMaxPercent": {
+          "type": ["string", "number"],
+          "description": "Most of a build's snapshots, in percent, that can change for the changed ones to be taken a second time. 0 turns retries off. Empty string uses the app default."
+        },
         "parentBuildWaitMinutes": {
           "type": ["string", "number"],
           "description": "Minutes a stacked build waits for its parent build to be uploaded. 0 doesn't wait. Empty string uses the app default."

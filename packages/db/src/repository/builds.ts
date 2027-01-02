@@ -93,7 +93,7 @@ export const lock = async (id: string, tx: DbClient): Promise<void> => {
   await tx.select({ id: builds.id }).from(builds).where(eq(builds.id, id)).for("no key update");
 };
 
-const IN_PROGRESS_STATUSES: BuildProcessingStatus[] = ["queued", "processing"];
+export const IN_PROGRESS_STATUSES: BuildProcessingStatus[] = ["queued", "processing"];
 
 /** Lock a build and return whether it is still in progress. */
 export const lockIfInProgress = async (id: string, tx: DbClient): Promise<boolean> => {

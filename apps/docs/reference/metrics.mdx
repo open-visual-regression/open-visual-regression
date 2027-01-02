@@ -68,6 +68,7 @@ histogram_quantile(0.95, sum by (le) (rate(ovr_build_capture_wait_seconds_bucket
 | `ovr_snapshots_rebuilt_total` | Counter | `build_type` | Snapshots someone rebuilt in an existing build. A rebuild of a whole build counts in `ovr_builds_created_total` instead. |
 | `ovr_capture_browser_relaunches_total` | Counter | `browser`, `reason` | Times a browser was restarted mid-build because a story hung (`timeout`) or the browser crashed (`closed`). |
 | `ovr_diffs_compared_total` | Counter | `result` | Snapshots compared with their baseline: `unchanged`, `changed`, `new` (no baseline yet), `render_error` (taken, but the page under test failed, so it wasn't compared), or `error` (the snapshot couldn't be taken). |
+| `ovr_snapshots_retried_total` | Counter | `result` | Changed snapshots taken a second time: `reproduced` (changed the same way), `flaked` (matched the baseline twice in a row), `unstable` (matched neither), or `failed` (couldn't be taken, rendered, or compared). |
 
 ## Reviews
 
