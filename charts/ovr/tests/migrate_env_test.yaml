@@ -1,0 +1,60 @@
+suite: migrate job settings
+templates:
+  - templates/job-migrate.yaml
+  - templates/secret-migrate.yaml
+release:
+  name: ovr-app
+set:
+  database.url: postgresql://u:p@h:5432/d
+tests:
+  - it: creates a Secret with the database URL before the migrate job
+    template: templates/secret-migrate.yaml
+    asserts:
+      - equal:
+          path: metadata.annotations
+          value:
+            helm.sh/hook: pre-install,pre-upgrade
+            helm.sh/hook-weight: "-10"
+            helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+      - equal:
+          path: stringData
+          value:
+            DATABASE_URL: postgresql://u:p@h:5432/d
+
+  - it: gives the migrate job the settings it reads
+    set:
+      env.logLevel: debug
+    template: templates/job-migrate.yaml
+    asserts:
+      - notExists:
+          path: spec.template.spec.containers[0].envFrom
+      - equal:
+          path: spec.template.spec.containers[0].env
+          value:
+            - name: LOG_LEVEL
+              value: debug
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: ovr-app-migrate-secret
+                  key: DATABASE_URL
+
+  - it: reads the database URL from existingSecret
+    set:
+      existingSecret: ovr-secrets
+    asserts:
+      - hasDocuments:
+          count: 0
+        template: templates/secret-migrate.yaml
+      - equal:
+          path: spec.template.spec.containers[0].env[1].valueFrom.secretKeyRef.name
+          value: ovr-secrets
+        template: templates/job-migrate.yaml
+
+  - it: creates no Secret when the migrate job is off
+    set:
+      migrate.enabled: false
+    template: templates/secret-migrate.yaml
+    asserts:
+      - hasDocuments:
+          count: 0
