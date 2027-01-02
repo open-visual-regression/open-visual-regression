@@ -62,6 +62,7 @@ describe("formatSnapshotDetail", () => {
             revertCount: 0,
             sameCommitMismatchCount: 1,
           },
+          retry: { result: "flaked" },
           matchesEarlierVariant: true,
         },
         { flag: "warning" },
@@ -70,7 +71,7 @@ describe("formatSnapshotDetail", () => {
 
     expect(output).toContain("Flags:    flaky, warning");
     expect(output).toContain(
-      "Flags:\n  flaky: screenshot changed 12 times across the last 13 builds; changed back to an earlier image 0 times; the same code produced different screenshots 1 time; matches an earlier image of this snapshot\n  warning: the page threw an uncaught error",
+      "Flags:\n  flaky: screenshot changed 12 times across the last 13 builds; changed back to an earlier image 0 times; the same code produced different screenshots 1 time; the change went away when the snapshot was retried; matches an earlier image of this snapshot\n  warning: the page threw an uncaught error",
     );
   });
 
