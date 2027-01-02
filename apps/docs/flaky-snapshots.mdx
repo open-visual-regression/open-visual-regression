@@ -9,10 +9,10 @@ A snapshot is flaky when the same code doesn't produce the same image every time
 When flaky detection is on, OVR watches each snapshot across recent builds on the main branch, and marks it flaky when it:
 
 - keeps returning to an image it had before,
-- looks different for the same commit, or
+- looks different for the same commit, including when it's [retried](#retry-changed-snapshots), or
 - changes on most builds.
 
-A flaky snapshot has a **flaky** badge on the build page and on the snapshot page, in every build, including pull requests and older builds. A snapshot that [changed when it was retried](#retry-changed-snapshots) has the badge in that build only.
+A flaky snapshot has a **flaky** badge on the build page and on the snapshot page, in every build, including pull requests and older builds. A pull request's snapshot that [changed when it was retried](#retry-changed-snapshots) has the badge in that build only.
 
 To review only flaky snapshots, pick **flaky** in the **flags** filter on the build page, or run `ovr snapshots list <buildId> --flag flaky`.
 

@@ -1,10 +1,16 @@
 import { dbClient } from "../client";
-import type { projects, user as userTable } from "../schema";
+import type { projects, SnapshotRetryResult, user as userTable } from "../schema";
 import { describe, expect, test, type Viewport } from "./fixtures";
 
 const OPTIONS = { windowBuilds: 30, minReverts: 2, minSamples: 5, minChangeRate: 0.5 };
 
-type Capture = { look: string; commitSha?: string; branch?: string; minutesAgo: number };
+type Capture = {
+  look: string;
+  commitSha?: string;
+  branch?: string;
+  minutesAgo: number;
+  retryResult?: SnapshotRetryResult;
+};
 
 const seedCaptures = async (
   project: typeof projects.$inferSelect,
@@ -16,7 +22,7 @@ const seedCaptures = async (
   const variantIds = new Map<string, string>();
   const snapshotIds: string[] = [];
 
-  for (const { look, commitSha, branch = "main", minutesAgo } of captures) {
+  for (const { look, commitSha, branch = "main", minutesAgo, retryResult } of captures) {
     const build = await dbClient.builds.create({
       projectId: project.id,
       branch,
@@ -45,6 +51,9 @@ const seedCaptures = async (
       variantIds.set(look, variantId);
     }
     await dbClient.snapshots.setVariant(snapshot!.id, variantId);
+    await dbClient.snapshotRetries.createMany({
+      values: retryResult ? [{ snapshotId: snapshot!.id, result: retryResult }] : [],
+    });
     snapshotIds.push(snapshot!.id);
   }
 
@@ -158,6 +167,38 @@ describe("flakySnapshots", () => {
       expect(await dbClient.flakySnapshots.findByProject(project.id)).toEqual([
         expect.objectContaining({ targetId: "button--primary", sameCommitMismatchCount: 1 }),
       ]);
+    });
+
+    test("should flag a snapshot that flaked once", async ({
+      project,
+      user,
+      captureConfiguration,
+    }) => {
+      await seedCaptures(project, user, captureConfiguration, "button--primary", [
+        { look: "a", minutesAgo: 2 },
+        { look: "b", minutesAgo: 1, retryResult: "flaked" },
+      ]);
+
+      await dbClient.flakySnapshots.recomputeForProject(project.id, OPTIONS);
+
+      expect(await dbClient.flakySnapshots.findByProject(project.id)).toEqual([
+        expect.objectContaining({ targetId: "button--primary" }),
+      ]);
+    });
+
+    test("should not flag a change that its retry reproduced", async ({
+      project,
+      user,
+      captureConfiguration,
+    }) => {
+      await seedCaptures(project, user, captureConfiguration, "button--primary", [
+        { look: "a", minutesAgo: 2 },
+        { look: "b", minutesAgo: 1, retryResult: "reproduced" },
+      ]);
+
+      await dbClient.flakySnapshots.recomputeForProject(project.id, OPTIONS);
+
+      expect(await dbClient.flakySnapshots.findByProject(project.id)).toEqual([]);
     });
 
     test("orders captures by when their build was created, so builds that finish out of order are not mistaken for flips", async ({

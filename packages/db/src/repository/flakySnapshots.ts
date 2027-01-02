@@ -1,7 +1,20 @@
-import { and, count, countDistinct, desc, eq, gt, isNotNull, ne, sql } from "drizzle-orm";
+import {
+  and,
+  count,
+  countDistinct,
+  desc,
+  eq,
+  gt,
+  inArray,
+  isNotNull,
+  ne,
+  or,
+  sql,
+} from "drizzle-orm";
 
 import { db } from "../db";
-import { builds, flakySnapshots, projects, snapshots } from "../schema";
+import { builds, flakySnapshots, projects, snapshotRetries, snapshots } from "../schema";
+import { FLAKY_RETRY_RESULTS } from "./snapshotRetries";
 
 export type RecomputeFlakySnapshotsOptions = {
   windowBuilds: number;
@@ -37,9 +50,17 @@ const findStoryStats = (projectId: string, windowBuilds: number) => {
           partition by ${snapshots.browser}, ${snapshots.viewportWidth}, ${snapshots.viewportHeight}, ${snapshots.targetId}
           order by ${recentBuilds.createdAt}, ${recentBuilds.id}
         )`.as("previous_variant_id"),
+        flakyRetryId: sql<string | null>`${snapshotRetries.id}`.as("flaky_retry_id"),
       })
       .from(recentBuilds)
       .innerJoin(snapshots, eq(snapshots.buildId, recentBuilds.id))
+      .leftJoin(
+        snapshotRetries,
+        and(
+          eq(snapshotRetries.snapshotId, snapshots.id),
+          inArray(snapshotRetries.result, FLAKY_RETRY_RESULTS),
+        ),
+      )
       .where(isNotNull(snapshots.variantId)),
   );
 
@@ -60,7 +81,7 @@ const findStoryStats = (projectId: string, windowBuilds: number) => {
       })
       .from(samples)
       .groupBy(...storyKey, samples.commitSha)
-      .having(gt(countDistinct(samples.variantId), 1)),
+      .having(or(gt(countDistinct(samples.variantId), 1), gt(count(samples.flakyRetryId), 0))),
   );
 
   const sameCommitMismatches = db.$with("same_commit_mismatches").as(
