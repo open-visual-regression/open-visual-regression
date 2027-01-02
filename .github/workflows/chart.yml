@@ -146,3 +146,45 @@ jobs:
 
       - name: Package
         run: helm package charts/ovr --destination dist && ls -l dist
+
+  install:
+    name: Install
+    needs: [detect-changes]
+    if: needs.detect-changes.outputs.charts_changed == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: azure/setup-helm@v5
+        with:
+          version: v4.3.3
+
+      - uses: helm/kind-action@v1
+        with:
+          cluster_name: chart
+
+      - name: Start Postgres and Valkey
+        run: |
+          set -euo pipefail
+          kubectl create deployment postgres --image=postgres:17-alpine --port=5432
+          kubectl set env deployment/postgres POSTGRES_PASSWORD=postgres
+          kubectl expose deployment postgres
+          kubectl create deployment valkey --image=valkey/valkey:8-alpine --port=6379
+          kubectl expose deployment valkey
+          kubectl rollout status deployment/postgres --timeout=2m
+          kubectl rollout status deployment/valkey --timeout=2m
+
+      - name: Install, upgrade and test the chart
+        run: |
+          set -euo pipefail
+          values=(--values charts/ovr/ci/install-values.yaml --wait --timeout 5m)
+          helm install ovr charts/ovr "${values[@]}"
+          helm upgrade ovr charts/ovr "${values[@]}"
+          helm test ovr
+
+      - name: Show what went wrong
+        if: failure()
+        run: |
+          kubectl get pods,jobs,secrets,configmaps
+          kubectl get events --sort-by=.lastTimestamp
+          kubectl logs --selector app.kubernetes.io/instance=ovr --all-containers --prefix --tail=50

@@ -81,6 +81,14 @@ user labels can never change which pods a Deployment or Service selects.
 {{- end -}}
 {{- end -}}
 
+{{- define "ovr.migrateSecretName" -}}
+{{- if .Values.existingSecret -}}
+{{ .Values.existingSecret }}
+{{- else -}}
+{{ include "ovr.fullname" . }}-migrate-secret
+{{- end -}}
+{{- end -}}
+
 {{- define "ovr.image" -}}
 {{- if .override -}}
 {{ .override }}

@@ -1,0 +1,6 @@
+database:
+  url: postgresql://postgres:postgres@postgres:5432/postgres
+redis:
+  url: redis://valkey:6379
+auth:
+  betterAuthSecret: ci-not-a-real-key
