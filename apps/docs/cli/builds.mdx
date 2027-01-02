@@ -83,7 +83,7 @@ ovr builds approve <buildId>
 ovr builds reject <buildId>
 ```
 
-Votes on every snapshot in the build that needs review, like **approve all** and **reject all** on the build page, then prints the build's status. When the project needs more than one reviewer, the build stays at `needs_review` until enough people approve it. To vote on one snapshot, use [`ovr diffs approve`](/cli/diffs#ovr-diffs-approve-and-ovr-diffs-reject).
+Votes on every changed snapshot in the build, like **approve all** and **reject all** on the build page, then prints the build's status. This replaces your earlier votes. When the project needs more than one reviewer, the build stays at `needs_review` until enough people approve it. To vote on one snapshot, use [`ovr diffs approve`](/cli/diffs#ovr-diffs-approve-and-ovr-diffs-reject).
 
 Only the latest build on a branch can be reviewed, once it has finished.
 

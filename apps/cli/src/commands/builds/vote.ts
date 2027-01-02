@@ -19,12 +19,12 @@ export const formatBuildVoteOutput = (
   buildId: string,
   status: BuildStatus,
 ): string =>
-  `${VOTED[vote]} every snapshot in build ${buildId} that needs review. The build's status is now ${status}.`;
+  `${VOTED[vote]} every snapshot in build ${buildId} that can be reviewed. The build's status is now ${status}.`;
 
 export const createVoteCommand = (vote: DiffReviewVoteSchema): Command =>
   new Command(vote)
     .description(
-      `${vote === "approve" ? "Approve" : "Reject"} every snapshot in a build that needs review`,
+      `${vote === "approve" ? "Approve" : "Reject"} every changed snapshot in a build, replacing your earlier votes`,
     )
     .argument("<buildId>", "build id")
     .option("--server-url <url>", "OVR server URL (defaults to ovr.config's serverUrl)")

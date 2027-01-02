@@ -80,4 +80,16 @@ describe("loadDiffThreshold", () => {
       await rm(dir, { recursive: true, force: true });
     }
   });
+
+  it("should throw a clear error when 'diff.threshold' is below what the server accepts", async () => {
+    const dir = await writeConfig(`export default { diff: { threshold: 0.005 } };`);
+
+    try {
+      await expect(loadDiffThreshold(dir)).rejects.toThrow(
+        'ovr.config: "diff.threshold" must be between 0.01 and 1',
+      );
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
 });

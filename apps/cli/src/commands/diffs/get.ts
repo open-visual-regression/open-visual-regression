@@ -43,13 +43,13 @@ export const getCommand = new Command("get")
         ? await analyzeImages(client, baselineImagePath, snapshot?.imagePath ?? null)
         : null;
 
-      if (options.json && analysis) {
+      if (options.json && options.analyze && diff) {
         console.log(JSON.stringify({ ...diff, analysis }, null, 2));
       } else {
         console.log(formatDiffOutput(diff, options.json));
       }
 
-      if (analysis && !options.json) {
+      if (options.analyze && !options.json) {
         console.log(`\n${formatDiffAnalysis(analysis)}`);
       }
 
