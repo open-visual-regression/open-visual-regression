@@ -23,7 +23,7 @@ import {
 import { os } from "./os";
 import { getBaselineSnapshot } from "./utils/baselineSnapshot";
 import { fillCaptureDurationDays, getFirstCaptureDurationDay } from "./utils/captureDurations";
-import { getSnapshotFlagDetails, getSnapshotFlags } from "./utils/snapshotFlags";
+import { getSnapshotFlagDetails, getSnapshotFlags, toFlakyRetry } from "./utils/snapshotFlags";
 import { getSnapshotImageSize } from "./utils/snapshotImageSize";
 import { getSnapshotDisplayStatus } from "./utils/snapshotStatus";
 import { getSnapshotTimings } from "./utils/snapshotTimings";
@@ -35,7 +35,7 @@ export const getOne = os.snapshots.getOne
   .handler(async ({ context }) => {
     const { snapshot, build, project } = context;
 
-    const [errorLogs, diff, isLatestBuild, flakySnapshot, imageSize, isNew, gitIntegration] =
+    const [errorLogs, diff, isLatestBuild, flakySnapshot, retry, imageSize, isNew, gitIntegration] =
       await Promise.all([
         dbClient.snapshotLogs.findBySnapshot(snapshot.id),
         dbClient.diffs.findBySnapshot(snapshot.id),
@@ -47,6 +47,7 @@ export const getOne = os.snapshots.getOne
           viewportHeight: snapshot.viewportHeight,
           targetId: snapshot.targetId,
         }),
+        dbClient.snapshotRetries.findBySnapshot(snapshot.id),
         getSnapshotImageSize(snapshot),
         dbClient.snapshots.findIsNew(snapshot.id),
         dbClient.gitIntegrations.findByProject(build.projectId),
@@ -59,6 +60,7 @@ export const getOne = os.snapshots.getOne
     const links = gitIntegration
       ? buildWebLinks(gitIntegration.provider, gitIntegration.repoIdentifier)
       : null;
+    const flakyRetry = toFlakyRetry(retry);
 
     return {
       snapshot: {
@@ -80,10 +82,11 @@ export const getOne = os.snapshots.getOne
         ...imageSize,
         status: getSnapshotDisplayStatus(snapshot, diff),
         hasUncaughtPageError: snapshot.hasUncaughtPageError,
-        isFlaky: flakySnapshot !== undefined,
+        isFlaky: flakySnapshot !== undefined || flakyRetry !== null,
         isNew,
         flags: getSnapshotFlagDetails({
           flakySnapshot,
+          flakyRetry,
           hasUncaughtPageError: snapshot.hasUncaughtPageError,
         }),
         errorMessage: snapshot.errorMessage,

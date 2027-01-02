@@ -1,5 +1,6 @@
-import type { SnapshotFlag, SnapshotFlagDetail } from "@ovr/api/contracts/snapshots";
+import type { FlakyRetry, SnapshotFlag, SnapshotFlagDetail } from "@ovr/api/contracts/snapshots";
 import type { FlakySnapshotDbSchema } from "@ovr/db/repository/flakySnapshots";
+import type { SnapshotRetryDbSchema } from "@ovr/db/repository/snapshotRetries";
 
 export type SnapshotFlagFields = {
   isFlaky: boolean;
@@ -9,6 +10,7 @@ export type SnapshotFlagFields = {
 
 export type SnapshotFlagDetailFields = {
   flakySnapshot: FlakySnapshotDbSchema | undefined;
+  flakyRetry: FlakyRetry | null;
   hasUncaughtPageError: boolean;
 };
 
@@ -34,21 +36,28 @@ export const getSnapshotFlags = ({
   return flags;
 };
 
+export const toFlakyRetry = (retry: SnapshotRetryDbSchema | undefined): FlakyRetry | null =>
+  retry?.result === "flaked" || retry?.result === "unstable" ? { result: retry.result } : null;
+
 export const getSnapshotFlagDetails = ({
   flakySnapshot,
+  flakyRetry,
   hasUncaughtPageError,
 }: SnapshotFlagDetailFields): SnapshotFlagDetail[] => {
   const flags: SnapshotFlagDetail[] = [];
 
-  if (flakySnapshot) {
+  if (flakySnapshot || flakyRetry) {
     flags.push({
       flag: "flaky",
-      detection: {
-        sampleCount: flakySnapshot.sampleCount,
-        changeCount: flakySnapshot.changeCount,
-        revertCount: flakySnapshot.revertCount,
-        sameCommitMismatchCount: flakySnapshot.sameCommitMismatchCount,
-      },
+      detection: flakySnapshot
+        ? {
+            sampleCount: flakySnapshot.sampleCount,
+            changeCount: flakySnapshot.changeCount,
+            revertCount: flakySnapshot.revertCount,
+            sameCommitMismatchCount: flakySnapshot.sameCommitMismatchCount,
+          }
+        : null,
+      retry: flakyRetry,
       matchesEarlierVariant: false,
     });
   }

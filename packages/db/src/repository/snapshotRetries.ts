@@ -5,6 +5,8 @@ import { toInsertBatches } from "../insertBatches";
 import { builds, snapshotRetries, snapshots, type SnapshotRetryResult } from "../schema";
 import { IN_PROGRESS_STATUSES } from "./builds";
 
+export const FLAKY_RETRY_RESULTS: SnapshotRetryResult[] = ["flaked", "unstable"];
+
 type CreateManyInput = { values: (typeof snapshotRetries.$inferInsert)[] };
 
 /** Keeps the retry a snapshot already has. */
@@ -18,6 +20,8 @@ export const findBySnapshot = (snapshotId: string) =>
   db.query.snapshotRetries.findFirst({
     where: (snapshotRetries, { eq }) => eq(snapshotRetries.snapshotId, snapshotId),
   });
+
+export type SnapshotRetryDbSchema = NonNullable<Awaited<ReturnType<typeof findBySnapshot>>>;
 
 export const findUnresolved = (ids: string[]) =>
   db
