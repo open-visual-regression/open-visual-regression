@@ -1,11 +1,7 @@
 import type { BuildDetailSchema, StackedBuildFallbackReason } from "@ovr/api/contracts/builds";
-import { Icon, TriangleAlertIcon } from "@ovr/ui/components/icon";
-import {
-  Popover,
-  PopoverContent,
-  PopoverDescription,
-  PopoverTrigger,
-} from "@ovr/ui/components/popover";
+import { TriangleAlertIcon } from "@ovr/ui/components/icon";
+
+import { BuildBaseNote } from "./BuildBaseNote";
 
 const describeFallback = (
   baseBranch: string,
@@ -36,20 +32,11 @@ export const BuildFallbackWarning = ({
   baseBranch,
   fallbackReason,
 }: BuildFallbackWarningProps) => (
-  <Popover>
-    <PopoverTrigger
-      openOnHover
-      delay={0}
-      aria-label={`why this build was compared to ${mainBranch}`}
-      className="relative shrink-0 rounded-md text-ovr-amber after:absolute after:-inset-2 focus-visible:outline-2"
-    >
-      <Icon icon={TriangleAlertIcon} size={12} />
-    </PopoverTrigger>
-    <PopoverContent sideOffset={8} className="w-fit max-w-72">
-      <PopoverDescription className="break-words">
-        This build was compared to {mainBranch} because{" "}
-        {describeFallback(baseBranch, fallbackReason)}.
-      </PopoverDescription>
-    </PopoverContent>
-  </Popover>
+  <BuildBaseNote
+    icon={TriangleAlertIcon}
+    label={`why this build was compared to ${mainBranch}`}
+    className="text-ovr-amber"
+  >
+    This build was compared to {mainBranch} because {describeFallback(baseBranch, fallbackReason)}.
+  </BuildBaseNote>
 );

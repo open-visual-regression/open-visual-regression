@@ -223,7 +223,7 @@ export const StackedWaiting: Story = {
       ...buildOverrides,
       status: "processing",
       parent: {
-        branch: "feature/empty-state-icon",
+        branch: "feature/add_empty_state_icon_to_the_snapshots_overview_page",
         branchUrl: null,
         status: "waiting",
         fallbackReason: null,
@@ -231,6 +231,10 @@ export const StackedWaiting: Story = {
       },
     }),
     snapshotCounts,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "why this build is waiting" }));
   },
 };
 

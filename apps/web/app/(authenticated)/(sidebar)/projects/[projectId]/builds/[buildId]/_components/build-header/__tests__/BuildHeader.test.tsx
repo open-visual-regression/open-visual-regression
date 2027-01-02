@@ -107,8 +107,9 @@ describe("BuildHeader", () => {
     );
   });
 
-  it("should say which branch's build a stacked build waits for", () => {
+  it("should say when a stacked build is waiting for its parent", async ({ user }) => {
     const build = mocks.build.generateBuild({
+      branch: "feature/b",
       status: "processing",
       parent: {
         branch: "feature/a",
@@ -121,7 +122,12 @@ describe("BuildHeader", () => {
 
     renderComponent({ build });
 
-    expect(screen.getByText("waiting for the feature/a build")).toBeVisible();
+    const branches = screen.getByRole("group", { name: "feature/b compared to feature/a" });
+    await user.hover(within(branches).getByRole("button", { name: "why this build is waiting" }));
+
+    expect(await screen.findByRole("dialog")).toHaveAccessibleDescription(
+      "Waiting for parent build",
+    );
   });
 
   it("should say why a stacked build was compared to main", async ({ user }) => {
