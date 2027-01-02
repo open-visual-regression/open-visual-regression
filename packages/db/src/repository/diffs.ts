@@ -88,14 +88,14 @@ export const updateProcessingStatus = async (
 type UpdateResultInput = {
   processingStatus: DiffProcessingStatus;
   reviewStatus: DiffReviewStatus;
-  diffImagePath?: string;
-  baselineDiffImagePath?: string;
+  diffImagePath?: string | null;
+  baselineDiffImagePath?: string | null;
   pixelDiffCount?: number;
   diffPercent?: number;
 };
 
-export const updateResult = async (id: string, result: UpdateResultInput) => {
-  const [diff] = await db.update(diffs).set(result).where(eq(diffs.id, id)).returning();
+export const updateResult = async (id: string, result: UpdateResultInput, tx: DbClient = db) => {
+  const [diff] = await tx.update(diffs).set(result).where(eq(diffs.id, id)).returning();
   return diff;
 };
 
@@ -114,6 +114,15 @@ export const updateReviewStatusMany = async (ids: string[], reviewStatus: DiffRe
 
 export const removeBySnapshot = async (snapshotId: string, tx: DbClient = db): Promise<void> => {
   await tx.delete(diffs).where(eq(diffs.snapshotId, snapshotId));
+};
+
+export const lockBySnapshot = async (snapshotId: string, tx: DbClient) => {
+  const [diff] = await tx
+    .select({ id: diffs.id })
+    .from(diffs)
+    .where(eq(diffs.snapshotId, snapshotId))
+    .for("update");
+  return diff;
 };
 
 export const findPendingIds = async (buildId: string, tx: DbClient = db): Promise<string[]> => {

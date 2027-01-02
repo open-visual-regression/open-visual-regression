@@ -1,14 +1,9 @@
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
-import { tmpdir } from "node:os";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 
 import type { Browser, BrowserServer, BrowserType, Page } from "playwright";
 import { chromium } from "playwright";
 import { PNG } from "pngjs";
-import * as tar from "tar";
 import { v7 as uuidv7 } from "uuid";
 import { test as vitest, vi } from "vitest";
 
@@ -22,40 +17,17 @@ import { metricsFixture, type TestMetrics } from "@ovr/metrics/testing";
 import { buildRedisConnection, type RedisConnection } from "@ovr/queue";
 import { storage } from "@ovr/storage";
 
-import { diffSnapshot } from "../snapshots";
+import { captureBuildGroup, diffSnapshot } from "../snapshots";
+import {
+  IFRAME_HTML,
+  photoPageFixture,
+  uploadArtifactWithIframe,
+  type PhotoPage,
+} from "../testing";
 
 export { describe, expect } from "vitest";
 
-export const writeStorybookBuildMarkers = async (dir: string): Promise<void> => {
-  await writeFile(path.join(dir, "index.json"), JSON.stringify({ v: 5, entries: {} }));
-  await writeFile(path.join(dir, "project.json"), JSON.stringify({ storybookVersion: "10.5.10" }));
-};
-
-export const uploadArtifactWithIframe = async (
-  artifactPath: string,
-  iframeHtml: string,
-  // Other files to serve next to iframe.html, keyed by file name.
-  files: Record<string, Buffer> = {},
-): Promise<void> => {
-  const sourceDir = await mkdtemp(path.join(tmpdir(), "ovr-snapshot-fixture-"));
-
-  try {
-    await writeFile(path.join(sourceDir, "iframe.html"), iframeHtml);
-    for (const [name, contents] of Object.entries(files)) {
-      await writeFile(path.join(sourceDir, name), contents);
-    }
-    await writeStorybookBuildMarkers(sourceDir);
-
-    const tarballPath = path.join(sourceDir, "..", `${path.basename(sourceDir)}.tar.gz`);
-    await tar.create({ gzip: true, file: tarballPath, cwd: sourceDir }, ["."]);
-    const tarball = await readFile(tarballPath);
-    await rm(tarballPath, { force: true });
-
-    await storage.uploadFile(artifactPath, tarball, "application/gzip");
-  } finally {
-    await rm(sourceDir, { recursive: true, force: true });
-  }
-};
+export { uploadArtifactWithIframe, writeStorybookBuildMarkers } from "../testing";
 
 export const withCapturePage = async (
   buildDir: string,
@@ -95,11 +67,6 @@ export const browserProcesses = async (server: BrowserServer): Promise<number[]>
 
 export const hangForever = () => new Promise<never>(() => {});
 
-const IFRAME_HTML = await readFile(
-  path.join(path.dirname(fileURLToPath(import.meta.url)), "html/iframe-static.html"),
-  "utf-8",
-);
-
 // Rendering "story-hang" blocks the page's main thread, so the in-page render timeout never fires.
 // With hangOnce, it only hangs in browsers marked by markFirstLaunchToHang.
 export const iframeWithHangingStory = (hangOnce: boolean) =>
@@ -133,6 +100,14 @@ export type Viewport = {
   viewportHeight: number;
   viewportName: string;
 };
+
+type ComparedSnapshot = {
+  build: NonNullable<Awaited<ReturnType<typeof dbClient.builds.create>>>;
+  snapshot: NonNullable<Awaited<ReturnType<typeof dbClient.snapshots.findById>>>;
+  diff: NonNullable<Awaited<ReturnType<typeof dbClient.diffs.findBySnapshot>>>;
+};
+
+type WaitingRetry = ComparedSnapshot & { retryId: string };
 
 type ComparedWith = { buildId: string; baselineSnapshotId: string | null };
 
@@ -171,6 +146,11 @@ type Fixtures = {
     snapshot: NonNullable<Awaited<ReturnType<typeof dbClient.snapshots.createMany>>[number]>;
     diff: NonNullable<Awaited<ReturnType<typeof dbClient.diffs.create>>>;
   }>;
+  photoPage: PhotoPage;
+  /** Takes a page's snapshot in a new build and compares it with the latest baseline. */
+  comparedSnapshot: (branch: string, page: string) => Promise<ComparedSnapshot>;
+  /** A snapshot waiting to be retried. The page renders once for its baseline and once for it. */
+  snapshotWithRetry: (page: string) => Promise<WaitingRetry>;
   metrics: TestMetrics;
 };
 
@@ -352,6 +332,47 @@ export const test = vitest.extend<Fixtures>({
       await diffSnapshot(snapshot!.id, diff!.id);
       await dbClient.builds.updateProcessingStatus(created!.id, "success");
       return { build: created!, snapshot: snapshot!, diff: diff! };
+    });
+  },
+
+  photoPage: photoPageFixture,
+
+  comparedSnapshot: async ({ project, user, captureConfiguration }, use) => {
+    await use(async (branch, page) => {
+      const id = uuidv7();
+      const artifactPath = `builds/${id}/artifact`;
+      await uploadArtifactWithIframe(artifactPath, page);
+      const build = await dbClient.builds.create({
+        id,
+        projectId: project.id,
+        branch,
+        commitSha: id.replaceAll("-", ""),
+        artifactPath,
+        createdBy: user.id,
+      });
+      const [created] = await dbClient.snapshots.createMany({
+        values: [{ buildId: id, ...captureConfiguration, targetId: "target-a" }],
+      });
+      await captureBuildGroup(id, captureConfiguration.browser, [created!.id]);
+      const pending = await dbClient.diffs.findBySnapshot(created!.id);
+      await diffSnapshot(created!.id, pending!.id);
+      const [snapshot, diff] = await Promise.all([
+        dbClient.snapshots.findById(created!.id),
+        dbClient.diffs.findBySnapshot(created!.id),
+      ]);
+      return { build: build!, snapshot: snapshot!, diff: diff! };
+    });
+  },
+
+  snapshotWithRetry: async ({ comparedSnapshot }, use) => {
+    await use(async (page) => {
+      const baseline = await comparedSnapshot("main", page);
+      await dbClient.builds.updateProcessingStatus(baseline.build.id, "success");
+
+      const changed = await comparedSnapshot("feature/test", page);
+      await dbClient.snapshotRetries.createMany({ values: [{ snapshotId: changed.snapshot.id }] });
+      const retry = await dbClient.snapshotRetries.findBySnapshot(changed.snapshot.id);
+      return { ...changed, retryId: retry!.id };
     });
   },
 

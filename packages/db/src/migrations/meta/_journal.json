@@ -736,6 +736,13 @@
       "when": 1798555876698,
       "tag": "0104_add_snapshot_queued_reason",
       "breakpoints": true
+    },
+    {
+      "idx": 105,
+      "version": "7",
+      "when": 1798896470057,
+      "tag": "0105_add_snapshot_retries",
+      "breakpoints": true
     }
   ]
 }
