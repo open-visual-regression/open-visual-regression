@@ -28,11 +28,13 @@ import {
   diffs,
   flakySnapshots,
   projects,
+  snapshotRetries,
   snapshots,
   type SnapshotStatus,
   type SnapshotThroughputStatus,
 } from "../schema";
 import type { SortDirection } from "./builds";
+import { FLAKY_RETRY_RESULTS } from "./snapshotRetries";
 
 export type SnapshotDisplayStatusCounts = {
   unchanged: number;
@@ -179,6 +181,16 @@ export const findIdenticalCaptures = (
     )
     .orderBy(desc(snapshots.id))
     .limit(limit);
+
+export type UpdateImageInput = Pick<
+  typeof snapshots.$inferSelect,
+  "imagePath" | "imageHash" | "imageWidth" | "imageHeight" | "hasUncaughtPageError"
+>;
+
+export const updateImage = async (id: string, image: UpdateImageInput, tx: DbClient = db) => {
+  const [snapshot] = await tx.update(snapshots).set(image).where(eq(snapshots.id, id)).returning();
+  return snapshot;
+};
 
 export const setBaseline = async (id: string, baselineSnapshotId: string | null) => {
   await db.update(snapshots).set({ baselineSnapshotId }).where(eq(snapshots.id, id));
@@ -411,7 +423,19 @@ const statusDisplayOrder: SnapshotDisplayStatus[] = [
   "processing",
 ];
 
-const isFlaky = exists(
+const hasFlakyRetry = exists(
+  db
+    .select({ id: snapshotRetries.id })
+    .from(snapshotRetries)
+    .where(
+      and(
+        eq(snapshotRetries.snapshotId, snapshots.id),
+        inArray(snapshotRetries.result, FLAKY_RETRY_RESULTS),
+      ),
+    ),
+);
+
+const isFlaggedByDetection = exists(
   db
     .select({ id: flakySnapshots.id })
     .from(flakySnapshots)
@@ -425,7 +449,9 @@ const isFlaky = exists(
         eq(flakySnapshots.targetId, snapshots.targetId),
       ),
     ),
-).mapWith(Boolean);
+);
+
+const isFlaky = sql<boolean>`(${or(isFlaggedByDetection, hasFlakyRetry)})`.mapWith(Boolean);
 
 const baselineSnapshots = alias(snapshots, "baseline_snapshots");
 
@@ -595,6 +621,15 @@ export const findFlags = async (scope: SnapshotScope): Promise<SnapshotFlag[]> =
     .where(listWhere(scope))
     .limit(1);
 
+  const flakyRetry = db
+    .select({ id: snapshots.id })
+    .from(snapshotRetries)
+    .innerJoin(snapshots, eq(snapshots.id, snapshotRetries.snapshotId))
+    .innerJoin(builds, eq(builds.id, snapshots.buildId))
+    .innerJoin(projects, eq(projects.id, builds.projectId))
+    .where(and(listWhere(scope), inArray(snapshotRetries.result, FLAKY_RETRY_RESULTS)))
+    .limit(1);
+
   const warning = db
     .select({ id: snapshots.id })
     .from(snapshots)
@@ -612,9 +647,14 @@ export const findFlags = async (scope: SnapshotScope): Promise<SnapshotFlag[]> =
     .where(and(listWhere(scope), isNewInBuild(scope.buildId)))
     .limit(1);
 
-  const [flakyRows, warningRows, newRows] = await Promise.all([flaky, warning, newSnapshot]);
+  const [flakyRows, flakyRetryRows, warningRows, newRows] = await Promise.all([
+    flaky,
+    flakyRetry,
+    warning,
+    newSnapshot,
+  ]);
   const present: Record<SnapshotFlag, boolean> = {
-    flaky: flakyRows.length > 0,
+    flaky: flakyRows.length > 0 || flakyRetryRows.length > 0,
     warning: warningRows.length > 0,
     new: newRows.length > 0,
   };

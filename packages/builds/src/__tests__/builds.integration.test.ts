@@ -647,6 +647,24 @@ describe("builds", () => {
       },
     );
 
+    test("should let a main build finish its retries", async ({
+      project,
+      user,
+      captureConfiguration,
+    }) => {
+      const retrying = await createBuildOnBranch(project.id, user.id, "main", "a");
+      const [snapshot] = await dbClient.snapshots.createMany({
+        values: [{ buildId: retrying, ...captureConfiguration, targetId: "target" }],
+      });
+      await dbClient.snapshotRetries.createMany({ values: [{ snapshotId: snapshot!.id }] });
+
+      await createBuildOnBranch(project.id, user.id, "main", "b");
+
+      expect(await dbClient.builds.findById(retrying)).toMatchObject({
+        processingStatus: "queued",
+      });
+    });
+
     test("cancels nothing when the build has no branch to supersede on", async ({
       project,
       user,
@@ -2076,6 +2094,7 @@ describe("builds", () => {
       await dbClient.snapshotLogs.createMany({
         values: [{ snapshotId: snapshot.id, level: "error", message: "flaked" }],
       });
+      await dbClient.snapshotRetries.createMany({ values: [{ snapshotId: snapshot.id }] });
 
       const result = await rebuildSnapshots(buildId, [snapshot.id], user.id);
 
@@ -2089,6 +2108,7 @@ describe("builds", () => {
       expect(await dbClient.diffs.findBySnapshot(snapshot.id)).toBeUndefined();
       expect(await dbClient.diffReviews.findByDiff(diff!.id)).toEqual([]);
       expect(await dbClient.snapshotLogs.findBySnapshot(snapshot.id)).toEqual([]);
+      expect(await dbClient.snapshotRetries.findBySnapshot(snapshot.id)).toBeUndefined();
     });
 
     test("puts the build back to queued and clears the error it reported", async ({
@@ -2696,6 +2716,28 @@ describe("builds", () => {
       expect(await dbClient.builds.findById(mainBuild.id)).toMatchObject({
         processingStatus: "processing",
         reviewStatus: "rejected",
+      });
+    });
+
+    test("should keep a build finished when it finishes during a vote", async ({
+      mainBuild,
+      captureConfiguration,
+    }) => {
+      await dbClient.builds.updateProcessingStatus(mainBuild.id, "processing");
+      await seedDiffs(mainBuild.id, captureConfiguration, [
+        { processingStatus: "success", reviewStatus: "approved" },
+      ]);
+      const findByBuild = dbClient.diffs.findByBuild;
+      vi.spyOn(dbClient.diffs, "findByBuild").mockImplementationOnce(async (buildId) => {
+        await dbClient.builds.updateProcessingStatus(buildId, "success");
+        return findByBuild(buildId);
+      });
+
+      await updateBuildReviewStatus(mainBuild.id);
+
+      expect(await dbClient.builds.findById(mainBuild.id)).toMatchObject({
+        processingStatus: "success",
+        reviewStatus: "approved",
       });
     });
 

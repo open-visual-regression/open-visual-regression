@@ -96,6 +96,10 @@ spec:
             - name: OVR_DIFF_ENGINE
               value: {{ . | quote }}
             {{- end }}
+            {{- if ne (toString .Values.worker.snapshotRetryMaxPercent) "" }}
+            - name: OVR_SNAPSHOT_RETRY_MAX_PERCENT
+              value: {{ .Values.worker.snapshotRetryMaxPercent | quote }}
+            {{- end }}
             {{- if ne (toString .Values.worker.parentBuildWaitMinutes) "" }}
             - name: OVR_PARENT_BUILD_WAIT_MINUTES
               value: {{ .Values.worker.parentBuildWaitMinutes | quote }}

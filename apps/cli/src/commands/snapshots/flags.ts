@@ -1,4 +1,4 @@
-import type { SnapshotFlag, SnapshotFlagDetail } from "@ovr/api/contracts/snapshots";
+import type { FlakyRetry, SnapshotFlag, SnapshotFlagDetail } from "@ovr/api/contracts/snapshots";
 
 type SnapshotFlagFields = {
   flags?: (SnapshotFlag | SnapshotFlagDetail)[];
@@ -33,6 +33,11 @@ export const formatFlags = (flags: SnapshotFlag[]): string =>
 
 const formatTimes = (count: number): string => (count === 1 ? "1 time" : `${count} times`);
 
+const RETRY_REASONS: Record<FlakyRetry["result"], string> = {
+  flaked: "the change went away when the snapshot was retried",
+  unstable: "the snapshot didn't look the same each time it was taken",
+};
+
 const formatFlakyDetail = (detail: Extract<SnapshotFlagDetail, { flag: "flaky" }>): string => {
   const reasons: string[] = [];
 
@@ -54,6 +59,10 @@ const formatFlakyDetail = (detail: Extract<SnapshotFlagDetail, { flag: "flaky" }
         `the same code produced different screenshots ${formatTimes(sameCommitMismatchCount)}`,
       );
     }
+  }
+
+  if (detail.retry) {
+    reasons.push(RETRY_REASONS[detail.retry.result]);
   }
 
   if (detail.matchesEarlierVariant) {

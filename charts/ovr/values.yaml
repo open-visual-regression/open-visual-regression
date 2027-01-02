@@ -208,6 +208,10 @@ worker:
   # due, so builds queued later can't pass it after that. Empty uses the app
   # default (15). Also read by the web app.
   captureQueueMaxDeadlineMinutes: ""
+  # Take a build's changed snapshots a second time when at most this
+  # percentage of them changed. 0 turns it off. Empty uses the app
+  # default (0).
+  snapshotRetryMaxPercent: ""
   # Minutes a stacked build waits for its parent build to be uploaded.
   # 0 doesn't wait. Empty uses the app default (5).
   parentBuildWaitMinutes: ""

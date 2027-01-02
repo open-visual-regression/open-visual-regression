@@ -1,4 +1,5 @@
 import type { Job } from "bullmq";
 
 export const isFinalAttempt = (job: Job<unknown>): boolean =>
-  job.attemptsMade >= (job.opts.attempts ?? 1);
+  // A job that stalls too often fails for good with attempts left.
+  Boolean(job.finishedOn) || job.attemptsMade >= (job.opts.attempts ?? 1);

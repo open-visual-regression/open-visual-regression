@@ -15,7 +15,7 @@ export const snapshotLogSchema = z.object({
 
 export const snapshotFlagSchema = z.enum(["flaky", "warning", "new"]).meta({
   description:
-    "flaky: flaky detection flagged the story; warning: the page threw an uncaught error; new: the snapshot is new, with no baseline to compare it against",
+    "flaky: the snapshot changes between builds without a code change, or changed when it was retried; warning: the page threw an uncaught error; new: the snapshot is new, with no baseline to compare it against",
 });
 
 export type SnapshotFlag = z.infer<typeof snapshotFlagSchema>;
@@ -41,12 +41,25 @@ export const flakyDetectionSchema = z.object({
     .meta({ description: "Times the same code produced different screenshots" }),
 });
 
+export const flakyRetrySchema = z.object({
+  result: z.enum(["flaked", "unstable"]).meta({
+    description:
+      "flaked: it changed, then matched its baseline; unstable: it kept looking different",
+  }),
+});
+
+export type FlakyRetry = z.infer<typeof flakyRetrySchema>;
+
 export const flakyFlagDetailSchema = z.object({
   flag: z.literal("flaky"),
-  detection: flakyDetectionSchema.nullable(),
+  detection: flakyDetectionSchema.nullable().meta({
+    description: "Null when flaky detection didn't flag the snapshot",
+  }),
+  retry: flakyRetrySchema.nullable().meta({
+    description: "Null when the snapshot wasn't retried, or didn't change when it was",
+  }),
   matchesEarlierVariant: z.boolean().meta({
-    description:
-      "Always false. Snapshots are flaky only when their story is flagged by flaky detection",
+    description: "Always false",
     deprecated: true,
   }),
 });

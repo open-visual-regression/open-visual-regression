@@ -1,4 +1,4 @@
-import { and, asc, eq, exists, inArray, ne, not, notExists, or, sql } from "drizzle-orm";
+import { and, asc, eq, exists, gt, inArray, ne, not, notExists, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
 import { db, type DbClient } from "../db";
@@ -88,14 +88,14 @@ export const updateProcessingStatus = async (
 type UpdateResultInput = {
   processingStatus: DiffProcessingStatus;
   reviewStatus: DiffReviewStatus;
-  diffImagePath?: string;
-  baselineDiffImagePath?: string;
+  diffImagePath?: string | null;
+  baselineDiffImagePath?: string | null;
   pixelDiffCount?: number;
   diffPercent?: number;
 };
 
-export const updateResult = async (id: string, result: UpdateResultInput) => {
-  const [diff] = await db.update(diffs).set(result).where(eq(diffs.id, id)).returning();
+export const updateResult = async (id: string, result: UpdateResultInput, tx: DbClient = db) => {
+  const [diff] = await tx.update(diffs).set(result).where(eq(diffs.id, id)).returning();
   return diff;
 };
 
@@ -114,6 +114,30 @@ export const updateReviewStatusMany = async (ids: string[], reviewStatus: DiffRe
 
 export const removeBySnapshot = async (snapshotId: string, tx: DbClient = db): Promise<void> => {
   await tx.delete(diffs).where(eq(diffs.snapshotId, snapshotId));
+};
+
+export const lockBySnapshot = async (snapshotId: string, tx: DbClient) => {
+  const [diff] = await tx
+    .select({ id: diffs.id })
+    .from(diffs)
+    .where(eq(diffs.snapshotId, snapshotId))
+    .for("update");
+  return diff;
+};
+
+export const findChangedSnapshotIds = async (buildId: string): Promise<string[]> => {
+  const rows = await db
+    .select({ snapshotId: diffs.snapshotId })
+    .from(diffs)
+    .innerJoin(snapshots, eq(diffs.snapshotId, snapshots.id))
+    .where(
+      and(
+        eq(snapshots.buildId, buildId),
+        eq(diffs.processingStatus, "success"),
+        gt(diffs.diffPercent, snapshots.diffThreshold),
+      ),
+    );
+  return rows.map(({ snapshotId }) => snapshotId);
 };
 
 export const findPendingIds = async (buildId: string, tx: DbClient = db): Promise<string[]> => {

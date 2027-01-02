@@ -9,12 +9,33 @@ A snapshot is flaky when the same code doesn't produce the same image every time
 When flaky detection is on, OVR watches each snapshot across recent builds on the main branch, and marks it flaky when it:
 
 - keeps returning to an image it had before,
-- looks different for the same commit, or
+- looks different for the same commit, including when it's [retried](#retry-changed-snapshots), or
 - changes on most builds.
 
-A flaky snapshot has a **flaky** badge on the build page and on the snapshot page, in every build, including pull requests and older builds. To review only flaky snapshots, pick **flaky** in the **flags** filter on the build page, or run `ovr snapshots list <buildId> --flag flaky`.
+A flaky snapshot has a **flaky** badge on the build page and on the snapshot page, in every build, including pull requests and older builds. A pull request's snapshot that [changed when it was retried](#retry-changed-snapshots) has the badge in that build only.
+
+To review only flaky snapshots, pick **flaky** in the **flags** filter on the build page, or run `ovr snapshots list <buildId> --flag flaky`.
 
 To make a flaky snapshot stable, see [Stable screenshots](/storybook/stable-screenshots).
+
+## Retry changed snapshots
+
+Detection needs a few builds to spot a flaky snapshot. Retries catch one that flakes once: OVR takes a build's changed snapshots a second time, in a new browser, before you review them.
+
+| The second screenshot | What you see |
+| --- | --- |
+| matches the first one | The change is real, and needs review |
+| matches the first one, and only the baseline had flaked | The snapshot is `unchanged` |
+| matches the baseline, and so does a third | The snapshot is `unchanged`, with a **flaky** badge |
+| anything else | The change needs review, with a **flaky** badge |
+
+If the second screenshot can't be taken, the first one is kept and needs review. So is one you voted on in the meantime.
+
+On the main branch, changes are approved automatically, so a flaked screenshot is the baseline until its retry is done. If it was a flake, the good screenshot becomes the baseline.
+
+A retried snapshot's logs are the first try's.
+
+Retries are off by default. Set [`OVR_SNAPSHOT_RETRY_MAX_PERCENT`](/reference/environment-variables#snapshots) on the worker to turn them on.
 
 ## Turn on detection
 

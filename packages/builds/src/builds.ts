@@ -171,7 +171,13 @@ type SupersedingBuild = {
   createdAt: string;
 };
 
-export const supersedeInFlightBuilds = async (build: SupersedingBuild): Promise<string[]> => {
+const hasUnresolvedRetries = async (buildId: string): Promise<boolean> =>
+  (await dbClient.snapshotRetries.findUnresolvedByBuild(buildId)).length > 0;
+
+export const supersedeInFlightBuilds = async (
+  build: SupersedingBuild,
+  { gitMainBranch }: BaselineProject,
+): Promise<string[]> => {
   if (!build.branch.trim()) {
     return [];
   }
@@ -186,6 +192,11 @@ export const supersedeInFlightBuilds = async (build: SupersedingBuild): Promise<
   const canceled: CanceledBuildJobs[] = [];
 
   for (const staleBuild of stale) {
+    // Canceling a main build during its retries would leave a flaked image as the baseline.
+    if (staleBuild.branch === gitMainBranch && (await hasUnresolvedRetries(staleBuild.id))) {
+      continue;
+    }
+
     const diffIds = await cancelInProgressBuild(staleBuild.id, null, "superseded");
     if (diffIds) {
       canceled.push({ buildId: staleBuild.id, diffIds });
@@ -329,7 +340,7 @@ export const createBuild = async (
 
   buildsCreated.add(1, { build_type: build.buildType, trigger: "upload" });
 
-  await supersedeInFlightBuilds(build);
+  await supersedeInFlightBuilds(build, project);
   await publishStatus(buildId);
 
   return { status: "ok", data: buildId };
@@ -496,7 +507,7 @@ export const checkIsLatestBuild = async (build: BranchBuild): Promise<boolean> =
 
 type RebuildableOptions = { isLatestBuild?: boolean };
 
-const isBuildInProgress = (build: Pick<BuildCandidate, "processingStatus">): boolean =>
+export const isBuildInProgress = (build: Pick<BuildCandidate, "processingStatus">): boolean =>
   build.processingStatus === "queued" || build.processingStatus === "processing";
 
 export const checkRebuildable = async (
@@ -716,6 +727,7 @@ export const rebuildSnapshots = async (
   await dbClient.transaction(async (tx) => {
     for (const snapshot of snapshots) {
       await dbClient.diffs.removeBySnapshot(snapshot.id, tx);
+      await dbClient.snapshotRetries.removeBySnapshot(snapshot.id, tx);
       await dbClient.snapshotLogs.removeBySnapshot(snapshot.id, tx);
       await dbClient.snapshots.requeue(snapshot.id, tx);
     }
@@ -876,11 +888,7 @@ export const updateBuildReviewStatus = async (buildId: string): Promise<void> =>
     return;
   }
 
-  await dbClient.builds.updateResult(buildId, {
-    processingStatus: build.processingStatus,
-    reviewStatus,
-    errorMessage: build.errorMessage,
-  });
+  await dbClient.builds.updateReviewStatus(buildId, reviewStatus);
 
   await publishStatus(buildId);
 };

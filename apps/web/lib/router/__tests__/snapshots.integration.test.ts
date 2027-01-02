@@ -92,6 +92,27 @@ const seedFlags = async (projectId: string, buildId: string) => {
   return { a: a!, b: b!, c: c!, d: d! };
 };
 
+const seedRetries = async (buildId: string) => {
+  const [flaked, unstable, reproduced, failed] = await dbClient.snapshots.createMany({
+    values: [
+      { targetId: "flaked", targetTitle: "A", targetName: "flaked" },
+      { targetId: "unstable", targetTitle: "B", targetName: "unstable" },
+      { targetId: "reproduced", targetTitle: "C", targetName: "reproduced" },
+      { targetId: "failed", targetTitle: "D", targetName: "failed" },
+    ].map((target) => ({ buildId, ...VIEWPORT, ...target })),
+  });
+  await dbClient.snapshotRetries.createMany({
+    values: [
+      { snapshotId: flaked!.id, result: "flaked" },
+      { snapshotId: unstable!.id, result: "unstable" },
+      { snapshotId: reproduced!.id, result: "reproduced" },
+      { snapshotId: failed!.id, result: "failed" },
+    ],
+  });
+
+  return { flaked: flaked!, unstable: unstable! };
+};
+
 const seedSnapshotsWithAndWithoutBaseline = async (buildId: string) => {
   const [added, changed] = await dbClient.snapshots.createMany({
     values: [
@@ -667,6 +688,25 @@ describe("snapshots", () => {
             revertCount: 6,
             sameCommitMismatchCount: 0,
           },
+          retry: null,
+          matchesEarlierVariant: false,
+        },
+      ]);
+    });
+
+    test("should report a snapshot that flaked as flaky", async ({ admin }) => {
+      const { build } = await createProjectAndBuild(admin);
+      const { flaked } = await seedRetries(build.id);
+
+      const [error, result] = await serverClient.snapshots.getOne({ snapshotId: flaked.id });
+
+      expect(error).toBeNull();
+      expect(result?.snapshot.isFlaky).toBe(true);
+      expect(result?.snapshot.flags).toEqual([
+        {
+          flag: "flaky",
+          detection: null,
+          retry: { result: "flaked" },
           matchesEarlierVariant: false,
         },
       ]);
@@ -1419,6 +1459,23 @@ describe("snapshots", () => {
       expect(eitherError).toBeNull();
       expect(either?.total).toBe(3);
       expect(either?.snapshots.map((snapshot) => snapshot.targetId)).toEqual(["b", "c", "d"]);
+    });
+
+    test("should filter by the flaky flag of a retried snapshot", async ({ admin }) => {
+      const { build } = await createProjectAndBuild(admin);
+      const { flaked, unstable } = await seedRetries(build.id);
+
+      const [error, result] = await serverClient.snapshots.list({
+        buildId: build.id,
+        flags: ["flaky"],
+        sort: "name",
+      });
+
+      expect(error).toBeNull();
+      expect(result?.snapshots).toEqual([
+        expect.objectContaining({ id: flaked.id, flags: ["flaky"] }),
+        expect.objectContaining({ id: unstable.id, flags: ["flaky"] }),
+      ]);
     });
 
     test("lists each snapshot's flags", async ({ admin }) => {
@@ -2822,6 +2879,16 @@ describe("snapshots", () => {
 
       expect(error).toBeNull();
       expect(result).toEqual({ flags: ["flaky", "warning"] });
+    });
+
+    test("should list flaky when a snapshot flaked", async ({ admin }) => {
+      const { build } = await createProjectAndBuild(admin);
+      await seedRetries(build.id);
+
+      const [error, result] = await serverClient.snapshots.listFlags({ buildId: build.id });
+
+      expect(error).toBeNull();
+      expect(result).toEqual({ flags: ["flaky"] });
     });
 
     test("lists new when the build has a new snapshot", async ({ admin }) => {

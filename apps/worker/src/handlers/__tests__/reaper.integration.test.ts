@@ -1,7 +1,12 @@
 import { resolveStaleBuilds } from "@ovr/builds/reaper";
 import { dbClient } from "@ovr/db/client";
 import { QueueName } from "@ovr/queue";
-import { enqueueCaptureGroup, enqueueCaptureGroups, enqueueFinalize } from "@ovr/queue/producer";
+import {
+  enqueueCaptureGroup,
+  enqueueCaptureGroups,
+  enqueueFinalize,
+  enqueueSnapshotRetryGroups,
+} from "@ovr/queue/producer";
 
 import { describe, expect, test } from "../../__tests__/fixtures";
 
@@ -114,6 +119,23 @@ describe("reaper", () => {
         status: "queued",
       });
       expect(await captureGroup!.getState()).toBe("prioritized");
+    });
+
+    test("should leave a build untouched while its snapshots wait to be retried", async ({
+      comparedBuild: { build, snapshot },
+      trackJob,
+    }) => {
+      (
+        await enqueueSnapshotRetryGroups(build.id, [
+          { browser: snapshot.browser, retryIds: ["retry"] },
+        ])
+      ).forEach(trackJob);
+
+      await resolveStaleBuilds(STALE_MINUTES);
+
+      expect(await dbClient.builds.findById(build.id)).toMatchObject({
+        processingStatus: "processing",
+      });
     });
 
     test("should leave a build untouched while it waits for its parent build", async ({

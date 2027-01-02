@@ -30,6 +30,7 @@ import * as publishStatus from "./handlers/publishStatus";
 import * as purge from "./handlers/purge";
 import * as purgeDispatch from "./handlers/purgeDispatch";
 import * as reaper from "./handlers/reaper";
+import * as snapshotRetry from "./handlers/snapshotRetry";
 import * as stackedBuild from "./handlers/stackedBuild";
 import { isFinalAttempt } from "./lib/attempts";
 import { startBrowserSweep } from "./lib/browserSweep";
@@ -108,6 +109,11 @@ const diffWorker = new Worker(QueueName.SNAPSHOT_DIFF, diff.run, {
   ...options,
   concurrency: DIFF_CONCURRENCY,
 });
+const snapshotRetryWorker = new Worker(
+  QueueName.SNAPSHOT_RETRY,
+  browserSweep.track(snapshotRetry.createRun(shutdown.signal)),
+  { ...options, lockDuration: CAPTURE_LOCK_DURATION_MS },
+);
 const finalizeWorker = new Worker(QueueName.BUILD_FINALIZE, finalize.run, options);
 const purgeDispatchWorker = new Worker(QueueName.BUILD_PURGE_DISPATCH, purgeDispatch.run, options);
 const purgeWorker = new Worker(QueueName.BUILD_PURGE, purge.run, options);
@@ -160,6 +166,7 @@ captureWorker.on("failed", (job) => {
   });
 });
 diffWorker.on("failed", guard(diff.failed));
+snapshotRetryWorker.on("failed", guard(snapshotRetry.failed));
 finalizeWorker.on("failed", guard(finalize.failed));
 purgeDispatchWorker.on("failed", guard(purgeDispatch.failed));
 purgeWorker.on("failed", guard(purge.failed));
@@ -175,6 +182,7 @@ const workers = [
   extractWorker,
   captureWorker,
   diffWorker,
+  snapshotRetryWorker,
   finalizeWorker,
   purgeDispatchWorker,
   purgeWorker,
@@ -187,7 +195,13 @@ const workers = [
   flakySnapshotScanWorker,
 ];
 
-for (const worker of [extractWorker, captureWorker, diffWorker, finalizeWorker]) {
+for (const worker of [
+  extractWorker,
+  captureWorker,
+  diffWorker,
+  snapshotRetryWorker,
+  finalizeWorker,
+]) {
   worker.on("active", (job) => {
     logger.info(
       {
