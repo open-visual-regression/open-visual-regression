@@ -43,11 +43,22 @@ const formatFlakyDetail = (detail: Extract<SnapshotFlagDetail, { flag: "flaky" }
 
   if (detail.detection) {
     const { sampleCount, changeCount, revertCount, sameCommitMismatchCount } = detail.detection;
-    reasons.push(
-      `screenshot changed ${formatTimes(changeCount)} across the last ${sampleCount} builds`,
-      `changed back to an earlier image ${formatTimes(revertCount)}`,
-      `the same code produced different screenshots ${formatTimes(sameCommitMismatchCount)}`,
-    );
+
+    if (changeCount > 0) {
+      reasons.push(
+        `screenshot changed ${formatTimes(changeCount)} across the last ${sampleCount} builds`,
+      );
+    }
+
+    if (revertCount > 0) {
+      reasons.push(`changed back to an earlier image ${formatTimes(revertCount)}`);
+    }
+
+    if (sameCommitMismatchCount > 0) {
+      reasons.push(
+        `the same code produced different screenshots ${formatTimes(sameCommitMismatchCount)}`,
+      );
+    }
   }
 
   if (detail.retry) {

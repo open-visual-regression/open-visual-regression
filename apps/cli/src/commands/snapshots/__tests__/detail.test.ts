@@ -59,7 +59,7 @@ describe("formatSnapshotDetail", () => {
           detection: {
             sampleCount: 13,
             changeCount: 12,
-            revertCount: 0,
+            revertCount: 3,
             sameCommitMismatchCount: 1,
           },
           retry: { result: "flaked" },
@@ -71,7 +71,30 @@ describe("formatSnapshotDetail", () => {
 
     expect(output).toContain("Flags:    flaky, warning");
     expect(output).toContain(
-      "Flags:\n  flaky: screenshot changed 12 times across the last 13 builds; changed back to an earlier image 0 times; the same code produced different screenshots 1 time; the change went away when the snapshot was retried; matches an earlier image of this snapshot\n  warning: the page threw an uncaught error",
+      "Flags:\n  flaky: screenshot changed 12 times across the last 13 builds; changed back to an earlier image 3 times; the same code produced different screenshots 1 time; the change went away when the snapshot was retried; matches an earlier image of this snapshot\n  warning: the page threw an uncaught error",
+    );
+  });
+
+  it("should leave out flaky detection counts of zero", () => {
+    const output = formatSnapshotDetail({
+      ...SNAPSHOT,
+      flags: [
+        {
+          flag: "flaky",
+          detection: {
+            sampleCount: 13,
+            changeCount: 0,
+            revertCount: 0,
+            sameCommitMismatchCount: 1,
+          },
+          retry: null,
+          matchesEarlierVariant: false,
+        },
+      ],
+    });
+
+    expect(output).toContain(
+      "Flags:\n  flaky: the same code produced different screenshots 1 time",
     );
   });
 
