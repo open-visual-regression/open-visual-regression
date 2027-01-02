@@ -1,8 +1,9 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { onError, onSuccess } from "@orpc/client";
+import { onError } from "@orpc/client";
 import { useServerAction } from "@orpc/react/hooks";
+import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 
 import { signInInputSchema, type SignInInputSchema } from "@ovr/api/contracts/auth";
@@ -28,13 +29,16 @@ export const LoginForm = ({ redirectPath }: LoginFormProps) => {
   });
 
   const { execute, status } = useServerAction(serverClient.auth.signIn, {
-    interceptors: [
-      onSuccess(() => {
-        window.location.assign(redirectPath);
-      }),
-      onError((error) => setError("root", { message: error.message })),
-    ],
+    interceptors: [onError((error) => setError("root", { message: error.message }))],
   });
+
+  // Next re-renders the current page after the cookies change. Browsers that cancel it when a
+  // navigation starts show an error page, so wait for it to finish.
+  useEffect(() => {
+    if (status === "success") {
+      window.location.assign(redirectPath);
+    }
+  }, [status, redirectPath]);
 
   const isPending = status === "pending" || status === "success";
 
