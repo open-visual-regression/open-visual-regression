@@ -316,7 +316,6 @@ const reloadTargetPage = async (
 type CapturedSnapshot = {
   snapshotId: string;
   browser: string;
-  imagePath: string;
   screenshot: Buffer;
   layout: Layout | null;
   logs: PageLog[];
@@ -331,14 +330,12 @@ type CapturedSnapshot = {
   context: SnapshotLogContext;
 };
 
-const captureSnapshotOnPage = async (
-  capturePage: CapturePage,
-  strategy: CaptureStrategy,
+/** Returns undefined when the snapshot doesn't need to be captured. */
+const startSnapshot = async (
   build: NonNullable<BuildDbSchema>,
   snapshotId: string,
   queuedAt: number | undefined,
-  reloadBetweenSnapshots: boolean,
-): Promise<CapturedSnapshot | undefined> => {
+): Promise<SnapshotDbSchema | undefined> => {
   const snapshot = await dbClient.snapshots.findById(snapshotId);
   if (!snapshot) {
     throw new Error(`Snapshot not found: ${snapshotId}`);
@@ -371,6 +368,16 @@ const captureSnapshotOnPage = async (
     await publishStatus(build.id);
   }
 
+  return snapshot;
+};
+
+const captureSnapshotOnPage = async (
+  capturePage: CapturePage,
+  strategy: CaptureStrategy,
+  buildId: string,
+  snapshot: SnapshotDbSchema,
+  reloadBetweenSnapshots: boolean,
+): Promise<CapturedSnapshot> => {
   const { page, pageLogs, networkActivity, blockedHosts } = capturePage;
   const { fullPage, width, height } = getCaptureViewport(
     snapshot.viewportWidth,
@@ -379,8 +386,8 @@ const captureSnapshotOnPage = async (
 
   const startedAt = performance.now();
   const context: SnapshotLogContext = {
-    buildId: build.id,
-    snapshotId,
+    buildId,
+    snapshotId: snapshot.id,
     captureAttempt: snapshot.captureAttempt,
     storyId: snapshot.targetId,
     viewportWidth: snapshot.viewportWidth,
@@ -449,8 +456,6 @@ const captureSnapshotOnPage = async (
         ? await runPagePhase("wait", () => page.waitForTimeout(snapshot.waitForTimeout))
         : ([undefined, 0] as const);
 
-    const imagePath = `${build.projectId}/builds/${build.id}/snapshots/${snapshotId}-${snapshot.captureAttempt}.png`;
-
     const [{ image: screenshot, stable }, screenshotMs] = await runPagePhase("screenshot", () =>
       takeStableScreenshot(page, networkActivity, fullPage, snapshot.screenshotStability),
     );
@@ -511,9 +516,8 @@ const captureSnapshotOnPage = async (
     }
 
     return {
-      snapshotId,
+      snapshotId: snapshot.id,
       browser: snapshot.browser,
-      imagePath,
       screenshot,
       layout,
       logs,
@@ -558,28 +562,46 @@ const captureSnapshotOnPage = async (
   }
 };
 
+const toSnapshotImagePath = (
+  build: Pick<NonNullable<BuildDbSchema>, "id" | "projectId">,
+  name: string,
+): string => `${build.projectId}/builds/${build.id}/snapshots/${name}.png`;
+
+const toImageHash = (image: Buffer): string => createHash("sha256").update(image).digest("hex");
+
+const storeScreenshot = async (
+  imagePath: string,
+  captured: Pick<CapturedSnapshot, "screenshot" | "layout">,
+) => {
+  const layout = captured.layout ? encodeLayout(captured.layout) : null;
+  const [, uploadMs] = await runPhase("upload", () =>
+    Promise.all([
+      storage.uploadFile(imagePath, captured.screenshot, "image/png"),
+      layout && storage.uploadFile(layoutPathFor(imagePath), layout, "application/gzip"),
+    ]),
+  );
+  await cacheImage(imagePath, captured.screenshot);
+  if (layout) {
+    await cacheImage(layoutPathFor(imagePath), layout);
+  }
+
+  const { width: imageWidth, height: imageHeight } = await sharp(captured.screenshot).metadata();
+
+  return { uploadMs, imageWidth, imageHeight };
+};
+
 type PersistOutcome = "stored" | "errored" | "interrupted";
 
 const persistCapturedSnapshot = async (
+  build: NonNullable<BuildDbSchema>,
   captured: CapturedSnapshot,
   shutdownSignal: AbortSignal | undefined,
 ): Promise<PersistOutcome> => {
-  const { snapshotId, imagePath, renderError, hasUncaughtPageError, context, startedAt } = captured;
+  const { snapshotId, renderError, hasUncaughtPageError, context, startedAt } = captured;
+  const imagePath = toSnapshotImagePath(build, `${snapshotId}-${context.captureAttempt}`);
 
   try {
-    const layout = captured.layout ? encodeLayout(captured.layout) : null;
-    const [, uploadMs] = await runPhase("upload", () =>
-      Promise.all([
-        storage.uploadFile(imagePath, captured.screenshot, "image/png"),
-        layout && storage.uploadFile(layoutPathFor(imagePath), layout, "application/gzip"),
-      ]),
-    );
-    await cacheImage(imagePath, captured.screenshot);
-    if (layout) {
-      await cacheImage(layoutPathFor(imagePath), layout);
-    }
-
-    const { width: imageWidth, height: imageHeight } = await sharp(captured.screenshot).metadata();
+    const { uploadMs, imageWidth, imageHeight } = await storeScreenshot(imagePath, captured);
     const stored = await db.transaction(async (tx) => {
       if (captured.logs.length > 0) {
         await dbClient.snapshotLogs.createMany({
@@ -595,7 +617,7 @@ const persistCapturedSnapshot = async (
       return dbClient.snapshots.updateCaptureResult(snapshotId, {
         status: "success",
         imagePath,
-        imageHash: createHash("sha256").update(captured.screenshot).digest("hex"),
+        imageHash: toImageHash(captured.screenshot),
         imageWidth,
         imageHeight,
         hasRenderError: renderError !== null,
@@ -770,18 +792,18 @@ export const captureBuildGroup = async (
             }
 
             try {
-              const captured = await captureSnapshotOnPage(
-                capturePage,
-                strategy,
-                build,
-                snapshotId,
-                queuedAt,
-                reloadBetweenSnapshots,
-              );
+              const snapshot = await startSnapshot(build, snapshotId, queuedAt);
 
-              if (captured) {
+              if (snapshot) {
+                const captured = await captureSnapshotOnPage(
+                  capturePage,
+                  strategy,
+                  buildId,
+                  snapshot,
+                  reloadBetweenSnapshots,
+                );
                 await uploads.add(async () => {
-                  const outcome = await persistCapturedSnapshot(captured, shutdownSignal);
+                  const outcome = await persistCapturedSnapshot(build, captured, shutdownSignal);
                   uploadInterrupted ||= outcome === "interrupted";
                 });
               }
