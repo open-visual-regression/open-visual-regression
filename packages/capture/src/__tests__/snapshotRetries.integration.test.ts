@@ -83,6 +83,27 @@ describe("retryBuildGroup", () => {
     expect(await dbClient.diffs.findBySnapshot(snapshot.id)).toEqual(diff);
   });
 
+  test("should leave nothing to review when only the baseline had flaked", async ({
+    photoPage,
+    snapshotWithRetry,
+    comparedSnapshot,
+  }) => {
+    const page = photoPage([400, null, 400]);
+    const main = await snapshotWithRetry(page, "main");
+    const { build, snapshot, diff } = await comparedSnapshot("feature/test", page);
+    await dbClient.snapshotRetries.createMany({ values: [{ snapshotId: snapshot.id }] });
+    const retry = await dbClient.snapshotRetries.findBySnapshot(snapshot.id);
+
+    await retryBuildGroup(main.build.id, snapshot.browser, [main.retryId]);
+    await retryBuildGroup(build.id, snapshot.browser, [retry!.id]);
+
+    expect(diff.reviewStatus).toBe("needs_review");
+    expect(await dbClient.diffs.findBySnapshot(snapshot.id)).toMatchObject({
+      reviewStatus: "unchanged",
+      diffPercent: 0,
+    });
+  });
+
   test("should keep the image someone votes on during the retry", async ({
     photoPage,
     snapshotWithRetry,

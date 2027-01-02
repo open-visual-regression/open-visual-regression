@@ -150,7 +150,7 @@ type Fixtures = {
   /** Takes a page's snapshot in a new build and compares it with the latest baseline. */
   comparedSnapshot: (branch: string, page: string) => Promise<ComparedSnapshot>;
   /** A snapshot waiting to be retried. The page renders once for its baseline and once for it. */
-  snapshotWithRetry: (page: string) => Promise<WaitingRetry>;
+  snapshotWithRetry: (page: string, branch?: string) => Promise<WaitingRetry>;
   metrics: TestMetrics;
 };
 
@@ -365,11 +365,11 @@ export const test = vitest.extend<Fixtures>({
   },
 
   snapshotWithRetry: async ({ comparedSnapshot }, use) => {
-    await use(async (page) => {
+    await use(async (page, branch = "feature/test") => {
       const baseline = await comparedSnapshot("main", page);
       await dbClient.builds.updateProcessingStatus(baseline.build.id, "success");
 
-      const changed = await comparedSnapshot("feature/test", page);
+      const changed = await comparedSnapshot(branch, page);
       await dbClient.snapshotRetries.createMany({ values: [{ snapshotId: changed.snapshot.id }] });
       const retry = await dbClient.snapshotRetries.findBySnapshot(changed.snapshot.id);
       return { ...changed, retryId: retry!.id };

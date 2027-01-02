@@ -47,10 +47,4 @@ describe("retryChangedSnapshots", () => {
 
     expect(await retryChangedSnapshots(featureBuild.id, 10)).toBe(true);
   });
-
-  test("should retry nothing in a main build", async ({ mainBuild, captureConfiguration }) => {
-    await seedComparedSnapshots(mainBuild.id, captureConfiguration, [1]);
-
-    expect(await retryChangedSnapshots(mainBuild.id, 10)).toBe(false);
-  });
 });

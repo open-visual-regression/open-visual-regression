@@ -9,12 +9,6 @@ const logger = createLogger("builds");
 // A percentage alone would rule out retries in a small build.
 const ALWAYS_RETRIED = 50;
 
-const isMainBuild = async (buildId: string): Promise<boolean> => {
-  const build = await dbClient.builds.findById(buildId);
-  const project = build && (await dbClient.projects.findById(build.projectId));
-  return build?.branch === project?.gitMainBranch;
-};
-
 /**
  * Queues a retry of the build's changed snapshots, and returns whether the build has to wait for
  * them. A build with more changes than the limit changed on purpose, so none of them are retried.
@@ -23,7 +17,7 @@ export const retryChangedSnapshots = async (
   buildId: string,
   maxPercent: number,
 ): Promise<boolean> => {
-  if (maxPercent === 0 || (await isMainBuild(buildId))) {
+  if (maxPercent === 0) {
     return false;
   }
 

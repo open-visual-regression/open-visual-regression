@@ -20,15 +20,18 @@ To make a flaky snapshot stable, see [Stable screenshots](/storybook/stable-scre
 
 ## Retry changed snapshots
 
-Detection needs a few builds to spot a flaky snapshot. Retries catch one that flakes once: OVR takes a pull request's changed snapshots a second time, in a new browser, before you review them.
+Detection needs a few builds to spot a flaky snapshot. Retries catch one that flakes once: OVR takes a build's changed snapshots a second time, in a new browser, before you review them.
 
 | The second screenshot | What you see |
 | --- | --- |
 | matches the first one | The change is real, and needs review |
+| matches the first one, and only the baseline had flaked | The snapshot is `unchanged` |
 | matches the baseline, and so does a third | The snapshot is `unchanged`, with a **flaky** badge |
 | anything else | The change needs review, with a **flaky** badge |
 
 If the second screenshot can't be taken, the first one is kept and needs review. So is one you voted on in the meantime.
+
+On the main branch, changes are approved automatically, so a flaked screenshot is the baseline until its retry is done. If it was a flake, the good screenshot becomes the baseline.
 
 A retried snapshot's logs are the first try's.
 

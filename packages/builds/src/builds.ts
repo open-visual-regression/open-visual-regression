@@ -171,7 +171,13 @@ type SupersedingBuild = {
   createdAt: string;
 };
 
-export const supersedeInFlightBuilds = async (build: SupersedingBuild): Promise<string[]> => {
+const hasUnresolvedRetries = async (buildId: string): Promise<boolean> =>
+  (await dbClient.snapshotRetries.findUnresolvedByBuild(buildId)).length > 0;
+
+export const supersedeInFlightBuilds = async (
+  build: SupersedingBuild,
+  { gitMainBranch }: BaselineProject,
+): Promise<string[]> => {
   if (!build.branch.trim()) {
     return [];
   }
@@ -186,6 +192,11 @@ export const supersedeInFlightBuilds = async (build: SupersedingBuild): Promise<
   const canceled: CanceledBuildJobs[] = [];
 
   for (const staleBuild of stale) {
+    // Canceling a main build during its retries would leave a flaked image as the baseline.
+    if (staleBuild.branch === gitMainBranch && (await hasUnresolvedRetries(staleBuild.id))) {
+      continue;
+    }
+
     const diffIds = await cancelInProgressBuild(staleBuild.id, null, "superseded");
     if (diffIds) {
       canceled.push({ buildId: staleBuild.id, diffIds });
@@ -329,7 +340,7 @@ export const createBuild = async (
 
   buildsCreated.add(1, { build_type: build.buildType, trigger: "upload" });
 
-  await supersedeInFlightBuilds(build);
+  await supersedeInFlightBuilds(build, project);
   await publishStatus(buildId);
 
   return { status: "ok", data: buildId };
