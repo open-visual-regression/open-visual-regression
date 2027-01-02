@@ -10,13 +10,20 @@ import {
   type WorkerOptions,
 } from "bullmq";
 import { v7 as uuidv7 } from "uuid";
-import { test as vitest } from "vitest";
+import { test as vitest, vi } from "vitest";
 
+import { photoPageFixture, uploadArtifactWithIframe, type PhotoPage } from "@ovr/capture/testing";
 import { dbClient } from "@ovr/db/client";
 import { db } from "@ovr/db/db";
 import { organization, projects, user as userTable } from "@ovr/db/schema";
 import { metricsFixture, type TestMetrics } from "@ovr/metrics/testing";
 import { buildRedisConnection, QueueName, type RedisConnection } from "@ovr/queue";
+import { enqueueCaptureGroups } from "@ovr/queue/producer";
+
+import * as capture from "../handlers/capture";
+import * as diff from "../handlers/diff";
+import * as finalize from "../handlers/finalize";
+import * as snapshotRetry from "../handlers/snapshotRetry";
 
 export { describe, expect } from "vitest";
 
@@ -33,6 +40,11 @@ type Fixtures = {
   project: typeof projects.$inferSelect;
   captureConfiguration: Viewport;
   build: NonNullable<Awaited<ReturnType<typeof dbClient.builds.create>>>;
+  /** A branch build that stopped moving after its only snapshot changed. */
+  comparedBuild: {
+    build: NonNullable<Awaited<ReturnType<typeof dbClient.builds.create>>>;
+    snapshot: NonNullable<Awaited<ReturnType<typeof dbClient.snapshots.createMany>>[number]>;
+  };
   connection: RedisConnection;
   openQueue: (name: QueueName) => Queue;
   openWorker: (
@@ -43,6 +55,12 @@ type Fixtures = {
   trackJob: <T extends Job>(job: T) => T;
   /** Runs a job whose first attempt fails with the error, and returns it as the worker saw it. */
   failJob: (error: Error, options?: JobsOptions) => Promise<Job>;
+  photoPage: PhotoPage;
+  /** Takes and compares a page's snapshot in a new build, and returns the build once it finishes. */
+  runBuild: (
+    branch: string,
+    page: string,
+  ) => Promise<NonNullable<Awaited<ReturnType<typeof dbClient.builds.findById>>>>;
   metrics: TestMetrics;
   /** Stands in for a launched browser. */
   childProcess: ChildProcess;
@@ -99,6 +117,38 @@ export const test = vitest.extend<Fixtures>({
       createdBy: user.id,
     });
     await use(created!);
+  },
+
+  comparedBuild: async ({ project, user, captureConfiguration }, use) => {
+    const idleSince = "2020-01-01T00:00:00.000Z";
+    const build = await dbClient.builds.create({
+      projectId: project.id,
+      branch: "feature",
+      commitSha: "a".repeat(40),
+      artifactPath: "builds/compared/artifact",
+      createdBy: user.id,
+      processingStatus: "processing",
+      createdAt: idleSince,
+    });
+    const [snapshot] = await dbClient.snapshots.createMany({
+      values: [
+        {
+          buildId: build!.id,
+          ...captureConfiguration,
+          targetId: "target-a",
+          status: "success",
+          updatedAt: idleSince,
+        },
+      ],
+    });
+    await dbClient.diffs.create({
+      snapshotId: snapshot!.id,
+      processingStatus: "success",
+      reviewStatus: "needs_review",
+      diffPercent: 1,
+      updatedAt: idleSince,
+    });
+    await use({ build: build!, snapshot: snapshot! });
   },
 
   // eslint-disable-next-line no-empty-pattern
@@ -159,6 +209,44 @@ export const test = vitest.extend<Fixtures>({
 
       const [job] = await failed;
       return job;
+    });
+  },
+
+  photoPage: photoPageFixture,
+
+  runBuild: async ({ project, user, captureConfiguration, openWorker }, use) => {
+    const { signal } = new AbortController();
+    openWorker(QueueName.SNAPSHOT_CAPTURE, capture.createRun(signal));
+    openWorker(QueueName.SNAPSHOT_DIFF, diff.run);
+    openWorker(QueueName.SNAPSHOT_RETRY, snapshotRetry.createRun(signal));
+    openWorker(QueueName.BUILD_FINALIZE, finalize.run);
+
+    await use(async (branch, page) => {
+      const id = uuidv7();
+      const artifactPath = `builds/${id}/artifact`;
+      await uploadArtifactWithIframe(artifactPath, page);
+      await dbClient.builds.create({
+        id,
+        projectId: project.id,
+        branch,
+        commitSha: id.replaceAll("-", ""),
+        artifactPath,
+        createdBy: user.id,
+      });
+      const [snapshot] = await dbClient.snapshots.createMany({
+        values: [{ buildId: id, ...captureConfiguration, targetId: "target-a" }],
+      });
+      await enqueueCaptureGroups(id, [
+        { browser: captureConfiguration.browser, snapshotIds: [snapshot!.id] },
+      ]);
+
+      return vi.waitUntil(
+        async () => {
+          const build = await dbClient.builds.findById(id);
+          return build?.completedAt ? build : undefined;
+        },
+        { timeout: 20_000, interval: 100 },
+      );
     });
   },
 

@@ -11,6 +11,7 @@ import { db } from "@ovr/db/db";
 import type { BuildDbSchema } from "@ovr/db/repository/builds";
 import type { UnresolvedRetryDbSchema } from "@ovr/db/repository/snapshotRetries";
 import type { SnapshotDbSchema, UpdateImageInput } from "@ovr/db/repository/snapshots";
+import { enqueueRetriedFinalize } from "@ovr/queue/producer";
 import { DEFAULT_DEVICE_SCALE_FACTOR } from "@ovr/storybook-compat/parameters";
 
 import { CAPTURE_JOB_TIMEOUT_MS, withTimeout } from "./lib/captureTimeouts";
@@ -263,4 +264,16 @@ export const retryBuildGroup = async (
       }),
     CAPTURE_JOB_TIMEOUT_MS * retries.length,
   );
+};
+
+export const finalizeRetriedBuild = async (buildId: string): Promise<void> => {
+  const build = await dbClient.builds.findById(buildId);
+  if (!build || !isBuildInProgress(build)) {
+    return;
+  }
+
+  const unresolved = await dbClient.snapshotRetries.findUnresolvedByBuild(buildId);
+  if (unresolved.length === 0) {
+    await enqueueRetriedFinalize({ buildId });
+  }
 };

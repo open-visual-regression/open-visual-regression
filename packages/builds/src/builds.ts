@@ -716,6 +716,7 @@ export const rebuildSnapshots = async (
   await dbClient.transaction(async (tx) => {
     for (const snapshot of snapshots) {
       await dbClient.diffs.removeBySnapshot(snapshot.id, tx);
+      await dbClient.snapshotRetries.removeBySnapshot(snapshot.id, tx);
       await dbClient.snapshotLogs.removeBySnapshot(snapshot.id, tx);
       await dbClient.snapshots.requeue(snapshot.id, tx);
     }

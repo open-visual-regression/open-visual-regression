@@ -2,7 +2,8 @@ import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 
 import { db, type DbClient } from "../db";
 import { toInsertBatches } from "../insertBatches";
-import { snapshotRetries, snapshots, type SnapshotRetryResult } from "../schema";
+import { builds, snapshotRetries, snapshots, type SnapshotRetryResult } from "../schema";
+import { IN_PROGRESS_STATUSES } from "./builds";
 
 type CreateManyInput = { values: (typeof snapshotRetries.$inferInsert)[] };
 
@@ -28,6 +29,28 @@ export const findUnresolved = (ids: string[]) =>
 
 export type UnresolvedRetryDbSchema = Awaited<ReturnType<typeof findUnresolved>>[number];
 
+/** None once the build stops processing. */
+export const findUnresolvedByBuild = (buildId: string) =>
+  db
+    .select({
+      id: snapshotRetries.id,
+      targetId: snapshots.targetId,
+      browser: snapshots.browser,
+      externalRequestAllowlist: snapshots.externalRequestAllowlist,
+      deviceScaleFactor: snapshots.deviceScaleFactor,
+    })
+    .from(snapshotRetries)
+    .innerJoin(snapshots, eq(snapshots.id, snapshotRetries.snapshotId))
+    .innerJoin(builds, eq(builds.id, snapshots.buildId))
+    .where(
+      and(
+        eq(builds.id, buildId),
+        inArray(builds.processingStatus, IN_PROGRESS_STATUSES),
+        isNull(snapshotRetries.result),
+      ),
+    )
+    .orderBy(asc(snapshots.targetId), asc(snapshots.id));
+
 type ResolveInput = { result: SnapshotRetryResult; imagePath: string | null };
 
 /** Undefined when the retry was already resolved, or removed because the snapshot was rebuilt. */
@@ -46,3 +69,7 @@ export const failUnresolved = (ids: string[]) =>
     .set({ result: "failed" })
     .where(and(inArray(snapshotRetries.id, ids), isNull(snapshotRetries.result)))
     .returning();
+
+export const removeBySnapshot = async (snapshotId: string, tx: DbClient = db): Promise<void> => {
+  await tx.delete(snapshotRetries).where(eq(snapshotRetries.snapshotId, snapshotId));
+};

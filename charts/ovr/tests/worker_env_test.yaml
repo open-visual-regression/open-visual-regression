@@ -23,3 +23,12 @@ tests:
       - contains:
           path: spec.template.spec.containers[0].env
           content: { name: OVR_PARENT_BUILD_WAIT_MINUTES, value: "0" }
+
+  - it: passes on a snapshot retry limit of 0
+    template: templates/deployment-worker.yaml
+    set:
+      worker.snapshotRetryMaxPercent: 0
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content: { name: OVR_SNAPSHOT_RETRY_MAX_PERCENT, value: "0" }

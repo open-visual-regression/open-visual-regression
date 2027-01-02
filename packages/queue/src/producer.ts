@@ -22,6 +22,8 @@ import {
   enqueueProjectPurge as enqueueProjectPurgeJob,
   enqueuePurge as enqueuePurgeJob,
   enqueuePurgeMany as enqueuePurgeManyJob,
+  enqueueRetriedFinalize as enqueueRetriedFinalizeJob,
+  enqueueSnapshotRetryGroups as enqueueSnapshotRetryGroupsJob,
   findBuildsWithLiveJobs as findBuildsWithLiveJobsCmd,
   getJobNextRunAt as getJobNextRunAtCmd,
   isJobRunning as isJobRunningCmd,
@@ -39,6 +41,7 @@ import {
   type ProjectPurgeJobPayload,
   type PurgeJobPayload,
   type QueueJobCount,
+  type SnapshotRetryGroupJobPayload,
   buildRedisConnection,
   captureMaxDeadlineMinutesSchema,
   captureQueuePolicySchema,
@@ -88,6 +91,17 @@ export const enqueueDiffs = (payloads: DiffJobPayload[]): Promise<void> =>
 
 export const enqueueFinalize = (payload: FinalizeJobPayload): Promise<Job<FinalizeJobPayload>> =>
   whenConnected(() => enqueueFinalizeJob(payload, connection));
+
+export const enqueueRetriedFinalize = (
+  payload: FinalizeJobPayload,
+): Promise<Job<FinalizeJobPayload>> =>
+  whenConnected(() => enqueueRetriedFinalizeJob(payload, connection));
+
+export const enqueueSnapshotRetryGroups = (
+  buildId: string,
+  groups: Omit<SnapshotRetryGroupJobPayload, "buildId">[],
+): Promise<Job<SnapshotRetryGroupJobPayload>[]> =>
+  whenConnected(() => enqueueSnapshotRetryGroupsJob(buildId, groups, connection));
 
 export const enqueuePurge = (payload: PurgeJobPayload): Promise<Job<PurgeJobPayload>> =>
   whenConnected(() => enqueuePurgeJob(payload, connection));

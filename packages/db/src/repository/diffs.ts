@@ -1,4 +1,4 @@
-import { and, asc, eq, exists, inArray, ne, not, notExists, or, sql } from "drizzle-orm";
+import { and, asc, eq, exists, gt, inArray, ne, not, notExists, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
 import { db, type DbClient } from "../db";
@@ -123,6 +123,21 @@ export const lockBySnapshot = async (snapshotId: string, tx: DbClient) => {
     .where(eq(diffs.snapshotId, snapshotId))
     .for("update");
   return diff;
+};
+
+export const findChangedSnapshotIds = async (buildId: string): Promise<string[]> => {
+  const rows = await db
+    .select({ snapshotId: diffs.snapshotId })
+    .from(diffs)
+    .innerJoin(snapshots, eq(diffs.snapshotId, snapshots.id))
+    .where(
+      and(
+        eq(snapshots.buildId, buildId),
+        eq(diffs.processingStatus, "success"),
+        gt(diffs.diffPercent, snapshots.diffThreshold),
+      ),
+    );
+  return rows.map(({ snapshotId }) => snapshotId);
 };
 
 export const findPendingIds = async (buildId: string, tx: DbClient = db): Promise<string[]> => {
