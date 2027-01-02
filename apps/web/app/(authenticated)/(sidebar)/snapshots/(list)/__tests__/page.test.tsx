@@ -3,14 +3,19 @@ import { beforeEach, vi } from "vitest";
 
 import { mocks } from "@ovr/mocks";
 
+import { auth } from "@/lib/auth/auth";
 import { orpcServerClient } from "@/lib/orpc/server";
 import { describe, expect, it, render, screen } from "@/test-utils";
 
 import SnapshotsPage from "../page";
 
+vi.mock("next/headers");
 vi.mock("next/navigation");
+vi.mock("next/server");
+vi.mock("@/lib/auth/auth");
 vi.mock("@/lib/orpc/server");
 
+const mockGetSession = vi.mocked(auth.api.getSession);
 const mockList = vi.mocked(orpcServerClient.snapshots.list);
 const mockListBrowsers = vi.mocked(orpcServerClient.snapshots.listBrowsers);
 const mockListViewports = vi.mocked(orpcServerClient.snapshots.listViewports);
@@ -37,6 +42,10 @@ const renderPage = async (searchParams: Record<string, string | string[]> = {}) 
 
 describe("SnapshotsPage", () => {
   beforeEach(() => {
+    mockGetSession.mockResolvedValue({
+      user: mocks.user.generateAuthUser(),
+      session: mocks.session.generateSession(),
+    });
     mockListBrowsers.mockResolvedValue({ browsers: ["chromium", "firefox"] });
     mockListViewports.mockResolvedValue({ viewports: ["mobile", "desktop"] });
     mockListFlags.mockResolvedValue({ flags: ["flaky", "warning"] });

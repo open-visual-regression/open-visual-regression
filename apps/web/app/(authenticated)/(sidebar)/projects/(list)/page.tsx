@@ -1,6 +1,6 @@
 import { dehydrate, HydrationBoundary, noop } from "@tanstack/react-query";
 
-import { getCachedSession } from "@/lib/auth/session";
+import { requireSession } from "@/lib/auth/session";
 import { projectsListInfiniteOptions } from "@/lib/orpc/projects-query";
 import { getQueryClient } from "@/lib/orpc/query-client";
 import { orpcServer } from "@/lib/orpc/server";
@@ -13,11 +13,12 @@ import { ProjectsPageShell } from "../_components/ProjectsPageShell";
 import { ProjectsSection } from "../_components/ProjectsSection";
 
 export default async function ProjectsPage() {
+  const session = await requireSession();
+
   const queryClient = getQueryClient();
 
-  const [[countError, countResult], sessionResult] = await Promise.all([
+  const [[countError, countResult]] = await Promise.all([
     serverClient.projects.count(),
-    getCachedSession(),
     queryClient
       .infiniteQuery(orpcServer.projects.list.infiniteOptions(projectsListInfiniteOptions()))
       .catch(noop),
@@ -32,10 +33,10 @@ export default async function ProjectsPage() {
   return (
     <ProjectsPageShell
       heading={<ProjectsHeading total={total} />}
-      action={<NewProjectButton role={sessionResult?.user.role} />}
+      action={<NewProjectButton role={session.user.role} />}
       content={
         <HydrationBoundary state={dehydrate(queryClient)}>
-          <ProjectsSection role={sessionResult?.user.role} />
+          <ProjectsSection role={session.user.role} />
         </HydrationBoundary>
       }
     />

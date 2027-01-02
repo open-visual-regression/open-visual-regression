@@ -2,6 +2,7 @@ import { dehydrate, HydrationBoundary, noop } from "@tanstack/react-query";
 
 import { Typography } from "@ovr/ui/components/typography";
 
+import { requireSession } from "@/lib/auth/session";
 import { SnapshotFilters } from "@/lib/components/snapshot-grid/SnapshotFilters";
 import { SnapshotSortControl } from "@/lib/components/snapshot-grid/SnapshotSortControl";
 import { SnapshotsSearchField } from "@/lib/components/snapshot-grid/SnapshotsSearchField";
@@ -22,6 +23,8 @@ export default async function SnapshotsPage(props: SnapshotsPageProps) {
   const rawSearchParams = await props.searchParams;
   const filters = parseAllSnapshotsFilters(rawSearchParams);
   const { search, browsers, viewports, flags, projectIds, sort, sortDirection } = filters;
+
+  await requireSession();
 
   const queryClient = getQueryClient();
 

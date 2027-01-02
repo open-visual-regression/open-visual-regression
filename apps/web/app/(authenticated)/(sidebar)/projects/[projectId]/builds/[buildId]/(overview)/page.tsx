@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 
 import { canReview } from "@/lib/auth/roles";
-import { getCachedSession } from "@/lib/auth/session";
+import { requireSession } from "@/lib/auth/session";
 import { SnapshotFilters } from "@/lib/components/snapshot-grid/SnapshotFilters";
 import { SnapshotSortControl } from "@/lib/components/snapshot-grid/SnapshotSortControl";
 import { SnapshotsSearchField } from "@/lib/components/snapshot-grid/SnapshotsSearchField";
@@ -29,11 +29,11 @@ export default async function BuildPage({ params, searchParams }: BuildPageProps
   const { search, statuses, browsers, viewports, flags, sort, sortDirection } = filters;
 
   await connection();
+  const session = await requireSession();
 
   const queryClient = getQueryClient();
 
   const [
-    session,
     [error, buildResult],
     [countsError, snapshotCounts],
     [statusesError, statusesResult],
@@ -42,7 +42,6 @@ export default async function BuildPage({ params, searchParams }: BuildPageProps
     [flagsError, flagsResult],
     [, baselineBuildResult],
   ] = await Promise.all([
-    getCachedSession(),
     serverClient.builds.getOne({ buildId }),
     serverClient.snapshots.getCounts({ buildId }),
     serverClient.snapshots.listStatuses({ buildId }),
@@ -103,7 +102,7 @@ export default async function BuildPage({ params, searchParams }: BuildPageProps
           build={build}
           snapshotCounts={snapshotCounts}
           storybookHref={storybookHref}
-          canReview={canReview(session?.user.role)}
+          canReview={canReview(session.user.role)}
         />
       }
       filters={
