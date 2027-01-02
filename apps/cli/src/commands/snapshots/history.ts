@@ -4,6 +4,7 @@ import { createClient } from "../../client";
 import { getApiKey, getServerUrl } from "../../config";
 import { formatCliError } from "../../errors";
 import { MAX_LIMIT, parseLimit } from "../../filters";
+import { parseSnapshotId } from "../../ids";
 import { formatHistoryOutput } from "./historyTable";
 
 const DEFAULT_LIMIT = "30";
@@ -18,7 +19,7 @@ type SnapshotsHistoryCommandOptions = {
 
 export const historyCommand = new Command("history")
   .description("Show a snapshot's screenshot across builds")
-  .argument("<snapshotId>", "snapshot id")
+  .argument("<snapshotId>", "snapshot ID or URL", parseSnapshotId)
   .option("--server-url <url>", "OVR server URL (defaults to ovr.config's serverUrl)")
   .option("--branch <name>", "branch to variant at (defaults to the project's main branch)")
   .option("--limit <count>", `builds to show (1-${MAX_LIMIT})`, DEFAULT_LIMIT)

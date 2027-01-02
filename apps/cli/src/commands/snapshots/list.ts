@@ -8,6 +8,7 @@ import { getApiKey, getServerUrl } from "../../config";
 import { decodeSnapshotsCursor, encodeSnapshotsCursor } from "../../cursor";
 import { formatCliError } from "../../errors";
 import { MAX_LIMIT, parseEnumOption, parseLimit } from "../../filters";
+import { parseBuildId } from "../../ids";
 import { collectAllPages } from "../../paginate";
 import { formatSnapshotsOutput } from "./table";
 
@@ -29,7 +30,7 @@ type SnapshotsListCommandOptions = {
 
 export const listCommand = new Command("list")
   .description("List a build's snapshots")
-  .argument("<buildId>", "build id")
+  .argument("<buildId>", "build ID or URL", parseBuildId)
   .option("--server-url <url>", "OVR server URL (defaults to ovr.config's serverUrl)")
   .option("--status <status...>", "filter to snapshots with these statuses")
   .option("--browser <name...>", "filter to snapshots captured in these browsers")

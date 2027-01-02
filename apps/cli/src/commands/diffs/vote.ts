@@ -5,6 +5,7 @@ import type { DiffReviewStatusSchema, DiffReviewVoteSchema } from "@ovr/api/cont
 import { createClient } from "../../client";
 import { getApiKey, getServerUrl } from "../../config";
 import { formatCliError } from "../../errors";
+import { parseSnapshotId } from "../../ids";
 
 type DiffsVoteCommandOptions = {
   serverUrl?: string;
@@ -22,7 +23,7 @@ export const formatDiffVoteOutput = (
 export const createVoteCommand = (vote: DiffReviewVoteSchema): Command =>
   new Command(vote)
     .description(`${vote === "approve" ? "Approve" : "Reject"} a snapshot's diff`)
-    .argument("<snapshotId>", "snapshot id")
+    .argument("<snapshotId>", "snapshot ID or URL", parseSnapshotId)
     .option("--server-url <url>", "OVR server URL (defaults to ovr.config's serverUrl)")
     .option("-c, --config <path>", "path to ovr.config file")
     .action(async (snapshotId: string, options: DiffsVoteCommandOptions) => {

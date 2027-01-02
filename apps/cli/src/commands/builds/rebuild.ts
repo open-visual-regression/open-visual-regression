@@ -3,6 +3,7 @@ import { Command } from "commander";
 import { createClient, type OvrClient } from "../../client";
 import { getApiKey, getServerUrl } from "../../config";
 import { formatCliError } from "../../errors";
+import { parseBuildId } from "../../ids";
 import { pollBuildStatus } from "../upload/poll";
 
 type BuildsRebuildCommandOptions = {
@@ -38,7 +39,7 @@ export const formatRebuildOutput = (buildId: string, json: boolean | undefined):
 
 export const rebuildCommand = new Command("rebuild")
   .description("Capture a finished build again as a new build")
-  .argument("<buildId>", "build id")
+  .argument("<buildId>", "build ID or URL", parseBuildId)
   .option("--server-url <url>", "OVR server URL (defaults to ovr.config's serverUrl)")
   .option("-c, --config <path>", "path to ovr.config file")
   .option("--wait", "wait for the new build to finish processing before exiting")

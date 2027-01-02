@@ -6,6 +6,7 @@ import type { DiffReviewVoteSchema } from "@ovr/api/contracts/diffs";
 import { createClient } from "../../client";
 import { getApiKey, getServerUrl } from "../../config";
 import { formatCliError } from "../../errors";
+import { parseBuildId } from "../../ids";
 
 type BuildsVoteCommandOptions = {
   serverUrl?: string;
@@ -26,7 +27,7 @@ export const createVoteCommand = (vote: DiffReviewVoteSchema): Command =>
     .description(
       `${vote === "approve" ? "Approve" : "Reject"} every changed snapshot in a build, replacing your earlier votes`,
     )
-    .argument("<buildId>", "build id")
+    .argument("<buildId>", "build ID or URL", parseBuildId)
     .option("--server-url <url>", "OVR server URL (defaults to ovr.config's serverUrl)")
     .option("-c, --config <path>", "path to ovr.config file")
     .action(async (buildId: string, options: BuildsVoteCommandOptions) => {

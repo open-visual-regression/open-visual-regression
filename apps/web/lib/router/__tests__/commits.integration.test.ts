@@ -207,6 +207,17 @@ describe("commits", () => {
       expect(await findFinalization()).toBeUndefined();
     });
 
+    test("should return NOT_FOUND for a short commit sha", async ({ admin }) => {
+      const { projectId, apiKey } = await createProjectWithApiKey();
+      await seedBuild(projectId, admin.id);
+      setApiKeyHeader(apiKey);
+
+      const [error] = await serverClient.commits.finalize({ commitSha: COMMIT_SHA.slice(0, 7) });
+
+      expect(error?.code).toBe("NOT_FOUND");
+      expect(await findFinalization()).toBeUndefined();
+    });
+
     test("should let an organization key finalize a commit with no build", async ({ admin: _ }) => {
       const [, keyResult] = await serverClient.apiKeys.createOrganizationKey({ name: "ci" });
       setApiKeyHeader(keyResult!.key);
