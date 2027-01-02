@@ -25,7 +25,7 @@ Either way, you can use managed services, like Amazon RDS, ElastiCache, and S3, 
 
 ## Sizing
 
-The worker does the heavy work. CPU and memory grow with how many snapshots are taken at once, not with how many builds you upload. Each worker takes two snapshots at a time by default, each in its own browser. Run more workers, or raise [`OVR_CAPTURE_GROUP_CONCURRENCY`](/reference/environment-variables#snapshots), to take more at once.
+The worker does the heavy work. CPU and memory grow with how many snapshots are taken at once, not with how many builds you upload. Each worker takes two snapshots at a time by default, each in its own browser, and [retries changed snapshots](/flaky-snapshots#retry-changed-snapshots) in one more. Run more workers, or raise [`OVR_CAPTURE_GROUP_CONCURRENCY`](/reference/environment-variables#snapshots), to take more at once.
 
 Object storage grows with the number of builds and how long you keep them, which each project's [retention period](/manage/projects#settings) controls.
 
