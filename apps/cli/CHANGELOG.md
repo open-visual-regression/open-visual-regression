@@ -1,5 +1,11 @@
 # @open-visual-regression/cli
 
+## 0.24.2
+
+### Patch Changes
+
+- [#923](https://github.com/open-visual-regression/open-visual-regression/pull/923) [`04ffe77`](https://github.com/open-visual-regression/open-visual-regression/commit/04ffe777ae5aa9df4306dab71c6dfcb42cef07e9) Thanks [@tgfischer](https://github.com/tgfischer)! - Snapshots that looked different when they were retried are flagged `flaky`.
+
 ## 0.24.1
 
 ### Patch Changes

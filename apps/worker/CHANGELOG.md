@@ -1,5 +1,33 @@
 # @ovr/worker
 
+## 0.44.0
+
+### Minor Changes
+
+- [#925](https://github.com/open-visual-regression/open-visual-regression/pull/925) [`3aa23e5`](https://github.com/open-visual-regression/open-visual-regression/commit/3aa23e52d71ba59bf2fde03bb7fdc76e6b34487b) Thanks [@tgfischer](https://github.com/tgfischer)! - Flaky detection also flags a snapshot on the main branch that looked different when it was retried, so one flake is enough.
+
+- [#922](https://github.com/open-visual-regression/open-visual-regression/pull/922) [`111e5fc`](https://github.com/open-visual-regression/open-visual-regression/commit/111e5fcc249198b713d308348f5b7c53e8d36b39) Thanks [@tgfischer](https://github.com/tgfischer)! - Changed snapshots on pull requests can be taken a second time, so one that flaked doesn't need review. Set `OVR_SNAPSHOT_RETRY_MAX_PERCENT=10` on the worker to turn it on.
+
+- [#924](https://github.com/open-visual-regression/open-visual-regression/pull/924) [`e058556`](https://github.com/open-visual-regression/open-visual-regression/commit/e0585561fc00ebb019e1ee8ba7fc64d0827915d2) Thanks [@tgfischer](https://github.com/tgfischer)! - With `OVR_SNAPSHOT_RETRY_MAX_PERCENT` set, changed snapshots on the main branch are taken a second time too, so one that flaked doesn't stay the baseline.
+
+- [#923](https://github.com/open-visual-regression/open-visual-regression/pull/923) [`04ffe77`](https://github.com/open-visual-regression/open-visual-regression/commit/04ffe777ae5aa9df4306dab71c6dfcb42cef07e9) Thanks [@tgfischer](https://github.com/tgfischer)! - Snapshots that looked different when they were retried are flagged `flaky`.
+
+### Patch Changes
+
+- [#928](https://github.com/open-visual-regression/open-visual-regression/pull/928) [`fc60c65`](https://github.com/open-visual-regression/open-visual-regression/commit/fc60c657d553d6adc95de792bc338689860536ed) Thanks [@tgfischer](https://github.com/tgfischer)! - Installing the Helm chart for the first time no longer fails on the migration Job, and an upgrade that changes `database.url` migrates the new database.
+
+- [#930](https://github.com/open-visual-regression/open-visual-regression/pull/930) [`f6931f3`](https://github.com/open-visual-regression/open-visual-regression/commit/f6931f3f3c8b4b1192f222da624ccf0a41aac641) Thanks [@tgfischer](https://github.com/tgfischer)! - A build no longer hangs until it's marked as failed when a worker is killed twice while it takes the same snapshots. Those snapshots show an error instead.
+
+- [#921](https://github.com/open-visual-regression/open-visual-regression/pull/921) [`68ae6db`](https://github.com/open-visual-regression/open-visual-regression/commit/68ae6dbe6a225e2006eeecb2bd3210acaefbf9eb) Thanks [@tgfischer](https://github.com/tgfischer)! - A snapshot's logs say when its screenshot was taken while the page was still loading or changing, so it's easier to tell why it looks incomplete.
+
+- [#929](https://github.com/open-visual-regression/open-visual-regression/pull/929) [`0b8f8a1`](https://github.com/open-visual-regression/open-visual-regression/commit/0b8f8a16be6e3adfd2f15e8db38c7f818927bcd6) Thanks [@tgfischer](https://github.com/tgfischer)! - Reviewing a snapshot at the moment its build finishes no longer leaves the build stuck as processing until it's marked as failed.
+- Updated dependencies [[`3aa23e5`](https://github.com/open-visual-regression/open-visual-regression/commit/3aa23e52d71ba59bf2fde03bb7fdc76e6b34487b), [`111e5fc`](https://github.com/open-visual-regression/open-visual-regression/commit/111e5fcc249198b713d308348f5b7c53e8d36b39), [`e058556`](https://github.com/open-visual-regression/open-visual-regression/commit/e0585561fc00ebb019e1ee8ba7fc64d0827915d2), [`04ffe77`](https://github.com/open-visual-regression/open-visual-regression/commit/04ffe777ae5aa9df4306dab71c6dfcb42cef07e9), [`68ae6db`](https://github.com/open-visual-regression/open-visual-regression/commit/68ae6dbe6a225e2006eeecb2bd3210acaefbf9eb), [`0b8f8a1`](https://github.com/open-visual-regression/open-visual-regression/commit/0b8f8a16be6e3adfd2f15e8db38c7f818927bcd6)]:
+  - @ovr/db@0.4.32
+  - @ovr/builds@0.2.38
+  - @ovr/capture@0.3.48
+  - @ovr/queue@0.4.22
+  - @ovr/git-status@0.1.45
+
 ## 0.43.0
 
 ### Patch Changes

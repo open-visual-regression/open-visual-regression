@@ -1,5 +1,39 @@
 # @ovr/web
 
+## 0.44.0
+
+### Minor Changes
+
+- [#925](https://github.com/open-visual-regression/open-visual-regression/pull/925) [`3aa23e5`](https://github.com/open-visual-regression/open-visual-regression/commit/3aa23e52d71ba59bf2fde03bb7fdc76e6b34487b) Thanks [@tgfischer](https://github.com/tgfischer)! - Flaky detection also flags a snapshot on the main branch that looked different when it was retried, so one flake is enough.
+
+- [#922](https://github.com/open-visual-regression/open-visual-regression/pull/922) [`111e5fc`](https://github.com/open-visual-regression/open-visual-regression/commit/111e5fcc249198b713d308348f5b7c53e8d36b39) Thanks [@tgfischer](https://github.com/tgfischer)! - Changed snapshots on pull requests can be taken a second time, so one that flaked doesn't need review. Set `OVR_SNAPSHOT_RETRY_MAX_PERCENT=10` on the worker to turn it on.
+
+- [#924](https://github.com/open-visual-regression/open-visual-regression/pull/924) [`e058556`](https://github.com/open-visual-regression/open-visual-regression/commit/e0585561fc00ebb019e1ee8ba7fc64d0827915d2) Thanks [@tgfischer](https://github.com/tgfischer)! - With `OVR_SNAPSHOT_RETRY_MAX_PERCENT` set, changed snapshots on the main branch are taken a second time too, so one that flaked doesn't stay the baseline.
+
+- [#923](https://github.com/open-visual-regression/open-visual-regression/pull/923) [`04ffe77`](https://github.com/open-visual-regression/open-visual-regression/commit/04ffe777ae5aa9df4306dab71c6dfcb42cef07e9) Thanks [@tgfischer](https://github.com/tgfischer)! - Snapshots that looked different when they were retried are flagged `flaky`.
+
+### Patch Changes
+
+- [#928](https://github.com/open-visual-regression/open-visual-regression/pull/928) [`fc60c65`](https://github.com/open-visual-regression/open-visual-regression/commit/fc60c657d553d6adc95de792bc338689860536ed) Thanks [@tgfischer](https://github.com/tgfischer)! - Installing the Helm chart for the first time no longer fails on the migration Job, and an upgrade that changes `database.url` migrates the new database.
+
+- [#918](https://github.com/open-visual-regression/open-visual-regression/pull/918) [`c308fad`](https://github.com/open-visual-regression/open-visual-regression/commit/c308fad44b68e35232621ec279be886700820406) Thanks [@tgfischer](https://github.com/tgfischer)! - Passwords no longer end up in the page URL, and so in server logs and browser history, when a form is submitted before the page finishes loading.
+
+- [#919](https://github.com/open-visual-regression/open-visual-regression/pull/919) [`716383c`](https://github.com/open-visual-regression/open-visual-regression/commit/716383cda50625bddfa7f9e5b5955aafe3ddc79c) Thanks [@tgfischer](https://github.com/tgfischer)! - Signing in with an email and password no longer briefly shows an error page before the next page loads.
+
+- [#917](https://github.com/open-visual-regression/open-visual-regression/pull/917) [`c014ac2`](https://github.com/open-visual-regression/open-visual-regression/commit/c014ac236405b23fda7937515d677930b3f29a1e) Thanks [@tgfischer](https://github.com/tgfischer)! - Following a link after your session has ended takes you to sign in and then back to that page, instead of showing "Not found" or "Something went wrong".
+
+- [#929](https://github.com/open-visual-regression/open-visual-regression/pull/929) [`0b8f8a1`](https://github.com/open-visual-regression/open-visual-regression/commit/0b8f8a16be6e3adfd2f15e8db38c7f818927bcd6) Thanks [@tgfischer](https://github.com/tgfischer)! - Reviewing a snapshot at the moment its build finishes no longer leaves the build stuck as processing until it's marked as failed.
+
+- [#910](https://github.com/open-visual-regression/open-visual-regression/pull/910) [`8591d69`](https://github.com/open-visual-regression/open-visual-regression/commit/8591d69db429c81fab706a87f4734b2cd1f209b3) Thanks [@tgfischer](https://github.com/tgfischer)! - Long parent branch names no longer make the build page scroll sideways on mobile. A build waiting for its parent build shows an hourglass next to the parent's branch.
+- Updated dependencies [[`3aa23e5`](https://github.com/open-visual-regression/open-visual-regression/commit/3aa23e52d71ba59bf2fde03bb7fdc76e6b34487b), [`111e5fc`](https://github.com/open-visual-regression/open-visual-regression/commit/111e5fcc249198b713d308348f5b7c53e8d36b39), [`e058556`](https://github.com/open-visual-regression/open-visual-regression/commit/e0585561fc00ebb019e1ee8ba7fc64d0827915d2), [`04ffe77`](https://github.com/open-visual-regression/open-visual-regression/commit/04ffe777ae5aa9df4306dab71c6dfcb42cef07e9), [`0b8f8a1`](https://github.com/open-visual-regression/open-visual-regression/commit/0b8f8a16be6e3adfd2f15e8db38c7f818927bcd6)]:
+  - @ovr/db@0.4.32
+  - @ovr/builds@0.2.38
+  - @ovr/queue@0.4.22
+  - @ovr/api@0.5.27
+  - @ovr/git-status@0.1.45
+  - @ovr/reviews@0.1.53
+  - @ovr/ui@0.1.12
+
 ## 0.43.0
 
 ### Minor Changes
